@@ -19,7 +19,8 @@ import { isUnset } from './unset.js';
 import { isPathDirty } from './baseline.js';
 import { applyHook } from './change-hook.js';
 import { isReadOnlyPath } from './read-only.js';
-import { applyPathReset, applyRows } from './reset.js';
+import { applyAllowedRows, applyPathReset } from './reset.js';
+import { applyGuardedReset } from './reset-guard.js';
 import { applyDefault, createRemoval } from './apply-default.js';
 import { type Outcome } from './property-commit.js';
 import type { PropertyRow } from './property-rows.js';
@@ -72,9 +73,19 @@ export function applyDefaultReset(
   const rows = getDeepRows(context, id);
   const below = `${id.slice(0, -1)},`;
   const scope = getAllRows(context).filter((row) => row.id.startsWith(below));
-  const { paths, isDone } = applyRows(context, rows, applyDefault, scope);
-  if (paths.length) context.emit('property-reset', { keys: paths });
-  return isDone;
+  const asked = rows.map((row) => row.path);
+  return applyGuardedReset(context, 'property', asked, (allowed) => {
+    const written = applyAllowedRows(
+      context,
+      rows,
+      allowed,
+      applyDefault,
+      scope,
+    );
+    const { paths } = written;
+    if (paths.length) context.emit('property-reset', { keys: paths });
+    return written;
+  });
 }
 
 /** Says what went back, to the page and to a screen reader. */
@@ -139,6 +150,25 @@ export function applyRevert(
   return typeof done === 'boolean' ? report(done) : done.then(report);
 }
 
+/** `applyRevert` for one property a page or a control asks for. */
+export function applyRevertRequest(
+  context: GridContext,
+  path: string | WarPropertyPath,
+): Outcome {
+  const keys = resolvePath(context, path);
+  if (!keys) return false;
+  return applyGuardedReset(context, 'property', [keys], ([allowed]) => {
+    const name = keys.join('.');
+    const report = (isDone: boolean) => ({
+      paths: isDone ? [name] : [],
+      isDone,
+    });
+    if (!allowed) return report(false);
+    const done = applyRevert(context, keys);
+    return typeof done === 'boolean' ? report(done) : done.then(report);
+  });
+}
+
 /** True when the declared default is what every object was given. */
 function isDefaultOriginal(context: GridContext, row: PropertyRow): boolean {
   const given = getDefault(row.descriptor);
@@ -154,6 +184,7 @@ export function getRestoreActions(
 ): RestoreAction[] {
   const { showResetButton: mode, showRevertButton } = context.host;
   if (row.readOnly || context.isDisabled || row.item) return [];
+  if (row.descriptor.resettable === false) return [];
   let reset: RestoreAction | undefined;
   const canGoBack = row.removable === true;
   if (mode === undefined && (row.changed || canGoBack)) reset = 'changed';
@@ -175,7 +206,7 @@ function handleRestore(
   const state = getState(context.host);
   state.pendingFocus = state.active = row.id;
   context.host.requestUpdate();
-  if (action === 'revert') void applyRevert(context, row.path);
+  if (action === 'revert') void applyRevertRequest(context, row.path);
   else void applyPathReset(context, row.path);
 }
 
@@ -252,7 +283,8 @@ export function handleResetKey(
 ): boolean {
   const keys = context.host.resetShortcut ?? 'Control+Shift+Backspace';
   if (!keys || !isShortcut(event, keys) || context.isDisabled) return false;
-  if (!hasDeclaredDefault(row.descriptor)) return false;
+  const { resettable } = row.descriptor;
+  if (resettable === false || !hasDeclaredDefault(row.descriptor)) return false;
   handleRestore(context, row, 'reset');
   return true;
 }

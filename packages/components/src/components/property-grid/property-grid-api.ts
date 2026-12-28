@@ -1,4 +1,5 @@
 /** The methods of `war-property-grid`; they load its code on first use. */
+import type { WarPropertyResetResult } from './reset-types.js';
 import type { WarPropertyChangesOptions } from './reset-types.js';
 import type {
   WarPropertyModifiedFilter,
@@ -187,6 +188,9 @@ export abstract class PropertyGridApi extends WarElement {
 
   /** True when the key is in the object, even at its default. */
   abstract isExplicitlySet(path: string | WarPropertyPath): boolean;
+
+  /** What the last reset wrote, left out and could not write. */
+  abstract getResetResult(): WarPropertyResetResult | undefined;
 
   /** Computes every computed default again, after outside data changed. */
   abstract refreshDefaults(): void;

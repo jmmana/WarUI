@@ -4,8 +4,9 @@ import { type Outcome } from './property-commit.js';
 import { hasDeclaredDefault, isNonDefaultValue } from './defaults.js';
 import { getPathDescriptor } from './host-descriptors.js';
 import { getPath } from './object-path.js';
+import { applyGuardedReset, isKept } from './reset-guard.js';
 import { getEffectiveValue } from './unset.js';
-import { getState } from './grid-state.js';
+import { getRowId, getState } from './grid-state.js';
 import { closeTransaction, openTransaction } from './history-transaction.js';
 import { isReadOnlyPath } from './read-only.js';
 import { getAllRows, resolvePath, type GridContext } from './features/grid.js';
@@ -23,12 +24,16 @@ export function applyPathReset(
   keys: readonly string[],
 ): Outcome {
   if (isReadOnlyPath(context, keys)) return false;
-  const done = applyDefault(context, keys);
-  const report = (written: boolean) => {
-    if (written) emitReset(context, [keys.join('.')]);
-    return written;
-  };
-  return typeof done === 'boolean' ? report(done) : done.then(report);
+  return applyGuardedReset(context, 'property', [keys], ([allowed]) => {
+    const name = keys.join('.');
+    const report = (written: boolean) => {
+      if (written) emitReset(context, [keys.join('.')]);
+      return { paths: written ? [name] : [], isDone: written };
+    };
+    if (!allowed) return { paths: [], isDone: true };
+    const done = applyDefault(context, keys);
+    return typeof done === 'boolean' ? report(done) : done.then(report);
+  });
 }
 
 /** True when the default of the path, as it is now, is not its value. */
@@ -70,6 +75,19 @@ function applyMoved(
   }
 }
 
+/** `applyRows` for the rows a guard let through. */
+export function applyAllowedRows(
+  context: GridContext,
+  rows: readonly PropertyRow[],
+  allowed: readonly (readonly string[])[],
+  restore: (context: GridContext, keys: readonly string[]) => Outcome,
+  scope?: readonly GridRow[],
+) {
+  const ids = new Set(allowed.map(getRowId));
+  const wanted = rows.filter((row) => ids.has(row.id));
+  return applyRows(context, wanted, restore, scope);
+}
+
 /**
  * Puts several rows back as one history step. Only what is in `scope` can be
  * written again for a default that moved.
@@ -87,7 +105,9 @@ export function applyRows(
   let isDone = true;
   const isToDefault = restore === applyDefault;
   const candidates = isToDefault
-    ? getSettled(scope ?? getAllRows(context)).map((row) => row.path)
+    ? getSettled(scope ?? getAllRows(context))
+        .map((row) => row.path)
+        .filter((path) => !isKept(context, path, 'all'))
     : [];
   // One step for all the writes.
   openTransaction(context);
@@ -122,11 +142,14 @@ function getChangedRows(context: GridContext): PropertyRow[] {
 }
 
 /** Every changed property, as one history step and one event. */
-function applyAllReset(context: GridContext): boolean {
+function applyAllReset(context: GridContext): Outcome {
   const rows = getChangedRows(context);
-  const { paths, isDone } = applyRows(context, rows, applyDefault);
-  emitReset(context, paths);
-  return isDone;
+  const paths = rows.map((row) => row.path);
+  return applyGuardedReset(context, 'all', paths, (allowed) => {
+    const written = applyAllowedRows(context, rows, allowed, applyDefault);
+    emitReset(context, written.paths);
+    return written;
+  });
 }
 
 /** Resets one property, or every changed one. */

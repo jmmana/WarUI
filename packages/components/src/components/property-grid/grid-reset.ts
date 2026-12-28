@@ -2,7 +2,9 @@
 import { hasDeclaredDefault } from './defaults.js';
 import { getState } from './grid-state.js';
 import { getRegion } from './binding.js';
-import { applyRows } from './reset.js';
+import { applyAllowedRows } from './reset.js';
+import { applyGuardedReset } from './reset-guard.js';
+import type { Outcome } from './property-commit.js';
 import { applyRevert } from './row-reset.js';
 import { applyDefault } from './apply-default.js';
 import type { PropertyRow } from './property-rows.js';
@@ -61,11 +63,13 @@ async function resolveConfirm(
   });
 }
 
-/** Writes the plan back as one step, and tells once. */
-function applyPlan(context: GridContext, target: Target): boolean {
-  const { rows, skipped } = getResetPlan(context, target);
-  const restore = target === 'original' ? applyRevert : applyDefault;
-  const { paths, isDone } = applyRows(context, rows, restore);
+/** Tells what a grid reset wrote and left, and says how much. */
+function emitPlanDone(
+  context: GridContext,
+  target: Target,
+  paths: readonly string[],
+  skipped: readonly string[],
+): void {
   if (paths.length && target !== 'original')
     context.emit('property-reset', { keys: paths });
   if (paths.length || skipped.length) {
@@ -77,7 +81,18 @@ function applyPlan(context: GridContext, target: Target): boolean {
     const text = context.text('propertyGridResetDone', { count });
     getRegion(context.host).announce(text);
   }
-  return isDone;
+}
+
+/** Writes the plan back as one step, and tells once. */
+function applyPlan(context: GridContext, target: Target): Outcome {
+  const { rows, skipped } = getResetPlan(context, target);
+  const restore = target === 'original' ? applyRevert : applyDefault;
+  const asked = rows.map((row) => row.path);
+  return applyGuardedReset(context, 'all', asked, (allowed) => {
+    const written = applyAllowedRows(context, rows, allowed, restore);
+    emitPlanDone(context, target, written.paths, skipped);
+    return written;
+  });
 }
 
 const asking = new WeakSet<WarPropertyGrid>();
@@ -86,7 +101,7 @@ const asking = new WeakSet<WarPropertyGrid>();
 export function applyGridReset(
   context: GridContext,
   options: WarPropertyResetAll = {},
-): boolean | Promise<boolean> {
+): Outcome {
   const { host } = context;
   if (host.readOnly || asking.has(host)) return false;
   const { target, confirm = host.confirmReset } = options;

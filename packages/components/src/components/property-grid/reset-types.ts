@@ -32,3 +32,21 @@ export type WarPropertyIndicator =
   'bold' | 'dot' | 'bar' | 'none' | WarPropertyIndicatorRenderer;
 
 export type WarPropertyModifiedFilter = 'off' | 'nonDefault' | 'dirty' | 'any';
+
+/** What one reset call is about. */
+export type WarPropertyResetScope = 'property' | 'category' | 'all';
+
+/** The detail of `war-before-reset`; take paths out of the list to keep them. */
+export interface WarPropertyBeforeReset {
+  readonly scope: WarPropertyResetScope;
+  readonly paths: string[];
+  readonly waitUntil: (answer: PromiseLike<unknown>) => void;
+}
+
+/** What a reset wrote, left out and could not write. */
+export interface WarPropertyResetResult {
+  readonly scope: WarPropertyResetScope;
+  readonly reset: readonly string[];
+  readonly skipped: readonly string[];
+  readonly failed: readonly string[];
+}

@@ -4,7 +4,9 @@ import { hasDeclaredDefault } from './defaults.js';
 import { getState } from './grid-state.js';
 import { applyRevert } from './row-reset.js';
 import { applyDefault } from './apply-default.js';
-import { applyRows } from './reset.js';
+import { applyAllowedRows } from './reset.js';
+import { applyGuardedReset } from './reset-guard.js';
+import type { Outcome } from './property-commit.js';
 import type { CategoryRow, GridRow, PropertyRow } from './property-rows.js';
 import type { WarPropertyResetAll } from './reset-types.js';
 import { createRows } from './property-rows.js';
@@ -81,16 +83,20 @@ export function applyCategoryReset(
   context: GridContext,
   category: string,
   options: { readonly target?: Target } = {},
-): boolean {
+): Outcome {
   if (context.host.readOnly) return false;
   const { target = 'default' } = options;
   const { rows, skipped } = getPlan(context, category, target);
   if (!rows.length && !skipped.length) return true;
   const restore = target === 'original' ? applyRevert : applyDefault;
   const members = getMembers(context).get(category);
-  const { paths, isDone } = applyRows(context, rows, restore, members);
-  context.emit('category-reset', { category, target, paths, skipped });
-  return isDone;
+  const asked = rows.map((row) => row.path);
+  return applyGuardedReset(context, 'category', asked, (allowed) => {
+    const written = applyAllowedRows(context, rows, allowed, restore, members);
+    const { paths } = written;
+    context.emit('category-reset', { category, target, paths, skipped });
+    return written;
+  });
 }
 
 /** The badge and the reset button of a heading with changes. */

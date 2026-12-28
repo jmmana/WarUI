@@ -226,6 +226,8 @@ type NativeElement = HTMLElement & {
       (war-sort-error)="handleonSortError($event)"
       (war-metadata-recomputed)="handleonMetadataRecomputed($event)"
       (war-defaults-change)="handleonDefaultsChange($event)"
+      (war-before-reset)="handleonBeforeReset($event)"
+      (war-reset-result)="handleonResetResult($event)"
       (war-locale-change)="handleonLocaleChange($event)"
       (war-name-width-change)="handleonNameWidthChange($event)"
       (war-dirty-change)="handleonDirtyChange($event)"
@@ -500,6 +502,10 @@ export class WarPropertyGrid {
   readonly sortError = output<CustomEvent<{ error: unknown }>>();
   readonly metadataRecomputed = output<CustomEvent<{ keys: string[] }>>();
   readonly defaultsChange = output<CustomEvent<{ paths: string[] }>>();
+  readonly beforeReset =
+    output<CustomEvent<{ scope: string; paths: string[] }>>();
+  readonly resetResult =
+    output<CustomEvent<{ reset: string[]; skipped: string[] }>>();
   readonly localeChange = output<CustomEvent<{ locale: string }>>();
   readonly nameWidthChange = output<CustomEvent<{ nameWidth: number }>>();
   readonly dirtyChange = output<CustomEvent<{ dirty: boolean }>>();
@@ -968,6 +974,24 @@ export class WarPropertyGrid {
     const customEvent = event as CustomEvent<{ paths: string[] }>;
 
     this.defaultsChange.emit(customEvent);
+  }
+
+  protected handleonBeforeReset(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      scope: string;
+      paths: string[];
+    }>;
+
+    this.beforeReset.emit(customEvent);
+  }
+
+  protected handleonResetResult(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      reset: string[];
+      skipped: string[];
+    }>;
+
+    this.resetResult.emit(customEvent);
   }
 
   protected handleonLocaleChange(event: Event): void {

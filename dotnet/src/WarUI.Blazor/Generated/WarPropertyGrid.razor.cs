@@ -180,6 +180,8 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnSortError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnMetadataRecomputed { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDefaultsChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBeforeReset { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnResetResult { get; set; }
     [Parameter] public EventCallback<WarPropertyGridLocaleChangeDetail> OnLocaleChange { get; set; }
     [Parameter] public EventCallback<WarPropertyGridNameWidthChangeDetail> OnNameWidthChange { get; set; }
     [Parameter] public EventCallback<WarPropertyGridDirtyChangeDetail> OnDirtyChange { get; set; }
@@ -257,6 +259,8 @@ public partial class WarPropertyGrid : IAsyncDisposable
                 ["war-sort-error"] = nameof(ReceiveOnSortError),
                 ["war-metadata-recomputed"] = nameof(ReceiveOnMetadataRecomputed),
                 ["war-defaults-change"] = nameof(ReceiveOnDefaultsChange),
+                ["war-before-reset"] = nameof(ReceiveOnBeforeReset),
+                ["war-reset-result"] = nameof(ReceiveOnResetResult),
                 ["war-locale-change"] = nameof(ReceiveOnLocaleChange),
                 ["war-name-width-change"] = nameof(ReceiveOnNameWidthChange),
                 ["war-dirty-change"] = nameof(ReceiveOnDirtyChange),
@@ -616,6 +620,18 @@ public partial class WarPropertyGrid : IAsyncDisposable
     public async Task ReceiveOnDefaultsChange(JsonElement detail)
     {
         await OnDefaultsChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBeforeReset(JsonElement detail)
+    {
+        await OnBeforeReset.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnResetResult(JsonElement detail)
+    {
+        await OnResetResult.InvokeAsync(detail);
     }
 
     [JSInvokable]
