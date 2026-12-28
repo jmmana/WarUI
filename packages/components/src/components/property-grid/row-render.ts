@@ -6,7 +6,6 @@ import { isAddedRow } from './dynamic-properties.js';
 import { isRevealedRow } from './history-reveal.js';
 import { getState } from './grid-state.js';
 import { getLabelClass, getMarkKeys } from './row-marks.js';
-import { applyPathReset } from './reset.js';
 import { getFailures } from './multi-validation.js';
 import { getErrorId, renderEditor } from './editor-render.js';
 import { getDescriptionId, getLabelId, getReasonId } from './row-ids.js';
@@ -17,6 +16,7 @@ import {
   type GridContext,
 } from './features/grid.js';
 import { closeLoad } from './lazy-values.js';
+import { renderRestoreButtons } from './row-reset.js';
 import { openPinMenu, renderPinMenu } from './pinning.js';
 import { renderStatusRow } from './lazy-rows.js';
 import { resolveOutsideEdit } from './refresh.js';
@@ -173,20 +173,7 @@ function renderActions(
     row.item || (row.type === 'array' && row.expandable)
       ? loadOptional<typeof Collections>(context.host, 'collections')
       : undefined;
-  return html`${collections?.renderActions(context, row, tab) ?? nothing}${
-    row.changed && !row.item
-      ? html`<button
-          part="reset"
-          type="button"
-          tabindex=${tab}
-          aria-label=${context.text('propertyGridReset', { name: row.label })}
-          title=${context.text('propertyGridReset', { name: row.label })}
-          @click=${() => applyPathReset(context, row.path)}
-        >
-          ↺
-        </button>`
-      : nothing
-  }`;
+  return html`${collections?.renderActions(context, row, tab) ?? nothing}${renderRestoreButtons(context, row, tab)}`;
 }
 
 /** The message of the row and, with several objects, who fails. */

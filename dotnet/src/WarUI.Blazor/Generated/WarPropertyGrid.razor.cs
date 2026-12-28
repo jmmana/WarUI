@@ -120,6 +120,9 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public JsonElement? TranslateText { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public JsonElement? ShowMissingKeys { get; set; }
+    [Parameter] public string? ShowResetButton { get; set; }
+    [Parameter] public JsonElement? ShowRevertButton { get; set; }
+    [Parameter] public JsonElement? ResetShortcut { get; set; }
     [Parameter] public JsonElement? SelectedObject { get; set; }
     [Parameter] public EventCallback<WarPropertyGridPinChangeDetail> OnPinChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnStateRestored { get; set; }
@@ -139,6 +142,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnItemAdded { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemRemoved { get; set; }
     [Parameter] public EventCallback<WarPropertyGridItemMovedDetail> OnItemMoved { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPropertyRevert { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPropertyReset { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValidationChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDescriptorsResolved { get; set; }
@@ -211,6 +215,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
                 ["war-item-added"] = nameof(ReceiveOnItemAdded),
                 ["war-item-removed"] = nameof(ReceiveOnItemRemoved),
                 ["war-item-moved"] = nameof(ReceiveOnItemMoved),
+                ["war-property-revert"] = nameof(ReceiveOnPropertyRevert),
                 ["war-property-reset"] = nameof(ReceiveOnPropertyReset),
                 ["war-validation-change"] = nameof(ReceiveOnValidationChange),
                 ["war-descriptors-resolved"] = nameof(ReceiveOnDescriptorsResolved),
@@ -327,6 +332,9 @@ public partial class WarPropertyGrid : IAsyncDisposable
             ["translateText"] = TranslateText,
             ["locale"] = Locale,
             ["showMissingKeys"] = ShowMissingKeys,
+            ["showResetButton"] = ShowResetButton,
+            ["showRevertButton"] = ShowRevertButton,
+            ["resetShortcut"] = ResetShortcut,
             ["selectedObject"] = SelectedObject,
         });
     }
@@ -437,6 +445,12 @@ public partial class WarPropertyGrid : IAsyncDisposable
     public async Task ReceiveOnItemMoved(WarPropertyGridItemMovedDetail detail)
     {
         await OnItemMoved.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPropertyRevert(JsonElement detail)
+    {
+        await OnPropertyRevert.InvokeAsync(detail);
     }
 
     [JSInvokable]

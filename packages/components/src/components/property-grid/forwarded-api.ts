@@ -63,6 +63,8 @@ export interface PropertyGridForwardedApi {
     options?: { readonly record?: boolean },
   ): Promise<boolean>;
   reset(path?: string | WarPropertyPath): Promise<boolean>;
+  resetToDefault(path: string | WarPropertyPath): Promise<boolean>;
+  revertToOriginal(path: string | WarPropertyPath): Promise<boolean>;
   validate(): Promise<WarPropertyError[]>;
   focusProperty(path: string | WarPropertyPath): Promise<boolean>;
   expandToPath(path: string | WarPropertyPath): Promise<boolean>;

@@ -150,6 +150,9 @@ type NativeElement = HTMLElement & {
     | undefined;
   locale?: string | undefined;
   showMissingKeys?: boolean | undefined;
+  showResetButton?: 'hover' | 'always' | 'never' | undefined;
+  showRevertButton?: boolean | undefined;
+  resetShortcut?: string | false | undefined;
   selectedObject?: object | undefined;
 };
 
@@ -401,6 +404,17 @@ export const WarPropertyGrid = defineComponent({
     },
     locale: { type: null as unknown as PropType<string | undefined> },
     showMissingKeys: { type: null as unknown as PropType<boolean | undefined> },
+    showResetButton: {
+      type: null as unknown as PropType<
+        'hover' | 'always' | 'never' | undefined
+      >,
+    },
+    showRevertButton: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    resetShortcut: {
+      type: null as unknown as PropType<string | false | undefined>,
+    },
     selectedObject: { type: null as unknown as PropType<object | undefined> },
   },
   emits: {
@@ -471,6 +485,13 @@ export const WarPropertyGrid = defineComponent({
     ) => event instanceof CustomEvent,
     'item-moved': (
       event: CustomEvent<{ key: string; fromIndex: number; toIndex: number }>,
+    ) => event instanceof CustomEvent,
+    'property-revert': (
+      event: CustomEvent<{
+        path: string;
+        previousValue: unknown;
+        value: unknown;
+      }>,
     ) => event instanceof CustomEvent,
     'property-reset': (event: CustomEvent<{ keys: string[] }>) =>
       event instanceof CustomEvent,
@@ -634,6 +655,9 @@ export const WarPropertyGrid = defineComponent({
         syncProp(node, 'translateText', props.translateText);
         syncProp(node, 'locale', props.locale);
         syncProp(node, 'showMissingKeys', props.showMissingKeys);
+        syncProp(node, 'showResetButton', props.showResetButton);
+        syncProp(node, 'showRevertButton', props.showRevertButton);
+        syncProp(node, 'resetShortcut', props.resetShortcut);
         syncProp(node, 'selectedObject', props.selectedObject);
       },
       { flush: 'post' },
@@ -755,6 +779,15 @@ export const WarPropertyGrid = defineComponent({
             }>,
           ) => {
             emit('item-moved', event);
+          },
+          'on:war-property-revert': (
+            event: CustomEvent<{
+              path: string;
+              previousValue: unknown;
+              value: unknown;
+            }>,
+          ) => {
+            emit('property-revert', event);
           },
           'on:war-property-reset': (event: CustomEvent<{ keys: string[] }>) => {
             emit('property-reset', event);
