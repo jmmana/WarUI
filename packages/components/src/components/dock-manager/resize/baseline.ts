@@ -2,14 +2,21 @@ import type { DockLayout } from '@warlockcode/warui-core/dock/layout';
 import type { WarDockManager } from '../war-dock-manager.js';
 import { getShares, getSplitKey, getSplits } from './model.js';
 import { getResizeHost } from './session.js';
-import { getUnits, getWeights } from './units.js';
+import { getChild, getUnits, getWeights } from './units.js';
+
+/** How a split started. */
+interface Start {
+  weights: number[];
+  units: (number | string)[];
+  collapsed: boolean[];
+}
 
 /** How many states of one split are remembered to tell an echo apart. */
 const KEPT = 60;
 
 interface Baseline {
   /** The weights `reset` goes back to, and the sizes as written. */
-  initial: Map<string, { weights: number[]; units: (number | string)[] }>;
+  initial: Map<string, Start>;
   /** The sizes this dock showed or sent, which the app may send back. */
   known: Map<string, Set<string>>;
   layout?: DockLayout | null;
@@ -66,6 +73,7 @@ export function syncInitial(host: WarDockManager): void {
       baseline.initial.set(key, {
         weights: getWeights(node),
         units: getUnits(node),
+        collapsed: getShares(node).map((_, i) => !!getChild(node, i).collapsed),
       });
   }
   setKnown(host, current);
@@ -82,4 +90,12 @@ export function getInitialUnits(
   key: string,
 ): (number | string)[] {
   return getBaseline(host).initial.get(key)?.units ?? [];
+}
+
+/** Which children of a split started collapsed. */
+export function getInitialCollapsed(
+  host: WarDockManager,
+  key: string,
+): boolean[] {
+  return getBaseline(host).initial.get(key)?.collapsed ?? [];
 }

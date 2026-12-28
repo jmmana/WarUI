@@ -1,0 +1,7 @@
+{
+  "tolerance": 0,
+  "budgets": {
+    "fps-40": 50,
+    "layout-ms-100": 4
+  }
+}

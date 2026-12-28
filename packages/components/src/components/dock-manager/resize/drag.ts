@@ -9,6 +9,7 @@ import {
   type Resize,
 } from './session.js';
 import { getChild, isFixed, parseLimit } from './units.js';
+import { getLinks } from './link.js';
 import { resolveProposal } from './veto.js';
 import { emitWarning } from './warn.js';
 
@@ -81,6 +82,8 @@ function handleExpand(
   };
   resize.node = node;
   resize.expanded = target;
+  // The splitter can move its group again.
+  resize.links = getLinks(host, order, [index]);
   // Later moves count from the minimum, so the splitter meets the pointer.
   const shift = (base - collapsedSize) * (target === index ? -1 : 1);
   resize.origin = { pixels: at(base), delta: shift };

@@ -43,7 +43,7 @@ export default dockResizeExample(
       );
       addToggle(panel, 'Show link indicators', false, (isOn) => {
         style.textContent = isOn
-          ? 'war-dock-manager::part(divider)[data-link] { outline: 2px dotted currentColor; }'
+          ? 'war-dock-manager::part(linked) { outline: 2px dotted currentColor; }'
           : '';
       });
       s.addEventListener('war-resize-end', (event) => {

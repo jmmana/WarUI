@@ -1,7 +1,7 @@
 import type { DockValidationIssue } from '@warlockcode/warui-core/dock/validate';
 import type { WarDockManager } from '../war-dock-manager.js';
 import { handleAnimation, type AnimateOptions } from './animate.js';
-import { getInitialUnits } from './baseline.js';
+import { getInitialCollapsed, getInitialUnits } from './baseline.js';
 import { getPane, toggleCollapsed } from './collapse.js';
 import { getLayoutErrors, type CheckOptions } from './layout-check.js';
 import { getSplitId, getSplitKey, getSplits } from './model.js';
@@ -13,6 +13,7 @@ import {
   type DockSizes,
   type RestoreOptions,
 } from './persist.js';
+import { syncLinked } from './link-sync.js';
 import {
   applySizes,
   createResize,
@@ -23,7 +24,8 @@ import {
   getSplitElement,
   measureSplit,
 } from './session.js';
-import { getChild, getUnits, parseRequest } from './units.js';
+import { parseRequest } from './request.js';
+import { getUnits } from './units.js';
 import { resolveProposal } from './veto.js';
 
 /** The position of the split with this id; throws when there is none. */
@@ -87,12 +89,18 @@ export async function handleReset(
   await Promise.all(
     orders.map(async (order) => {
       const node = getSplit(host, order)!;
-      for (const i of (node.children ?? []).keys())
-        if (getChild(node, i).collapsed)
-          await toggleCollapsed(host, order, i, false, 'api');
-      const units = getInitialUnits(host, getSplitKey(node));
+      const key = getSplitKey(node);
+      const units = getInitialUnits(host, key);
+      const folded = getInitialCollapsed(host, key);
+      const toggle = async (collapsed: boolean): Promise<void> => {
+        for (const [i, was] of folded.entries())
+          if (was === collapsed)
+            await toggleCollapsed(host, order, i, collapsed, 'api');
+      };
+      await toggle(false);
       if (units.length)
         await setSizes(host, getSplitId(node, order), units, options);
+      await toggle(true);
     }),
   );
 }
@@ -133,12 +141,12 @@ export function getSizesToSave(host: WarDockManager): DockSizes {
 }
 
 /** Puts saved sizes back; panes are matched by their node id. */
-export function setSavedSizes(
+export async function setSavedSizes(
   host: WarDockManager,
   state: DockSizes | string,
   options: RestoreOptions = {},
-): void {
-  const saved = parseSavedSizes(state);
+): Promise<void> {
+  const saved = parseSavedSizes(state, options);
   const unknown = getUnknownIds(getResizeHost(host).current, saved);
   if (unknown.length) {
     const text = `restoreSizes: no pane "${unknown.join('", "')}"`;
@@ -148,12 +156,16 @@ export function setSavedSizes(
   const spaces = getSplits(getResizeHost(host).current).map(
     (_, order) => measureSplit(host, order).space,
   );
+  const restored = new Set<number>();
   getResizeHost(host).edit((layout) => {
-    getSplits(layout).forEach((node, order) =>
-      applySavedSizes(node, saved, spaces[order]!),
-    );
+    getSplits(layout).forEach((node, order) => {
+      if (applySavedSizes(node, saved, spaces[order]!)) restored.add(order);
+    });
     return layout;
   });
+  await host.updateComplete;
+  // A state that names one row of a linked group moves the others with it.
+  await syncLinked(host, (order) => restored.has(order));
 }
 
 /** Every fault of a layout, with its path and code. */

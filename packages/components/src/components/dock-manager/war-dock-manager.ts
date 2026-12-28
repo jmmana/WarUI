@@ -9,6 +9,7 @@ import '@warlockcode/warui-core/dock/document-area';
 import type { DockValidationIssue } from '@warlockcode/warui-core/dock/validate';
 import type { AnimateOptions as DockAnimateOptions } from './resize/animate.js';
 import type { DockSizes } from './resize/persist.js';
+import { parseIsDrawable } from './dock-manager-shape.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import { dockStyles } from './dock-styles.js';
@@ -65,6 +66,7 @@ registerMessages('dock-manager', 'en', dockManagerMessages);
  * changing. Detail: paneId, width, height.
  * @fires war-layout-error - The assigned layout has faults. Detail: errors.
  * @csspart divider
+ * @csspart linked - A divider that moves with others.
  * @csspart zone
  * @slot - Pane contents; each child uses the pane id as its slot name.
  */
@@ -186,6 +188,10 @@ export class WarDockManager extends WarDockManagerBaseGroupRender {
       host.source = this.layout;
       if (this.layout) {
         try {
+          if (!parseIsDrawable(this.layout.root))
+            throw new TypeError(
+              'Every layout node and pane must be an object.',
+            );
           host.current = normalizeLayout(this.layout).layout;
         } catch (error) {
           host.current = null;
@@ -195,7 +201,9 @@ export class WarDockManager extends WarDockManagerBaseGroupRender {
     }
     for (const root of host.roots()) host.markVisited(root);
     this.floats = host.current ? getFloating(host.current).length > 0 : false;
-    this.splits = host.current?.root.type === 'split';
+    // A layout that cannot be drawn still loads the code that says why.
+    const root = host.current?.root ?? this.layout?.root;
+    this.splits = root?.type === 'split';
   }
 
   /** Restores the saved signature when the element connects. */

@@ -2,6 +2,12 @@ import {
   validateDockLayout,
   type DockValidationIssue,
 } from '@warlockcode/warui-core/dock/validate';
+import {
+  formatValue,
+  parseShape,
+  type Add,
+  type Node,
+} from './layout-shape.js';
 import { parseLimit } from './units.js';
 
 const SIZES = ['size', 'minSize', 'maxSize'] as const;
@@ -44,9 +50,6 @@ export interface CheckOptions {
   strict?: boolean;
 }
 
-type Node = Record<string, unknown> & { children?: Node[] };
-type Add = (code: string, path: string, message: string) => void;
-
 /** Reports the sizes and choices of one node that cannot be read. */
 function handleNodeCheck(node: Node, path: string, add: Add): void {
   for (const name of SIZES) {
@@ -55,7 +58,7 @@ function handleNodeCheck(node: Node, path: string, add: Add): void {
       add(
         'invalid-size',
         `${path}.${name}`,
-        `${JSON.stringify(value)} is not a number, px or %`,
+        `${formatValue(value)} is not a number, px or %`,
       );
   }
   for (const [name, allowed] of Object.entries(CHOICES)) {
@@ -93,23 +96,29 @@ export function getLayoutErrors(
     errors.push({ code, path, message, severity });
   };
   try {
-    JSON.stringify(config);
+    JSON.stringify(config, (_, value: unknown) =>
+      typeof value === 'bigint' ? String(value) : value,
+    );
   } catch {
     add('circular', '$', 'The layout refers to itself');
     return errors;
   }
   const { version, root } = (config ?? {}) as {
     version?: unknown;
-    root?: Node;
+    root?: unknown;
   };
   if (version !== undefined && version !== 1)
     add(
       'unsupported-version',
       '$.version',
-      `Schema version ${JSON.stringify(version)} is not 1`,
+      `Schema version ${formatValue(version)} is not 1`,
     );
-  errors.push(...validateDockLayout(config).errors);
-  if (root) handleNodeCheck(root, '$.root', add);
+  const safe = root ? parseShape(root, '$.root', add) : undefined;
+  const checked = validateDockLayout({ root: safe } as never).errors;
+  errors.push(
+    ...checked.map((issue) => ({ ...issue, path: `$.${issue.path}` })),
+  );
+  if (safe) handleNodeCheck(safe, '$.root', add);
   return errors;
 }
 

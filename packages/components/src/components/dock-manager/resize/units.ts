@@ -109,32 +109,3 @@ export function applyPixels(node: DockNode, pixels: number[]): void {
     else if (parsePercent(options.size) !== null) delete options.size;
   });
 }
-
-/**
- * The pixels asked for by `setSizes`: `'px'` values are exact, numbers and
- * `'%'` share what is left, and the limits of each pane apply.
- */
-export function parseRequest(
-  node: DockNode,
-  input: (number | string)[],
-  space: number,
-): number[] | null {
-  if (input.length !== node.children?.length) return null;
-  const exact = input.map(parsePixels);
-  const weights = input.map((item, i) =>
-    exact[i] === null ? (parsePercent(item) ?? Number(item)) : 0,
-  );
-  if (weights.some((item) => !Number.isFinite(item) || item < 0)) return null;
-  const taken = exact.reduce<number>((sum, item) => sum + (item ?? 0), 0);
-  const total = weights.reduce((sum, item) => sum + item, 0);
-  if (total <= 0 && taken <= 0) return null;
-  const left = Math.max(0, space - taken);
-  return input.map((_, i) => {
-    const asked = exact[i] ?? (left * (weights[i] ?? 0)) / (total || 1);
-    const { minSize, maxSize } = getChild(node, i);
-    const min =
-      parseLimit(minSize, space) ?? (MIN_SHARE * space) / input.length;
-    const max = parseLimit(maxSize, space) ?? Infinity;
-    return Math.min(max, Math.max(min, asked));
-  });
-}

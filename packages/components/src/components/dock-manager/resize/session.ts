@@ -216,14 +216,23 @@ export function applyStart(host: WarDockManager, resize: Resize): void {
   resize.after = resize.before;
   resize.unitsAfter = resize.unitsBefore;
   getResizeHost(host).edit((layout) => {
-    const node = getSplits(layout)[resize.order];
-    if (!node) return layout;
-    node['sizes'] = structuredClone(resize.node['sizes']);
-    node.children?.forEach((child, i) => {
-      if (i === resize.expanded) child['collapsed'] = true;
-      const size = resize.node.children?.[i]?.['size'];
-      if (size !== undefined) child['size'] = size;
-    });
+    const splits = getSplits(layout);
+    const members = resize.links.flatMap((link) => link.members);
+    for (const { order, node: from } of [resize, ...members]) {
+      const node = splits[order];
+      if (node) applyNode(node, from);
+    }
+    const child = splits[resize.order]?.children?.[resize.expanded ?? -1];
+    if (child) child['collapsed'] = true;
     return layout;
+  });
+}
+
+/** Copies the sizes of a split as it was written before. */
+function applyNode(node: DockNode, from: DockNode): void {
+  node['sizes'] = structuredClone(from['sizes']);
+  node.children?.forEach((child, i) => {
+    const size = from.children?.[i]?.['size'];
+    if (size !== undefined) child['size'] = size;
   });
 }

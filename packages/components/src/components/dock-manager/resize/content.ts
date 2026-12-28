@@ -37,10 +37,13 @@ export function syncContent(host: WarDockManager) {
       if (!view) return;
       if (!sizes.size) measure(true);
       view.clearTimeout(timer);
-      timer = view.setTimeout(
-        () => measure(false),
-        host.paneContentResizeDebounce,
-      );
+      const settle = (): void => {
+        // Panes still moving: their size is not the final one.
+        if (host.renderRoot.querySelector('.cell[style*="transition"]'))
+          timer = view.setTimeout(settle, host.paneContentResizeDebounce);
+        else measure(false);
+      };
+      timer = view.setTimeout(settle, host.paneContentResizeDebounce);
     },
     stop(): void {
       view?.clearTimeout(timer);

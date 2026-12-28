@@ -234,6 +234,7 @@ function syncLinkMark(
   sash: HTMLElement,
   group: string | undefined,
 ): void {
+  sash.setAttribute('part', group ? 'divider linked' : 'divider');
   if (!group) {
     delete sash.dataset['link'];
     sash.removeAttribute('aria-description');

@@ -57,16 +57,26 @@ export default dockResizeExample(
       const meter = el('output', '', { 'aria-label': 'Meters' });
       meter.hidden = true;
       let fps = 0;
+      let layoutTime = 0;
+      const report = () => {
+        meter.textContent = `${fps} fps, layout ${layoutTime.toFixed(1)} ms, ${redraws} redraws`;
+      };
       s.addEventListener('war-pane-content-resize', (event) => {
         const { detail } = event as CustomEvent<{
           paneId: string;
           width: number;
         }>;
-        const start = view.performance.now();
         draw(detail.paneId, detail.width);
         redraws += 1;
-        const took = (view.performance.now() - start).toFixed(1);
-        meter.textContent = `${fps} fps, ${redraws} redraws, last in ${took} ms`;
+        report();
+      });
+      // From the new sizes to the panes laid out with them.
+      s.addEventListener('war-resize', () => {
+        const start = view.performance.now();
+        void s.updateComplete.then(() => {
+          void s.offsetHeight;
+          layoutTime = view.performance.now() - start;
+        });
       });
       const panel = { stage, el };
       const show = () => showLayout(s, layout(count, mode));
@@ -94,11 +104,16 @@ export default dockResizeExample(
       addToggle(panel, 'Show meters', false, (isOn) => {
         meter.hidden = !isOn;
         view.cancelAnimationFrame(frame);
-        let last = view.performance.now();
+        let since = view.performance.now();
+        let frames = 0;
         const tick = (now: number) => {
-          fps = Math.round(1000 / (now - last || 16));
-          meter.title = `${fps} fps`;
-          last = now;
+          frames += 1;
+          if (now - since >= 500) {
+            fps = Math.round((frames * 1000) / (now - since));
+            since = now;
+            frames = 0;
+            report();
+          }
           if (meter.isConnected) frame = view.requestAnimationFrame(tick);
         };
         if (isOn) frame = view.requestAnimationFrame(tick);

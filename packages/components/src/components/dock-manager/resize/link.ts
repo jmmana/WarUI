@@ -1,8 +1,10 @@
 import type { DockNode } from '@warlockcode/warui-core/dock/document-area';
+import { getFloating } from '@warlockcode/warui-core/dock/floating';
+import type { DockLayout } from '@warlockcode/warui-core/dock/layout';
 import type { WarDockManager } from '../war-dock-manager.js';
 import { getSplitId, getSplitters, getSplits } from './model.js';
 import { computeSizes, getResizeHost, measureSplit } from './session.js';
-import { applyPixels } from './units.js';
+import { applyPixels, getChild } from './units.js';
 import { emitWarning } from './warn.js';
 
 /** A splitter of a resize and the ones that move with it. */
@@ -31,6 +33,35 @@ export function getLinkGroup(
   return list?.[index]?.linkGroup;
 }
 
+/** The splits inside a collapsed child. */
+function getHiddenSplits(layout: DockLayout | null): Set<DockNode> {
+  const hidden = new Set<DockNode>();
+  const walk = (node: DockNode, isHidden: boolean): void => {
+    if (isHidden) hidden.add(node);
+    node.children?.forEach((child, i) =>
+      walk(child, isHidden || !!getChild(node, i).collapsed),
+    );
+  };
+  if (layout)
+    [layout.root, ...getFloating(layout).map((w) => w.root)].forEach((root) =>
+      walk(root, false),
+    );
+  return hidden;
+}
+
+/** True when a splitter can move with its group: shown, both sides open. */
+export function isFollowing(
+  node: DockNode,
+  index: number,
+  hidden: ReadonlySet<DockNode>,
+): boolean {
+  return (
+    !hidden.has(node) &&
+    !getChild(node, index).collapsed &&
+    !getChild(node, index + 1).collapsed
+  );
+}
+
 /** The other splitters of its group, in splits of the same orientation. */
 export function getLinked(
   host: WarDockManager,
@@ -41,11 +72,14 @@ export function getLinked(
   const splits = getSplits(current);
   const own = splits[order];
   const group = own && getLinkGroup(own, index);
-  if (!group) return [];
+  const hidden = getHiddenSplits(current);
+  if (!group || !isFollowing(own, index, hidden)) return [];
   return getSplitters(current).flatMap((at) => {
     const node = splits[at.order]!;
     const isSelf = at.order === order && at.index === index;
     if (isSelf || getLinkGroup(node, at.index) !== group) return [];
+    // A collapsed member is left alone until it is back.
+    if (!isFollowing(node, at.index, hidden)) return [];
     if (node['orientation'] !== own['orientation']) {
       const text = `linkGroup "${group}" joins different orientations`;
       emitWarning(host, text, text, true);
@@ -57,7 +91,11 @@ export function getLinked(
 }
 
 /** Where a splitter is, as a share of its split. */
-function computeShare(pixels: number[], index: number, space: number): number {
+export function computeShare(
+  pixels: number[],
+  index: number,
+  space: number,
+): number {
   return (
     pixels.slice(0, index + 1).reduce((sum, size) => sum + size, 0) / space
   );

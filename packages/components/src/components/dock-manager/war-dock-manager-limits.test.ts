@@ -161,7 +161,7 @@ describe('war-dock-manager limits and units', () => {
     const dock = await mount([{ maxSize: '50%' }, {}], [0.5, 0.5]);
     await dock.setSizes('root', ['80%', '20%']);
     expect(sizes(dock)[0]! / (sizes(dock)[0]! + sizes(dock)[1]!)).toBeCloseTo(
-      0.5 / 0.7,
+      0.5,
     );
   });
 });
