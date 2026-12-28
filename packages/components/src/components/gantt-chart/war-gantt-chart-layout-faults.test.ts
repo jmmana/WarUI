@@ -78,6 +78,22 @@ describe('GANT-A01-F19 sideways wheel over the table', () => {
   });
 });
 
+describe('GANT-A01-F20 a smooth scroll right after a jump', () => {
+  it('is not dragged back by a second report of the pane that followed', async () => {
+    const chart = await createChart();
+    const grid = getOne(chart, '.grid-scroll');
+    const lane = getOne(chart, '.timeline-pane');
+    chart.bodyScrollTop = 0;
+    lane.scrollTop = 30;
+    lane.dispatchEvent(new Event('scroll'));
+    grid.dispatchEvent(new Event('scroll'));
+    // The timeline goes on; the table reports the same place once more.
+    lane.scrollTop = 80;
+    grid.dispatchEvent(new Event('scroll'));
+    expect(lane.scrollTop).toBe(80);
+  });
+});
+
 describe('GANT-A01-F21 the focused row out of view', () => {
   it('keeps the focus while the rows around it change', async () => {
     const chart = await createChart({

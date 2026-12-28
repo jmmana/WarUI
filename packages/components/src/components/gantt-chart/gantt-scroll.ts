@@ -22,10 +22,10 @@ const echoes = new WeakMap<HTMLElement, number>();
 
 /** Gives the other pane the vertical scroll of the one that moved. */
 export function syncPanes(host: WarGanttChart, source: HTMLElement): void {
-  const echo = echoes.get(source);
+  // Writing an echo back would stop a scroll that is still moving (WebKit).
+  // One write can be reported twice, so the echo stays until the pane leaves it.
+  if (Math.abs(echoes.get(source)! - source.scrollTop) < 1) return;
   echoes.delete(source);
-  // Writing that echo back would stop a scroll that is still moving (WebKit).
-  if (echo !== undefined && Math.abs(echo - source.scrollTop) < 1) return;
   const other =
     source.className === 'timeline-pane'
       ? getElement(host, '.grid-scroll')
@@ -44,6 +44,7 @@ export function applyScrollTop(host: WarGanttChart, top: number): void {
   const scroller = getScroller(host);
   if (!scroller) return;
   scroller.scrollTop = top;
+  echoes.delete(scroller);
   syncPanes(host, scroller);
 }
 
