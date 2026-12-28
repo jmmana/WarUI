@@ -1,3 +1,4 @@
+import { addToggle } from '../../lib/dock-resize-controls.js';
 import {
   dockResizeExample,
   pane,
@@ -23,7 +24,23 @@ export default dockResizeExample(
   'In push mode a drag past a neighbour minimum takes space from the next pane, then the one after.',
   () => layout('push'),
   {
-    setup: ({ s, button, log }) => {
+    setup: ({ s, stage, el, button, log }) => {
+      let isMarked = false;
+      const mark = (pushed: number[]) => {
+        for (let i = 0; i < 4; i += 1) {
+          const body = s.querySelector<HTMLElement>(`[slot="p${i + 1}-pane"]`);
+          if (body)
+            body.style.background =
+              isMarked && pushed.includes(i) ? 'rgb(102 51 153 / 25%)' : '';
+        }
+      };
+      addToggle({ stage, el }, 'Show pushed panes', false, (isOn) => {
+        isMarked = isOn;
+        mark([]);
+      });
+      s.addEventListener('war-resize', (event) =>
+        mark((event as CustomEvent<{ pushed: number[] }>).detail.pushed),
+      );
       button('Mode stop', () => showLayout(s, layout('stop')));
       button('Mode push', () => showLayout(s, layout('push')));
       button('Push and restore on reverse', () =>

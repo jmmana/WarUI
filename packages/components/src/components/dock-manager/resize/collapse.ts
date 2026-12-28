@@ -1,7 +1,14 @@
 import type { DockNode } from '@warlockcode/warui-core/dock/document-area';
 import type { WarDockManager } from '../war-dock-manager.js';
-import { getSplitId, getSplits } from './model.js';
-import { getResizeHost, measureSplit, type ResizeSource } from './session.js';
+import { getSplitId, getSplits, getSplitters } from './model.js';
+import {
+  getCells,
+  getResizeHost,
+  getSashes,
+  getSplitElement,
+  measureSplit,
+  type ResizeSource,
+} from './session.js';
 import { getChild, type SplitChild } from './units.js';
 
 /** The child a splitter collapses, or null when neither can collapse. */
@@ -28,6 +35,35 @@ export function getPane(
     if (index >= 0) return { order, index };
   }
   return null;
+}
+
+/** True when the focus is in the pane, slotted content included. */
+function isFocusInside(
+  host: WarDockManager,
+  order: number,
+  index: number,
+): boolean {
+  const cell = getCells(getSplitElement(host, order))[index];
+  let active: Element | null = host.ownerDocument.activeElement;
+  if (active === host) return !!cell?.contains(host.shadowRoot!.activeElement);
+  while (active && active.parentElement !== host) active = active.parentElement;
+  // By name: the pane's slot is the one that shows this child of the dock.
+  const slots = Array.from(cell?.querySelectorAll('slot') ?? []);
+  return !!active && slots.some((slot) => slot.name === active.slot);
+}
+
+/** Gives the focus to the splitter beside a pane that was collapsed. */
+function setSplitterFocus(
+  host: WarDockManager,
+  order: number,
+  index: number,
+): void {
+  const at = getSplitters(getResizeHost(host).current).findIndex(
+    (splitter) =>
+      splitter.order === order &&
+      (splitter.index === index || splitter.index === index - 1),
+  );
+  getSashes(host)[at]?.focus();
 }
 
 /**
@@ -63,6 +99,7 @@ export async function toggleCollapsed(
       }),
     );
   if (!emit(`war-before-${name}`)) return false;
+  const lost = collapsed && isFocusInside(host, order, index);
   getResizeHost(host).edit((layout) => {
     const options = getSplits(layout)[order]?.children?.[index] as unknown as
       SplitChild | undefined;
@@ -71,6 +108,7 @@ export async function toggleCollapsed(
     return layout;
   });
   await host.updateComplete;
+  if (lost) setSplitterFocus(host, order, index);
   emit(`war-${name}`, { pixelsAfter: measureSplit(host, order).pixels });
   return true;
 }

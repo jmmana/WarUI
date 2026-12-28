@@ -223,6 +223,7 @@ export const WarDockManager = defineComponent({
       event instanceof CustomEvent,
     'container-resize': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
+    snap: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -359,6 +360,9 @@ export const WarDockManager = defineComponent({
           },
           'on:war-container-resize': (event: CustomEvent<unknown>) => {
             emit('container-resize', event);
+          },
+          'on:war-snap': (event: CustomEvent<unknown>) => {
+            emit('snap', event);
           },
         },
         [...(slots.default?.() ?? [])],

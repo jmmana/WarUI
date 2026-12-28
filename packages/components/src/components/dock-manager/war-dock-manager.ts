@@ -53,6 +53,11 @@ registerMessages('dock-manager', 'en', dockManagerMessages);
  * @csspart strip
  * @csspart tab
  * @csspart panel
+ * @cssprop --war-splitter-color - Colour of a splitter.
+ * @cssprop --war-splitter-hover-color - Colour of a splitter under the pointer.
+ * @cssprop --war-splitter-hover-delay - Wait before that colour shows.
+ * @cssprop --war-splitter-ghost-color - Colour of the line of a ghost drag.
+ * @fires war-snap - A splitter entered a snap point.
  * @csspart divider
  * @csspart zone
  * @slot - Pane contents; each child uses the pane id as its slot name.

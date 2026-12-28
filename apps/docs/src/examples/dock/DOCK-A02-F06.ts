@@ -1,3 +1,4 @@
+import { addToggle, createOverlay } from '../../lib/dock-resize-controls.js';
 import {
   dockResizeExample,
   pane,
@@ -37,6 +38,25 @@ export default dockResizeExample(
       const max = field('maxSize', '50%');
       button('Apply limits', () => showLayout(s, layout(min.value, max.value)));
       button('Narrow container', () => (s.style.inlineSize = '200px'));
+      const panel = { stage, el };
+      const draw = createOverlay(panel, s);
+      let isShown = false;
+      const show = () => {
+        const bars = s.shadowRoot?.querySelectorAll('[role=separator]') ?? [];
+        draw(
+          isShown
+            ? [...bars].map((bar) => ({
+                from: Number(bar.getAttribute('aria-valuemin')) / 100,
+                to: Number(bar.getAttribute('aria-valuemax')) / 100,
+              }))
+            : [],
+        );
+      };
+      addToggle(panel, 'Show constraint overlay', false, (isOn) => {
+        isShown = isOn;
+        show();
+      });
+      s.addEventListener('war-resize-end', show);
       button('Clip instead of scroll', () => {
         const root = layout(min.value, max.value);
         showLayout(s, { ...root, minOverflow: 'clip' });

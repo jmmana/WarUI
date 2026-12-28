@@ -36,6 +36,19 @@ export function getSplitId(node: DockNode, order: number): string {
   return node.id ?? `split-${order}`;
 }
 
+/**
+ * What tells one split from another: its id and what it holds. Unlike its
+ * position, it stays with the split when others are added or removed.
+ */
+export function getSplitKey(node: DockNode): string {
+  const name = (child: DockNode): string =>
+    child.id ??
+    child.panes?.map((pane) => pane.id).join() ??
+    child.children?.map(name).join() ??
+    '';
+  return JSON.stringify([node.id, node.children?.map(name)]);
+}
+
 /** The share of each child of a split. */
 export function getShares(node: DockNode): number[] {
   const sizes = (node['sizes'] as number[] | undefined) ?? [];

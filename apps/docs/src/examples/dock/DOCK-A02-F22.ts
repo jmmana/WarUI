@@ -1,62 +1,64 @@
-import type { Example } from '../../lib/examples.js';
+import { addSelect, addSlider } from '../../lib/dock-resize-controls.js';
 import {
-  shouldStartResize,
-  splitterHitSize,
-  type DockLayout,
-} from '@warlockcode/warui-core';
-import { lab } from '../../lib/dock-demo.js';
+  dockResizeExample,
+  pane,
+  showLayout,
+  split,
+  type DockNode,
+} from '../../lib/dock-resize-example.js';
 
-const source =
-  "import { shouldStartResize, splitterHitSize, type DockLayout } from '@warlockcode/warui-core';\n\n// input: the JSON shown in the editor\nfunction run(input: unknown) {\n  const cases = [\n    { pointerType: 'mouse', heldMs: 0 },\n    { pointerType: 'pen', heldMs: 0 },\n    { pointerType: 'touch', heldMs: 100, touchActivation: 'longPress' },\n    { pointerType: 'touch', heldMs: 500, touchActivation: 'longPress' },\n    { pointerType: 'touch', heldMs: 0, touchActivation: 'immediate' },\n  ] as const;\n  return cases.map((c) => ({ ...c, starts: shouldStartResize(c), hitSize: splitterHitSize(c.pointerType) }));\n}\n";
+const layout = (
+  touchActivation = 'longPress',
+  longPressDelay = 300,
+  touchHitAreaSize = 32,
+): DockNode => ({
+  ...split(
+    'root',
+    'horizontal',
+    [0.5, 0.5],
+    [pane('left', 'Left'), pane('right', 'Right')],
+  ),
+  splitters: [{ touchActivation, longPressDelay, touchHitAreaSize }],
+});
 
-const initial: unknown = {};
-
-function run(input: unknown): unknown {
-  const cases = [
-    { pointerType: 'mouse', heldMs: 0 },
-    { pointerType: 'pen', heldMs: 0 },
-    { pointerType: 'touch', heldMs: 100, touchActivation: 'longPress' },
-    { pointerType: 'touch', heldMs: 500, touchActivation: 'longPress' },
-    { pointerType: 'touch', heldMs: 0, touchActivation: 'immediate' },
-  ] as const;
-  return cases.map((c) => ({
-    ...c,
-    starts: shouldStartResize(c),
-    hitSize: splitterHitSize(c.pointerType),
-  }));
-}
-
-export default {
-  featureId: 'DOCK-A02-F22',
-  title: 'Touch and pen resizing',
-  description:
-    'Touch gets a larger hit area and can require a long press so scrolling is not hijacked.',
-  expectedBehavior:
-    'Run decides whether a resize starts for mouse, pen and touch with immediate or long-press activation.',
-  status: 'experimental',
-  controls: [],
-  api: [
-    {
-      kind: 'Function',
-      name: 'shouldStartResize',
-      type: '(input) => boolean',
-      description: 'Applies touchActivation and longPressDelay.',
+export default dockResizeExample(
+  'DOCK-A02-F22',
+  'Touch and pen resizing',
+  'With a finger, press and hold 300ms, then drag; a quick swipe scrolls. Try it on a tablet or in the device mode of the browser.',
+  () => layout(),
+  {
+    setup: ({ s, stage, el }) => {
+      let mode = 'longPress';
+      let delay = 300;
+      let size = 32;
+      const show = () => showLayout(s, layout(mode, delay, size));
+      const panel = { stage, el };
+      stage.append(
+        el('p', 'Touch: use a tablet, or the device mode of the browser.'),
+      );
+      addSelect(panel, 'Activation', ['longPress', 'immediate'], (value) => {
+        mode = value;
+        show();
+      });
+      addSlider(
+        panel,
+        'Long-press delay (ms)',
+        { min: 100, max: 1000, value: 300 },
+        (value) => {
+          delay = value;
+          show();
+        },
+      );
+      addSlider(
+        panel,
+        'Touch hit area',
+        { min: 24, max: 64, value: 32 },
+        (value) => {
+          size = value;
+          show();
+        },
+      );
     },
-    {
-      kind: 'Function',
-      name: 'splitterHitSize',
-      type: '(pointerType, options?) => number',
-      description: 'Touch hit areas are at least touchHitAreaSize.',
-    },
-  ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript module for Blazor interop\n' + source,
+    code: "{ splitters: [{ touchActivation: 'longPress', longPressDelay: 300, touchHitAreaSize: 32 }] }\n// defaults: 'immediate', 400ms, 24px on coarse pointers",
   },
-  render(target) {
-    lab(target, { input: initial, run });
-  },
-} satisfies Example;
+);

@@ -101,6 +101,7 @@ public partial class WarDockManager : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnExpand { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSplitterDblclick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnContainerResize { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSnap { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -182,6 +183,7 @@ public partial class WarDockManager : IAsyncDisposable
                 ["war-expand"] = nameof(ReceiveOnExpand),
                 ["war-splitter-dblclick"] = nameof(ReceiveOnSplitterDblclick),
                 ["war-container-resize"] = nameof(ReceiveOnContainerResize),
+                ["war-snap"] = nameof(ReceiveOnSnap),
             });
         }
 
@@ -363,6 +365,12 @@ public partial class WarDockManager : IAsyncDisposable
     public async Task ReceiveOnContainerResize(JsonElement detail)
     {
         await OnContainerResize.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSnap(JsonElement detail)
+    {
+        await OnSnap.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

@@ -1,4 +1,6 @@
 import { css, type ReactiveController } from 'lit';
+import type { DockLayout } from '@warlockcode/warui-core/dock/layout';
+import { setKnown } from '../resize/baseline.js';
 import type { WarDockManager } from '../war-dock-manager.js';
 import { getSplitId, getSplits } from '../resize/model.js';
 import {
@@ -13,16 +15,19 @@ import { getUnits, parseRequest } from '../resize/units.js';
 import { openDrag, type DragEnd } from '../resize/pointer.js';
 import {
   getPlace,
+  getSplitter,
   handleKey,
   isDisabled,
   syncSplitters,
 } from '../resize/splitters.js';
+import { appearanceStyles } from '../resize/appearance.js';
+import { handlePress } from '../resize/touch.js';
 import { syncContainer, type ContainerWatch } from '../resize/container.js';
 import { handleAction } from '../resize/actions.js';
 import { getPane, toggleCollapsed } from '../resize/collapse.js';
 import { resolveProposal } from '../resize/veto.js';
 
-export const styles = css`
+const dragStyles = css`
   :host([data-resizing]) {
     user-select: none;
     -webkit-user-select: none;
@@ -31,6 +36,11 @@ export const styles = css`
   :host([data-resizing='vertical']) {
     cursor: row-resize;
   }
+`;
+
+export const styles = css`
+  ${appearanceStyles}
+  ${dragStyles}
 `;
 
 /** What a drag relies on: the split, its panes and its direction. */
@@ -57,17 +67,23 @@ function createDrags(host: WarDockManager) {
       const node = getSplit(host, place.order);
       if (close || pointer.button > 0 || !node) return;
       if (isDisabled(node, place.index)) return;
-      place.sash.focus({ preventScroll: true });
-      order = place.order;
-      shape = getShape(host, order);
-      close = openDrag(
-        host,
-        place.sash,
-        pointer,
-        place.order,
-        place.index,
-        () => (close = null),
-      );
+      const open = (): void => {
+        place.sash.focus({ preventScroll: true });
+        order = place.order;
+        shape = getShape(host, order);
+        close = openDrag(
+          host,
+          place.sash,
+          pointer,
+          place.order,
+          place.index,
+          () => (close = null),
+        );
+      };
+      const looks = getSplitter(node, place.index);
+      handlePress(place.sash, pointer, looks, () => {
+        if (!close) open();
+      });
     },
     close(end: DragEnd): void {
       close?.(end);
@@ -92,16 +108,24 @@ export function createController(host: WarDockManager): ReactiveController {
     if (place) handleAction(host, place.order, place.index, 'pointer');
   };
   let watch: ContainerWatch | null = null;
+  // Sizes the app may send back are not new sizes to reset to.
+  const sent = (event: Event): void =>
+    setKnown(
+      host,
+      (event as CustomEvent<{ layout: DockLayout }>).detail.layout,
+    );
   return {
     hostConnected() {
       host.renderRoot.addEventListener('keydown', key, true);
       host.renderRoot.addEventListener('pointerdown', down, true);
       host.renderRoot.addEventListener('dblclick', double, true);
+      host.addEventListener('war-layout-change', sent);
       watch = syncContainer(host);
     },
     hostDisconnected() {
       drags.close('restore');
       watch?.stop();
+      host.removeEventListener('war-layout-change', sent);
       host.renderRoot.removeEventListener('keydown', key, true);
       host.renderRoot.removeEventListener('pointerdown', down, true);
       host.renderRoot.removeEventListener('dblclick', double, true);

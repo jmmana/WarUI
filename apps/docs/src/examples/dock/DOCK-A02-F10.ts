@@ -1,55 +1,84 @@
-import type { Example } from '../../lib/examples.js';
-import { createResizeSession, type DockLayout } from '@warlockcode/warui-core';
-import { lab } from '../../lib/dock-demo.js';
+import { addSelect, addToggle } from '../../lib/dock-resize-controls.js';
+import {
+  dockResizeExample,
+  pane,
+  showLayout,
+  split,
+  type DockNode,
+} from '../../lib/dock-resize-example.js';
 
-const source =
-  "import { createResizeSession, type DockLayout } from '@warlockcode/warui-core';\n\n// input: the JSON shown in the editor\nfunction run(input: unknown) {\n  const { sizes } = input as { sizes: number[] };\n  const out: Record<string, unknown> = {};\n  for (const mode of ['live', 'ghost'] as const) {\n    const session = createResizeSession({ sizes, mode });\n    session.start(0);\n    session.move(0.2);\n    const during = { committed: session.getSizes(), preview: session.getPreview() };\n    out[mode] = { during, afterEnd: session.end() };\n  }\n  return out;\n}\n";
+const layout = (top = 'live', bottom = 'ghost'): DockNode =>
+  split(
+    'root',
+    'vertical',
+    [0.5, 0.5],
+    [
+      {
+        ...split(
+          'live',
+          'horizontal',
+          [0.5, 0.5],
+          [pane('a', 'Top left'), pane('b', 'Top right')],
+        ),
+        resizeMode: top,
+      },
+      {
+        ...split(
+          'ghost',
+          'horizontal',
+          [0.5, 0.5],
+          [pane('c', 'Bottom left'), pane('d', 'Bottom right')],
+        ),
+        resizeMode: bottom,
+      },
+    ],
+  );
 
-const initial: unknown = {
-  sizes: [0.5, 0.5],
-};
-
-function run(input: unknown): unknown {
-  const { sizes } = input as { sizes: number[] };
-  const out: Record<string, unknown> = {};
-  for (const mode of ['live', 'ghost'] as const) {
-    const session = createResizeSession({ sizes, mode });
-    session.start(0);
-    session.move(0.2);
-    const during = {
-      committed: session.getSizes(),
-      preview: session.getPreview(),
-    };
-    out[mode] = { during, afterEnd: session.end() };
-  }
-  return out;
-}
-
-export default {
-  featureId: 'DOCK-A02-F10',
-  title: 'Live versus ghost resize mode',
-  description:
-    'In live mode panes change while dragging; in ghost mode only a preview moves and the sizes commit on release.',
-  expectedBehavior:
-    'Run drags in both modes: live updates sizes immediately, ghost keeps the committed sizes until end().',
-  status: 'experimental',
-  controls: [],
-  api: [
-    {
-      kind: 'Function',
-      name: 'createResizeSession',
-      type: '(options) => ResizeSession',
-      description: 'Options: sizes, constraints, mode live or ghost.',
+export default dockResizeExample(
+  'DOCK-A02-F10',
+  'Live and ghost resize modes',
+  'The upper panes follow the drag. The lower ones show a line and resize once, on release. Keys always resize at once.',
+  () => layout(),
+  {
+    setup: ({ s, stage, el, log }) => {
+      const modes = ['live', 'ghost'];
+      const panel = { stage, el };
+      ['Upper split', 'Lower split'].forEach((name, i) => {
+        const select = addSelect(panel, name, ['live', 'ghost'], (mode) => {
+          modes[i] = mode;
+          showLayout(s, layout(modes[0], modes[1]));
+        });
+        select.value = modes[i]!;
+      });
+      addToggle(panel, 'Heavy content', false, (isOn) => {
+        for (const body of s.querySelectorAll(':scope > p'))
+          body.textContent = 'Heavy content. '.repeat(isOn ? 2000 : 1);
+      });
+      const meter = el('output', '', { 'aria-label': 'Frames per second' });
+      let frame = 0;
+      addToggle(panel, 'Show FPS meter', false, (isOn) => {
+        const view = stage.ownerDocument.defaultView!;
+        view.cancelAnimationFrame(frame);
+        meter.textContent = '';
+        let count = 0;
+        let since = view.performance.now();
+        const tick = (now: number) => {
+          count += 1;
+          if (now - since >= 500) {
+            meter.textContent = `${Math.round((count * 1000) / (now - since))} fps`;
+            count = 0;
+            since = now;
+          }
+          if (meter.isConnected) frame = view.requestAnimationFrame(tick);
+        };
+        if (isOn) frame = view.requestAnimationFrame(tick);
+      });
+      stage.append(meter);
+      s.addEventListener('war-resize-end', (event) => {
+        const { detail } = event as CustomEvent<{ splitId: string }>;
+        log(`war-resize-end ${detail.splitId}`);
+      });
     },
-  ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript module for Blazor interop\n' + source,
+    code: "{ type: 'split', resizeMode: 'ghost' } // default: 'live'\n// in ghost mode war-resize has isPreview: true\nwar-dock-manager { --war-splitter-ghost-color: royalblue; }",
   },
-  render(target) {
-    lab(target, { input: initial, run });
-  },
-} satisfies Example;
+);

@@ -1,4 +1,9 @@
 import {
+  addField,
+  addSelect,
+  addWidthSlider,
+} from '../../lib/dock-resize-controls.js';
+import {
   dockResizeExample,
   pane,
   split,
@@ -32,6 +37,28 @@ export default dockResizeExample(
           .join('\n');
       };
       s.addEventListener('war-resize-end', () => void read());
+      const panel = { stage, el };
+      addWidthSlider(panel, s);
+      const units = ['px', '%', '%'];
+      const values = ['240', '60', '40'];
+      const apply = async () => {
+        await s.setSizes(
+          'root',
+          values.map((value, i) => `${Number(value) || 0}${units[i]}`),
+        );
+        await read();
+      };
+      ['Tools', 'Content', 'Preview'].forEach((name, i) => {
+        const select = addSelect(panel, `${name} unit`, ['px', '%'], (unit) => {
+          units[i] = unit;
+          return apply();
+        });
+        select.value = units[i]!;
+        addField(panel, `${name} size`, values[i]!, (value) => {
+          values[i] = value;
+          return apply();
+        });
+      });
       for (const width of [500, 700, 900])
         button(`Width ${width}px`, async () => {
           s.style.inlineSize = `${width}px`;
