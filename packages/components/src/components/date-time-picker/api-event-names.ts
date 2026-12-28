@@ -16,6 +16,7 @@ export const warDateTimeEventNames = [
   'before-selection-change',
   'validation',
   'validity-change',
+  'draft-change',
   'cleared',
   'announce',
 ] as const;

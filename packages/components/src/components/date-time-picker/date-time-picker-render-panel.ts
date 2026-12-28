@@ -1,3 +1,4 @@
+import { getDatetimeLayout } from './date-time-picker-layout.js';
 import { getSelectionMode } from './date-time-picker-multi-select.js';
 import { formatTokens, monthNames } from '@warlockcode/warui-core/datetime/format';
 import { partsToWall, wallParts } from '@warlockcode/warui-core/datetime/zone';
@@ -61,7 +62,7 @@ function renderPanelTabs(host: DateTimePickerHost, both: boolean) {
     }
     ${renderSwitcher(host)}
     ${
-      both && host.datetimeLayout === 'tabs'
+      both && getDatetimeLayout(host) === 'tabs'
         ? html`<div role="tablist" class="tabs" aria-label="Date or time">
             ${(['date', 'time'] as const).map(
               (name) =>
@@ -83,7 +84,7 @@ function renderPanelTabs(host: DateTimePickerHost, both: boolean) {
 
 /** Renders the calendar and time panels in their configured order. */
 function renderPanelBody(host: DateTimePickerHost, hasDate: boolean, hasTime: boolean, both: boolean) {
-  const layout = host.datetimeLayout;
+  const layout = getDatetimeLayout(host);
   // A time range has its own two fields: no panel for one time beside them.
   if (hasTime && getSelectionMode(host) === 'range' && host.showRangeTime && (host.mode === 'time' || host.endpointTabs))
     hasTime = false;
@@ -123,13 +124,13 @@ function renderPanelFooter(host: DateTimePickerHost) {
     ${renderActions(host)}
     <slot name="footer"></slot>
     ${
-      host.commitMode === 'confirm'
+      (host.showFooter ?? host.commitMode === 'confirm')
         ? html`<div class="footer" part="footer">
             <button type="button" part="cancel" @click=${host.onCancel}>
-              ${host.getUi('cancel', 'Cancel')}
+              ${host.cancelLabel ?? host.getUi('cancel', 'Cancel')}
             </button>
             <button type="button" part="confirm" @click=${host.onConfirm}>
-              ${host.getUi('ok', 'OK')}
+              ${host.okLabel ?? host.getUi('ok', 'OK')}
             </button>
           </div>`
         : nothing
@@ -145,7 +146,7 @@ export function renderPanel(host: DateTimePickerHost) {
     class="panel"
     part="panel"
     data-mode=${host.mode}
-    data-layout=${both ? host.datetimeLayout : 'single'}
+    data-layout=${both ? getDatetimeLayout(host) : 'single'}
     data-variant=${host.resolvedVariant}
     dir=${ifDefined(getTranslated(host) && host.i18n.direction === 'rtl' ? 'rtl' : undefined)}
     @pointerdown=${host.handlePanelDown}

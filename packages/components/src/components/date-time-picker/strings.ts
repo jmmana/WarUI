@@ -11,6 +11,7 @@ export type WarDateTimePickerMessages = Record<
 const en: WarDateTimePickerMessages = {
   now: 'Now',
   nowUnavailable: 'The current time is not available',
+  clearTime: 'Clear time',
   noOptions: 'No times available',
   checking: 'Checking this time…',
   retry: 'Retry',
@@ -77,6 +78,7 @@ const es: WarDateTimePickerMessages = {
   ok: 'Aceptar',
   today: 'Hoy',
   nowUnavailable: 'La hora actual no está disponible',
+  clearTime: 'Borrar la hora',
   previous: 'Anterior: {unit}',
   next: 'Siguiente: {unit}',
   month: 'mes',

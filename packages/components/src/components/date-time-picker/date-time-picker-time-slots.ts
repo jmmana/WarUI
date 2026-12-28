@@ -102,7 +102,7 @@ function renderPeriodColumn(host: DateTimePickerHost, t: TimeParts, pm: boolean)
     ],
     (v) => {
       const hour = (t?.hour ?? 0) % 12;
-      host.pickTime('hour', hour + (v === 1 ? 12 : 0));
+      handlePickColumn(host, 'period', 'hour', hour + (v === 1 ? 12 : 0));
     },
   );
 }
@@ -115,7 +115,7 @@ function renderSubMinuteColumns(host: DateTimePickerHost, seconds: TimeItem[], m
             host.getUi('seconds', 'Seconds'),
             seconds,
             (v) => {
-              host.pickTime('second', v);
+              handlePickColumn(host, 'second', 'second', v);
             },
             'second',
           )
@@ -124,7 +124,7 @@ function renderSubMinuteColumns(host: DateTimePickerHost, seconds: TimeItem[], m
     ${
       host.showMilliseconds
         ? host.column('Milliseconds', millis, (v) => {
-            host.pickTime('millisecond', v);
+            handlePickColumn(host, 'millisecond', 'millisecond', v);
           })
         : nothing
     }`;
@@ -163,7 +163,7 @@ export function renderTimeView(host: DateTimePickerHost, view: WarDateTimePicker
       host.getUi('minutes', 'Minutes'),
       minutes,
       (v) => {
-        host.pickTime('minute', v);
+        handlePickColumn(host, 'minute', 'minute', v);
       },
       'minute',
     )}
@@ -181,6 +181,29 @@ export function isCurrentSlot(host: DateTimePickerHost, text: string): boolean {
   return Math.floor(current / step) * step === minutes;
 }
 
+/** Closes after a finished time pick, when the page asked for it with `closeOnTimeSelect`. */
+function handleCloseAfterTime(host: DateTimePickerHost): void {
+  if (host.closeOnTimeSelect && host.closeOnSelect && host.commitMode === 'immediate') host.hide();
+}
+
+/** The column a time is finished in: the last one shown. */
+function getLastColumn(host: DateTimePickerHost): 'period' | 'millisecond' | 'second' | 'minute' {
+  if (getShownHourCycle(host) === 'h12') return 'period';
+  if (host.showMilliseconds) return 'millisecond';
+  return host.withSeconds ? 'second' : 'minute';
+}
+
+/** Picks one column value and closes when it was the last column. */
+function handlePickColumn(
+  host: DateTimePickerHost,
+  column: 'hour' | 'minute' | 'second' | 'millisecond' | 'period',
+  part: 'hour' | 'minute' | 'second' | 'millisecond',
+  value: number,
+): void {
+  host.pickTime(part, value);
+  if (column === getLastColumn(host)) handleCloseAfterTime(host);
+}
+
 /** Executes slotBlocked for WarDateTimePicker. */
 export function handleSlotBlocked(host: DateTimePickerHost, hour: number, minute: number): boolean {
   const base = host.draft ?? handleSelectedWall(host) ?? formatTodayWall(host);
@@ -196,4 +219,5 @@ export function handleSlotBlocked(host: DateTimePickerHost, hour: number, minute
 export function handlePickSlot(host: DateTimePickerHost, hour: number, minute: number): void {
   host.pickTime('hour', hour);
   host.pickTime('minute', minute);
+  handleCloseAfterTime(host);
 }

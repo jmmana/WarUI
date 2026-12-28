@@ -63,6 +63,7 @@ function renderSlotButton(
     aria-label=${ifDefined(host.getOptionLabel?.(context))}
     aria-selected=${selected ? 'true' : 'false'}
     ?data-selected=${selected}
+    ?data-highlight=${slot.minutes === getTypedSlot(host)}
     ?disabled=${disabled}
     @click=${() => {
       if (host.timeMultiple) host.emit('time-toggle', { time: text });
@@ -87,6 +88,21 @@ function renderSlotButton(
           }`
     }
   </button>`;
+}
+
+/** The slot closest to the time being typed, in minutes since midnight. */
+function getTypedSlot(host: DateTimePickerHost): number | undefined {
+  const typed = /^\s*(\d{1,2})(?::?(\d{2}))?\s*([ap])?/i.exec(host.editing ?? '');
+  if (!typed) return undefined;
+  const [, hourText, minuteText, period] = typed;
+  let hour = Number(hourText);
+  if (period) hour = (hour % 12) + (period.toLowerCase() === 'p' ? 12 : 0);
+  const wanted = hour * 60 + Number(minuteText ?? 0);
+  const slots = timeSlots(host.listInterval, host.listStart, host.listEnd);
+  return slots.reduce<number | undefined>(
+    (best, slot) => (best === undefined || Math.abs(slot.minutes - wanted) < Math.abs(best - wanted) ? slot.minutes : best),
+    undefined,
+  );
 }
 
 /** Executes renderSlots for WarDateTimePicker. */

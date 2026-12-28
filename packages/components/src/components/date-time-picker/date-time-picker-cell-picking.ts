@@ -1,3 +1,4 @@
+import { getDatetimeLayout } from './date-time-picker-layout.js';
 import { getSelectionMode } from './date-time-picker-multi-select.js';
 import { representative, resolveViews, viewLadder } from '@warlockcode/warui-core/datetime/period';
 import type { ViewName } from '@warlockcode/warui-core/datetime/period';
@@ -16,6 +17,7 @@ import { handlePeriodSpan, handlePickPeriodDay, handleSameUnit } from './date-ti
 import { handlePickDates } from './date-time-picker-day-selection.js';
 import { handlePickGesture } from './date-time-picker-pick-gestures.js';
 import { handleSelectedWall } from './date-time-picker-formatting.js';
+import { handleAllowedWall } from './date-time-picker-time-limits.js';
 import { handleMarkDirty, syncForm, syncRefresh } from './date-time-picker-form-state.js';
 import { handleApi } from './date-time-picker-api-events.js';
 import { handleShiftPanesForPick } from './date-time-picker-pane-shift.js';
@@ -86,8 +88,16 @@ function applyDayCell(host: DateTimePickerHost, wall: number): void {
     { year: p.year, month: p.month, day: p.day },
     'selection',
   );
+  handleClampDefaultTime(host);
   host.editing = undefined;
   syncRefresh(host);
+}
+
+/** With `clampDisabled`, moves a default time the limits refuse to the nearest allowed one. */
+function handleClampDefaultTime(host: DateTimePickerHost): void {
+  if (!host.clampDisabled || host.mode !== 'datetime') return;
+  const picked = handleSelectedWall(host);
+  if (picked !== undefined && handleAllowedWall(host, picked) !== picked) host.applyWall(picked, 'selection');
 }
 
 /** Commits a picked month, quarter, year or decade period. */
@@ -152,7 +162,7 @@ export function handlePickCell(host: DateTimePickerHost, view: ViewName, wall: n
   if (host.mode === 'date' || host.mode === 'datetime') {
     applyDayCell(host, wall);
     if (host.mode === 'datetime') {
-      if (host.datetimeLayout === 'tabs' && host.autoAdvanceToTime)
+      if (getDatetimeLayout(host) === 'tabs' && host.autoAdvanceToTime)
         host.tab = 'time';
       return;
     }

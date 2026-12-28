@@ -56,6 +56,7 @@ export class DateTimePickerValuePropertiesBase extends DateTimePickerInputFocusB
     readonly: { type: Boolean, reflect: true },
     required: { type: Boolean, reflect: true },
     clearable: { type: Boolean },
+    clearTarget: { attribute: 'clear-target' },
     label: {},
     description: {},
     invalid: { type: Boolean, reflect: true },
@@ -223,6 +224,9 @@ export class DateTimePickerValuePropertiesBase extends DateTimePickerInputFocusB
   declare flip: boolean | undefined;
 
   declare fallbackPlacements: WarDateTimePickerPlacement[] | undefined;
+
+  /** `timeOnly` keeps the date when a date and time value is cleared. */
+  declare clearTarget: 'all' | 'timeOnly' | undefined;
 
   constructor() {
     super();

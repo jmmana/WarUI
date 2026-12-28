@@ -1,3 +1,5 @@
+import { startOfDay } from '@warlockcode/warui-core/datetime/period';
+import { handleSelectedWall } from './date-time-picker-formatting.js';
 import { handleCausedOpen, handleCloseKey } from './date-time-picker-keyboard-open.js';
 import { isOpenBlocked } from './date-time-picker-form-state.js';
 import { handlePanelCall } from './date-time-picker-panel-loader.js';
@@ -224,9 +226,23 @@ export function handleInputClick(host: DateTimePickerHost): void {
     host.show();
 }
 
+/** Puts the time back to `defaultTime`, or midnight, and keeps the date. */
+function handleClearTime(host: DateTimePickerHost): void {
+  const wall = handleSelectedWall(host);
+  if (wall === undefined) return;
+  const [hour, minute] = (host.defaultTime ?? '00:00').split(':').map(Number);
+  host.applyWall(startOfDay(wall) + ((hour || 0) * 60 + (minute || 0)) * 60_000, 'selection');
+  host.draft = undefined;
+  host.editing = undefined;
+  host.emit('cleared', {});
+  host.say('cleared');
+  syncRefresh(host);
+}
+
 /** Handles onClear callback for WarDateTimePicker. */
 export function handleClearValue(host: DateTimePickerHost): void {
   handleMarkDirty(host);
+  if (host.clearTarget === 'timeOnly' && host.mode === 'datetime') return handleClearTime(host);
   if (getSelectionMode(host) === 'range') {
     host.editing = undefined;
     host.applyRange(EMPTY_RANGE);

@@ -133,7 +133,7 @@ export function renderClearButton(host: DateTimePickerHost) {
     part="clear"
     type="button"
     data-visibility=${host.clearButtonVisibility}
-    aria-label=${host.clearButtonLabel ?? host.ariaLabels?.clear ?? host.getUi('clear', 'Clear')}
+    aria-label=${host.clearButtonLabel ?? host.ariaLabels?.clear ?? (host.clearTarget === 'timeOnly' ? host.getUi('clearTime', 'Clear time') : host.getUi('clear', 'Clear'))}
     @click=${host.onClear}
   >
     ${host.icons?.clear ?? '×'}

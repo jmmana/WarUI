@@ -79,6 +79,13 @@ describe('WarDateTimePicker spin view', () => {
     expect(el.getTime()).toBe('23:30:00');
   });
 
+  it('steps from a typed value that was not taken yet', async () => {
+    const el = await make({ timeView: 'spin', defaultValue: '08:00' });
+    field(el, 'minute').value = '30';
+    await press(el, field(el, 'minute'), 'ArrowUp');
+    expect(el.getTime()).toBe('08:31:00');
+  });
+
   it('stops at 00 without wrapAround and wraps with it', async () => {
     const el = await make({ timeView: 'spin', defaultValue: '08:00' });
     expect(button(el, 'minute', 'stepper-down').getAttribute('aria-disabled')).toBe('true');
@@ -159,6 +166,8 @@ describe('WarDateTimePicker time limits', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     const el = await make({ defaultValue: '10:00', isTimeDisabled: () => { throw new Error('no'); } });
     expect(query<HTMLButtonElement>(el, '[role=option]').some((cell) => cell.disabled)).toBe(false);
-    expect(log).toHaveBeenCalled();
+    el.requestUpdate();
+    await el.updateComplete;
+    expect(log).toHaveBeenCalledTimes(1);
   });
 });

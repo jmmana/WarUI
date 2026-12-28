@@ -158,6 +158,10 @@ export const dateTimePickerPanelStyles = css`
       .footer {
         justify-content: flex-end;
       }
+  .column [data-highlight] {
+    outline: 2px solid var(--war-color-primary);
+    outline-offset: -2px;
+  }
   .column button:disabled {
     opacity: 0.35;
     cursor: default;
