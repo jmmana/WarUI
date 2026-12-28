@@ -252,7 +252,7 @@ export function getConflicts(
 }
 
 /** The conflict a path names: by its keys, else by the text it was told as. */
-function findClash(
+function getNamedClash(
   host: WarPropertyGrid,
   path: string | WarPropertyPath,
 ): Clash | undefined {
@@ -272,7 +272,7 @@ export function applySourceResolution(
 ): boolean {
   const { host } = context;
   updateClashes(context);
-  const clash = findClash(host, path);
+  const clash = getNamedClash(host, path);
   if (!clash) return false;
   if (side === 'remote') applyTheirs(context, clash);
   else {
