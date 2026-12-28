@@ -36,6 +36,7 @@ export interface WarChatMessages {
   newMessages: string;
   newContent: string;
   composerLabel: string;
+  composerResize: string;
   send: string;
   stop: string;
   loadImage: string;
@@ -116,6 +117,8 @@ const en: WarChatMessages = {
   newMessages: '{count, plural, one {# new message} other {# new messages}}',
   newContent: 'New content',
   composerLabel: 'Message',
+  composerResize:
+    'Resize text area. Use arrow keys to resize, Home to reset',
   send: 'Send',
   stop: 'Stop',
   loadImage: 'Load image',
@@ -197,6 +200,8 @@ const es: WarChatMessages = {
     '{count, plural, one {# mensaje nuevo} other {# mensajes nuevos}}',
   newContent: 'Contenido nuevo',
   composerLabel: 'Mensaje',
+  composerResize:
+    'Cambiar el tamaño del cuadro de texto. Usa las flechas; Inicio lo restablece',
   send: 'Enviar',
   stop: 'Detener',
   loadImage: 'Cargar imagen',

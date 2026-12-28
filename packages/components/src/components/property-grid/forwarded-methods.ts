@@ -4,6 +4,7 @@
  * the context.
  */
 import { getResetResult } from './reset-guard.js';
+import { getChangeSummary } from './change-summary.js';
 import { isExplicitlySet } from './unset.js';
 import { getChanges, getNonDefaultValues } from './changes.js';
 import { applyGridPatch } from './patch.js';
@@ -106,6 +107,7 @@ export {
   getNonDefaultValues,
   isExplicitlySet,
   getResetResult,
+  getChangeSummary,
   applyGridPatch as applyPatch,
   getErrors as validate,
   getHistory,

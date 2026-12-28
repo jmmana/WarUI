@@ -77,7 +77,7 @@ export function applyForwarding(prototype: object): void {
   add('refresh retryLoad retryDescriptorLoad discard', createUnawaited);
   add(
     'getDiff markClean getProperty getDefaultValue getOriginalValue ' +
-      'acceptChanges markDirty refreshDefaults getChanges getNonDefaultValues getResetResult',
+      'acceptChanges markDirty refreshDefaults getChanges getNonDefaultValues getResetResult getChangeSummary',
     (name) => createNow(name, () => undefined),
   );
   add(

@@ -64,6 +64,59 @@ export const indicatorStyles = css`
     margin-inline-end: 0.25em;
     border: 1px solid var(--war-color-outline);
   }
+  [part='summary'] ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .changes {
+    max-block-size: var(--war-property-grid-summary-height, 15rem);
+    overflow: auto;
+  }
+  [part='summary'].side {
+    flex: 0 1 16rem;
+    min-inline-size: 0;
+  }
+  [part='summary'].bottom {
+    flex: 1 1 100%;
+  }
+  [part='summary'].popover {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    inline-size: min(24rem, 90vw);
+    color: var(--war-color-on-surface);
+    background: var(--war-color-surface);
+    border: 1px solid var(--war-color-outline);
+  }
+  [part='summary'] li {
+    display: flex;
+    gap: var(--war-space-1, 0.25rem);
+  }
+  [part='summary-entry'] {
+    flex: 1;
+    display: flex;
+    gap: var(--war-space-1, 0.25rem);
+    min-inline-size: 0;
+    text-align: start;
+  }
+  :is([part='summary-entry'], [part='summary-revert'], [part='review']) {
+    min-block-size: 1.75rem;
+    min-inline-size: 1.75rem;
+    font: inherit;
+    color: var(--war-color-on-surface);
+    background: var(--war-color-surface);
+    border: 1px solid var(--war-color-outline);
+  }
+  [part='summary-entry'] :is(.old, .new) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-inline-size: 35%;
+  }
+  [part='summary-entry'] .old {
+    text-decoration: line-through;
+  }
   [part='unset'],
   [part='explicit'] {
     color: var(--war-color-on-surface-variant);

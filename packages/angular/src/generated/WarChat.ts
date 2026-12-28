@@ -8,7 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { syncListProp, syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarChatAction,
   WarChatAnnounce,
@@ -228,7 +228,7 @@ export class WarChat {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      syncProp(control, 'messages', this.messages());
+      syncListProp(control, 'messages', this.messages());
       syncProp(control, 'layout', this.layout());
       syncProp(control, 'motion', this.motion());
       syncProp(control, 'enter', this.enter());

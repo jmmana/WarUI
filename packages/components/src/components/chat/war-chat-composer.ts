@@ -1,11 +1,23 @@
-import { css, html, nothing } from 'lit';
+import { html, noChange } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import { chatIcons } from './chat-icons.js';
 import { chatMessages, type WarChatMessages } from './chat-messages.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import '../icon-button/war-icon-button.js';
-import '../text-area/war-text-area.js';
+import {
+  emitInputEvent,
+  renderResizeHandle,
+  applyInputHeight,
+  createWidthWatcher,
+  getEditDetail,
+  isSubmitKey,
+  renderDisabledReason,
+  emitChange,
+} from './composer-input.js';
+import { composerStyles } from './composer-styles.js';
+import { loadDraft, setDraft } from './composer-draft.js';
+import { composerInputStyles } from './composer-input-styles.js';
 import {
   resolveChatMotion,
   type WarChatMotion,
@@ -18,52 +30,10 @@ export interface WarChatSendDetail {
   attachments: unknown[];
 }
 
-export const composerStyles = css`
-  :host {
-    display: block;
-  }
-  [part='composer'] {
-    display: flex;
-    align-items: flex-end;
-    gap: var(--war-space-sm, 0.5rem);
-    padding: var(--war-space-sm, 0.5rem);
-    border: var(--war-border-width, 1px) solid
-      var(--war-color-border, currentColor);
-    border-radius: var(--war-radius-md, 0.5rem);
-    background: var(
-      --war-chat-composer-background,
-      var(--war-color-surface, transparent)
-    );
-  }
-  war-text-area {
-    flex: 1 1 auto;
-    min-inline-size: 0;
-  }
-  [part='action'] {
-    flex: none;
-    display: inline-flex;
-  }
-  :host([data-motion='full']) [part='action'] > * {
-    animation: war-chat-morph 120ms ease-out;
-  }
-  :host([data-motion='reduced']) [part='action'] > * {
-    animation: war-chat-morph-fade 120ms linear;
-  }
-  @keyframes war-chat-morph {
-    from {
-      opacity: 0;
-      transform: scale(0.8);
-    }
-  }
-  @keyframes war-chat-morph-fade {
-    from {
-      opacity: 0;
-    }
-  }
-`;
+export { composerStyles };
 
 /**
- * Message composer (CHAT-A05-F01..F03). Wraps `war-text-area`; works alone or beside `war-chat`.
+ * Message composer (CHAT-A05-F01..F03). A native textarea that grows with the text; works alone or beside `war-chat`.
  * @tag war-chat-composer
  * @attr value - The draft text.
  * @attr placeholder - Hint shown when empty.
@@ -87,7 +57,11 @@ export const composerStyles = css`
  * @csspart action
  */
 export class WarChatComposer extends WarElement {
-  static override styles = [WarElement.styles, composerStyles];
+  static override styles = [
+    WarElement.styles,
+    composerStyles,
+    composerInputStyles,
+  ];
   static override properties = {
     value: { type: String, reflect: true },
     placeholder: { type: String },
@@ -142,37 +116,49 @@ export class WarChatComposer extends WarElement {
 
   /** Inserts text at the caret (replacing the selection), or appends when the input is not focused. */
   insertText(text: string): void {
-    const area = this.shadowRoot?.querySelector('war-text-area');
-    const native = area?.shadowRoot?.querySelector(
-      'textarea',
-    ) as HTMLTextAreaElement | null;
+    const native = this.#getInput();
     const start = native?.selectionStart ?? this.value.length;
     const end = native?.selectionEnd ?? this.value.length;
     this.#setValue(this.value.slice(0, start) + text + this.value.slice(end));
     void this.updateComplete.then(() => {
       this.focus();
-      const n = this.shadowRoot
-        ?.querySelector('war-text-area')
-        ?.shadowRoot?.querySelector('textarea') as HTMLTextAreaElement | null;
-      n?.setSelectionRange?.(start + text.length, start + text.length);
+      this.#getInput()?.setSelectionRange(
+        start + text.length,
+        start + text.length,
+      );
     });
+  }
+
+  #getInput(): HTMLTextAreaElement | null {
+    return this.shadowRoot?.querySelector('textarea') ?? null;
+  }
+
+  #watcher?: ResizeObserver;
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#watcher?.disconnect();
+    this.#watcher = undefined;
+    this.#handleCompositionEnd();
+  }
+
+  protected override updated(): void {
+    const area = this.#getInput();
+    if (!area) return;
+    applyInputHeight(area, this.maxRows);
+    this.#watcher ??= createWidthWatcher(area, () => this.maxRows);
   }
 
   override connectedCallback(): void {
     super.connectedCallback();
-    if (this.draftKey && !this.value) {
-      try {
-        this.value =
-          sessionStorage.getItem(`war-chat-draft:${this.draftKey}`) ?? '';
-      } catch {
-        /* storage blocked */
-      }
-    }
+    // A moved element renders nothing new, so observe again here.
+    if (this.hasUpdated) this.requestUpdate();
+    if (this.draftKey && !this.value) this.value = loadDraft(this.draftKey);
   }
 
   /** Moves focus into the input. */
   override focus(): void {
-    this.shadowRoot?.querySelector<HTMLElement>('war-text-area')?.focus();
+    this.#getInput()?.focus();
   }
 
   get canSend(): boolean {
@@ -201,32 +187,47 @@ export class WarChatComposer extends WarElement {
   #setValue(text: string) {
     if (text === this.value) return;
     this.value = text;
-    if (this.draftKey) {
-      try {
-        if (text)
-          sessionStorage.setItem(`war-chat-draft:${this.draftKey}`, text);
-        else sessionStorage.removeItem(`war-chat-draft:${this.draftKey}`);
-      } catch {
-        /* storage blocked */
-      }
-    }
+    if (this.draftKey) setDraft(this.draftKey, text);
     this.emit('chat-draft-change', { text });
   }
 
-  #input = (event: Event) => {
-    const area = event.currentTarget as HTMLElement & { value: string };
-    this.#setValue(area.value ?? '');
+  /** The text an IME composition started from; unset outside one. */
+  #composingFrom?: string;
+
+  #handleCompositionStart = (event: Event) => {
+    this.#composingFrom = (event.currentTarget as HTMLTextAreaElement).value;
   };
 
-  #keydown = (event: KeyboardEvent) => {
-    if (event.key !== 'Enter') return;
-    if (event.isComposing || event.keyCode === 229) return;
-    const mod = event.ctrlKey || event.metaKey;
-    const wants =
-      this.submitKey === 'mod+enter'
-        ? mod
-        : !event.shiftKey && !event.altKey && !mod;
-    if (!wants) return;
+  /** An IME text is taken once, when it is done; with none, `value` shows again. */
+  #handleCompositionEnd = () => {
+    const from = this.#composingFrom;
+    const area = this.#getInput();
+    if (from === undefined || !area) return;
+    this.#composingFrom = undefined;
+    if (area.value === from) this.requestUpdate();
+    else this.#handleInput();
+  };
+
+  #handleInput = () => {
+    const area = this.#getInput()!;
+    applyInputHeight(area, this.maxRows);
+    // Some browsers repeat `input` after the composition ends.
+    if (this.#composingFrom !== undefined || area.value === this.value) return;
+    const detail = getEditDetail(this, area, this.value);
+    if (!detail) return;
+    this.#setValue(area.value);
+    applyInputHeight(area, this.maxRows);
+    emitChange(this, detail);
+  };
+
+  /** Leaving the input ends a composition that reported no end. */
+  #handleBlur = () => {
+    this.#handleCompositionEnd();
+    emitInputEvent(this, 'blur', { value: this.value });
+  };
+
+  #handleKeydown = (event: KeyboardEvent) => {
+    if (!isSubmitKey(event, this.submitKey)) return;
     event.preventDefault();
     if (!event.repeat) this.submit();
   };
@@ -246,32 +247,33 @@ export class WarChatComposer extends WarElement {
       this.locale || this.ownerDocument.documentElement.lang || 'en',
       this.strings,
     );
-    const coarse =
-      typeof matchMedia === 'function' &&
-      matchMedia('(pointer: coarse)').matches;
     return html`<slot name="above"></slot>
-      ${
-        this.disabled && this.disabledReason
-          ? html`<p part="disabled-reason" id="reason" role="note">
-              ${this.disabledReason}
-            </p>`
-          : nothing
-      }
+      ${renderDisabledReason(this.disabled ? this.disabledReason : '')}
       <div part="composer">
         <slot name="start"></slot>
-        <war-text-area
-          .value=${this.value}
-          .placeholder=${this.placeholder}
-          .label=${this.label || t.composerLabel}
-          font-size=${coarse ? '16px' : nothing}
-          .minRows=${this.minRows}
-          .maxRows=${this.maxRows}
-          .rows=${this.minRows}
-          auto-grow
-          ?disabled=${this.disabled || this.readonly}
-          @war-change=${this.#input}
-          @keydown=${this.#keydown}
-        ></war-text-area>
+        <div class="field">
+          <label for="input">${this.label || t.composerLabel}</label>
+          <div class="box">
+            <textarea
+              id="input"
+              .value=${this.#composingFrom === undefined ? this.value : noChange}
+              placeholder=${this.placeholder}
+              rows=${this.minRows}
+              ?disabled=${this.disabled || this.readonly}
+              @input=${this.#handleInput}
+              @compositionstart=${this.#handleCompositionStart}
+              @compositionend=${this.#handleCompositionEnd}
+              @focus=${() => emitInputEvent(this, 'focus', { value: this.value })}
+              @blur=${this.#handleBlur}
+              @keydown=${this.#handleKeydown}
+            ></textarea>
+            ${renderResizeHandle(
+              t.composerResize,
+              this.maxRows,
+              this.disabled || this.readonly,
+            )}
+          </div>
+        </div>
         <slot name="toolbar"></slot><slot name="end"></slot>
         <span part="action" @click=${this.#action}
           ><slot name="send"

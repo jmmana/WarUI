@@ -53,3 +53,6 @@ what it left in `skipped`.
 
 `inlineDiff` shows what a changed row held before, against the original or the
 default (`diffAgainst`); `diffFormatter` writes it. Passwords stay masked.
+
+`showChangeSummary` lists every pending change, at the bottom, at the side or
+in a popover; `getChangeSummary()` returns the same as data.

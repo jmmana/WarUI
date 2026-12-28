@@ -6,6 +6,7 @@ import type {
   WarPropertyResetAll,
   WarPropertyResetOne,
   WarPropertyResetResult,
+  WarPropertySummaryEntry,
 } from './reset-types.js';
 import { featureModule, loadFeature } from '../../base/features.js';
 import { WarElement } from '../../base/war-element.js';
@@ -100,10 +101,7 @@ export abstract class PropertyGridApi extends WarElement {
     return this.reset(path);
   }
 
-  /**
-   * `reset` of every property, as one step. `target` picks the declared
-   * defaults or the loaded values; `confirm` asks first.
-   */
+  /** `reset` of every property as one step; `confirm` asks first. */
   abstract resetAll(options?: WarPropertyResetAll): Promise<boolean>;
 
   /** `reset` of one category, as one step; `target` is `default` unset. */
@@ -191,6 +189,8 @@ export abstract class PropertyGridApi extends WarElement {
   /** True when the key is in the object, even at its default. */
   abstract isExplicitlySet(path: string | WarPropertyPath): boolean;
 
+  /** Every pending change, in row order; see `diffAgainst`. */
+  abstract getChangeSummary(): readonly WarPropertySummaryEntry[] | undefined;
   /** What the last reset wrote, left out and could not write. */
   abstract getResetResult(): WarPropertyResetResult | undefined;
 
