@@ -33,6 +33,7 @@ export const ganttStyles = css`
     flex: 1;
     min-inline-size: 0;
     overflow: auto hidden;
+    overscroll-behavior-x: contain;
   }
   .split > .grid-pane {
     flex: 0 0 var(--table);
@@ -42,7 +43,8 @@ export const ganttStyles = css`
     inline-size: max-content;
     min-inline-size: 100%;
     overflow: hidden auto;
-    overscroll-behavior: contain;
+    /* Sideways goes on to the table pane, which scrolls the columns. */
+    overscroll-behavior-y: contain;
   }
   /* The timeline shows the only vertical scrollbar of a split chart. */
   .split .grid-scroll {
@@ -75,11 +77,6 @@ export const ganttStyles = css`
   }
   .head .cell {
     position: relative;
-  }
-  .rename {
-    flex: 1;
-    min-inline-size: 0;
-    font: inherit;
   }
   .head {
     position: sticky;

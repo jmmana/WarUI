@@ -15,15 +15,6 @@ export const ganttBarStyles = css`
     outline: 2px solid var(--war-color-primary);
     outline-offset: 2px;
   }
-  .bar[data-drag='move'] {
-    cursor: grab;
-    touch-action: none;
-  }
-  .bar.dragging {
-    cursor: grabbing;
-    opacity: 0.85;
-    outline: 1px dashed var(--war-color-on-surface);
-  }
   .done {
     display: block;
     block-size: 100%;
@@ -68,11 +59,6 @@ export const ganttBarStyles = css`
     background: var(--bar);
     pointer-events: none;
   }
-  .milestone[data-drag]::after {
-    content: '';
-    position: absolute;
-    inset: 0 -10px;
-  }
   .bar.critical.fill,
   .bar.critical.both {
     --bar: var(--war-gantt-critical-color, var(--war-color-danger));
@@ -112,10 +98,6 @@ export const ganttBarStyles = css`
     inset: 5px -4px;
     inset-inline-end: auto;
     inline-size: 8px;
-  }
-  .bar.origin {
-    opacity: 0.35;
-    pointer-events: none;
   }
   .bar.narrow > .grip {
     display: none;
@@ -187,8 +169,7 @@ export const ganttBarStyles = css`
   }
   .dot.always,
   .bar:hover > i,
-  .lane:focus .bar > i,
-  .dragging > i {
+  .lane:focus .bar > i {
     opacity: 1;
   }
   @media (pointer: coarse) {
@@ -236,8 +217,7 @@ export const ganttBarStyles = css`
     .bar.critical:not(.milestone) {
       border: 4px double CanvasText;
     }
-    .bar:focus-visible,
-    .bar.dragging {
+    .bar:focus-visible {
       outline-color: Highlight;
     }
     .dot {

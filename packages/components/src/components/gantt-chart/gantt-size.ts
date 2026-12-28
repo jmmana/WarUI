@@ -1,7 +1,7 @@
 /** Height modes and what follows the size of the chart. */
 import { getRowTop } from './gantt-row-geometry.js';
 import type { ReactiveController } from 'lit';
-import { devWarn } from '../../base/dev-warn.js';
+import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { getRows } from './gantt-state.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
@@ -25,12 +25,34 @@ function getContentHeight(host: WarGanttChart): number {
   return head + body + bar;
 }
 
+/**
+ * Whether the parent has no height of its own: it has none, or it shrinks
+ * with the chart, and then `100%` means nothing.
+ */
+function isParentHeightMissing(host: WarGanttChart): boolean {
+  const parent = host.parentElement;
+  if (!parent) return false;
+  const before = parent.clientHeight;
+  if (!before) return true;
+  const { blockSize } = host.style;
+  host.style.blockSize = '0px';
+  const after = parent.clientHeight;
+  host.style.blockSize = blockSize;
+  return after < before;
+}
+
+/** Charts whose parent has been measured: it costs two layouts, so once. */
+const measured = new WeakSet<WarGanttChart>();
+
 /** Warns, once, about a height mode that cannot work well. */
 function handleHeightProblem(host: WarGanttChart, seen: Set<string>): void {
   const { heightMode, maxHeight } = host.layout ?? {};
   let problem = '';
-  if (heightMode === 'fill' && host.parentElement?.clientHeight === 0)
-    problem = "heightMode 'fill' needs a parent with a height.";
+  if (heightMode === 'fill' && isDevMode() && !measured.has(host)) {
+    measured.add(host);
+    if (isParentHeightMissing(host))
+      problem = "heightMode 'fill' needs a parent with a height.";
+  }
   if (heightMode === 'auto' && maxHeight === undefined) {
     const count = getRows(host).rows.length;
     if (count > MANY_ROWS)
