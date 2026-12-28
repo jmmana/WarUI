@@ -1,3 +1,4 @@
+import { startOfDay } from '@warlockcode/warui-core/datetime/period';
 import type { ViewName } from '@warlockcode/warui-core/datetime/period';
 import type { WarDateTimePickerCellContext } from './cell-content.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
@@ -39,6 +40,7 @@ export function handleCell(host: DateTimePickerHost, view: ViewName, wall: numbe
   const name = computeCellName(host, view, wall, label, status, meta);
   const custom = view === 'day' ? host.dayStyle?.(new Date(wall)) : undefined;
   const { context, described } = computeCellDescription(host, view, wall, label, outside, { status, ann });
+  const { reachable, why, whyId, describedBy } = getDisabledFacts(host, view, wall, outside, status, ann.dayIso ?? label);
   return html`<button
     aria-description=${ifDefined(described || undefined)}
     part=${getCellPart(host, view, wall, custom, ranged?.part)}
@@ -51,7 +53,7 @@ export function handleCell(host: DateTimePickerHost, view: ViewName, wall: numbe
     ?data-outside-month=${view === 'day' && outside}
     aria-selected=${selected || ranged?.part ? 'true' : 'false'}
     aria-current=${ifDefined(today ? 'date' : undefined)}
-    aria-label=${name} aria-disabled=${ifDefined(reason || full ? 'true' : undefined)}
+    aria-label=${name} aria-disabled=${ifDefined(reason || full || disabled ? 'true' : undefined)}
     ?data-limit=${full} title=${ifDefined(reason?.message)}
     data-day=${ifDefined(dayIso)} data-reason=${ifDefined(reason?.code)}
     data-range=${ifDefined(ranged?.part)} data-compare=${ifDefined(markers?.compare)}
@@ -61,14 +63,14 @@ export function handleCell(host: DateTimePickerHost, view: ViewName, wall: numbe
     data-annotation=${ifDefined(meta ? (host.annotationPlacement ?? 'below') : undefined)}
     @pointerenter=${() => handleShowTip(host, dayIso)} @pointerleave=${() => handleShowTip(host, undefined)}
     @blur=${() => handleShowTip(host, undefined)}
-    aria-describedby=${ifDefined(dayIso && host.tipDay === dayIso ? `tip-${dayIso}` : undefined)}
+    aria-describedby=${ifDefined(describedBy || undefined)}
     ?data-extra=${markers?.extra} ?data-overlap=${markers?.overlap}
     ?data-pattern=${host.rangePatterns} ?data-preview=${ranged?.preview}
     data-comparison=${ifDefined(view === 'day' ? handleComparisonPart(host, wall) : undefined)}
     @focus=${() => handleCellFocus(host, view, wall, reason?.message, dayIso)}
-    tabindex=${focusable ? '0' : '-1'} ?disabled=${disabled}
+    tabindex=${focusable ? '0' : '-1'} ?disabled=${disabled && !reachable}
     @mouseenter=${(event: MouseEvent) => handleCellHover(host, view, wall, reason?.message, event)}
-    @click=${(event: MouseEvent) => handleCellClick(host, view, wall, event)}
+    @click=${(event: MouseEvent) => void (reachable || handleCellClick(host, view, wall, event))}
   >
     ${handleCellBody(host, label, context, dayIso)}${marks?.content}${dayIso ? handleAnnotations(host, dayIso, meta) : nothing}${
       view === 'day' && host.secondaryCalendar
@@ -76,8 +78,33 @@ export function handleCell(host: DateTimePickerHost, view: ViewName, wall: numbe
             >${otherCalendarDay(wall, host.secondaryCalendar, getTextLocale(host))}</span
           >`
         : nothing
-    }
+    }${why ? html`<span id=${whyId} hidden>${why}</span>` : nothing}
   </button>`;
+}
+
+/** With `focusable`, a disabled day can be reached and says why it cannot be picked. */
+function getDisabledFacts(host: DateTimePickerHost, view: ViewName, wall: number, outside: boolean, status: ReturnType<typeof computeCellStatus>, key: string) {
+  const focusable = host.disabledFocusPolicy === 'focusable';
+  const reachable =
+    status.disabled && focusable && !host.locked &&
+    !(view === 'day' && outside && !host.selectAdjacentDays);
+  const why = focusable ? getWhy(host, wall, status.reason?.message, status.disabled) : undefined;
+  const whyId = why ? `why-${key}` : '';
+  const tip = view === 'day' && host.tipDay === key ? `tip-${key}` : '';
+  const describedBy = [whyId, tip].filter(Boolean).join(' ');
+  return { reachable, why, whyId, describedBy };
+}
+
+/** Why a day cannot be picked: its rule's reason, or the side of `min`/`max` it is on. */
+function getWhy(host: DateTimePickerHost, wall: number, reason: string | undefined, disabled: boolean): string | undefined {
+  if (reason) return reason;
+  const limits = host.model?.limits;
+  if (!disabled || !limits) return undefined;
+  if (limits.min !== undefined && wall < startOfDay(host.model!.toWall(limits.min)))
+    return host.getUi('beforeMin', 'Before the earliest date');
+  if (limits.max !== undefined && wall > startOfDay(host.model!.toWall(limits.max)))
+    return host.getUi('afterMax', 'After the latest date');
+  return undefined;
 }
 
 /** Previews the range and shows the reason and tip when a cell gains focus. */

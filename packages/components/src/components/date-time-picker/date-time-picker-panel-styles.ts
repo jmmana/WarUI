@@ -66,6 +66,14 @@ export const dateTimePickerPanelStyles = css`
         padding: var(--war-space-xs);
         cursor: pointer;
       }
+      .sr-only {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
       .cell[data-outside] {
         opacity: var(--war-drp-outside-month-opacity, 0.7);
       }
@@ -83,9 +91,11 @@ export const dateTimePickerPanelStyles = css`
         background: var(--war-color-primary);
         color: var(--war-color-on-primary);
       }
-      .cell:disabled {
+      .cell:disabled,
+      .cell[aria-disabled='true'] {
         color: var(--war-color-on-disabled);
         cursor: default;
+        text-decoration: var(--war-drp-disabled-decoration, line-through);
       }
       .row[data-hidden-header] {
         block-size: 1px;
@@ -117,11 +127,18 @@ export const dateTimePickerPanelStyles = css`
         outline: 2px solid var(--war-color-focus-ring, currentColor);
         outline-offset: 1px;
       }
+      .week-slot {
+        display: grid;
+      }
       @media (forced-colors: active) {
         .cell[data-selected] {
           forced-color-adjust: none;
-          background: var(--war-color-primary);
-          color: var(--war-color-on-primary);
+          background: Highlight;
+          color: HighlightText;
+        }
+        .cell:disabled,
+        .cell[aria-disabled='true'] {
+          color: GrayText;
         }
         .cell[data-today] {
           outline: 2px solid var(--war-color-on-surface);

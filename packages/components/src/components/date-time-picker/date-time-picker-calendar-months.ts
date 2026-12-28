@@ -129,14 +129,35 @@ function isPastLimit(host: DateTimePickerHost, direction: 'previous' | 'next') {
   return direction === 'previous' ? month.start - 1 < wall : month.end + 1 > wall;
 }
 
+/** The default name of a navigation button, with the month it leads to when asked. */
+function getNavName(host: DateTimePickerHost, direction: 'previous' | 'next'): string {
+  const unit = NAV_UNIT_LABELS[host.view];
+  const fallback = direction === 'previous' ? `Previous ${unit}` : `Next ${unit}`;
+  const name =
+    host.ariaLabels?.[direction] ?? host.getUi(direction, fallback, { unit: host.text(unit) });
+  if (!host.navTargetLabels || host.view !== 'day') return name;
+  // With another step the month one press leads to is not the next one.
+  if (host.numberOfMonths !== undefined || host.navigationStep !== undefined) return name;
+  const first = wallParts(handleFirstMonth(host));
+  const target = Date.UTC(first.year, first.month - 1 + (direction === 'previous' ? -1 : 1), 1);
+  return `${name}, ${host.getDigits(handleHeaderText(host, target))}`;
+}
+
+/** Says why a button at `min` or `max` did nothing. */
+function handleLimit(host: DateTimePickerHost, direction: 'previous' | 'next') {
+  void host.sendAnnouncement(
+    direction === 'previous'
+      ? host.getUi('earliest', 'Earliest available month')
+      : host.getUi('latest', 'Latest available month'),
+  );
+}
+
 /** Renders the previous or next navigation button. */
 function renderNavButton(host: DateTimePickerHost, direction: 'previous' | 'next') {
   // A scrolled list has no pages to step through.
   if (host.scrollMode && host.mode === 'date' && host.view === 'day') return nothing;
-  const unit = NAV_UNIT_LABELS[host.view];
   const isPrevious = direction === 'previous';
   const custom = isPrevious ? host.prevLabel : host.nextLabel;
-  const fallback = isPrevious ? `Previous ${unit}` : `Next ${unit}`;
   // Not the disabled attribute: the button in use would drop focus to the page.
   const off = isPastLimit(host, direction);
   return html`<button
@@ -149,11 +170,12 @@ function renderNavButton(host: DateTimePickerHost, direction: 'previous' | 'next
     @pointerleave=${() => {
       handleAutoNavigate(host, direction, false);
     }}
-    aria-label=${custom ?? host.ariaLabels?.[direction] ?? host.getUi(direction, fallback, { unit: host.text(unit) })}
+    aria-label=${custom ?? getNavName(host, direction)}
     aria-disabled=${off ? 'true' : nothing}
-    tabindex=${off ? '-1' : nothing}
+    tabindex=${off && host.disabledFocusPolicy !== 'focusable' ? '-1' : nothing}
     @click=${() => {
-      if (!off) host.navigate(direction);
+      if (off) handleLimit(host, direction);
+      else host.navigate(direction);
     }}
   >
     ${isPrevious ? '‹' : '›'}
@@ -170,7 +192,8 @@ function renderHeaderTitle(host: DateTimePickerHost, ladder: readonly ViewName[]
     type="button"
     part="title"
     class="title"
-    aria-live="polite"
+    aria-live=${host.announceViewChanges === false || host.announcementDebounceMs !== undefined ? nothing : 'polite'}
+    aria-expanded=${host.wheelOpen || host.view !== ladder[0] ? 'true' : 'false'}
     ?disabled=${!canUp && !host.headerWheel}
     @click=${() => {
       if (host.headerWheel) {

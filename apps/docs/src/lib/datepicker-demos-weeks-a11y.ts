@@ -108,8 +108,14 @@ export const weekA11yDemos: Record<string, Feature> = {
   'DATE-A16-F08': {
     title: 'Disabled and unavailable dates',
     behaviour:
-      'Disabled days carry aria-disabled and the reason is part of their accessible name.',
-    props: { disabledDates: ['2024-03-08'], now },
+      'Disabled days carry aria-disabled and give their reason. With "focusable" the arrows reach them, days before min included, and the reason is their description.',
+    props: { disabledDates: ['2024-03-08'], min: '2024-03-04', now },
+    setup: (h) => {
+      h.button('focusable', () => {
+        h.el.disabledFocusPolicy =
+          h.el.disabledFocusPolicy === 'focusable' ? undefined : 'focusable';
+      });
+    },
   },
   'DATE-A16-F09': {
     title: 'Initial focus on open',
@@ -129,26 +135,11 @@ export const weekA11yDemos: Record<string, Feature> = {
       h.button('Open', () => h.el.show());
     },
   },
-  'DATE-A16-F12': {
-    title: 'Month changes are announced',
-    behaviour:
-      'The header title is a polite live region, so Next announces the new month.',
-    props: { now },
-  },
   'DATE-A16-F13': {
     title: 'Validation error exposure',
     behaviour:
       'The message is in a role="alert" element that the input points to with aria-describedby.',
     props: { invalid: true, errorMessage: 'Pick a later date.', now },
-  },
-  'DATE-A16-F19': {
-    title: 'Header navigation names',
-    behaviour: 'The arrow buttons have names, here customised.',
-    props: {
-      prevLabel: 'Go back a month',
-      nextLabel: 'Go forward a month',
-      now,
-    },
   },
   'DATE-A16-F20': {
     title: 'Accessible month and year views',

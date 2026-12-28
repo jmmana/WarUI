@@ -21,6 +21,12 @@ export class DateTimePickerAnnouncePropertiesBase extends DateTimePickerInputPro
     announcer: { attribute: false },
     suppressAnnouncements: { type: Boolean, attribute: 'suppress-announcements' },
     speaks: { state: true },
+    announceViewChanges: {
+      attribute: 'announce-view-changes',
+      converter: (value: string | null) => value !== 'false',
+    },
+    announcementDebounceMs: { type: Number, attribute: 'announcement-debounce-ms' },
+    navTargetLabels: { type: Boolean, attribute: 'nav-target-labels' },
     segTick: { state: true },
     view: { state: true },
     cursor: { state: true },
@@ -107,6 +113,15 @@ export class DateTimePickerAnnouncePropertiesBase extends DateTimePickerInputPro
 
   /** Drops every live announcement, errors among them. */
   declare suppressAnnouncements: boolean | undefined;
+
+  /** `false` keeps a new month or year from being announced; the heading still changes. */
+  declare announceViewChanges: boolean | undefined;
+
+  /** Announces a new month or year through the live region, once it has been still this long. */
+  declare announcementDebounceMs: number | undefined;
+
+  /** Adds the month a header button leads to: "Previous month, May 2024". Day view only. */
+  declare navTargetLabels: boolean | undefined;
 
   declare protected liveKind: WarDateTimePickerAnnouncementType | undefined;
 

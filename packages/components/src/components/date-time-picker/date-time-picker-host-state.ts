@@ -24,6 +24,9 @@ export interface DateTimePickerHostState {
   onAnnounce?: ((announcement: import('./announcement.js').WarDateTimePickerAnnouncement) => string | null | undefined) | undefined;
   announcer?: import('./announcement.js').WarDateTimePickerAnnouncer | undefined;
   suppressAnnouncements?: boolean | undefined;
+  announceViewChanges?: boolean | undefined;
+  announcementDebounceMs?: number | undefined;
+  navTargetLabels?: boolean | undefined;
   speaks?: boolean | undefined;
   segTick: number;
   view: ViewName;

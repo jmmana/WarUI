@@ -122,7 +122,7 @@ function renderWeekRow(host: DateTimePickerHost, week: ReturnType<typeof monthGr
     ${
       n
         ? host.selectWeekOnWeekNumberClick
-          ? html`<button
+          ? html`<span role="rowheader" class="week-slot"><button
               type="button"
               class="week-number"
               data-week-number
@@ -132,8 +132,9 @@ function renderWeekRow(host: DateTimePickerHost, week: ReturnType<typeof monthGr
               }}
             >
               ${n.text}
-            </button>`
+            </button></span>`
           : html`<span
+              role="rowheader"
               class="week-number"
               data-week-number
               aria-label=${host.i18n.message('dtpWeek', { value: n.text })}

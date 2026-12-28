@@ -109,7 +109,8 @@ export const extraDemosB: Record<string, Feature> = {
   },
   'DATE-A16-F10': {
     title: 'Focus trapping within the modal calendar',
-    behaviour: 'In modal mode Tab stays inside the open popup.',
+    behaviour:
+      'In modal mode Tab stays inside the open popup, and the page behind it is inert.',
     props: { display: 'popup', modalPopup: true, now },
     setup: (h) => watch(h, ['open-change']),
   },

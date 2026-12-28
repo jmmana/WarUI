@@ -472,6 +472,9 @@ type NativeElement = HTMLElement & {
     | undefined;
   announcer?: WarDateTimePickerAnnouncer | undefined;
   suppressAnnouncements?: boolean | undefined;
+  announceViewChanges?: boolean | undefined;
+  announcementDebounceMs?: number | undefined;
+  navTargetLabels?: boolean | undefined;
   announcementMessages?:
     | Partial<
         Record<'segment' | 'commit' | 'error' | 'cleared' | 'reverted', string>
@@ -1361,6 +1364,9 @@ export class WarDateTimePicker implements ControlValueAccessor {
   >();
   readonly announcer = input<WarDateTimePickerAnnouncer | undefined>();
   readonly suppressAnnouncements = input<boolean | undefined>();
+  readonly announceViewChanges = input<boolean | undefined>();
+  readonly announcementDebounceMs = input<number | undefined>();
+  readonly navTargetLabels = input<boolean | undefined>();
   readonly announcementMessages = input<
     | Partial<
         Record<'segment' | 'commit' | 'error' | 'cleared' | 'reverted', string>
@@ -2203,6 +2209,13 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'onAnnounce', this.onAnnounce());
       syncProp(control, 'announcer', this.announcer());
       syncProp(control, 'suppressAnnouncements', this.suppressAnnouncements());
+      syncProp(control, 'announceViewChanges', this.announceViewChanges());
+      syncProp(
+        control,
+        'announcementDebounceMs',
+        this.announcementDebounceMs(),
+      );
+      syncProp(control, 'navTargetLabels', this.navTargetLabels());
       syncProp(control, 'announcementMessages', this.announcementMessages());
       syncProp(control, 'liveRegionPoliteness', this.liveRegionPoliteness());
       syncProp(control, 'announceVerbosity', this.announceVerbosity());

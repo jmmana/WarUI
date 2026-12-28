@@ -64,6 +64,29 @@ export const a11yDemos: Record<string, Feature> = {
     },
     script: "picker.triggerAriaLabel = 'Pick a travel day';",
   },
+  'DATE-A16-F03': {
+    title: 'Calendar dialog role and labelling',
+    behaviour:
+      'Open it, then "read it": the dialog is named by the label and the month, and the page behind is inert. Escape closes it.',
+    props: { label: 'Departure date', display: 'popup', modalPopup: true },
+    setup: (h) => {
+      const picker = h.el;
+      h.button('Open and read it', () => {
+        picker.show();
+        setTimeout(() => {
+          const dialog = picker.shadowRoot?.querySelector('[part=popup]');
+          const ids = dialog?.getAttribute('aria-labelledby')?.split(' ') ?? [];
+          const name = ids.map((id) =>
+            picker.shadowRoot?.getElementById(id)?.textContent.trim(),
+          );
+          h.log(
+            `dialog name: ${name.join(' ')} | aria-modal ${dialog?.getAttribute('aria-modal')}`,
+          );
+        }, 300);
+      });
+    },
+    script: 'picker.modalPopup = true;',
+  },
   'DATE-A16-F05': {
     title: 'Day cell accessible names',
     behaviour:
@@ -95,6 +118,61 @@ export const a11yDemos: Record<string, Feature> = {
       'picker.dayLabelFormatter = ({ iso, label }) =>',
       "  iso === '2024-06-21' ? `${label}, public holiday` : label;",
     ].join('\n'),
+  },
+  'DATE-A16-F12': {
+    title: 'Month and year announcements',
+    behaviour:
+      'Change the month. The log shows what is announced, once, after the header has been still for the debounce time.',
+    setup: (h) => {
+      const picker = h.el;
+      picker.onAnnounce = ({ type, message }) => {
+        h.log(`${type}: ${message}`);
+        return message;
+      };
+      h.button('debounce 300 ms', () => {
+        picker.announcementDebounceMs =
+          picker.announcementDebounceMs === undefined ? 300 : undefined;
+      });
+      h.button('announce view changes', () => {
+        picker.announceViewChanges = picker.announceViewChanges === false;
+        h.log(`announceViewChanges: ${picker.announceViewChanges}`);
+      });
+    },
+    script: [
+      'picker.announcementDebounceMs = 300;',
+      'picker.announceViewChanges = false; // the heading still changes',
+    ].join('\n'),
+  },
+  'DATE-A16-F19': {
+    title: 'Accessible header navigation',
+    behaviour:
+      'The buttons are named with the month they lead to. At min or max they stay reachable and say why nothing happens.',
+    props: {
+      navTargetLabels: true,
+      disabledFocusPolicy: 'focusable',
+      min: '2024-02-01',
+      max: '2024-04-30',
+    },
+    setup: (h) => {
+      const picker = h.el;
+      picker.onAnnounce = ({ message }) => {
+        h.log(message);
+        return message;
+      };
+      h.button('custom labels', () => {
+        picker.prevLabel = picker.prevLabel ? undefined : 'Go back a month';
+        picker.nextLabel = picker.nextLabel ? undefined : 'Go forward a month';
+      });
+      h.button('read names', () => {
+        for (const part of ['previous', 'next']) {
+          const button = picker.shadowRoot?.querySelector(`[part=${part}]`);
+          h.log(
+            `${button?.getAttribute('aria-label')}${button?.getAttribute('aria-disabled') ? ' (disabled)' : ''}`,
+          );
+        }
+      });
+    },
+    script: 'picker.navTargetLabels = true;',
   },
   'DATE-A16-F25': {
     title: 'Customizable announcer',

@@ -51,7 +51,7 @@ export function getInputText(host: DateTimePickerHost): string {
 }
 
 /** Renders the native date input. */
-function renderNativeInput(host: DateTimePickerHost, invalid: boolean, inputId: string, describedBy: string | undefined) {
+function renderNativeInput(host: DateTimePickerHost, invalid: boolean, inputId: string, describedBy: string | undefined, errorId?: string) {
   return html`<input
     part="input"
     id=${inputId}
@@ -59,6 +59,7 @@ function renderNativeInput(host: DateTimePickerHost, invalid: boolean, inputId: 
     aria-label=${ifDefined(handleAccessibleName(host))}
     aria-invalid=${ifDefined(invalid ? 'true' : undefined)}
     aria-required=${ifDefined(host.required ? 'true' : undefined)}
+    aria-errormessage=${ifDefined(errorId)}
     aria-describedby=${ifDefined(describedBy)}
     .value=${handleNativeValue(host, host.model?.displayMs ?? null)}
     ?disabled=${host.off}
@@ -73,7 +74,7 @@ function isTimeCombobox(host: DateTimePickerHost): boolean {
 }
 
 /** Renders the typed text input. */
-function renderTextInput(host: DateTimePickerHost, invalid: boolean, inputId: string, describedBy: string | undefined, panelId?: string) {
+function renderTextInput(host: DateTimePickerHost, invalid: boolean, inputId: string, describedBy: string | undefined, panelId?: string, errorId?: string) {
   return html`<input
     part="input"
     id=${inputId}
@@ -81,6 +82,7 @@ function renderTextInput(host: DateTimePickerHost, invalid: boolean, inputId: st
     aria-label=${ifDefined(handleAccessibleName(host))}
     aria-invalid=${ifDefined(invalid ? 'true' : undefined)}
     aria-required=${ifDefined(host.required ? 'true' : undefined)}
+    aria-errormessage=${ifDefined(errorId)}
     role=${ifDefined(isTimeCombobox(host) ? 'combobox' : undefined)}
     aria-haspopup=${ifDefined(host.display === 'popup' ? 'dialog' : undefined)}
     aria-expanded=${ifDefined(isTimeCombobox(host) ? String(host.open) : undefined)}
@@ -105,11 +107,11 @@ function renderTextInput(host: DateTimePickerHost, invalid: boolean, inputId: st
 }
 
 /** Renders the range inputs, segments, native input or text input. */
-export function renderField(host: DateTimePickerHost, invalid: boolean, inputId: string, describedBy: string | undefined, panelId?: string) {
+export function renderField(host: DateTimePickerHost, invalid: boolean, inputId: string, describedBy: string | undefined, panelId?: string, errorId?: string) {
   if (getSelectionMode(host) === 'range' && host.rangeInputs) return renderRangeInputs(host);
   if (getSegmented(host)) return renderSegments(host, invalid, describedBy);
-  if (getNative(host)) return renderNativeInput(host, invalid, inputId, describedBy);
-  return renderTextInput(host, invalid, inputId, describedBy, panelId);
+  if (getNative(host)) return renderNativeInput(host, invalid, inputId, describedBy, errorId);
+  return renderTextInput(host, invalid, inputId, describedBy, panelId, errorId);
 }
 
 /** Tells whether the clear button is shown. */

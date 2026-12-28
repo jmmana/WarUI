@@ -457,6 +457,9 @@ type NativeElement = HTMLElement & {
     | undefined;
   announcer?: WarDateTimePickerAnnouncer | undefined;
   suppressAnnouncements?: boolean | undefined;
+  announceViewChanges?: boolean | undefined;
+  announcementDebounceMs?: number | undefined;
+  navTargetLabels?: boolean | undefined;
   announcementMessages?:
     | Partial<
         Record<'segment' | 'commit' | 'error' | 'cleared' | 'reverted', string>
@@ -1716,6 +1719,13 @@ export const WarDateTimePicker = defineComponent({
     suppressAnnouncements: {
       type: null as unknown as PropType<boolean | undefined>,
     },
+    announceViewChanges: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    announcementDebounceMs: {
+      type: null as unknown as PropType<number | undefined>,
+    },
+    navTargetLabels: { type: null as unknown as PropType<boolean | undefined> },
     announcementMessages: {
       type: null as unknown as PropType<
         | Partial<
@@ -2880,6 +2890,9 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'onAnnounce', props.onAnnounce);
         syncProp(node, 'announcer', props.announcer);
         syncProp(node, 'suppressAnnouncements', props.suppressAnnouncements);
+        syncProp(node, 'announceViewChanges', props.announceViewChanges);
+        syncProp(node, 'announcementDebounceMs', props.announcementDebounceMs);
+        syncProp(node, 'navTargetLabels', props.navTargetLabels);
         syncProp(node, 'announcementMessages', props.announcementMessages);
         syncProp(node, 'liveRegionPoliteness', props.liveRegionPoliteness);
         syncProp(node, 'announceVerbosity', props.announceVerbosity);

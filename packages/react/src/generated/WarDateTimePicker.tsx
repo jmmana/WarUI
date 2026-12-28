@@ -462,6 +462,9 @@ type NativeElement = HTMLElement & {
     | undefined;
   announcer?: WarDateTimePickerAnnouncer | undefined;
   suppressAnnouncements?: boolean | undefined;
+  announceViewChanges?: boolean | undefined;
+  announcementDebounceMs?: number | undefined;
+  navTargetLabels?: boolean | undefined;
   announcementMessages?:
     | Partial<
         Record<'segment' | 'commit' | 'error' | 'cleared' | 'reverted', string>
@@ -1149,6 +1152,9 @@ export interface WarDateTimePickerProps extends Omit<
   | 'onAnnounce'
   | 'announcer'
   | 'suppressAnnouncements'
+  | 'announceViewChanges'
+  | 'announcementDebounceMs'
+  | 'navTargetLabels'
   | 'announcementMessages'
   | 'liveRegionPoliteness'
   | 'announceVerbosity'
@@ -1843,6 +1849,9 @@ export interface WarDateTimePickerProps extends Omit<
     | undefined;
   announcer?: WarDateTimePickerAnnouncer | undefined;
   suppressAnnouncements?: boolean | undefined;
+  announceViewChanges?: boolean | undefined;
+  announcementDebounceMs?: number | undefined;
+  navTargetLabels?: boolean | undefined;
   announcementMessages?:
     | Partial<
         Record<'segment' | 'commit' | 'error' | 'cleared' | 'reverted', string>
@@ -2605,6 +2614,9 @@ export const WarDateTimePicker = forwardRef<
     onAnnounce,
     announcer,
     suppressAnnouncements,
+    announceViewChanges,
+    announcementDebounceMs,
+    navTargetLabels,
     announcementMessages,
     liveRegionPoliteness,
     announceVerbosity,
@@ -3243,6 +3255,9 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'onAnnounce', onAnnounce);
     syncProp(node, 'announcer', announcer);
     syncProp(node, 'suppressAnnouncements', suppressAnnouncements);
+    syncProp(node, 'announceViewChanges', announceViewChanges);
+    syncProp(node, 'announcementDebounceMs', announcementDebounceMs);
+    syncProp(node, 'navTargetLabels', navTargetLabels);
     syncProp(node, 'announcementMessages', announcementMessages);
     syncProp(node, 'liveRegionPoliteness', liveRegionPoliteness);
     syncProp(node, 'announceVerbosity', announceVerbosity);

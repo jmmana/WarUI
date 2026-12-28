@@ -1,4 +1,6 @@
+import { periodBounds } from '@warlockcode/warui-core/datetime/period';
 import { wallParts } from '@warlockcode/warui-core/datetime/zone';
+import { getPeriodOptions } from './date-time-picker-periods.js';
 import type { WarDateTimePickerCalendarContext } from './calendar-context.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { DAY_MS, dayProblem, dayWall, isoDay } from './day-rules.js';
@@ -77,4 +79,18 @@ export function handleReportContext(host: DateTimePickerHost): void {
   if (key === host.contextKey) return;
   host.contextKey = key;
   host.emit('calendar-update', context);
+}
+
+/** On opening with no selection, a disabled today gives the focus to the first enabled day. */
+export function syncOpenCursor(host: DateTimePickerHost): void {
+  if (host.view !== 'day' || !host.model || host.model.displayMs != null) return;
+  const off = (wall: number) =>
+    !!dayProblem(wall, handleRules(host)) || host.blocked(wall, wall + DAY_MS - 1);
+  if (!host.cursor || !off(host.cursor)) return;
+  const month = periodBounds('month', host.cursor, getPeriodOptions(host));
+  for (let wall = month.start; wall <= month.end; wall += DAY_MS)
+    if (!off(wall)) {
+      host.cursor = wall;
+      return;
+    }
 }

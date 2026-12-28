@@ -89,6 +89,8 @@ export function handleUpdated(host: DateTimePickerHost, changed: PropertyValues<
   handleReportOpen(host);
   syncPanelLoad(host);
   focusPendingTargets(host);
+  featureModule<typeof import('./features/announcer.js')>(host, 'announcer')?.handleViewTitle(host);
+  featureModule<typeof import('./features/modal-popup.js')>(host, 'modal')?.syncModalPopup(host);
 }
 
 /** Executes willUpdate for WarDateTimePicker. */
