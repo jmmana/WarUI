@@ -742,6 +742,12 @@ type NativeElement = HTMLElement & {
   millisecondStep?: number;
   stepRounding?: WarDateTimePickerStepRounding;
   showNowButton?: boolean | undefined;
+  timePanelLayout?: 'side' | 'stacked' | 'tabs' | 'auto' | undefined;
+  layoutBreakpoint?: number | undefined;
+  closeOnTimeSelect?: boolean | undefined;
+  showFooter?: boolean | undefined;
+  okLabel?: string | undefined;
+  cancelLabel?: string | undefined;
   value?: unknown;
   defaultValue?: unknown;
   valueType?:
@@ -818,6 +824,7 @@ type NativeElement = HTMLElement & {
   placement?: 'bottom-start' | 'bottom-end' | 'top-start' | 'top-end';
   flip?: boolean | undefined;
   fallbackPlacements?: WarDateTimePickerPlacement[] | undefined;
+  clearTarget?: 'all' | 'timeOnly' | undefined;
   parsedWith?: string | undefined;
 };
 
@@ -1364,6 +1371,12 @@ export interface WarDateTimePickerProps extends Omit<
   | 'millisecondStep'
   | 'stepRounding'
   | 'showNowButton'
+  | 'timePanelLayout'
+  | 'layoutBreakpoint'
+  | 'closeOnTimeSelect'
+  | 'showFooter'
+  | 'okLabel'
+  | 'cancelLabel'
   | 'value'
   | 'defaultValue'
   | 'valueType'
@@ -1423,6 +1436,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'placement'
   | 'flip'
   | 'fallbackPlacements'
+  | 'clearTarget'
   | 'parsedWith'
   | 'onValueInput'
   | 'onValueChange'
@@ -2109,6 +2123,12 @@ export interface WarDateTimePickerProps extends Omit<
   millisecondStep?: number;
   stepRounding?: WarDateTimePickerStepRounding;
   showNowButton?: boolean | undefined;
+  timePanelLayout?: 'side' | 'stacked' | 'tabs' | 'auto' | undefined;
+  layoutBreakpoint?: number | undefined;
+  closeOnTimeSelect?: boolean | undefined;
+  showFooter?: boolean | undefined;
+  okLabel?: string | undefined;
+  cancelLabel?: string | undefined;
   value?: unknown;
   defaultValue?: unknown;
   valueType?:
@@ -2185,6 +2205,7 @@ export interface WarDateTimePickerProps extends Omit<
   placement?: 'bottom-start' | 'bottom-end' | 'top-start' | 'top-end';
   flip?: boolean | undefined;
   fallbackPlacements?: WarDateTimePickerPlacement[] | undefined;
+  clearTarget?: 'all' | 'timeOnly' | undefined;
   parsedWith?: string | undefined;
   onValueInput?: (
     event: CustomEvent<{
@@ -2806,6 +2827,12 @@ export const WarDateTimePicker = forwardRef<
     millisecondStep,
     stepRounding,
     showNowButton,
+    timePanelLayout,
+    layoutBreakpoint,
+    closeOnTimeSelect,
+    showFooter,
+    okLabel,
+    cancelLabel,
     value,
     defaultValue,
     valueType,
@@ -2865,6 +2892,7 @@ export const WarDateTimePicker = forwardRef<
     placement,
     flip,
     fallbackPlacements,
+    clearTarget,
     parsedWith,
     onValueInput,
     onValueChange,
@@ -3437,6 +3465,12 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'millisecondStep', millisecondStep);
     syncProp(node, 'stepRounding', stepRounding);
     syncProp(node, 'showNowButton', showNowButton);
+    syncProp(node, 'timePanelLayout', timePanelLayout);
+    syncProp(node, 'layoutBreakpoint', layoutBreakpoint);
+    syncProp(node, 'closeOnTimeSelect', closeOnTimeSelect);
+    syncProp(node, 'showFooter', showFooter);
+    syncProp(node, 'okLabel', okLabel);
+    syncProp(node, 'cancelLabel', cancelLabel);
     ownWrites.current.apply(node, 'value', value);
     syncProp(node, 'value', value);
     syncProp(node, 'defaultValue', defaultValue);
@@ -3497,6 +3531,7 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'placement', placement);
     syncProp(node, 'flip', flip);
     syncProp(node, 'fallbackPlacements', fallbackPlacements);
+    syncProp(node, 'clearTarget', clearTarget);
     syncProp(node, 'parsedWith', parsedWith);
     const handleonValueInput = (event: Event) => {
       onValueInput?.(
