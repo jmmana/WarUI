@@ -146,7 +146,8 @@ export const dateTimePickerPanelStyles = css`
         display: grid;
       }
       @media (forced-colors: active) {
-        .cell[data-selected] {
+        .cell[data-selected],
+        .column [data-selected] {
           forced-color-adjust: none;
           background: Highlight;
           color: HighlightText;
