@@ -186,7 +186,7 @@ export function stepTime(
 }
 
 export type WarDateTimePickerTimeView =
-  'columns' | 'list' | 'clock' | 'stepper';
+  'columns' | 'list' | 'clock' | 'stepper' | 'spin';
 
 /** What a custom time slot renderer receives. */
 export interface WarDateTimePickerSlotContext {

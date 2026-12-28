@@ -32,6 +32,7 @@ export class TimePanelController extends TimePanelDial {
       h12: h.hourCycle() === 'h12',
       inner: o.clockInnerRing,
       split: this.splitHours(),
+      ringsSwapped: o.innerRingPosition === 'outer',
       pm: (parts?.hour ?? 0) >= 12,
       withSeconds: h.withSeconds(),
       locked: h.locked(),
@@ -96,8 +97,12 @@ export class TimePanelController extends TimePanelDial {
 
 
   protected step(unit: ClockUnit, dir: 1 | -1): boolean {
-    const next = stepTime(this.current(), unit, dir, this.stepOptions());
-    if (!next) return false;
+    const options = this.stepOptions();
+    let next = stepTime(this.current(), unit, dir, options);
+    // A blocked value between here and the next free one is passed over.
+    for (let tries = 0; next && this.host.blocked(unit, next[unit]) && tries < 60; tries++)
+      next = stepTime(next, unit, dir, options);
+    if (!next || this.host.blocked(unit, next[unit])) return false;
     this.host.pickParts(next);
     return true;
   }
@@ -120,7 +125,7 @@ export class TimePanelController extends TimePanelDial {
     const tick = (): void => {
       this.held = true;
       if (!this.step(unit, dir)) return this.stop();
-      rate = Math.max(40, Math.round(rate * 0.9));
+      if (o.spinAcceleration) rate = Math.max(40, Math.round(rate * 0.9));
       this.timer = setTimeout(tick, rate);
     };
     this.timer = setTimeout(tick, o.stepperRepeatDelay);
@@ -149,6 +154,9 @@ export class TimePanelController extends TimePanelDial {
         this.hold(unit, dir);
       },
       release: this.stop,
+      key: (unit, dir) => {
+        this.step(unit, dir);
+      },
       type: (unit, text) => this.typeStepValue(unit, text),
       setPeriod: (pm) => {
         const hour = (h.parts()?.hour ?? 0) % 12;

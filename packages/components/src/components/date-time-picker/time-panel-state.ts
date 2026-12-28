@@ -45,6 +45,8 @@ export interface TimePanelHost {
     stepperRepeatDelay: number;
     stepperRepeatRate: number;
     stepperWrap: boolean;
+    spinAcceleration: boolean;
+    innerRingPosition: 'inner' | 'outer';
     stepperCarry: boolean;
   };
 }
@@ -75,7 +77,7 @@ export class TimePanelState {
     if (unit === this.unit) return;
     const previous = this.unit;
     this.unit = unit;
-    this.host.emit('clock-view-change', { view: unit, previousView: previous });
+    this.host.emit('clock-view-change', { view: unit, previousView: previous, clockView: `${unit}s` });
     this.host.update();
   }
 

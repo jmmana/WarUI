@@ -503,6 +503,11 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? NowTimeZone { get; set; }
     [Parameter] public string? Separator { get; set; }
     [Parameter] public JsonElement? ParseSeparators { get; set; }
+    [Parameter] public JsonElement? AllowPartial { get; set; }
+    [Parameter] public JsonElement? SegmentedInput { get; set; }
+    [Parameter] public bool? SpinAcceleration { get; set; }
+    [Parameter] public JsonElement? WrapAround { get; set; }
+    [Parameter] public string? InnerRingPosition { get; set; }
     [Parameter] public string? FlipStrategy { get; set; }
     [Parameter] public JsonElement? Shift { get; set; }
     [Parameter] public JsonElement? LimitShift { get; set; }
@@ -826,6 +831,8 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["stepper-carry"] = StepperCarry,
         ["now-time-zone"] = NowTimeZone,
         ["separator"] = Separator,
+        ["spin-acceleration"] = SpinAcceleration,
+        ["inner-ring-position"] = InnerRingPosition,
         ["flip-strategy"] = FlipStrategy,
         ["close-on-select"] = CloseOnSelect,
         ["start-view"] = StartView,
@@ -1410,6 +1417,11 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["nowTimeZone"] = NowTimeZone,
             ["separator"] = Separator,
             ["parseSeparators"] = ParseSeparators,
+            ["allowPartial"] = AllowPartial,
+            ["segmentedInput"] = SegmentedInput,
+            ["spinAcceleration"] = SpinAcceleration,
+            ["wrapAround"] = WrapAround,
+            ["innerRingPosition"] = InnerRingPosition,
             ["flipStrategy"] = FlipStrategy,
             ["shift"] = Shift,
             ["limitShift"] = LimitShift,

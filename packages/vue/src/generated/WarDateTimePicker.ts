@@ -643,6 +643,11 @@ type NativeElement = HTMLElement & {
   nowTimeZone?: string | undefined;
   separator?: string | undefined;
   parseSeparators?: string[] | undefined;
+  allowPartial?: boolean | undefined;
+  segmentedInput?: boolean | undefined;
+  spinAcceleration?: boolean;
+  wrapAround?: boolean | undefined;
+  innerRingPosition?: 'inner' | 'outer' | undefined;
   flipStrategy?: 'best-fit' | 'first-fit' | undefined;
   shift?: boolean | undefined;
   limitShift?: boolean | undefined;
@@ -2103,6 +2108,13 @@ export const WarDateTimePicker = defineComponent({
     parseSeparators: {
       type: null as unknown as PropType<string[] | undefined>,
     },
+    allowPartial: { type: null as unknown as PropType<boolean | undefined> },
+    segmentedInput: { type: null as unknown as PropType<boolean | undefined> },
+    spinAcceleration: { type: Boolean, default: undefined },
+    wrapAround: { type: null as unknown as PropType<boolean | undefined> },
+    innerRingPosition: {
+      type: null as unknown as PropType<'inner' | 'outer' | undefined>,
+    },
     flipStrategy: {
       type: null as unknown as PropType<'best-fit' | 'first-fit' | undefined>,
     },
@@ -2964,6 +2976,11 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'nowTimeZone', props.nowTimeZone);
         syncProp(node, 'separator', props.separator);
         syncProp(node, 'parseSeparators', props.parseSeparators);
+        syncProp(node, 'allowPartial', props.allowPartial);
+        syncProp(node, 'segmentedInput', props.segmentedInput);
+        syncProp(node, 'spinAcceleration', props.spinAcceleration);
+        syncProp(node, 'wrapAround', props.wrapAround);
+        syncProp(node, 'innerRingPosition', props.innerRingPosition);
         syncProp(node, 'flipStrategy', props.flipStrategy);
         syncProp(node, 'shift', props.shift);
         syncProp(node, 'limitShift', props.limitShift);

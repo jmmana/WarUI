@@ -9,6 +9,11 @@ export class DateTimePickerLabelsPropertiesBase extends DateTimePickerPopupPrope
     nowLabel: { attribute: 'now-label' },
     nowRounding: { attribute: 'now-rounding' },
     timeView: { attribute: 'time-view' },
+    allowPartial: { attribute: 'allow-partial', converter: (value: string | null) => (value === null ? undefined : value !== 'false') },
+    segmentedInput: { type: Boolean, attribute: 'segmented-input' },
+    spinAcceleration: { attribute: 'spin-acceleration', converter: (value: string | null) => value !== 'false' },
+    wrapAround: { type: Boolean, attribute: 'wrap-around' },
+    innerRingPosition: { attribute: 'inner-ring-position' },
     typeaheadTimeout: { type: Number, attribute: 'typeahead-timeout' },
     pageSize: { type: Number, attribute: 'page-size' },
     wrapNavigation: { type: Boolean, attribute: 'wrap-navigation' },
@@ -243,5 +248,21 @@ export class DateTimePickerLabelsPropertiesBase extends DateTimePickerPopupPrope
     this.pendingTick = 0;
     this.showViewToggle = true;
     this.timeViewControlled = false;
+    this.spinAcceleration = true;
   }
+
+  /** False sends `null` when the field is left with a half-typed time; unset keeps the last value. */
+  declare allowPartial: boolean | undefined;
+
+  /** Splits the input into typed segments, like `inputMode="segments"`. */
+  declare segmentedInput: boolean | undefined;
+
+  /** Holding a stepper button repeats faster and faster; false keeps `stepperRepeatRate`. */
+  declare spinAcceleration: boolean;
+
+  /** Lets the stepper wrap from the last value to the first, like `stepperWrap`. */
+  declare wrapAround: boolean | undefined;
+
+  /** Where the second ring of the 24-hour clock sits; `outer` puts it outside the first. */
+  declare innerRingPosition: 'inner' | 'outer' | undefined;
 }

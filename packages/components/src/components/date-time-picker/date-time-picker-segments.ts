@@ -116,7 +116,7 @@ export function focusPart(host: DateTimePickerHost, target: WarDateTimeFocusTarg
 
 /** Computes segmented for WarDateTimePicker. */
 export function getSegmented(host: DateTimePickerHost): boolean {
-  return host.inputMode === 'segments' && !getNative(host);
+  return (host.inputMode === 'segments' || !!host.segmentedInput) && !getNative(host);
 }
 
 /** Computes partialState for WarDateTimePicker. */

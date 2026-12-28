@@ -658,6 +658,11 @@ type NativeElement = HTMLElement & {
   nowTimeZone?: string | undefined;
   separator?: string | undefined;
   parseSeparators?: string[] | undefined;
+  allowPartial?: boolean | undefined;
+  segmentedInput?: boolean | undefined;
+  spinAcceleration?: boolean;
+  wrapAround?: boolean | undefined;
+  innerRingPosition?: 'inner' | 'outer' | undefined;
   flipStrategy?: 'best-fit' | 'first-fit' | undefined;
   shift?: boolean | undefined;
   limitShift?: boolean | undefined;
@@ -1557,6 +1562,11 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly nowTimeZone = input<string | undefined>();
   readonly separator = input<string | undefined>();
   readonly parseSeparators = input<string[] | undefined>();
+  readonly allowPartial = input<boolean | undefined>();
+  readonly segmentedInput = input<boolean | undefined>();
+  readonly spinAcceleration = input<boolean>();
+  readonly wrapAround = input<boolean | undefined>();
+  readonly innerRingPosition = input<'inner' | 'outer' | undefined>();
   readonly flipStrategy = input<'best-fit' | 'first-fit' | undefined>();
   readonly shift = input<boolean | undefined>();
   readonly limitShift = input<boolean | undefined>();
@@ -2303,6 +2313,11 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'nowTimeZone', this.nowTimeZone());
       syncProp(control, 'separator', this.separator());
       syncProp(control, 'parseSeparators', this.parseSeparators());
+      syncProp(control, 'allowPartial', this.allowPartial());
+      syncProp(control, 'segmentedInput', this.segmentedInput());
+      syncProp(control, 'spinAcceleration', this.spinAcceleration());
+      syncProp(control, 'wrapAround', this.wrapAround());
+      syncProp(control, 'innerRingPosition', this.innerRingPosition());
       syncProp(control, 'flipStrategy', this.flipStrategy());
       syncProp(control, 'shift', this.shift());
       syncProp(control, 'limitShift', this.limitShift());

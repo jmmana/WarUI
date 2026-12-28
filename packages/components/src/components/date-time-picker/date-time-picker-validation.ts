@@ -207,6 +207,7 @@ export function handleReportValidation(host: DateTimePickerHost): void {
   host.validationKey = key;
   if (first && valid) return;
   host.emit('validation', { valid, reason, message });
+  host.emit('validity-change', { valid, reason, message });
 }
 
 /** Handles onHostInvalid callback for WarDateTimePicker. */

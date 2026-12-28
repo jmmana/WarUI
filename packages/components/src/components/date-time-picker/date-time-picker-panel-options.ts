@@ -29,13 +29,15 @@ export function getPanelOptions(host: DateTimePickerHost) {
     showInputModeToggle: !!host.showInputModeToggle,
     inputMode: host.clockInputMode ?? 'clock',
     clockAriaLabel: host.clockAriaLabel,
-    clockInnerRing: host.clockInnerRing,
+    clockInnerRing: host.clockInnerRing || host.innerRingPosition !== undefined,
     clockInnerHours: host.clockInnerHours,
     clockDrag: host.clockDrag,
     dragSnap: host.dragSnap,
     stepperRepeatDelay: host.stepperRepeatDelay,
     stepperRepeatRate: host.stepperRepeatRate,
-    stepperWrap: host.stepperWrap,
+    stepperWrap: host.wrapAround ?? host.stepperWrap,
+    spinAcceleration: host.spinAcceleration,
+    innerRingPosition: host.innerRingPosition ?? ('inner' as const),
     stepperCarry: host.stepperCarry,
   };
 }
