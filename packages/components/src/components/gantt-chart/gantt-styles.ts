@@ -78,11 +78,6 @@ export const ganttStyles = css`
   .head .cell {
     position: relative;
   }
-  .rename {
-    flex: 1;
-    min-inline-size: 0;
-    font: inherit;
-  }
   .head {
     position: sticky;
     inset-block-start: 0;

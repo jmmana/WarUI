@@ -173,4 +173,36 @@ export const paneStyles = css`
     overflow-wrap: anywhere;
     line-height: 1.5;
   }
+  /* Drawn only while a bar or a name is being edited. */
+  .rename {
+    flex: 1;
+    min-inline-size: 0;
+    font: inherit;
+  }
+  .bar[data-drag='move'] {
+    cursor: grab;
+    touch-action: none;
+  }
+  .bar.dragging {
+    cursor: grabbing;
+    opacity: 0.85;
+    outline: 1px dashed var(--war-color-on-surface);
+  }
+  .bar.origin {
+    opacity: 0.35;
+    pointer-events: none;
+  }
+  .dragging > i {
+    opacity: 1;
+  }
+  .milestone[data-drag]::after {
+    content: '';
+    position: absolute;
+    inset: 0 -10px;
+  }
+  @media (forced-colors: active) {
+    .bar.dragging {
+      outline-color: Highlight;
+    }
+  }
 `;
