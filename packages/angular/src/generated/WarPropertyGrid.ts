@@ -29,6 +29,8 @@ import type {
   WarPropertyDiscovery,
   WarPropertyEditor,
   WarPropertyGridView,
+  WarPropertyGuardPrompt,
+  WarPropertyGuardRequest,
   WarPropertyHistoryConflict,
   WarPropertyHistoryEntry,
   WarPropertyHistoryOptions,
@@ -164,6 +166,8 @@ type NativeElement = HTMLElement & {
   showRevertButton?: boolean | undefined;
   resetShortcut?: string | false | undefined;
   confirmReset?: WarPropertyResetAll['confirm'];
+  guardUnsavedChanges?: boolean | undefined;
+  guardPrompt?: WarPropertyGuardPrompt | undefined;
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
   defaultContext?: unknown;
   resetMode?: 'assignDefault' | 'unset' | undefined;
@@ -210,6 +214,7 @@ type NativeElement = HTMLElement & {
       (war-row-collapsed)="handleonRowCollapsed($event)"
       (war-history-operation-failed)="handleonHistoryOperationFailed($event)"
       (war-history-conflict)="handleonHistoryConflict($event)"
+      (war-before-data-replace)="handleonBeforeDataReplace($event)"
       (war-conflict)="handleonConflict($event)"
       (war-collection-change)="handleonCollectionChange($event)"
       (war-item-added)="handleonItemAdded($event)"
@@ -382,6 +387,8 @@ export class WarPropertyGrid {
   readonly showRevertButton = input<boolean | undefined>();
   readonly resetShortcut = input<string | false | undefined>();
   readonly confirmReset = input<WarPropertyResetAll['confirm']>();
+  readonly guardUnsavedChanges = input<boolean | undefined>();
+  readonly guardPrompt = input<WarPropertyGuardPrompt | undefined>();
   readonly modifiedFilter = input<WarPropertyModifiedFilter | undefined>();
   readonly defaultContext = input<unknown>();
   readonly resetMode = input<'assignDefault' | 'unset' | undefined>();
@@ -461,6 +468,7 @@ export class WarPropertyGrid {
   readonly historyOperationFailed =
     output<CustomEvent<WarPropertyOperationFailure>>();
   readonly historyConflict = output<CustomEvent<WarPropertyHistoryConflict>>();
+  readonly beforeDataReplace = output<CustomEvent<WarPropertyGuardRequest>>();
   readonly conflict = output<CustomEvent<WarPropertySourceConflict>>();
   readonly collectionChange =
     output<CustomEvent<WarPropertyCollectionChange>>();
@@ -656,6 +664,8 @@ export class WarPropertyGrid {
       syncProp(control, 'showRevertButton', this.showRevertButton());
       syncProp(control, 'resetShortcut', this.resetShortcut());
       syncProp(control, 'confirmReset', this.confirmReset());
+      syncProp(control, 'guardUnsavedChanges', this.guardUnsavedChanges());
+      syncProp(control, 'guardPrompt', this.guardPrompt());
       syncProp(control, 'modifiedFilter', this.modifiedFilter());
       syncProp(control, 'defaultContext', this.defaultContext());
       syncProp(control, 'resetMode', this.resetMode());
@@ -792,6 +802,12 @@ export class WarPropertyGrid {
     const customEvent = event as CustomEvent<WarPropertyHistoryConflict>;
 
     this.historyConflict.emit(customEvent);
+  }
+
+  protected handleonBeforeDataReplace(event: Event): void {
+    const customEvent = event as CustomEvent<WarPropertyGuardRequest>;
+
+    this.beforeDataReplace.emit(customEvent);
   }
 
   protected handleonConflict(event: Event): void {
