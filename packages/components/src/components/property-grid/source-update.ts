@@ -1,6 +1,7 @@
 /** `updateSource`: new data from the source, and what it clashes with. */
 import { devWarn } from '../../base/dev-warn.js';
-import { sourceRenders } from './source-hook.js';
+import { sourceHooks } from './source-hook.js';
+import type { Clash } from './mark-set.js';
 import { renderSourceConflict } from './source-render.js';
 import { getAlertRegion } from './async-write.js';
 import { updateRebased } from './external.js';
@@ -33,27 +34,12 @@ interface Remote {
   readonly removed: boolean;
 }
 
-interface Clash extends Remote {
-  readonly original: unknown;
-}
-
 const createCopy = <T>(value: T): T =>
   createSnapshot(value, isCopyable, createNodeCopy);
 
-const open = new WeakMap<WarPropertyGrid, Map<string, Clash>>();
-
-/**
- * The open conflicts. One lasts as long as the mark that keeps its row
- * dirty: accepting, reverting or binding other data ends it.
- */
-function getClashes(host: WarPropertyGrid): Map<string, Clash> {
-  let found = open.get(host);
-  if (!found) open.set(host, (found = new Map<string, Clash>()));
-  const { marked } = getState(host);
-  for (const [name, clash] of found)
-    if (!marked.has(getRowId(clash.keys))) found.delete(name);
-  return found;
-}
+/** The open conflicts by row id. */
+const getClashes = (host: WarPropertyGrid): Map<string, Clash> =>
+  getState(host).marked.clashes;
 
 /** The value here: the edit waiting for `apply()`, else the stored one. */
 function getLocal(host: WarPropertyGrid, keys: readonly string[]): unknown {
@@ -104,12 +90,59 @@ function applyRemote(context: GridContext, edits: readonly Edit[]): void {
 }
 
 /** Forgets one conflict, and the mark that kept the row dirty. */
-function handleClosed(host: WarPropertyGrid, name: string): void {
-  const clashes = getClashes(host);
-  const clash = clashes.get(name);
-  if (!clash) return;
-  getState(host).marked.delete(getRowId(clash.keys));
-  clashes.delete(name);
+function handleClosed(host: WarPropertyGrid, id: string): void {
+  if (getClashes(host).delete(id)) getState(host).marked.delete(id);
+}
+
+/** Puts the source's side in place: written, and taken as the clean one. */
+function applyTheirs(context: GridContext, clash: Clash): void {
+  const { host } = context;
+  const state = getState(host);
+  const id = getRowId(clash.keys);
+  handleClosed(host, id);
+  state.pending.delete(id);
+  state.drafts.delete(id);
+  applyRemote(context, [createEdit(state.targets[0]!, clash)]);
+  applyBaseline(host, [clash]);
+}
+
+/** True when the value here and the source's are the same. */
+function isMet(host: WarPropertyGrid, clash: Clash): boolean {
+  const [target] = getState(host).targets;
+  const local = getLocal(host, clash.keys);
+  return (
+    isEqual(local, clash.value) && clash.removed !== hasKey(target!, clash.keys)
+  );
+}
+
+/** True when the edit is gone: the original is back and nobody chose it. */
+function isDropped(host: WarPropertyGrid, clash: Clash): boolean {
+  const state = getState(host);
+  const [baseline] = state.baselines;
+  const [target] = state.targets;
+  const isOriginal =
+    isEqual(getLocal(host, clash.keys), getPath(baseline, clash.keys)) &&
+    hasKey(target!, clash.keys) === hasKey(baseline!, clash.keys);
+  // A value of its own again: a reset no longer speaks for this row.
+  if (!isOriginal) clash.isHeld = false;
+  return isOriginal && !clash.isHeld;
+}
+
+/**
+ * Before a draw: a conflict whose two values met ends, one whose edit was
+ * dropped takes the source's value, and the others keep their row dirty.
+ */
+function updateClashes(context: GridContext): void {
+  const { host } = context;
+  const state = getState(host);
+  if (state.batch) return;
+  for (const [id, clash] of getClashes(host)) {
+    if (isMet(host, clash)) {
+      handleClosed(host, id);
+      applyBaseline(host, [clash]);
+    } else if (isDropped(host, clash)) applyTheirs(context, clash);
+    else state.marked.add(id);
+  }
 }
 
 /** What the source changed, sorted into silent writes and conflicts. */
@@ -126,9 +159,11 @@ function getPlan(host: WarPropertyGrid, data: object, isKeeping: boolean) {
     const local = getLocal(host, keys);
     const original = getPath(baseline, keys);
     const isSame = isEqual(local, value) && removed !== hasKey(target!, keys);
-    if (!isSame && isEqual(local, original)) silent.push(remote);
-    if (isSame || isKeeping || isEqual(local, original)) accepted.push(remote);
-    else clashes.push({ ...remote, original: createCopy(original) });
+    const isHeld = getClashes(host).get(getRowId(keys))?.isHeld ?? false;
+    const isClean = !isHeld && isEqual(local, original);
+    if (!isSame && isClean) silent.push(remote);
+    if (isSame || isKeeping || isClean) accepted.push(remote);
+    else clashes.push({ ...remote, original: createCopy(original), isHeld });
   }
   return { accepted, silent, clashes };
 }
@@ -138,11 +173,11 @@ function emitClashes(context: GridContext, found: readonly Clash[]): void {
   const { host } = context;
   const clashes = getClashes(host);
   for (const clash of found) {
-    const name = clash.keys.join('.');
-    getState(host).marked.add(getRowId(clash.keys));
-    clashes.set(name, clash);
+    const id = getRowId(clash.keys);
+    getState(host).marked.add(id);
+    clashes.set(id, clash);
     context.emit('conflict', {
-      path: name,
+      path: clash.keys.join('.'),
       original: createCopy(clash.original),
       local: createCopy(getLocal(host, clash.keys)),
       remote: createCopy(clash.value),
@@ -173,9 +208,12 @@ export function applySource(
     return true;
   }
   const plan = getPlan(host, data, policy === 'keepLocal');
-  sourceRenders.set(host, renderSourceConflict);
+  sourceHooks.set(host, {
+    render: renderSourceConflict,
+    update: () => updateClashes(context),
+  });
   // What the source no longer changes is no conflict any more.
-  for (const name of [...getClashes(host).keys()]) handleClosed(host, name);
+  for (const id of [...getClashes(host).keys()]) handleClosed(host, id);
   const [target] = state.targets;
   const edits = plan.silent.map((one) => createEdit(target!, one));
   for (const { path } of edits) state.drafts.delete(getRowId(path));
@@ -186,30 +224,45 @@ export function applySource(
   return true;
 }
 
-/** One open conflict; one the value here has caught up with resolves. */
+/** A conflict as the app sees it, with copies of its values. */
+function createReport(
+  host: WarPropertyGrid,
+  { keys, value, original }: Clash,
+): WarPropertySourceConflict {
+  const local = createCopy(getLocal(host, keys));
+  const copies = { original: createCopy(original), local };
+  return { path: keys.join('.'), ...copies, remote: createCopy(value) };
+}
+
+/** The open conflict of one row; reading it changes nothing. */
 export function getClash(
   host: WarPropertyGrid,
-  name: string,
+  keys: readonly string[],
 ): WarPropertySourceConflict | undefined {
-  const clash = getClashes(host).get(name);
-  if (!clash) return undefined;
-  const { keys, value, removed, original } = clash;
-  const local = getLocal(host, keys);
-  const [target] = getState(host).targets;
-  if (isEqual(local, value) && removed !== hasKey(target!, keys)) {
-    handleClosed(host, name);
-    applyBaseline(host, [clash]);
-    return undefined;
-  }
-  const copies = { local: createCopy(local), remote: createCopy(value) };
-  return { path: name, original: createCopy(original), ...copies };
+  const clash = getClashes(host).get(getRowId(keys));
+  return clash && createReport(host, clash);
 }
 
 /** The conflicts nobody has resolved yet. */
-export const getConflicts = (
+export function getConflicts(
   host: WarPropertyGrid,
-): readonly WarPropertySourceConflict[] =>
-  [...getClashes(host).keys()].flatMap((name) => getClash(host, name) ?? []);
+): readonly WarPropertySourceConflict[] {
+  sourceHooks.get(host)?.update();
+  return [...getClashes(host).values()].map((one) => createReport(host, one));
+}
+
+/** The conflict a path names: by its keys, else by the text it was told as. */
+function findClash(
+  host: WarPropertyGrid,
+  path: string | WarPropertyPath,
+): Clash | undefined {
+  const keys = parsePath(path, host.pathSyntax);
+  const found = keys && getClashes(host).get(getRowId(keys));
+  if (found || typeof path !== 'string') return found;
+  return [...getClashes(host).values()].find(
+    (one) => one.keys.join('.') === path,
+  );
+}
 
 /** Keeps the value here or takes the source's; false without a conflict. */
 export function applySourceResolution(
@@ -218,20 +271,14 @@ export function applySourceResolution(
   side: 'local' | 'remote',
 ): boolean {
   const { host } = context;
-  const keys = parsePath(path, host.pathSyntax);
-  const name = keys?.join('.') ?? '';
-  const clash = getClashes(host).get(name);
+  updateClashes(context);
+  const clash = findClash(host, path);
   if (!clash) return false;
-  const state = getState(host);
-  handleClosed(host, name);
-  if (side === 'remote') {
-    const id = getRowId(clash.keys);
-    state.pending.delete(id);
-    state.drafts.delete(id);
-    const edit = createEdit(state.targets[0]!, clash);
-    applyRemote(context, [edit]);
+  if (side === 'remote') applyTheirs(context, clash);
+  else {
+    handleClosed(host, getRowId(clash.keys));
+    applyBaseline(host, [clash]);
   }
-  applyBaseline(host, [clash]);
   host.requestUpdate();
   return true;
 }

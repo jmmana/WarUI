@@ -10,7 +10,7 @@ export function renderSourceConflict(
   context: GridContext,
   row: PropertyRow,
 ): unknown {
-  const clash = getClash(context.host, row.path.join('.'));
+  const clash = getClash(context.host, row.path);
   if (!clash) return nothing;
   const local = formatChange(context, row.path, clash.local);
   const remote = formatChange(context, row.path, clash.remote);

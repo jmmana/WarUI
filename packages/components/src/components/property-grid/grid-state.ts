@@ -1,4 +1,5 @@
 /** What the grid remembers about one element between renders. */
+import { MarkSet } from './mark-set.js';
 import type { GridContext } from './features/grid.js';
 import type { GridRow } from './property-rows.js';
 import { isControlled } from './binding.js';
@@ -75,7 +76,7 @@ export interface GridState {
   /** Copies of the objects as given: what "changed" and "reset" compare with. */
   baselines: readonly object[];
   /** Row ids that `markDirty` marked. */
-  readonly marked: Set<string>;
+  readonly marked: MarkSet;
   /** The rows of the last draw. */
   drawn?: readonly GridRow[];
   /** What the lazy code got at the last draw; absent until then. */
@@ -215,7 +216,7 @@ function createState(): GridState {
     recomputed: new Set(),
     conflict: undefined,
     loads: new Map(),
-    marked: new Set(),
+    marked: new MarkSet(),
     visibility: new Map(),
     order: [],
     resolved: new Map(),
@@ -283,7 +284,6 @@ function applyTargets(
   state.initial.clear();
   state.validity.clear();
 }
-
 /** The state of an element; new objects from outside start a new history. */
 export function getState(host: WarPropertyGrid): GridState {
   let state = states.get(host);

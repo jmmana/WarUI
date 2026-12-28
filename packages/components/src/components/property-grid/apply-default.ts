@@ -50,6 +50,7 @@ export function applyDefault(
     if (isWritten) {
       state.pending.delete(id);
       state.marked.delete(id);
+      state.marked.setHeld(id, true);
       context.host.requestUpdate();
     }
     return isWritten;

@@ -83,6 +83,7 @@ function applyAccepted(
   const below = `${id.slice(0, -1)},`;
   for (const mark of state.marked)
     if (mark === id || mark.startsWith(below)) state.marked.delete(mark);
+  state.marked.removeClashes(id);
   return true;
 }
 

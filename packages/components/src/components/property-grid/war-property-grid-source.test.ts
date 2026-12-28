@@ -146,21 +146,86 @@ describe('war-property-grid: updateSource', () => {
     expect(grid.isDirty).toBe(false);
   });
 
-  it('ends a conflict that is accepted, reverted or replaced', async () => {
+  it('ends a conflict that is accepted or whose data is replaced', async () => {
     const { grid } = await open();
     await edit(grid, 'title', 'mine');
     await edit(grid, 'size', 2);
     await send(grid, { ...makeData(), title: 'theirs', size: 3 });
     grid.acceptChanges(['title']);
     expect(grid.getConflicts().map((one) => one.path)).toEqual(['size']);
-    await grid.revertToOriginal('size');
+    grid.markClean();
     expect(grid.getConflicts()).toEqual([]);
-    await edit(grid, 'size', 2);
+    await edit(grid, 'size', 5);
     await send(grid, { ...makeData(), size: 4 });
     grid.value = makeData();
     await grid.updateComplete;
     expect(grid.getConflicts()).toEqual([]);
     expect(grid.isDirty).toBe(false);
+  });
+
+  it.each(['revertToOriginal', 'revertAll', 'discard', 'undo'])(
+    'takes the source value once %s dropped the edit',
+    async (way) => {
+      const manual = way === 'discard';
+      const { grid } = await open({
+        ...(manual && { commitMode: 'manual' }),
+        history: {},
+        descriptors: { title: { defaultValue: 'a' }, size: {}, tags: {} },
+      });
+      if (manual) {
+        // Only an edit made in the editor waits for `apply()`.
+        const input = getRow(grid, 'title').querySelector<HTMLInputElement>(
+          '[part="editor"]',
+        )!;
+        input.value = 'mine';
+        input.dispatchEvent(new Event('change'));
+        await grid.updateComplete;
+      } else await grid.setValue('title', 'mine', { record: true });
+      await send(grid, { ...makeData(), title: 'theirs' });
+      if (way === 'revertToOriginal') await grid.revertToOriginal('title');
+      else if (way === 'discard') grid.discard();
+      else if (way === 'undo') await grid.undo();
+      else await grid.resetAll({ target: 'original' });
+      await grid.updateComplete;
+      expect(read(grid)['title']).toBe('theirs');
+      expect(grid.getOriginalValue('title')).toBe('theirs');
+      expect(grid.getConflicts()).toEqual([]);
+      expect(grid.isDirty).toBe(false);
+      expect(getMark(grid, 'title')).toBeNull();
+    },
+  );
+
+  it('keeps the conflict when a reset to default chose the value', async () => {
+    for (const initial of ['Untitled', 'a']) {
+      const { grid } = await open({
+        descriptors: { title: { defaultValue: initial }, size: {}, tags: {} },
+      });
+      await edit(grid, 'title', 'mine');
+      await send(grid, { ...makeData(), title: 'theirs' });
+      await grid.resetToDefault('title');
+      await grid.updateComplete;
+      await send(grid, { ...makeData(), title: 'newer' });
+      expect(read(grid)['title']).toBe(initial);
+      expect(grid.getConflicts()).toEqual([
+        { path: 'title', original: 'a', local: initial, remote: 'newer' },
+      ]);
+      expect(grid.isDirty).toBe(true);
+      grid.remove();
+    }
+  });
+
+  it('counts the dirty rows right in the draw that takes their value', async () => {
+    const { grid } = await open({ showChangeSummary: true });
+    const dirty: boolean[] = [];
+    grid.addEventListener('war-dirty-change', (event) =>
+      dirty.push((event as CustomEvent<{ dirty: boolean }>).detail.dirty),
+    );
+    await edit(grid, 'title', 'mine');
+    await send(grid, { ...makeData(), title: 'theirs' });
+    await edit(grid, 'title', 'a');
+    expect(read(grid)['title']).toBe('theirs');
+    expect(grid.getDirtyPaths({ format: 'dot' })).toEqual([]);
+    expect(dirty).toEqual([true, false]);
   });
 
   it('compares a list whole', async () => {
