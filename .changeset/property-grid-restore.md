@@ -40,3 +40,16 @@ default, and `isExplicitlySet()`, `nullMeansDefault` and
 `showExplicitDefaults` tell the three states apart.
 
 A list as the edited value draws a row per item instead of failing.
+
+`resettable` and `excludeFromResetAll` protect properties,
+`war-before-reset` can veto a reset or take paths out, and
+`war-reset-result` and `getResetResult()` say what happened.
+
+Category resets and `resetAll` are named in the undo history, and
+`undoable: false` leaves no step.
+
+A reset of an object with something protected inside writes the rest and lists
+what it left in `skipped`.
+
+`inlineDiff` shows what a changed row held before, against the original or the
+default (`diffAgainst`); `diffFormatter` writes it. Passwords stay masked.

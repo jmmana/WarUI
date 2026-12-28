@@ -88,6 +88,8 @@ export type * from './property-grid-types.js';
  * @fires {CustomEvent<{error: unknown}>} war-sort-error - A comparator threw; its rows stay as declared.
  * @fires {CustomEvent<{keys: string[]}>} war-metadata-recomputed - Descriptor functions ran again.
  * @fires {CustomEvent<{paths: string[]}>} war-defaults-change - Computed defaults changed.
+ * @fires {CustomEvent<{scope: string, paths: string[]}>} war-before-reset - Cancelable.
+ * @fires {CustomEvent<{reset: string[], skipped: string[]}>} war-reset-result - A reset ended.
  * @fires {CustomEvent<{locale: string}>} war-locale-change - `locale` changed.
  * @fires {CustomEvent<{nameWidth: number}>} war-name-width-change - The user resized the name column.
  * @fires {CustomEvent<{dirty: boolean}>} war-dirty-change - `isDirty` became true or false.
@@ -272,7 +274,6 @@ export class WarPropertyGrid extends PropertyGridOptions {
     this.#updateFormValue();
     this.feature<typeof Grid>('grid')?.focusPendingRow(this);
   }
-
   override render() {
     const text = (key: string) => lookupMessage(key, this.getLocale());
     if (!this.store && !this.getValue() && !this.#getList().length)
@@ -291,7 +292,6 @@ export class WarPropertyGrid extends PropertyGridOptions {
       : html`<p part="status" role="status">${text('propertyGridLoading')}</p>`;
   }
 }
-
 defineWarElement('property-grid', WarPropertyGrid);
 declare global {
   interface HTMLElementTagNameMap {

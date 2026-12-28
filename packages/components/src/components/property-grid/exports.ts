@@ -102,6 +102,10 @@ export type {
   WarPropertyIndicator,
   WarPropertyIndicatorRenderer,
   WarPropertyModifiedFilter,
+  WarPropertyCategoryReset,
+  WarPropertyDiffFormatter,
+  WarPropertyInlineDiff,
   WarPropertyResetAll,
+  WarPropertyResetOne,
   WarPropertyResetPlan,
 } from './reset-types.js';

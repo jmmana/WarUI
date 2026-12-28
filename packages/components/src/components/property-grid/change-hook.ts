@@ -6,6 +6,7 @@ import { applyDirect, createCheck, handleCheckEnd } from './async-queue.js';
 import { formatName } from './property-infer.js';
 import { getRowId, getState, type Edit } from './grid-state.js';
 import { createCurrent } from './async-write.js';
+import { createStamped } from './reset-stamp.js';
 import { applyEdit, type Outcome } from './property-commit.js';
 import type {
   ChangeDecision,
@@ -99,11 +100,13 @@ async function resolveDecision(
 /** Asks `beforeChange`, when there is one, and then commits. */
 export function applyHook(
   context: GridContext,
-  edit: Edit,
+  given: Edit,
   source: WarPropertyChangeSource,
 ): Outcome {
   const { host } = context;
   const state = getState(host);
+  // Only the writes of the reset itself, not those of a listener it wakes.
+  const edit = source === 'reset' ? createStamped(host, given) : given;
   const id = getRowId(edit.path);
   state.busy.delete(id);
   handleCheckEnd(host, id);

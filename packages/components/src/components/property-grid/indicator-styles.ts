@@ -37,6 +37,33 @@ export const indicatorStyles = css`
     border-radius: 50%;
     background: transparent;
   }
+  .previous {
+    color: var(--war-color-on-surface);
+    font-size: 0.875em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .previous.strikethrough {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    max-inline-size: 40%;
+  }
+  .previous.secondLine {
+    display: block;
+  }
+  .previous.tooltip {
+    color: var(--war-color-on-surface);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .swatch {
+    display: inline-block;
+    inline-size: 0.75em;
+    block-size: 0.75em;
+    margin-inline-end: 0.25em;
+    border: 1px solid var(--war-color-outline);
+  }
   [part='unset'],
   [part='explicit'] {
     color: var(--war-color-on-surface-variant);

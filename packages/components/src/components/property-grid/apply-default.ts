@@ -1,38 +1,15 @@
 /** Putting one property back: the default written, or the key taken away. */
 import { createRemovalEdit } from './key-removal.js';
 import { applyHook } from './change-hook.js';
-import { getDefault } from './constraints.js';
 import { hasDeclaredDefault } from './defaults.js';
 import { getRowId, getState, type Edit } from './grid-state.js';
 import { getPathDescriptor } from './host-descriptors.js';
-import {
-  createNodeCopy,
-  createSnapshot,
-  getPath,
-  isCopyable,
-  isEqual,
-} from './object-path.js';
+import { getPath, isEqual } from './object-path.js';
+import { getResetValues, isPartial } from './kept.js';
+import type { WarPropertyResetScope } from './reset-types.js';
 import { isUnset } from './unset.js';
 import type { Outcome } from './property-commit.js';
 import type { GridContext } from './features/grid.js';
-
-/** The default of a property, or the value each object was given. */
-function getOriginals(
-  context: GridContext,
-  path: readonly string[],
-): readonly unknown[] {
-  const state = getState(context.host);
-  const descriptor = getPathDescriptor(context.host, path);
-  return state.baselines.map((baseline) =>
-    createSnapshot(
-      hasDeclaredDefault(descriptor)
-        ? getDefault(descriptor)
-        : getPath(baseline, path),
-      isCopyable,
-      createNodeCopy,
-    ),
-  );
-}
 
 /** False for a place of a list, a map or a set: those are written. */
 function isKeyed(target: unknown, path: readonly string[]): boolean {
@@ -64,6 +41,7 @@ export function createRemoval(
 export function applyDefault(
   context: GridContext,
   path: readonly string[],
+  scope: WarPropertyResetScope = 'property',
 ): Outcome {
   const state = getState(context.host);
   const id = getRowId(path);
@@ -77,8 +55,9 @@ export function applyDefault(
     return isWritten;
   };
   const before = state.targets.map((target) => getPath(target, path));
-  const after = getOriginals(context, path);
-  if (isRemoval(context, path)) {
+  const { values: after } = getResetValues(context, path, scope);
+  // A key with something protected inside is written, never taken away.
+  if (isRemoval(context, path) && !isPartial(context, path, scope)) {
     const removal = createRemoval(context, path);
     if (!removal) return report(true);
     const gone = applyHook(context, removal, 'reset');

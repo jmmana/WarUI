@@ -94,6 +94,23 @@ function createStep(host: WarPropertyGrid, edits: Edit[]): Edit[] {
   return step;
 }
 
+/** Puts a later answer of a bulk reset into the step it already has. */
+function applyJoined(host: WarPropertyGrid, edits: Edit[]): boolean {
+  const state = getState(host);
+  const [{ join }] = edits as [Edit];
+  const at = state.past.findIndex((step) => step.some((e) => e.join === join));
+  if (at < 0) return false;
+  const step = [...state.past[at]!, ...edits];
+  const label = join!.label;
+  if (label) setLabel(step, label);
+  setStepTime(step);
+  const past = [...state.past];
+  past[at] = step;
+  state.past = past;
+  closeMerge(host);
+  return true;
+}
+
 /**
  * The step of the edits, joined to the last one when they are one gesture.
  * Nothing when the property is back where the gesture began.
@@ -105,7 +122,8 @@ function applyNewStep(
 ): void {
   const state = getState(host);
   const [edit] = edits;
-  const isSingle = isAlone && edits.length === 1 && !state.group;
+  if (edit!.join && applyJoined(host, edits)) return;
+  const isSingle = isAlone && edits.length === 1 && !state.group && !edit!.join;
   const merged = isSingle && getMerged(host, state.past.at(-1), edit!);
   const step = createStep(host, merged ? [merged] : edits);
   if (merged) state.past = state.past.slice(0, -1);
@@ -138,7 +156,8 @@ export function updateHistory(
   }
   const dropped = state.future;
   state.future = [];
-  if (label) next.set(host, label);
+  const name = label ?? tracked[0]!.join?.label;
+  if (name) next.set(host, name);
   const stored = tracked.map((edit) => createStored(host, edit));
   applyNewStep(host, stored, isAlone && !next.has(host));
   applyHistoryLimit(host);

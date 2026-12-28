@@ -1,6 +1,8 @@
 /** The options of the reset and revert actions. */
 import { PropertyGridForwardedApi } from './forwarded-api.js';
 import type {
+  WarPropertyDiffFormatter,
+  WarPropertyInlineDiff,
   WarPropertyIndicator,
   WarPropertyIndicatorRenderer,
   WarPropertyModifiedFilter,
@@ -29,6 +31,12 @@ export abstract class PropertyGridRestoreOptions extends PropertyGridForwardedAp
    * either way, a missing key shows its default.
    */
   declare resetMode: 'assignDefault' | 'unset' | undefined;
+  /** The old value of a changed row: in a tooltip, struck or under it. */
+  declare inlineDiff: WarPropertyInlineDiff | undefined;
+  /** What `inlineDiff` compares with; `original` unset. */
+  declare diffAgainst: 'original' | 'default' | undefined;
+  /** Writes an old or new value; passwords never reach it. */
+  declare diffFormatter: WarPropertyDiffFormatter | undefined;
   /** `null` does not count as away from the default. */
   declare nullMeansDefault: boolean | undefined;
   /** Marks the keys that are set although they equal their default. */

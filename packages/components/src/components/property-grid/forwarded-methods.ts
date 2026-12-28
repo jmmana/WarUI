@@ -3,6 +3,7 @@
  * the method's name. Those that answer at once get the element; the rest get
  * the context.
  */
+import { getResetResult } from './reset-guard.js';
 import { isExplicitlySet } from './unset.js';
 import { getChanges, getNonDefaultValues } from './changes.js';
 import { applyGridPatch } from './patch.js';
@@ -48,7 +49,7 @@ import { applyCategoryReset } from './category-reset.js';
 import { applyGridReset } from './grid-reset.js';
 import { applyModifiedFilter } from './modified-filter.js';
 import { applyReset } from './reset.js';
-import { applyDefaultReset, applyRevert } from './row-reset.js';
+import { applyDefaultReset, applyRevertRequest } from './row-reset.js';
 import { getResolvedDescriptors } from './resolved.js';
 import { applySortMode, getSortModeName } from './sort-mode.js';
 import { applySortState } from './sort-state.js';
@@ -78,7 +79,7 @@ export {
   applyCategoryReset as resetCategory,
   applyModifiedFilter as setModifiedFilter,
   applyDefaultReset as resetToDefault,
-  applyRevert as revertToOriginal,
+  applyRevertRequest as revertToOriginal,
   applyRollback as rollbackTransaction,
   applySortState as setState,
   applyTransaction as transaction,
@@ -104,6 +105,7 @@ export {
   getChanges,
   getNonDefaultValues,
   isExplicitlySet,
+  getResetResult,
   applyGridPatch as applyPatch,
   getErrors as validate,
   getHistory,
