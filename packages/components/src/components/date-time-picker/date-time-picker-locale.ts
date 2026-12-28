@@ -2,7 +2,7 @@ import { localeWeekInfo, type LocaleWeekInfo } from '@warlockcode/warui-core/dat
 
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 
-import { safeLocale, toDigits, translate } from './strings.js';
+import { fallbackChain, registry, safeLocale, toDigits, translate } from './strings.js';
 
 import { handleWarnOnce } from './date-time-picker-validation.js';
 
@@ -35,6 +35,14 @@ export function handleText(host: DateTimePickerHost, key: string, values: Record
       host.emit('missing-translation', { key: missing, locale });
     },
   });
+}
+
+/** Tells whether the app, not the built-in catalog, words this key. */
+export function hasAppText(host: DateTimePickerHost, key: string): boolean {
+  if (host.messages?.[key] !== undefined) return true;
+  return fallbackChain(getTextLocale(host), host.fallbackLocale).some(
+    (name) => (host.packs.get(name)?.[key] ?? registry.get(name)?.[key]) !== undefined,
+  );
 }
 
 /** Executes ui for WarDateTimePicker. */

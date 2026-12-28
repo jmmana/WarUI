@@ -57,6 +57,9 @@ export const dateTimePickerPanelStyles = css`
         grid-template-columns: repeat(4, 1fr);
         gap: var(--war-space-xs);
       }
+      .cell-row {
+        display: contents;
+      }
       .cell {
         border: var(--war-border-width) solid transparent;
         border-radius: var(--war-radius-md);

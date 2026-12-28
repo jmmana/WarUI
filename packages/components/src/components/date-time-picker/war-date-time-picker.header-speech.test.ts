@@ -1,3 +1,4 @@
+import { registerLocaleText, unregisterLocaleText } from './strings.js';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { WarDateTimePicker } from './war-date-time-picker.js';
 import './war-date-time-picker.js';
@@ -81,6 +82,39 @@ describe('DATE-A16-F19 header buttons', () => {
     await press(el, 'title');
     expect(part(el, 'title').getAttribute('aria-expanded')).toBe('true');
   });
+
+  test('names read as a phrase in Spanish', async () => {
+    const { el } = await mount({
+      navTargetLabels: true,
+      locale: 'es',
+      localizedUi: true,
+    });
+    expect(part(el, 'previous').getAttribute('aria-label')).toBe(
+      'Mes anterior, abril de 2024',
+    );
+    expect(part(el, 'next').getAttribute('aria-label')).toBe(
+      'Mes siguiente, junio de 2024',
+    );
+  });
+
+  const german = { previous: 'Vorheriger {unit}', next: 'Nächster {unit}' };
+
+  test.each(['messages', 'registered pack'])(
+    'an app that only words previous and next keeps its words (%s)',
+    async (from) => {
+      if (from === 'registered pack') registerLocaleText('de', german);
+      const { el } = await mount({
+        navTargetLabels: true,
+        uiLocale: 'de',
+        ...(from === 'messages' ? { messages: german } : {}),
+      });
+      expect(part(el, 'previous').getAttribute('aria-label')).toMatch(
+        /^Vorheriger month, April 2024$/,
+      );
+      expect(part(el, 'next').getAttribute('aria-label')).toMatch(/^Nächster/);
+      unregisterLocaleText('de');
+    },
+  );
 
   test('a focusable button at the limit stays in the tab order and says why', async () => {
     const { el, said } = await mount({
