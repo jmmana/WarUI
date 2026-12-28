@@ -39,6 +39,7 @@ import type {
   WarPropertySortModeName,
   WarPropertySortState,
   WarPropertySorting,
+  WarPropertySourceConflict,
   WarPropertyStore,
   WarPropertySummaryEntry,
 } from '@warlockcode/warui';
@@ -573,6 +574,8 @@ export const WarPropertyGrid = defineComponent({
     ) => event instanceof CustomEvent,
     'history-conflict': (event: CustomEvent<WarPropertyHistoryConflict>) =>
       event instanceof CustomEvent,
+    conflict: (event: CustomEvent<WarPropertySourceConflict>) =>
+      event instanceof CustomEvent,
     'collection-change': (event: CustomEvent<WarPropertyCollectionChange>) =>
       event instanceof CustomEvent,
     'item-added': (
@@ -898,6 +901,11 @@ export const WarPropertyGrid = defineComponent({
             event: CustomEvent<WarPropertyHistoryConflict>,
           ) => {
             emit('history-conflict', event);
+          },
+          'on:war-conflict': (
+            event: CustomEvent<WarPropertySourceConflict>,
+          ) => {
+            emit('conflict', event);
           },
           'on:war-collection-change': (
             event: CustomEvent<WarPropertyCollectionChange>,

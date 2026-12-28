@@ -1,6 +1,7 @@
 /** What the grid does between renders and around its editors. */
 import { handleOwnership, getRegion } from './binding.js';
 import { getState } from './grid-state.js';
+import { sourceHooks } from './source-hook.js';
 import { emitReports } from './grid-reports.js';
 import { createRefreshTimer } from './refresh.js';
 import { createSubscription } from './store.js';
@@ -115,6 +116,7 @@ export function createController(host: WarPropertyGrid) {
       if (getState(host).pending.size) host.onPendingChange?.(true);
     },
     willUpdate(): void {
+      sourceHooks.get(host)?.update();
       focused = (host.renderRoot as ShadowRoot).activeElement as HTMLElement;
       timer.sync();
       subscription.sync();

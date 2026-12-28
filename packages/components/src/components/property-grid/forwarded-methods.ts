@@ -54,6 +54,11 @@ import { applyDefaultReset, applyRevertRequest } from './row-reset.js';
 import { getResolvedDescriptors } from './resolved.js';
 import { applySortMode, getSortModeName } from './sort-mode.js';
 import { applySortState } from './sort-state.js';
+import {
+  applySource,
+  applySourceResolution,
+  getConflicts,
+} from './source-update.js';
 import type { WarPropertyPath } from './property-grid-types.js';
 import type { WarPropertySortModeName } from './sort-types.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
@@ -72,6 +77,9 @@ import {
 } from './features/grid.js';
 
 export {
+  applySource as updateSource,
+  applySourceResolution as resolveConflict,
+  getConflicts,
   applyPending as apply,
   applyDiscard as discard,
   applyPropertyRemoval as removeProperty,

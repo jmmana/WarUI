@@ -102,6 +102,7 @@ function updateReverted(host: WarPropertyGrid, id: string): void {
   const state = getState(host);
   const below = `${id.slice(0, -1)},`;
   state.pending.delete(id);
+  state.marked.setHeld(id, false);
   for (const mark of state.marked)
     if (mark === id || mark.startsWith(below)) state.marked.delete(mark);
 }

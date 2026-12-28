@@ -64,7 +64,7 @@ export function applyForwarding(prototype: object): void {
       'beginTransaction commitTransaction rollbackTransaction addProperty ' +
       'setValue setProperty undo redo transaction expandToPath setSchema ' +
       'importHistory resetToDefault revertToOriginal resetAll ' +
-      'resetCategory applyPatch',
+      'resetCategory applyPatch updateSource resolveConflict',
     (name) => createLater(name, () => false),
   );
   add(
@@ -85,7 +85,7 @@ export function applyForwarding(prototype: object): void {
     (name) => createNow(name, () => false),
   );
   add(
-    'getHistory getResolvedDescriptors getDirtyPaths getNonDefaultPaths',
+    'getHistory getResolvedDescriptors getDirtyPaths getNonDefaultPaths getConflicts',
     (name) => createNow(name, () => []),
   );
   add('getHistoryLength', (name) => createNow(name, () => 0));

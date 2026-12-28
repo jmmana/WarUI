@@ -32,6 +32,7 @@ const places = {
       './property-grid-api.ts',
       './history-api.ts',
       './sort-api.ts',
+      './source-api.ts',
     ),
   'a signature in the interface of forwarded-api.ts': findNames(
     /^ {2}(\w+)\(/gm,

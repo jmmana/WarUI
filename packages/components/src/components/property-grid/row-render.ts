@@ -6,6 +6,7 @@ import { getRowPosition } from './aria-rows.js';
 import { isAddedRow } from './dynamic-properties.js';
 import { isRevealedRow } from './history-reveal.js';
 import { getState } from './grid-state.js';
+import { sourceHooks } from './source-hook.js';
 import { getLabelClass, renderMarks } from './row-marks.js';
 import { getFailures } from './multi-validation.js';
 import { getErrorId, renderEditor } from './editor-render.js';
@@ -247,6 +248,7 @@ function renderValue(
     ${renderUnder(context, row)}
     ${row.message ? renderError(context, row) : nothing}
     ${conflict ? renderConflict(context, row) : nothing}
+    ${sourceHooks.get(context.host)?.render(context, row)}
     ${renderPinMenu(context, row)}
   </div>`;
 }

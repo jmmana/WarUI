@@ -89,6 +89,11 @@ export {
   type WarPropertyProvenance,
   type WarPropertyProvenanceValue,
 } from './provenance.js';
+export type {
+  WarPropertySourceConflict,
+  WarPropertyUpdateOptions,
+  WarPropertyUpdatePolicy,
+} from './source-types.js';
 export { invalidateOptions } from './async-options.js';
 export type {
   WarPropertyCategorySorting,

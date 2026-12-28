@@ -21,7 +21,7 @@ import { isReadOnlyPath } from './read-only.js';
 import type { GridContext } from './features/grid.js';
 
 /** The writes of a patch: a list that changed is written whole. */
-function getWrites(
+export function getWrites(
   before: object,
   after: object,
 ): { path: readonly string[]; removed: boolean }[] {

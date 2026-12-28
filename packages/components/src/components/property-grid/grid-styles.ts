@@ -130,6 +130,7 @@ const bindingStyles = css`
   }
   .pending button,
   [part='conflict'] button,
+  [part='source-conflict'] button,
   [part='retry'] {
     padding-inline: var(--war-space-2, 0.5rem);
   }
@@ -149,7 +150,8 @@ const bindingStyles = css`
     color: inherit;
     font: inherit;
   }
-  [part='conflict'] {
+  [part='conflict'],
+  [part='source-conflict'] {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
