@@ -1,4 +1,4 @@
-import { type WarDateTimePickerTimeView, type WarDateTimePickerFormatContext, type WarDateTimePickerParseContext, type WarDateTimePickerSlotContext, type WarDateTimePickerSlotContent } from './time-panel.js';
+import { type WarDateTimePickerTimeView, type WarDateTimePickerFormatContext, type WarDateTimePickerParseContext, type WarDateTimePickerSlotContext, type WarDateTimePickerSlotContent, type WarDateTimePickerCellContext } from './time-panel.js';
 import { type WarDateTimePickerConstraintPreset, type WarDateTimePickerTimeValidator, type WarDateTimePickerAsyncTimeValidator } from './time-rules.js';
 import { type PropertyDeclarations } from 'lit';
 import { DateTimePickerPopupPropertiesBase } from './date-time-picker-base-popup-properties.js';
@@ -65,6 +65,9 @@ export class DateTimePickerLabelsPropertiesBase extends DateTimePickerPopupPrope
     slotClassName: { attribute: false },
     getOptionLabel: { attribute: false },
     slotMeta: { attribute: false },
+    slotTemplate: { attribute: false },
+    timeCellTemplate: { attribute: false },
+    getOptionDescription: { attribute: false },
   };
 
   declare nowLabel: string | undefined;
@@ -227,6 +230,15 @@ export class DateTimePickerLabelsPropertiesBase extends DateTimePickerPopupPrope
   /** Other separators accepted when typing a time. */
   declare parseSeparators: string[] | undefined;
 
+  /** Like `renderSlot`. */
+  declare slotTemplate: ((context: WarDateTimePickerSlotContext) => WarDateTimePickerSlotContent) | undefined;
+
+  /** Content of a time column cell; return nothing to keep the number. Not for buttons or links. */
+  declare timeCellTemplate: ((context: WarDateTimePickerCellContext) => WarDateTimePickerSlotContent | undefined) | undefined;
+
+  /** Words added after the time in the accessible name of a slot or cell. */
+  declare getOptionDescription: ((context: { value: string }) => string | undefined) | undefined;
+
   constructor() {
     super();
     this.nowRounding = 'none';
@@ -254,7 +266,11 @@ export class DateTimePickerLabelsPropertiesBase extends DateTimePickerPopupPrope
   /** False sends `null` when the field is left with a half-typed time; unset keeps the last value. */
   declare allowPartial: boolean | undefined;
 
-  /** Splits the input into typed segments, like `inputMode="segments"`. */
+  /**
+   * Splits the input into segments. Each time column and segment is one tab stop. An hour digit
+   * stays until `:`, Right or the next digit; on a 12-hour clock a second digit that does not
+   * fit starts the hour again (1 then 3 gives 3).
+   */
   declare segmentedInput: boolean | undefined;
 
   /** Holding a stepper button repeats faster and faster; false keeps `stepperRepeatRate`. */

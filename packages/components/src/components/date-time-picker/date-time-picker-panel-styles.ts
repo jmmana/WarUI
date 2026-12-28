@@ -11,6 +11,15 @@ export const dateTimePickerPanelStyles = css`
         display: flex;
         gap: var(--war-space-sm);
       }
+      .panel[data-align][data-layout='side-by-side'] .time {
+        align-self: stretch;
+      }
+      /* The columns take the height of the calendar beside them and add none of their own. */
+      .panel[data-align][data-layout='side-by-side'] .column {
+        block-size: 0;
+        min-block-size: 100%;
+        max-block-size: none;
+      }
       .panel[data-layout='stacked'] .body {
         display: flex;
         flex-direction: column;
@@ -87,8 +96,11 @@ export const dateTimePickerPanelStyles = css`
       .cell[data-today] {
         border-color: var(--war-color-border);
       }
+      .column [data-selected] {
+        background: var(--war-time-selected-bg, var(--war-color-primary));
+        color: var(--war-color-on-primary);
+      }
       .cell[data-selected],
-      .column [data-selected],
       .modes [aria-pressed='true'],
       .tabs [aria-selected='true'] {
         background: var(--war-color-primary);
@@ -134,7 +146,8 @@ export const dateTimePickerPanelStyles = css`
         display: grid;
       }
       @media (forced-colors: active) {
-        .cell[data-selected] {
+        .cell[data-selected],
+        .column [data-selected] {
           forced-color-adjust: none;
           background: Highlight;
           color: HighlightText;
@@ -181,6 +194,31 @@ export const dateTimePickerPanelStyles = css`
   .column [data-highlight] {
     outline: 2px solid var(--war-color-primary);
     outline-offset: -2px;
+  }
+  .column {
+    inline-size: var(--war-time-column-width, auto);
+  }
+  .column button {
+    flex: none;
+  }
+  [part='time'] .column button {
+    min-block-size: var(--war-time-cell-height, var(--war-dtp-target, auto));
+  }
+  :host([mobile-mode='sheet']) .column button,
+  :host([mobile-mode='auto'][data-layout='sheet']) .column button {
+    min-block-size: var(--war-time-cell-height, 2.75rem);
+  }
+  :host([density='spacious']) .column button {
+    min-block-size: var(--war-time-cell-height, 2.75rem);
+  }
+  .column[data-snap] {
+    scroll-snap-type: y mandatory;
+  }
+  .column[data-snap] button {
+    scroll-snap-align: center;
+  }
+  .column[data-snap]:not([data-loop]) {
+    padding-block: calc(7rem - var(--war-time-cell-height, 1.5rem) / 2);
   }
   .column button:disabled {
     opacity: 0.35;

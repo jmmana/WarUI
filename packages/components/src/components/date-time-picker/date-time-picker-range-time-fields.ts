@@ -18,6 +18,13 @@ function getTimeStep(rules: RangeTimeRules): number {
         : 0.001;
 }
 
+/** Moves the focus to the first control of the end time, once it is drawn. */
+function handleFocusEnd(host: DateTimePickerHost): void {
+  void host.updateComplete.then(() => {
+    host.renderRoot.querySelector<HTMLElement>('[data-time=end]')?.focus();
+  });
+}
+
 /** Renders the hour and minute selects of one range edge. */
 function renderTimeColumns(host: DateTimePickerHost, edge: RangeEdge, time: string, rules: RangeTimeRules, label: string) {
   const [h = '09', m = '00'] = time.split(':');
@@ -48,7 +55,9 @@ function renderTimeColumns(host: DateTimePickerHost, edge: RangeEdge, time: stri
       aria-label="Minute"
       data-time=${edge}
       data-unit="minute"
-      @change=${(ev: Event) => pick(h, (ev.target as HTMLSelectElement).value)}
+      @change=${(ev: Event) => {
+        if (pick(h, (ev.target as HTMLSelectElement).value) && edge === 'start') handleFocusEnd(host);
+      }}
     >
       ${minutes.map((v) => html`<option value=${v} ?selected=${v === m} ?disabled=${!!time && blocked(hour, v)}>${v}</option>`)}
     </select>
@@ -74,6 +83,10 @@ function renderTimeInput(host: DateTimePickerHost, edge: RangeEdge, time: string
     step=${getTimeStep(rules)}
     ?required=${host.timeRequired}
     ?disabled=${host.allDay || host.locked}
+    @keydown=${(ev: KeyboardEvent) => {
+      // Enter says the start is done; a change event also fires while it is still typed.
+      if (ev.key === 'Enter' && edge === 'start') handleFocusEnd(host);
+    }}
     @change=${(ev: Event) => {
       const el = ev.target as HTMLInputElement;
       if (!host.setRangeTimeValue(edge, el.value)) el.value = time;

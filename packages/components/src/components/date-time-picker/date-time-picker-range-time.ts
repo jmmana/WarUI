@@ -93,7 +93,10 @@ export function setRangeTimeValue(host: DateTimePickerHost, edge: 'start' | 'end
     host.requestUpdate();
     return false;
   }
-  const next = { ...getRangeTimeValues(host), [edge]: time };
+  const before = getRangeTimeValues(host);
+  // A length is there to keep only once both ends were given, by the page or the person.
+  const hadLength = !!(host.rangeClock.start ?? host.defaultStartTime) && !!(host.rangeClock.end ?? host.defaultEndTime);
+  const next = { ...before, [edge]: time };
   // With a start policy the end follows the start, so only the start's own limits apply.
   const follows = edge === 'start' && !!host.rangeStartPolicy;
   const range = follows ? EMPTY_RANGE : getRangeDays(host);
@@ -106,7 +109,7 @@ export function setRangeTimeValue(host: DateTimePickerHost, edge: 'start' | 'end
     return false;
   }
   host.rangeClock[edge] = time;
-  if (follows) handleStartMoved(host, next, rules);
+  if (follows) handleStartMoved(host, next, rules, hadLength ? before : undefined);
   emitRangeTime(host);
   return follows || !problem;
 }
@@ -121,6 +124,10 @@ export function emitRangeTime(host: DateTimePickerHost): void {
     ...detail,
     minutes: handleRangeDurationMinutes(host),
   });
+  if (isTimeOnlyRange(host)) {
+    const { start, end } = getRangeTimeValues(host);
+    host.emit('range-change', { start, end: end || null, overnight: !!end && timeMs(end) < timeMs(start) });
+  }
   if (host.rangeAnnouncements) {
     setLive(host, 'range', `Time range ${getRangeTimeValues(host).start} to ${getRangeTimeValues(host).end}`);
   }

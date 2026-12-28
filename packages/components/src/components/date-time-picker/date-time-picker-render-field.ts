@@ -1,5 +1,6 @@
 /** Renders the input field, clear button and trigger of the date-time-picker. */
 import { getKeepsDate } from './date-time-picker-text-input.js';
+import { getNativeLimits } from './date-time-picker-native-input.js';
 import { handleCausedOpen } from './date-time-picker-keyboard-open.js';
 import { isOpenBlocked } from './date-time-picker-form-state.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
@@ -56,6 +57,9 @@ function renderNativeInput(host: DateTimePickerHost, invalid: boolean, inputId: 
     part="input"
     id=${inputId}
     type=${handleNativeType(host)}
+    min=${ifDefined(getNativeLimits(host).min)}
+    max=${ifDefined(getNativeLimits(host).max)}
+    step=${ifDefined(getNativeLimits(host).step)}
     aria-label=${ifDefined(handleAccessibleName(host))}
     aria-invalid=${ifDefined(invalid ? 'true' : undefined)}
     aria-required=${ifDefined(host.required ? 'true' : undefined)}

@@ -187,7 +187,7 @@ export class DateTimePickerDefaultsPropertiesBase extends DateTimePickerSelectio
 
   declare size: 'sm' | 'md' | 'lg' | undefined;
 
-  declare density: 'compact' | 'comfortable' | 'touch' | 'auto' | undefined;
+  declare density: 'compact' | 'comfortable' | 'spacious' | 'touch' | 'auto' | undefined;
 
   declare colorScheme: 'light' | 'dark' | 'auto' | undefined;
 

@@ -127,7 +127,8 @@ type NativeElement = HTMLElement & {
   localizedUi?: boolean | undefined;
   appearance?: 'outlined' | 'filled' | 'borderless' | undefined;
   size?: 'sm' | 'md' | 'lg' | undefined;
-  density?: 'compact' | 'comfortable' | 'touch' | 'auto' | undefined;
+  density?:
+    'compact' | 'comfortable' | 'spacious' | 'touch' | 'auto' | undefined;
   colorScheme?: 'light' | 'dark' | 'auto' | undefined;
   accent?: string | undefined;
   unstyled?: boolean | undefined;
@@ -329,7 +330,7 @@ type NativeElement = HTMLElement & {
   minPeriods?: number | undefined;
   maxPeriods?: number | undefined;
   showRangeTime?: boolean | undefined;
-  rangeStartPolicy?: 'shift' | 'clear' | undefined;
+  rangeStartPolicy?: 'shift' | 'clear' | 'keep-duration' | undefined;
   endpointTabs?: boolean | undefined;
   contiguousOnly?: boolean | undefined;
   startTimeEnabled?: boolean | undefined;
@@ -387,6 +388,9 @@ type NativeElement = HTMLElement & {
         end: string;
       } | null)
     | undefined;
+  loopColumns?: boolean | undefined;
+  snapScroll?: boolean | undefined;
+  snapSelects?: boolean | undefined;
   clockInputMode?: 'clock' | 'text' | undefined;
   clockAriaLabel?: string | undefined;
   showSteppers?: boolean | undefined;
@@ -665,6 +669,16 @@ type NativeElement = HTMLElement & {
   nowTimeZone?: string | undefined;
   separator?: string | undefined;
   parseSeparators?: string[] | undefined;
+  slotTemplate?:
+    | ((context: WarDateTimePickerSlotContext) => WarDateTimePickerSlotContent)
+    | undefined;
+  timeCellTemplate?:
+    | ((
+        context: WarDateTimePickerCellContext,
+      ) => WarDateTimePickerSlotContent | undefined)
+    | undefined;
+  getOptionDescription?:
+    ((context: { value: string }) => string | undefined) | undefined;
   allowPartial?: boolean | undefined;
   segmentedInput?: boolean | undefined;
   spinAcceleration?: boolean;
@@ -823,6 +837,8 @@ type NativeElement = HTMLElement & {
   flip?: boolean | undefined;
   fallbackPlacements?: WarDateTimePickerPlacement[] | undefined;
   clearTarget?: 'all' | 'timeOnly' | undefined;
+  mobileMode?: 'auto' | 'sheet' | 'popup' | 'native' | undefined;
+  useNativeInput?: boolean | undefined;
   parsedWith?: string | undefined;
 };
 
@@ -959,7 +975,7 @@ export const WarDateTimePicker = defineComponent({
     size: { type: null as unknown as PropType<'sm' | 'md' | 'lg' | undefined> },
     density: {
       type: null as unknown as PropType<
-        'compact' | 'comfortable' | 'touch' | 'auto' | undefined
+        'compact' | 'comfortable' | 'spacious' | 'touch' | 'auto' | undefined
       >,
     },
     colorScheme: {
@@ -1443,7 +1459,9 @@ export const WarDateTimePicker = defineComponent({
     maxPeriods: { type: null as unknown as PropType<number | undefined> },
     showRangeTime: { type: null as unknown as PropType<boolean | undefined> },
     rangeStartPolicy: {
-      type: null as unknown as PropType<'shift' | 'clear' | undefined>,
+      type: null as unknown as PropType<
+        'shift' | 'clear' | 'keep-duration' | undefined
+      >,
     },
     endpointTabs: { type: null as unknown as PropType<boolean | undefined> },
     contiguousOnly: { type: null as unknown as PropType<boolean | undefined> },
@@ -1570,6 +1588,9 @@ export const WarDateTimePicker = defineComponent({
         | undefined
       >,
     },
+    loopColumns: { type: null as unknown as PropType<boolean | undefined> },
+    snapScroll: { type: null as unknown as PropType<boolean | undefined> },
+    snapSelects: { type: null as unknown as PropType<boolean | undefined> },
     clockInputMode: {
       type: null as unknown as PropType<'clock' | 'text' | undefined>,
     },
@@ -2171,6 +2192,27 @@ export const WarDateTimePicker = defineComponent({
     parseSeparators: {
       type: null as unknown as PropType<string[] | undefined>,
     },
+    slotTemplate: {
+      type: null as unknown as PropType<
+        | ((
+            context: WarDateTimePickerSlotContext,
+          ) => WarDateTimePickerSlotContent)
+        | undefined
+      >,
+    },
+    timeCellTemplate: {
+      type: null as unknown as PropType<
+        | ((
+            context: WarDateTimePickerCellContext,
+          ) => WarDateTimePickerSlotContent | undefined)
+        | undefined
+      >,
+    },
+    getOptionDescription: {
+      type: null as unknown as PropType<
+        ((context: { value: string }) => string | undefined) | undefined
+      >,
+    },
     allowPartial: { type: null as unknown as PropType<boolean | undefined> },
     segmentedInput: { type: null as unknown as PropType<boolean | undefined> },
     spinAcceleration: { type: Boolean, default: undefined },
@@ -2480,6 +2522,12 @@ export const WarDateTimePicker = defineComponent({
     clearTarget: {
       type: null as unknown as PropType<'all' | 'timeOnly' | undefined>,
     },
+    mobileMode: {
+      type: null as unknown as PropType<
+        'auto' | 'sheet' | 'popup' | 'native' | undefined
+      >,
+    },
+    useNativeInput: { type: null as unknown as PropType<boolean | undefined> },
     parsedWith: { type: null as unknown as PropType<string | undefined> },
   },
   emits: {
@@ -2832,6 +2880,9 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'compareValue', props.compareValue);
         syncProp(node, 'compareLockLength', props.compareLockLength);
         syncProp(node, 'compareResolver', props.compareResolver);
+        syncProp(node, 'loopColumns', props.loopColumns);
+        syncProp(node, 'snapScroll', props.snapScroll);
+        syncProp(node, 'snapSelects', props.snapSelects);
         syncProp(node, 'clockInputMode', props.clockInputMode);
         syncProp(node, 'clockAriaLabel', props.clockAriaLabel);
         syncProp(node, 'showSteppers', props.showSteppers);
@@ -3061,6 +3112,9 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'nowTimeZone', props.nowTimeZone);
         syncProp(node, 'separator', props.separator);
         syncProp(node, 'parseSeparators', props.parseSeparators);
+        syncProp(node, 'slotTemplate', props.slotTemplate);
+        syncProp(node, 'timeCellTemplate', props.timeCellTemplate);
+        syncProp(node, 'getOptionDescription', props.getOptionDescription);
         syncProp(node, 'allowPartial', props.allowPartial);
         syncProp(node, 'segmentedInput', props.segmentedInput);
         syncProp(node, 'spinAcceleration', props.spinAcceleration);
@@ -3197,6 +3251,8 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'flip', props.flip);
         syncProp(node, 'fallbackPlacements', props.fallbackPlacements);
         syncProp(node, 'clearTarget', props.clearTarget);
+        syncProp(node, 'mobileMode', props.mobileMode);
+        syncProp(node, 'useNativeInput', props.useNativeInput);
         syncProp(node, 'parsedWith', props.parsedWith);
       },
       { flush: 'post' },

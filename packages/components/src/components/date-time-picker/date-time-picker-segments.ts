@@ -9,6 +9,16 @@ import { getNative, handleAccessibleName } from './date-time-picker-native-input
 import { handleSegmentName, handleSpokenSegment } from './date-time-picker-segment-speech.js';
 import { handleApi } from './date-time-picker-api-events.js';
 import { syncRefresh } from './date-time-picker-form-state.js';
+import { handleEndWaiting } from './date-time-picker-segment-wait.js';
+
+/** Makes the focused segment the active one, ending the wait on another. */
+function handleSegmentFocus(host: DateTimePickerHost, e: NonNullable<ReturnType<typeof handleEnsureEditor>>, i: number, focusEvent: FocusEvent): void {
+  if (host.selectOnFocus) host.selectSegmentText(focusEvent);
+  if (e.active === i) return;
+  handleEndWaiting(host);
+  e.focus(i);
+  host.segTick++;
+}
 
 /** Renders one segment, or a separator, of the typed date. */
 function renderSegment(
@@ -48,14 +58,9 @@ function renderSegment(
     aria-disabled=${ifDefined(host.off ? 'true' : undefined)}
     aria-required=${ifDefined(host.required ? 'true' : undefined)}
     @keydown=${host.onSegmentKey}
-    @focus=${(focusEvent: FocusEvent) => {
-      if (host.selectOnFocus) host.selectSegmentText(focusEvent);
-      if (e.active !== i) {
-        e.focus(i);
-        host.segTick++;
-      }
-    }}
+    @focus=${(focusEvent: FocusEvent) => handleSegmentFocus(host, e, i, focusEvent)}
     @mousedown=${() => {
+      handleEndWaiting(host);
       e.focus(i);
     }}
     >${month && s.kind === 'month' ? text : text}</span

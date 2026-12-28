@@ -57,7 +57,7 @@ export class TimePanelColumnKeys extends TimePanelState {
     const key = this.host.getLatinText?.(event.key) ?? event.key;
     let to: number | undefined;
     const labels = options.map((b) => {
-      const text = b.textContent.trim();
+      const text = b.dataset['label'] ?? b.textContent.trim();
       return this.host.getLatinText?.(text) ?? text;
     });
     if (MOVES.includes(key)) to = getMoveTarget(key, enabled, from, o);

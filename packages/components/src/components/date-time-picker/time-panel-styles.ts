@@ -25,8 +25,8 @@ export const timePanelStyles = css`
     font-weight: 600;
   }
   .dial {
-    inline-size: 12rem;
-    block-size: 12rem;
+    inline-size: var(--war-clock-size, 12rem);
+    block-size: var(--war-clock-size, 12rem);
     touch-action: none;
     user-select: none;
   }

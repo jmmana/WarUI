@@ -116,6 +116,9 @@ export const timeUiDemos: Record<string, Feature> = {
       h.button('No rounding', () => {
         h.el.nowRounding = 'none';
       });
+      h.button('Spanish label', () => {
+        h.el.nowLabel = 'Ahora';
+      });
     },
   },
   'DATE-A06-F06': {
@@ -129,7 +132,15 @@ export const timeUiDemos: Record<string, Feature> = {
       format: 'hh:mm a',
       defaultValue: undefined,
     }),
-    setup: (h) => stamped(h, ['segment-change', 'value-change']),
+    setup: (h) => {
+      stamped(h, ['segment-change', 'value-change']);
+      h.button('A lone hour digit waits', () => {
+        h.el.segmentedInput = true;
+      });
+      h.button('No partial values', () => {
+        h.el.allowPartial = false;
+      });
+    },
   },
   'DATE-A06-F08': {
     title: 'Dropdown time slot list',
@@ -236,6 +247,11 @@ export const timeUiDemos: Record<string, Feature> = {
       h.button('Confirm', () => {
         h.el.commitMode = 'confirm';
       });
+      h.button('Close after the last column', () => {
+        h.el.commitMode = 'immediate';
+        h.el.closeOnSelect = true;
+        h.el.closeOnTimeSelect = true;
+      });
     },
   },
   'DATE-A06-F18': {
@@ -272,14 +288,21 @@ export const timeUiDemos: Record<string, Feature> = {
     title: 'Clearable time value',
     behaviour: 'The clear button empties the time and fires cleared.',
     props: timeOnly({ showInput: true, clearable: true }),
-    setup: (h) => stamped(h, ['cleared', 'value-change']),
+    setup: (h) => {
+      stamped(h, ['cleared', 'value-change']);
+      h.button('Clear the time only', () => {
+        h.el.mode = 'datetime';
+        h.el.format = 'yyyy-MM-dd HH:mm';
+        h.el.clearTarget = 'timeOnly';
+      });
+    },
   },
   'DATE-A06-F24': {
     title: 'Time surface theming and density',
     behaviour: 'Switch density and accent; the columns follow the tokens.',
     props: timeOnly(),
     setup: (h) => {
-      for (const density of ['compact', 'comfortable'] as const)
+      for (const density of ['compact', 'comfortable', 'spacious'] as const)
         h.button(density, () => {
           h.el.density = density;
         });

@@ -161,6 +161,10 @@ export class DateTimePickerAnnouncePropertiesBase extends DateTimePickerInputPro
 
   declare disabledTimes: WarDateTimePickerDisabledTime[] | undefined;
 
+  /**
+   * Says which hours, minutes and seconds are off. It must be a pure function: each value is
+   * asked once per render and the answer is kept until the next one.
+   */
   declare isTimeDisabled:
     | ((unit: WarDateTimePickerTimeUnit, value: number, date: Date) => boolean)
     | undefined;

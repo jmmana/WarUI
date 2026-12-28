@@ -4,6 +4,10 @@ import { live } from 'lit/directives/live.js';
 /** One choice of a time column. */
 export interface TimeColumnOption {
   label: string;
+  /** Drawn in place of the label. */
+  content?: unknown;
+  /** Accessible name, when it says more than the label. */
+  name?: string | undefined;
   selected: boolean;
   disabled: boolean;
   /** Markup after the label, such as why the choice is disabled. */
@@ -25,6 +29,8 @@ export function renderTimeColumn(
         html`<button
           type="button"
           role="option"
+          data-label=${item.content === undefined ? nothing : item.label}
+          aria-label=${item.name ?? nothing}
           tabindex=${live(isRoving ? (index === stop ? '0' : '-1') : nothing)}
           aria-selected=${item.selected ? 'true' : 'false'}
           ?data-selected=${item.selected}
@@ -32,7 +38,7 @@ export function renderTimeColumn(
           aria-disabled=${item.disabled ? 'true' : nothing}
           @click=${item.pick}
         >
-          ${item.label}${item.reason}
+          ${item.content ?? item.label}${item.reason}
         </button>`,
     )}
   </div>`;

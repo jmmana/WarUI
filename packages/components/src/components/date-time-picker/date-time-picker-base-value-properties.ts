@@ -74,6 +74,8 @@ export class DateTimePickerValuePropertiesBase extends DateTimePickerInputFocusB
     placement: {},
     flip: { attribute: false },
     fallbackPlacements: { attribute: false },
+    mobileMode: { attribute: 'mobile-mode', reflect: true },
+    useNativeInput: { type: Boolean, attribute: 'use-native-input' },
   };
 
   declare value: unknown;
@@ -227,6 +229,15 @@ export class DateTimePickerValuePropertiesBase extends DateTimePickerInputFocusB
 
   /** `timeOnly` clears only the time of a single date and time; a range or other value is cleared whole. */
   declare clearTarget: 'all' | 'timeOnly' | undefined;
+
+  /** `sheet` or `popup` fixes the surface, `native` uses the browser's own field; `auto` follows the width. */
+  declare mobileMode: 'auto' | 'sheet' | 'popup' | 'native' | undefined;
+
+  /**
+   * Uses the browser's own date or time field, which gets `min`, `max` and `step`. It has no
+   * panel: disabled-time rules, templates and custom formats do not apply to it.
+   */
+  declare useNativeInput: boolean | undefined;
 
   constructor() {
     super();

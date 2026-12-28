@@ -74,8 +74,36 @@ export function getExternalDescription(host: DateTimePickerHost): string {
   return getReferencedText(host, 'aria-describedby');
 }
 
+/** True when the page asked for the browser's own field and the mode has one. */
+function isNativeAsked(host: DateTimePickerHost): boolean {
+  if (!host.useNativeInput && host.mobileMode !== 'native') return false;
+  const selection = getSelectionMode(host);
+  return selection !== 'range' && selection !== 'multiple' && ['date', 'time', 'datetime'].includes(host.mode);
+}
+
+/** A date or date-time limit as the browser's field writes it; a day alone covers the whole day. */
+function getNativeBound(host: DateTimePickerHost, raw: unknown, ms: number | undefined, dayTime: string): string | undefined {
+  if (host.mode === 'datetime' && typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw)) return `${raw}T${dayTime}`;
+  return handleNativeValue(host, ms ?? null) || undefined;
+}
+
+/** The `min`, `max` and `step` the browser's own field gets. */
+export function getNativeLimits(host: DateTimePickerHost): { min?: string; max?: string; step?: number } {
+  const limits = host.model?.limits ?? {};
+  const rules = host.mode === 'time' ? host.getConstraints() : undefined;
+  const least = rules ? (rules.minTime ?? (handleNativeValue(host, limits.min ?? null) || undefined)) : getNativeBound(host, host.min, limits.min, '00:00');
+  const most = rules ? (rules.maxTime ?? (handleNativeValue(host, limits.max ?? null) || undefined)) : getNativeBound(host, host.max, limits.max, '23:59');
+  const seconds = host.showSeconds ? (host.secondStep || 1) : host.minuteStep ? host.minuteStep * 60 : undefined;
+  return {
+    ...(least === undefined ? {} : { min: least }),
+    ...(most === undefined ? {} : { max: most }),
+    ...(host.mode === 'date' || seconds === undefined ? {} : { step: seconds }),
+  };
+}
+
 /** Computes native for WarDateTimePicker. */
 export function getNative(host: DateTimePickerHost): boolean {
+  if (isNativeAsked(host)) return true;
   if (
     host.nativeFallback === 'auto' &&
     host.coarse &&

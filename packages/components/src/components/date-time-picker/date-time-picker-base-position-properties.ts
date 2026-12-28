@@ -76,6 +76,9 @@ export class DateTimePickerPositionPropertiesBase extends DateTimePickerClockPro
     rangeAdapter: { attribute: false },
     formatRangeValue: { attribute: false },
     parseRangeValue: { attribute: false },
+    loopColumns: { type: Boolean, attribute: 'loop-columns' },
+    snapScroll: { type: Boolean, attribute: 'snap-scroll' },
+    snapSelects: { type: Boolean, attribute: 'snap-selects' },
   };
 
   /** CSS selector of the element the popup aligns to instead of the field. */
@@ -135,7 +138,7 @@ export class DateTimePickerPositionPropertiesBase extends DateTimePickerClockPro
   declare showRangeTime: boolean | undefined;
 
   /** What a start moved past the end does to it: keep the minimum duration, or empty it. */
-  declare rangeStartPolicy: 'shift' | 'clear' | undefined;
+  declare rangeStartPolicy: 'shift' | 'clear' | 'keep-duration' | undefined;
 
   /** Start and End tabs: the time panel edits one end at a time. */
   declare endpointTabs: boolean | undefined;
@@ -255,6 +258,18 @@ export class DateTimePickerPositionPropertiesBase extends DateTimePickerClockPro
         end: string;
       } | null)
     | undefined;
+
+  /**
+   * Time columns scroll round from the last value to the first. A column holds one button per
+   * value, so the page does not grow while it turns.
+   */
+  declare loopColumns: boolean | undefined;
+
+  /** Time columns stop with a cell exactly in the middle, with room to centre the ends. */
+  declare snapScroll: boolean | undefined;
+
+  /** The cell a column stops on becomes the value. */
+  declare snapSelects: boolean | undefined;
 
   constructor() {
     super();

@@ -6,6 +6,7 @@ import { formatMs } from './date-time-picker-formatting.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { handleRtlSign } from './date-time-picker-popup-position.js';
 import { handleEnsureEditor, syncEditor } from './date-time-picker-segment-editor.js';
+import { handleEndWaiting, handleLeaveWaiting, isEndingKey, isWaitingDigit } from './date-time-picker-segment-wait.js';
 import { handleSegmentName } from './date-time-picker-segment-speech.js';
 import { getSegmented } from './date-time-picker-segments.js';
 import { handleInvalidBlur } from './date-time-picker-text-input.js';
@@ -57,8 +58,10 @@ export function handleAfterSegmentEdit(host: DateTimePickerHost, source: DateTim
 export function handleTypeSegmentChar(host: DateTimePickerHost, char: string): void {
   const e = handleEnsureEditor(host);
   if (!e || host.locked || !host.inputEditable || !host.allowTyping) return;
+  if (handleLeaveWaiting(host, e, char)) return;
   const before = e.active;
   const out = e.type(char);
+  if (isWaitingDigit(host, e, before, char, out.advanced)) e.focus(before);
   if (out.advanced || e.active !== before) host.pendingSegmentFocus = true;
   if (out.changed) {
     const kind = e.segments[before]?.kind;
@@ -177,6 +180,7 @@ export function handleSegmentKey(host: DateTimePickerHost, event: KeyboardEvent)
   const index = Number((event.currentTarget as HTMLElement).dataset['index']);
   if (!Number.isNaN(index) && e.active !== index) e.focus(index);
   const key = event.key;
+  if (isEndingKey(key)) handleEndWaiting(host);
   if (handleCloseKey(host, event)) return;
   if (event.altKey && key === 'ArrowDown' && host.openOnKey) {
     event.preventDefault();
@@ -231,6 +235,7 @@ export function handleSegmentBlur(host: DateTimePickerHost, event: FocusEvent): 
   const group = event.currentTarget as HTMLElement | null;
   const next = event.relatedTarget as Node | null;
   if (group && next && group.contains(next)) return;
+  handleEndWaiting(host);
   handleBlur(host);
 }
 
