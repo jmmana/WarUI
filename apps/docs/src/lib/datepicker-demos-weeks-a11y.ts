@@ -124,11 +124,6 @@ export const weekA11yDemos: Record<string, Feature> = {
     behaviour: 'The inline calendar has a grid and no dialog role.',
     props: { now },
   },
-  'DATE-A16-F24': {
-    title: 'Localised accessibility strings',
-    behaviour: 'Arrow names and day names follow the Spanish catalog.',
-    props: { locale: 'es-ES', localizedUi: true, now },
-  },
   'DATE-A06-F03': {
     title: 'Separate start and end inputs',
     behaviour: 'Type each end into its own field.',

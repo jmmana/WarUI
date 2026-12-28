@@ -12,10 +12,12 @@ export function handleSay(host: DateTimePickerHost, kind: 'segment' | 'commit' |
   const defaults: Record<string, string> = {
     segment: host.announceVerbosity === 'full' ? '{name} {value}' : '{value}',
     commit:
-      host.announceVerbosity === 'full' ? 'Value set to {text}' : '{text}',
-    error: 'Invalid date: {text}',
-    cleared: 'Value cleared',
-    reverted: 'Edits reverted',
+      host.announceVerbosity === 'full'
+        ? host.getUi('valueSet', 'Value set to {text}', { text: '{text}' })
+        : '{text}',
+    error: host.getUi('invalidDate', 'Invalid date: {text}', { text: '{text}' }),
+    cleared: host.getUi('valueCleared', 'Value cleared'),
+    reverted: host.getUi('editsReverted', 'Edits reverted'),
   };
   const template = host.announcementMessages?.[kind] ?? defaults[kind] ?? '';
   const wall = handleSelectedWall(host);
@@ -82,5 +84,6 @@ export function handleSegmentName(host: DateTimePickerHost, kind: SegmentKind | 
     week: 'Week',
     weekYear: 'Week year',
   };
-  return kind ? (names[kind] ?? kind) : '';
+  if (!kind) return '';
+  return names[kind] ? host.getUi(`segment.${kind}`, names[kind]) : kind;
 }

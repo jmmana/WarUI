@@ -13,12 +13,6 @@ const range = {
 };
 
 export const batch4Demos: Record<string, Feature> = {
-  'DATE-A16-F14': {
-    title: 'Range selection state announcements',
-    behaviour:
-      'Pick a start and an end day: the live region announces the chosen range.',
-    props: range,
-  },
   'DATE-A16-F16': {
     title: 'Non-colour state indication and high contrast',
     behaviour:
@@ -36,19 +30,6 @@ export const batch4Demos: Record<string, Feature> = {
     behaviour:
       'Comfortable density keeps day targets large; drag-to-select is optional, the two-click path always works.',
     props: { ...range, density: 'comfortable', dragSelect: false },
-  },
-  'DATE-A16-F23': {
-    title: 'Typed input assistance and format feedback',
-    behaviour:
-      'Type a date: the parse preview shows how it will be read, and the placeholder shows the format.',
-    props: {
-      ...base,
-      defaultValue: undefined,
-      parsePreview: true,
-      placeholder: 'auto',
-      display: 'popup',
-      showInput: true,
-    },
   },
   'DATE-A16-F26': {
     title: 'Zoom, reflow and text spacing resilience',

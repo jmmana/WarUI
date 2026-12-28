@@ -139,3 +139,23 @@ test('DATE-A16-F11, F13, F15: the focus and error examples work', async () => {
     expect(ring.target.textContent).toContain('needs 3:1'),
   );
 });
+
+test('DATE-A16-F14, F23, F24: the range, typing and language examples render', async () => {
+  const range = await open('DATE-A16-F14');
+  range.el
+    .shadowRoot!.querySelector<HTMLElement>('[data-day="2024-03-10"]')!
+    .click();
+  await vi.waitFor(() =>
+    expect(range.target.textContent).toContain('choose an end date'),
+  );
+
+  const typed = await open('DATE-A16-F23');
+  expect(typed.el.shadowRoot!.querySelector('input')).toBeTruthy();
+
+  const spanish = await open('DATE-A16-F24');
+  expect(
+    spanish.el
+      .shadowRoot!.querySelector('[part=previous]')!
+      .getAttribute('aria-label'),
+  ).toContain('Anterior');
+});

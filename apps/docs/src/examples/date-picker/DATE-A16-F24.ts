@@ -1,4 +1,4 @@
-import { weekA11yDemos } from '../../lib/datepicker-demos-weeks-a11y.js';
+import { a11yRangeDemos } from '../../lib/datepicker-demos-a11y-range.js';
 import { featureExample } from '../../lib/datetime-feature.js';
 
-export default featureExample('DATE-A16-F24', weekA11yDemos['DATE-A16-F24']!);
+export default featureExample('DATE-A16-F24', a11yRangeDemos['DATE-A16-F24']!);

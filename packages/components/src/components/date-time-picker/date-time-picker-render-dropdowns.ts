@@ -98,15 +98,27 @@ export function renderDropdowns(host: DateTimePickerHost) {
   ${renderYearSelect(host, shown, listed, years)}`;
 }
 
+/** The name of a button that jumps several months or a year. */
+function getFastName(host: DateTimePickerHost, sign: 1 | -1, step: number): string {
+  const back = sign < 0;
+  if (step === 12)
+    return back
+      ? host.getUi('previousYear', 'Previous year')
+      : host.getUi('nextYear', 'Next year');
+  const values = { n: step };
+  return back
+    ? host.getUi('previousMonths', `Previous ${step} months`, values)
+    : host.getUi('nextMonths', `Next ${step} months`, values);
+}
+
 /** Executes renderFastJump for WarDateTimePicker. */
 export function renderFastJump(host: DateTimePickerHost, sign: 1 | -1) {
   if (!host.showFastJump || host.view !== 'day') return nothing;
   const step = handleMonthStep(host, host.fastJumpStep, 12);
-  const way = sign < 0 ? 'Previous' : 'Next';
   return html`<button
     type="button"
     part=${sign < 0 ? 'previous-fast' : 'next-fast'}
-    aria-label=${step === 12 ? `${way} year` : `${way} ${step} months`}
+    aria-label=${getFastName(host, sign, step)}
     @click=${() => {
       handleMovePanels(host, sign, step);
       host.emit('navigation', {

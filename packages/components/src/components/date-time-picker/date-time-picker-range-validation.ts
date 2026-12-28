@@ -43,8 +43,9 @@ export function getRangeError(host: DateTimePickerHost): string | undefined {
     (typeof host.messages?.[code as 'required'] === 'string'
       ? (host.messages[code as 'required'] as string)
       : undefined) ??
-    DEFAULT_VIOLATION_MESSAGES[code] ??
-    code
+    (DEFAULT_VIOLATION_MESSAGES[code]
+      ? host.getUi(`violation.${code}`, DEFAULT_VIOLATION_MESSAGES[code])
+      : code)
   );
 }
 

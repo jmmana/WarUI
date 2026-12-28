@@ -14,7 +14,7 @@ import { handleAnnotations, handleShowReason, handleShowTip } from './date-time-
 import { handleComparisonPart } from './date-time-picker-compare-render.js';
 import { getMultiple, getSelectionMode } from './date-time-picker-multi-select.js';
 import { getTextLocale } from './date-time-picker-locale.js';
-import { handlePreviewRange } from './date-time-picker-range-preview.js';
+import { handlePreviewRange, handleSayPreview } from './date-time-picker-range-preview.js';
 import { computeCellAnnotations, computeCellDescription, computeCellName, computeCellStatus, isWeekendCell } from './date-time-picker-cell-facts.js';
 import { handleWarnOnce } from './date-time-picker-validation.js';
 
@@ -110,6 +110,7 @@ function getWhy(host: DateTimePickerHost, wall: number, reason: string | undefin
 /** Previews the range and shows the reason and tip when a cell gains focus. */
 function handleCellFocus(host: DateTimePickerHost, view: ViewName, wall: number, reasonText: string | undefined, dayIso: string | undefined): void {
   handlePreviewRange(host, view, wall);
+  if (view === 'day') handleSayPreview(host, wall);
   handleShowReason(host, reasonText);
   handleShowTip(host, dayIso);
 }
