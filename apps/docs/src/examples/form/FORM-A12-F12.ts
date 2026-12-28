@@ -8,8 +8,8 @@ import { sleep } from '../../lib/form-submit-example.js';
 
 const fields = `${field('a12f12-title', 'Title', 'title')}
 ${field('a12f12-body', 'Body', 'body')}
-<button type="submit" data-intent="draft">Save draft</button>
-<button type="submit" data-intent="publish">Publish</button>`;
+<button type="submit" data-intent="draft" name="action" value="save">Save draft</button>
+<button type="submit" data-intent="publish" name="action" value="release">Publish</button>`;
 
 const example: Example = {
   featureId: 'FORM-A12-F12',
@@ -21,6 +21,18 @@ const example: Example = {
   element: 'war-form',
   status: 'stable',
   controls: [
+    {
+      name: 'skip',
+      label: 'Draft skips validation',
+      type: 'checkbox',
+      default: true,
+    },
+    {
+      name: 'info',
+      label: 'Show submitter info',
+      type: 'checkbox',
+      default: true,
+    },
     {
       name: 'own',
       label: 'pendingOnSubmitterOnly',
@@ -47,10 +59,19 @@ const example: Example = {
       fields,
       properties: {
         fields: { body: { rules: { required: true } } },
-        validateForIntent: (intent) => intent !== 'draft',
+        validateForIntent: (intent) =>
+          values['skip'] === false || intent !== 'draft',
         pendingOnSubmitterOnly: values['own'] !== false,
         onSubmit: async (_sent, { intent, submitter }) => {
-          last = { intent, button: submitter?.textContent };
+          const button = submitter as HTMLButtonElement | undefined;
+          last = {
+            intent,
+            button: button?.textContent,
+            ...(values['info'] !== false && {
+              name: button?.name,
+              value: button?.value,
+            }),
+          };
           await sleep(latency);
         },
       },

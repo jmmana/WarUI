@@ -1,3 +1,4 @@
+import type { WarForm } from '@warlockcode/warui';
 import type { Example } from '../../lib/examples.js';
 import {
   createElement,
@@ -25,6 +26,16 @@ const request = (
     });
   });
 
+/** Hides the button of that name while nothing is on its way. */
+const showWhilePending = (target: HTMLElement, form: WarForm, name: string) => {
+  const button = [...target.querySelectorAll('button')].find(
+    (node) => node.textContent === name,
+  )!;
+  const print = () => (button.hidden = !form.formState.isSubmitting);
+  print();
+  form.subscribe(print);
+};
+
 const example: Example = {
   featureId: 'FORM-A12-F14',
   title: 'Abort a submit that runs',
@@ -36,10 +47,16 @@ const example: Example = {
   status: 'stable',
   controls: [
     {
+      name: 'onUnmount',
+      label: 'abortOnUnmount',
+      type: 'checkbox',
+      default: true,
+    },
+    {
       name: 'latency',
       label: 'Server latency (seconds)',
       type: 'number',
-      default: 4,
+      default: 10,
       min: 1,
       max: 10,
     },
@@ -49,18 +66,23 @@ const example: Example = {
     'form.onSubmit = (values, { signal }) => fetch(url, { signal });\ncancel.onclick = () => form.abortSubmit?.();\nform.onSubmitAbort = () => tell();',
   ),
   async render(target, values) {
-    const latency = Number(values['latency'] ?? 4) * 1000;
+    const latency = Number(values['latency'] ?? 10) * 1000;
     const log = createElement(target, 'p', { 'data-log': '' });
     const form = await renderFormDemo(target, {
       fields,
       properties: {
+        abortOnUnmount: values['onUnmount'] !== false,
         onSubmit: (_sent, { signal }) =>
           request(latency, signal, (text) => (log.textContent = text)),
       },
-      actions: { Cancel: (element) => element.abortSubmit?.() },
+      actions: {
+        Cancel: (element) => element.abortSubmit?.(),
+        'Unmount form': (element) => element.remove(),
+      },
       panel: getSubmitState,
     });
     form.after(log);
+    showWhilePending(target, form, 'Cancel');
   },
 };
 
