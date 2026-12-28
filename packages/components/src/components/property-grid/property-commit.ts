@@ -5,16 +5,8 @@ import {
   getObjectErrors,
   type WarPropertyObjectError,
 } from './multi-validation.js';
-import {
-  getPath,
-  createNodeCopy,
-  createSnapshot,
-  isCopyable,
-  isEqual,
-} from './object-path.js';
+import { getPath } from './object-path.js';
 import { formatName, formatScalar } from './property-infer.js';
-import { getDefault } from './constraints.js';
-import { hasDeclaredDefault } from './defaults.js';
 import { applyValidity } from './validity.js';
 import { getRegion } from './binding.js';
 import type { WarPropertyChangeSource } from './property-grid-types.js';
@@ -249,48 +241,4 @@ export function applyValue(
   if (state.transaction && source === 'api') state.transaction.isFailed = true;
   context.host.requestUpdate();
   return false;
-}
-
-/** The default of a property, or the value each object was given. */
-function getOriginals(
-  context: GridContext,
-  path: readonly string[],
-): readonly unknown[] {
-  const state = getState(context.host);
-  const descriptor = getPathDescriptor(context.host, path);
-  return state.baselines.map((baseline) =>
-    createSnapshot(
-      hasDeclaredDefault(descriptor)
-        ? getDefault(descriptor)
-        : getPath(baseline, path),
-      isCopyable,
-      createNodeCopy,
-    ),
-  );
-}
-
-/** Restores one property (and what is below it) in every object. */
-export function applyDefault(
-  context: GridContext,
-  path: readonly string[],
-): Outcome {
-  const state = getState(context.host);
-  const id = getRowId(path);
-  // A refused reset keeps the mark and the edit waiting for `apply()`.
-  const report = (isWritten: boolean) => {
-    if (isWritten) {
-      state.pending.delete(id);
-      state.marked.delete(id);
-      context.host.requestUpdate();
-    }
-    return isWritten;
-  };
-  const before = state.targets.map((target) => getPath(target, path));
-  const after = getOriginals(context, path);
-  if (before.every((value, i) => isEqual(value, after[i]))) {
-    state.drafts.delete(id);
-    return report(true);
-  }
-  const done = applyHook(context, { path, before, after }, 'reset');
-  return typeof done === 'boolean' ? report(done) : done.then(report);
 }

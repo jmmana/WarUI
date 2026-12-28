@@ -185,6 +185,9 @@ export abstract class PropertyGridApi extends WarElement {
   /** Applies a patch as one step; false, and nothing changes, if it fails. */
   abstract applyPatch(patch: unknown): Promise<boolean>;
 
+  /** True when the key is in the object, even at its default. */
+  abstract isExplicitlySet(path: string | WarPropertyPath): boolean;
+
   /** Computes every computed default again, after outside data changed. */
   abstract refreshDefaults(): void;
 

@@ -1,8 +1,10 @@
 /** Putting properties back to their default, one or all. */
-import { applyDefault, type Outcome } from './property-commit.js';
+import { applyDefault } from './apply-default.js';
+import { type Outcome } from './property-commit.js';
 import { hasDeclaredDefault, isNonDefaultValue } from './defaults.js';
 import { getPathDescriptor } from './host-descriptors.js';
 import { getPath } from './object-path.js';
+import { getEffectiveValue } from './unset.js';
 import { getState } from './grid-state.js';
 import { closeTransaction, openTransaction } from './history-transaction.js';
 import { isReadOnlyPath } from './read-only.js';
@@ -32,8 +34,13 @@ export function applyPathReset(
 /** True when the default of the path, as it is now, is not its value. */
 function isAway(context: GridContext, keys: readonly string[]): boolean {
   const descriptor = getPathDescriptor(context.host, keys);
-  const value = getPath(getState(context.host).targets[0], keys);
-  return isNonDefaultValue(descriptor, value);
+  const [target] = getState(context.host).targets;
+  const value = getPath(target, keys);
+  const at = [target, keys] as const;
+  return isNonDefaultValue(
+    descriptor,
+    getEffectiveValue(context.host, descriptor, at, value),
+  );
 }
 
 /** The rows at their default now, which a computed default can move. */

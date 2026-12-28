@@ -3,7 +3,7 @@ import { html, nothing } from 'lit';
 import { hasDeclaredDefault } from './defaults.js';
 import { getState } from './grid-state.js';
 import { applyRevert } from './row-reset.js';
-import { applyDefault } from './property-commit.js';
+import { applyDefault } from './apply-default.js';
 import { applyRows } from './reset.js';
 import type { CategoryRow, GridRow, PropertyRow } from './property-rows.js';
 import type { WarPropertyResetAll } from './reset-types.js';

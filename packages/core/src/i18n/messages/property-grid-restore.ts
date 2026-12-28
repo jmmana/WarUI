@@ -1,5 +1,7 @@
 // Texts of putting a property of property-grid back.
 export const en = {
+  propertyGridUsingDefault: 'using default',
+  propertyGridExplicit: 'set',
   propertyGridContains: {
     type: 'plural' as const,
     argument: 'count',
@@ -36,6 +38,8 @@ export const en = {
 };
 
 export const es = {
+  propertyGridUsingDefault: 'usa el predeterminado',
+  propertyGridExplicit: 'definida',
   propertyGridContains: {
     type: 'plural' as const,
     argument: 'count',

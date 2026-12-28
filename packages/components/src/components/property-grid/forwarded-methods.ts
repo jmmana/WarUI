@@ -3,6 +3,7 @@
  * the method's name. Those that answer at once get the element; the rest get
  * the context.
  */
+import { isExplicitlySet } from './unset.js';
 import { getChanges, getNonDefaultValues } from './changes.js';
 import { applyGridPatch } from './patch.js';
 import { applyDerivedRefresh } from './derive.js';
@@ -102,6 +103,7 @@ export {
   applyDerivedRefresh as refreshDefaults,
   getChanges,
   getNonDefaultValues,
+  isExplicitlySet,
   applyGridPatch as applyPatch,
   getErrors as validate,
   getHistory,

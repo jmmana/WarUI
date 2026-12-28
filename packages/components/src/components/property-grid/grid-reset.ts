@@ -4,7 +4,7 @@ import { getState } from './grid-state.js';
 import { getRegion } from './binding.js';
 import { applyRows } from './reset.js';
 import { applyRevert } from './row-reset.js';
-import { applyDefault } from './property-commit.js';
+import { applyDefault } from './apply-default.js';
 import type { PropertyRow } from './property-rows.js';
 import type { WarPropertyResetAll } from './reset-types.js';
 import { getAllRows, type GridContext } from './features/grid.js';

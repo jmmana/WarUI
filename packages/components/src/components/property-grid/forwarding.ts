@@ -80,8 +80,9 @@ export function applyForwarding(prototype: object): void {
       'acceptChanges markDirty refreshDefaults getChanges getNonDefaultValues',
     (name) => createNow(name, () => undefined),
   );
-  add('isInTransaction hasDefault isNonDefault isPathDirty', (name) =>
-    createNow(name, () => false),
+  add(
+    'isInTransaction hasDefault isNonDefault isPathDirty isExplicitlySet',
+    (name) => createNow(name, () => false),
   );
   add(
     'getHistory getResolvedDescriptors getDirtyPaths getNonDefaultPaths',

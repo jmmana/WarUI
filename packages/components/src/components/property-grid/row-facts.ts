@@ -12,6 +12,7 @@ import { getValueMessage } from './property-validation.js';
 import { getListMessage } from './list-rules.js';
 import { isHeld } from './refresh.js';
 import { getDefault } from './constraints.js';
+import { getEffectiveValue, isUnset } from './unset.js';
 import { isCovered, isSameValue } from './compare.js';
 import { hasDeclaredDefault, isMarked, isNonDefaultValue } from './defaults.js';
 import type { Parent, RowOptions } from './property-row.js';
@@ -140,15 +141,26 @@ export function getRowMarks(
   descriptor: WarPropertyDescriptor,
   values: readonly unknown[],
 ) {
-  const changed = isChanged(options, path, descriptor, values);
   const isDeclared = hasDeclaredDefault(descriptor);
+  const compared = values.map((value, index) => {
+    const at = [options.state.targets[index], path] as const;
+    return getEffectiveValue(options.host, descriptor, at, value);
+  });
+  const changed = isChanged(
+    options,
+    path,
+    descriptor,
+    isDeclared ? compared : values,
+  );
   // `isChanged` has worked one of the two answers out, except for these rows.
   const isKnown = !isBlockedKey(path.at(-1)!);
   // Without a default it compared with the original, unless the indicator is on.
   const isOriginalCompared =
     isKnown && !isDeclared && !options.host.showModifiedIndicator;
+  const [target] = options.state.targets;
   return {
     changed,
+    unset: isDeclared && !!options.host.resetMode && isUnset(target, path),
     nonDefault: isKnown
       ? isDeclared && changed
       : values.some((value) => isNonDefaultValue(descriptor, value)),
@@ -264,7 +276,17 @@ export function getRowValues(
     options.state.sending.get(id) ?? options.state.pending.get(id);
   const values = waiting ? stored.map(() => waiting.value) : stored;
   const load = options.state.loads.get(id);
-  const value = load?.status === 'done' ? load.value : values[0];
+  const read = load?.status === 'done' ? load.value : values[0];
+  // An unset key shows the default it stands for.
+  const value =
+    read === undefined && mode !== 'oneWayToSource'
+      ? getEffectiveValue(
+          options.host,
+          descriptor,
+          [options.state.targets[0], path],
+          read,
+        )
+      : read;
   const isWaiting = Boolean(waiting);
   return { path, id, own, mode, values, value, isFailed, isWaiting };
 }

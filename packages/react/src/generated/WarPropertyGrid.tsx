@@ -164,6 +164,9 @@ type NativeElement = HTMLElement & {
   confirmReset?: WarPropertyResetAll['confirm'];
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
   defaultContext?: unknown;
+  resetMode?: 'assignDefault' | 'unset' | undefined;
+  nullMeansDefault?: boolean | undefined;
+  showExplicitDefaults?: boolean | undefined;
   propagateModifiedState?: boolean | undefined;
   typeComparers?:
     Record<string, (a: unknown, b: unknown) => boolean> | undefined;
@@ -275,6 +278,9 @@ export interface WarPropertyGridProps extends Omit<
   | 'confirmReset'
   | 'modifiedFilter'
   | 'defaultContext'
+  | 'resetMode'
+  | 'nullMeansDefault'
+  | 'showExplicitDefaults'
   | 'propagateModifiedState'
   | 'typeComparers'
   | 'defaultComparer'
@@ -441,6 +447,9 @@ export interface WarPropertyGridProps extends Omit<
   confirmReset?: WarPropertyResetAll['confirm'];
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
   defaultContext?: unknown;
+  resetMode?: 'assignDefault' | 'unset' | undefined;
+  nullMeansDefault?: boolean | undefined;
+  showExplicitDefaults?: boolean | undefined;
   propagateModifiedState?: boolean | undefined;
   typeComparers?:
     Record<string, (a: unknown, b: unknown) => boolean> | undefined;
@@ -684,6 +693,9 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       confirmReset,
       modifiedFilter,
       defaultContext,
+      resetMode,
+      nullMeansDefault,
+      showExplicitDefaults,
       propagateModifiedState,
       typeComparers,
       defaultComparer,
@@ -845,6 +857,9 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'confirmReset', confirmReset);
       syncProp(node, 'modifiedFilter', modifiedFilter);
       syncProp(node, 'defaultContext', defaultContext);
+      syncProp(node, 'resetMode', resetMode);
+      syncProp(node, 'nullMeansDefault', nullMeansDefault);
+      syncProp(node, 'showExplicitDefaults', showExplicitDefaults);
       syncProp(node, 'propagateModifiedState', propagateModifiedState);
       syncProp(node, 'typeComparers', typeComparers);
       syncProp(node, 'defaultComparer', defaultComparer);

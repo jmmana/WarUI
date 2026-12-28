@@ -53,6 +53,8 @@ export interface PropertyRow {
   /** Waiting for `beforeChange`. */
   readonly busy: boolean;
   readonly changed: boolean;
+  /** Not in the object: it shows the default it inherits. */
+  readonly unset?: boolean;
   /** Away from the declared default. */
   readonly nonDefault?: boolean;
   /** Away from the value given, or marked. */

@@ -1,4 +1,5 @@
 /** The rows to show: which properties, in what order and with what state. */
+import { getResettableKeys } from './unset.js';
 import { isFiltering, isListed } from './modified-filter.js';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { emitWarningOnce } from './binding.js';
@@ -91,7 +92,11 @@ function getChildren(options: RowOptions, parent: Parent): Child[] {
   // Decorated fields are a list too.
   const { inferDescriptors } = options.host;
   if (parent.path.length || !keys)
-    return getSharedKeys(options, parent)
+    return getResettableKeys(
+      options.host,
+      getSharedKeys(options, parent),
+      parent.descriptors,
+    )
       .filter((key) => isWanted(options.host, parent, key))
       .map((key) => ({ parent, key }));
   const others = inferDescriptors

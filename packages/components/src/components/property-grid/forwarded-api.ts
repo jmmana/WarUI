@@ -54,6 +54,7 @@ export interface PropertyGridForwardedApi {
   acceptChanges(paths?: readonly (string | WarPropertyPath)[]): void;
   markDirty(path: string | WarPropertyPath): void;
   refreshDefaults(): void;
+  isExplicitlySet(path: string | WarPropertyPath): boolean;
   getChanges(options?: WarPropertyChangesOptions): unknown;
   getNonDefaultValues(): Record<string, unknown>;
   applyPatch(patch: unknown): Promise<boolean>;

@@ -127,6 +127,9 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public JsonElement? ConfirmReset { get; set; }
     [Parameter] public JsonElement? ModifiedFilter { get; set; }
     [Parameter] public JsonElement? DefaultContext { get; set; }
+    [Parameter] public string? ResetMode { get; set; }
+    [Parameter] public JsonElement? NullMeansDefault { get; set; }
+    [Parameter] public JsonElement? ShowExplicitDefaults { get; set; }
     [Parameter] public JsonElement? PropagateModifiedState { get; set; }
     [Parameter] public JsonElement? TypeComparers { get; set; }
     [Parameter] public string? DefaultComparer { get; set; }
@@ -359,6 +362,9 @@ public partial class WarPropertyGrid : IAsyncDisposable
             ["confirmReset"] = ConfirmReset,
             ["modifiedFilter"] = ModifiedFilter,
             ["defaultContext"] = DefaultContext,
+            ["resetMode"] = ResetMode,
+            ["nullMeansDefault"] = NullMeansDefault,
+            ["showExplicitDefaults"] = ShowExplicitDefaults,
             ["propagateModifiedState"] = PropagateModifiedState,
             ["typeComparers"] = TypeComparers,
             ["defaultComparer"] = DefaultComparer,
