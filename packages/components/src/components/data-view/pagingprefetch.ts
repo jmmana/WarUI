@@ -72,14 +72,21 @@ function handlePrefetchStart(
     (result) => {
       if (controller.signal.aborted) return;
       remote.cache.set(signature, result);
-      map.delete(page);
+      handlePrefetchEnd(map, page, controller);
     },
     () => {
+      // A turn back aborted it: nothing failed, and the page may be asked for again.
+      if (controller.signal.aborted) return;
       const bad = failed.get(host) ?? new Set<string>();
       failed.set(host, bad.add(signature));
-      map.delete(page);
+      handlePrefetchEnd(map, page, controller);
     },
   );
+}
+
+/** Forgets a request in flight, unless a newer one for the page has taken its place. */
+function handlePrefetchEnd(map: Map<number, AbortController>, page: number, controller: AbortController): void {
+  if (map.get(page) === controller) map.delete(page);
 }
 
 /** Requests upcoming pages into the page cache; outdated ones are aborted. */
