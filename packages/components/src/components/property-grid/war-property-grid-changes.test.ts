@@ -195,4 +195,17 @@ describe('war-property-grid: changes and patches', () => {
     expect(await grid.applyPatch({ when: 'nonsense' })).toBe(false);
     expect(value).toEqual(create());
   });
+
+  it('PROP-A15-F17 a value answered to a removal is written', async () => {
+    const { grid, value } = await open({
+      beforeChange: (change) =>
+        change.next === undefined ? { value: 'kept' } : 'accept',
+    });
+    expect(await grid.applyPatch([{ op: 'remove', path: '/box/h' }])).toBe(
+      true,
+    );
+    expect(value.box).toEqual({ w: 1, h: 'kept' });
+    await grid.undo();
+    expect(value.box).toEqual({ w: 1, h: 2 });
+  });
 });

@@ -54,7 +54,8 @@ function applyDecision(
   const after = edit.after.map(() => decision.value);
   const isOwn = after.every((value, i) => value === edit.after[i]);
   const list = isOwn ? edit.list : undefined;
-  return applyEdit(context, { ...edit, after, list }, source);
+  // A value answered to a removal is written: the key stays.
+  return applyEdit(context, { ...edit, after, list, removed: false }, source);
 }
 
 /** A hook that failed rejects the change. */
