@@ -199,6 +199,8 @@ export interface WarMarkdownEditorProps extends Omit<
   | 'onOverflowchange'
   | 'onCompositionstart'
   | 'onCompositionend'
+  | 'onFindChange'
+  | 'onReplace'
 > {
   toolbar?: WarMarkdownEditorToolbar | undefined;
   value?: string | undefined;
@@ -305,6 +307,8 @@ export interface WarMarkdownEditorProps extends Omit<
   onOverflowchange?: (event: CustomEvent) => void;
   onCompositionstart?: (event: CustomEvent) => void;
   onCompositionend?: (event: CustomEvent) => void;
+  onFindChange?: (event: CustomEvent) => void;
+  onReplace?: (event: CustomEvent) => void;
 }
 
 export const WarMarkdownEditor = forwardRef<
@@ -415,6 +419,8 @@ export const WarMarkdownEditor = forwardRef<
     onOverflowchange,
     onCompositionstart,
     onCompositionend,
+    onFindChange,
+    onReplace,
     ...attributes
   },
   ref,
@@ -655,6 +661,14 @@ export const WarMarkdownEditor = forwardRef<
       onCompositionend?.(event as CustomEvent);
     };
     node.addEventListener('war-compositionend', handleonCompositionend);
+    const handleonFindChange = (event: Event) => {
+      onFindChange?.(event as CustomEvent);
+    };
+    node.addEventListener('war-find-change', handleonFindChange);
+    const handleonReplace = (event: Event) => {
+      onReplace?.(event as CustomEvent);
+    };
+    node.addEventListener('war-replace', handleonReplace);
     return () => {
       node.removeEventListener('war-change', handleonChange);
       node.removeEventListener('war-input', handleonInput);
@@ -717,6 +731,8 @@ export const WarMarkdownEditor = forwardRef<
         handleonCompositionstart,
       );
       node.removeEventListener('war-compositionend', handleonCompositionend);
+      node.removeEventListener('war-find-change', handleonFindChange);
+      node.removeEventListener('war-replace', handleonReplace);
     };
   });
 

@@ -151,3 +151,40 @@ export interface WarMarkdownEditorShortcutDetail {
   binding: string;
   event: KeyboardEvent;
 }
+
+/** How `findMatches()` and the find bar read a query. */
+export interface WarMarkdownEditorFindOptions {
+  matchCase?: boolean;
+  wholeWord?: boolean;
+  /** `cafe` also finds `café`. */
+  ignoreDiacritics?: boolean;
+  /** The query is a JavaScript regular expression; the replacement may use `$1`, `$&` and `$$`. */
+  useRegex?: boolean;
+}
+
+/** One match: offsets into the markdown, its line counted from 1, and the captured groups. */
+export interface WarMarkdownEditorFindMatch {
+  start: number;
+  end: number;
+  line: number;
+  text: string;
+  groups: string[];
+}
+
+/** Detail of `war-find-change`. `current` counts from 1 and is 0 when there is no match. */
+export interface WarMarkdownEditorFindChangeDetail {
+  open: boolean;
+  query: string;
+  options: WarMarkdownEditorFindOptions;
+  total: number;
+  current: number;
+  error: string | undefined;
+  match: WarMarkdownEditorFindMatch | undefined;
+}
+
+/** Detail of `war-replace`. */
+export interface WarMarkdownEditorReplaceDetail {
+  count: number;
+  query: string;
+  replacement: string;
+}

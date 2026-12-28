@@ -120,6 +120,8 @@ public partial class WarMarkdownEditor : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnOverflowchange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCompositionstart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCompositionend { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnFindChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnReplace { get; set; }
 
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
@@ -228,6 +230,8 @@ public partial class WarMarkdownEditor : IAsyncDisposable
                 ["war-overflowchange"] = nameof(ReceiveOnOverflowchange),
                 ["war-compositionstart"] = nameof(ReceiveOnCompositionstart),
                 ["war-compositionend"] = nameof(ReceiveOnCompositionend),
+                ["war-find-change"] = nameof(ReceiveOnFindChange),
+                ["war-replace"] = nameof(ReceiveOnReplace),
             });
         }
 
@@ -546,6 +550,18 @@ public partial class WarMarkdownEditor : IAsyncDisposable
     public async Task ReceiveOnCompositionend(JsonElement detail)
     {
         await OnCompositionend.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnFindChange(JsonElement detail)
+    {
+        await OnFindChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnReplace(JsonElement detail)
+    {
+        await OnReplace.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

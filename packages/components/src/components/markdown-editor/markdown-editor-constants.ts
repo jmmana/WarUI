@@ -15,6 +15,8 @@ export const warMarkdownEditorDefaultBindings: WarMarkdownEditorKeyBindings = {
   undo: 'Mod+Z',
   redo: 'Mod+Shift+Z',
   help: 'Mod+Alt+H',
+  find: 'Mod+F',
+  replace: 'Mod+H',
 };
 
 export const ACTION_MODE: Record<string, WarMarkdownEditorMode> = {
