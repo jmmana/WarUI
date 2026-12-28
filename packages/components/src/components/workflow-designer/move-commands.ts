@@ -40,6 +40,16 @@ export function getRects(
   );
 }
 
+/** The boxes of the steps of `ids` that no lock keeps in place. */
+function getMovingRects(
+  host: WarWorkflowDesigner,
+  ids: readonly string[],
+): WorkflowBounds[] {
+  const rects = getRects(host);
+  const locked = getLocked(host.flow);
+  return ids.flatMap((id) => (locked.has(id) ? [] : (rects.get(id) ?? [])));
+}
+
 /** The places of the steps that may move; says which one may not. */
 function computeMovable(
   editing: EditingController,
@@ -131,8 +141,7 @@ export function applyOffset(
     editing.say('workflowSelectionLocked');
     return false;
   }
-  const rects = getRects(host);
-  const moving = ids.flatMap((id) => rects.get(id) ?? []);
+  const moving = getMovingRects(host, ids);
   const by = computeClamped(moving, host.options.bounds, { x, y });
   const places = new Map(
     [...getPlaces(host, ids)].map(([id, at]) => [
@@ -177,7 +186,8 @@ export function applyNudge(
     : (options.nudgeStep ?? 1);
   const grid = options.nudgeUsesGrid ? (options.gridSize ?? 20) : undefined;
   const [right, down] = DIRECTIONS[direction];
-  const rects = getRects(host);
+  // The selection is clamped as one, so it keeps its shape at an edge.
+  const moving = getMovingRects(host, selectedIds);
   const places = new Map(
     [...getPlaces(host, selectedIds)].map(([id, at]) => {
       const to = {
@@ -185,8 +195,7 @@ export function applyNudge(
         y: computeNudged(at.y, down, step, grid),
       };
       const by = { x: to.x - at.x, y: to.y - at.y };
-      const rect = [rects.get(id)!];
-      const clamped = computeClamped(rect, options.bounds, by);
+      const clamped = computeClamped(moving, options.bounds, by);
       return [id, { x: at.x + clamped.x, y: at.y + clamped.y }];
     }),
   );

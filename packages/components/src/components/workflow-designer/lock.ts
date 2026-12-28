@@ -4,8 +4,18 @@ import type {
   WorkflowValue,
 } from '@warlockcode/warui-core/workflow-designer/types';
 
+const lockedByFlow = new WeakMap<WorkflowValue, ReadonlySet<string>>();
+
 /** The locked steps; contents inherit the lock unless they set `locked` themselves. */
 export function getLocked(flow: WorkflowValue): ReadonlySet<string> {
+  // A flow is never changed in place, so one reading serves every card.
+  let locked = lockedByFlow.get(flow);
+  if (!locked) lockedByFlow.set(flow, (locked = computeLocked(flow)));
+  return locked;
+}
+
+/** Reads the lock of every step and of the containers around it. */
+function computeLocked(flow: WorkflowValue): ReadonlySet<string> {
   const steps = new Map(flow.steps.map((step) => [step.id, step]));
   return new Set(
     flow.steps

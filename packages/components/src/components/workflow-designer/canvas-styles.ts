@@ -50,7 +50,10 @@ export const canvasStyles = css`
     position: absolute;
     z-index: 2;
     pointer-events: none;
-    border-color: var(--war-workflow-designer-guide, #c0187a);
+    border-color: var(
+      --war-workflow-designer-guide,
+      var(--war-color-danger, Highlight)
+    );
     border-style: solid;
     border-width: 0;
   }

@@ -4,9 +4,7 @@
  */
 import { html, nothing } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
-import type {
-  WorkflowStep,
-} from '@warlockcode/warui-core/workflow-designer/types';
+import type { WorkflowStep } from '@warlockcode/warui-core/workflow-designer/types';
 import '../diagram/war-diagram.js';
 import { renderLink, renderMissing } from './canvas-links.js';
 import { createCanvasModel } from './canvas-model.js';

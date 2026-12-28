@@ -36,6 +36,8 @@ export function getArrangeCommand(
   event: KeyboardEvent,
 ): (() => void) | undefined {
   const isMod = event.ctrlKey || event.metaKey;
+  // AltGr arrives as Control and Alt: it types a character, it commands nothing.
+  if (isMod && event.altKey) return undefined;
   if (isMod && event.shiftKey && event.code === 'KeyL')
     return () => toggleLock(editing, host);
   const order = isMod && getOrder(event);

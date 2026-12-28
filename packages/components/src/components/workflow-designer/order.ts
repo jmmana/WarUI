@@ -12,7 +12,9 @@ export function getLayers(
   const layers = new Map<string, WorkflowStep[]>();
   for (const step of steps) {
     const parent = ids.has(step.parent ?? '') ? step.parent! : '';
-    layers.set(parent, [...(layers.get(parent) ?? []), step]);
+    const layer = layers.get(parent);
+    if (layer) layer.push(step);
+    else layers.set(parent, [step]);
   }
   for (const layer of layers.values())
     layer.sort((a, b) => (a.zIndex ?? 0) - (b.zIndex ?? 0));
@@ -22,17 +24,18 @@ export function getLayers(
 /** The ids in the order they are drawn: contents always above their container. */
 export function getDrawOrder(steps: readonly WorkflowStep[]): string[] {
   const layers = getLayers(steps);
-  const order: string[] = [];
+  const order = new Set<string>();
   const add = (parent: string) => {
     for (const step of layers.get(parent) ?? []) {
-      if (order.includes(step.id)) continue;
-      order.push(step.id);
+      if (order.has(step.id)) continue;
+      order.add(step.id);
       add(step.id);
     }
   };
   add('');
   // Steps in a loop of containers are drawn too.
-  return [...new Set([...order, ...steps.map((step) => step.id)])];
+  for (const step of steps) order.add(step.id);
+  return [...order];
 }
 
 /** One container after a command; `overlaps` says which steps cover each other. */
