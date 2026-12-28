@@ -1,12 +1,12 @@
 /** The splitter between the panes: its width, limits, keys and drag. */
 import { html } from 'lit';
-import { devWarn } from '../../base/dev-warn.js';
 import {
   applyCollapse,
   applyExpand,
   applyPaneToggle,
   getCollapsed,
 } from './gantt-collapse.js';
+import { handleBadPosition } from './gantt-splitter-warning.js';
 import type { GanttView } from './gantt-view.js';
 import { computePanes } from './gantt-viewport.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
@@ -33,33 +33,11 @@ const getClampedWidth = (host: WarGanttChart, width: number): number => {
   return Math.round(Math.max(min, Math.min(width, max)));
 };
 
-const warned = new WeakMap<WarGanttChart, number>();
-
-/** Says once that `splitterPosition` cannot be used as it is. */
-function handleBadPosition(host: WarGanttChart): void {
-  const at = host.splitterPosition;
-  const { gridMinWidth: low = 0, gridMaxWidth: high = Infinity } =
-    host.layout ?? {};
-  const isPercent = host.splitterUnit !== 'px';
-  const width = isPercent ? (getInner(host) * at) / 100 : at;
-  const isBad =
-    Number.isNaN(at) ||
-    at < 0 ||
-    (isPercent && at > 100) ||
-    (at > 0 && (width < low - 1 || width > high + 1));
-  if (!isBad || Object.is(warned.get(host), at)) return;
-  warned.set(host, at);
-  devWarn(
-    'war-gantt-chart',
-    `splitterPosition ${at}${host.splitterUnit} is out of range; it was clamped.`,
-  );
-}
-
 /** Width of the table next to the timeline; `sum` is that of its columns. */
 export function getTableWidth(host: WarGanttChart, sum: number): number {
   const closed = getCollapsed(host);
   if (closed) return closed === 'grid' ? 0 : getInner(host);
-  handleBadPosition(host);
+  handleBadPosition(host, getInner(host));
   const at = host.splitterPosition;
   const asked =
     at > 0

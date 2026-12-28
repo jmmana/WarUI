@@ -139,7 +139,9 @@ export function renderRows(
   const shown = rows.slice(start, end);
   const active = view.host.activeRow();
   const at = active ? index.get(active) : undefined;
-  if (at !== undefined && (at < start || at >= end)) shown.push(active!);
+  // In the order of the tasks: a row moved in the page loses the focus.
+  if (at !== undefined && at < start) shown.unshift(active!);
+  else if (at !== undefined && at >= end) shown.push(active!);
   return repeat(
     shown,
     (node) => node.id,

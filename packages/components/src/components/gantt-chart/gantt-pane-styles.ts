@@ -131,6 +131,7 @@ export const paneStyles = css`
   :host([data-gutter]) .timeline-pane {
     overflow-x: scroll;
   }
+  :host([data-chain]) .grid-pane,
   :host([data-chain]) .grid-scroll,
   :host([data-chain]) .timeline-pane {
     overscroll-behavior: auto;
