@@ -1,5 +1,6 @@
 import { diagnosticsStyles } from './diagnostics-styles.js';
 import { css } from 'lit';
+import { indicatorStyles } from './indicator-styles.js';
 import { rowStyles } from './row-styles.js';
 
 const layoutStyles = css`
@@ -174,7 +175,7 @@ const bindingStyles = css`
 
 export const gridStyles = css`
   ${layoutStyles}
-  ${rowStyles}
+  ${rowStyles} ${indicatorStyles}
   ${bindingStyles}
   .variants {
     display: flex;

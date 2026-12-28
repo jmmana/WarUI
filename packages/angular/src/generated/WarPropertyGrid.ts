@@ -159,6 +159,8 @@ type NativeElement = HTMLElement & {
   resetShortcut?: string | false | undefined;
   confirmReset?: WarPropertyResetAll['confirm'];
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
+  showCategoryBadges?: boolean | undefined;
+  categoryBadgeMode?: 'nonDefault' | 'dirty' | 'both' | undefined;
   selectedObject?: object | undefined;
 };
 
@@ -188,6 +190,7 @@ type NativeElement = HTMLElement & {
       (war-item-added)="handleonItemAdded($event)"
       (war-item-removed)="handleonItemRemoved($event)"
       (war-item-moved)="handleonItemMoved($event)"
+      (war-category-reset)="handleonCategoryReset($event)"
       (war-grid-reset)="handleonGridReset($event)"
       (war-filter-change)="handleonFilterChange($event)"
       (war-property-revert)="handleonPropertyRevert($event)"
@@ -352,6 +355,10 @@ export class WarPropertyGrid {
   readonly resetShortcut = input<string | false | undefined>();
   readonly confirmReset = input<WarPropertyResetAll['confirm']>();
   readonly modifiedFilter = input<WarPropertyModifiedFilter | undefined>();
+  readonly showCategoryBadges = input<boolean | undefined>();
+  readonly categoryBadgeMode = input<
+    'nonDefault' | 'dirty' | 'both' | undefined
+  >();
   readonly selectedObject = input<object | undefined>();
   readonly pinChange = output<CustomEvent<{ key: string; pinned: boolean }>>();
   readonly stateRestored =
@@ -409,6 +416,14 @@ export class WarPropertyGrid {
     output<CustomEvent<{ key: string; index: number; value: unknown }>>();
   readonly itemMoved =
     output<CustomEvent<{ key: string; fromIndex: number; toIndex: number }>>();
+  readonly categoryReset = output<
+    CustomEvent<{
+      category: string;
+      target: string;
+      paths: string[];
+      skipped: string[];
+    }>
+  >();
   readonly gridReset =
     output<
       CustomEvent<{ target: string; paths: string[]; skipped: string[] }>
@@ -583,6 +598,8 @@ export class WarPropertyGrid {
       syncProp(control, 'resetShortcut', this.resetShortcut());
       syncProp(control, 'confirmReset', this.confirmReset());
       syncProp(control, 'modifiedFilter', this.modifiedFilter());
+      syncProp(control, 'showCategoryBadges', this.showCategoryBadges());
+      syncProp(control, 'categoryBadgeMode', this.categoryBadgeMode());
       syncProp(control, 'selectedObject', this.selectedObject());
     });
   }
@@ -731,6 +748,17 @@ export class WarPropertyGrid {
     }>;
 
     this.itemMoved.emit(customEvent);
+  }
+
+  protected handleonCategoryReset(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      category: string;
+      target: string;
+      paths: string[];
+      skipped: string[];
+    }>;
+
+    this.categoryReset.emit(customEvent);
   }
 
   protected handleonGridReset(event: Event): void {

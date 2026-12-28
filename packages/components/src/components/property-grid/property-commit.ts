@@ -272,14 +272,22 @@ export function applyDefault(
   path: readonly string[],
 ): Outcome {
   const state = getState(context.host);
-  state.pending.delete(getRowId(path));
-  state.marked.delete(getRowId(path));
+  const id = getRowId(path);
+  // A refused reset keeps the mark and the edit waiting for `apply()`.
+  const report = (isWritten: boolean) => {
+    if (isWritten) {
+      state.pending.delete(id);
+      state.marked.delete(id);
+      context.host.requestUpdate();
+    }
+    return isWritten;
+  };
   const before = state.targets.map((target) => getPath(target, path));
   const after = getOriginals(context, path);
   if (before.every((value, i) => isEqual(value, after[i]))) {
-    state.drafts.delete(getRowId(path));
-    context.host.requestUpdate();
-    return true;
+    state.drafts.delete(id);
+    return report(true);
   }
-  return applyHook(context, { path, before, after }, 'reset');
+  const done = applyHook(context, { path, before, after }, 'reset');
+  return typeof done === 'boolean' ? report(done) : done.then(report);
 }

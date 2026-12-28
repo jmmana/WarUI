@@ -1,5 +1,11 @@
 // Texts of putting a property of property-grid back.
 export const en = {
+  propertyGridModifiedCount: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: { one: '# modified', other: '# modified' },
+  },
+  propertyGridResetCategory: 'Reset {name}',
   propertyGridResetConfirm: {
     type: 'plural' as const,
     argument: 'count',
@@ -22,6 +28,12 @@ export const en = {
 };
 
 export const es = {
+  propertyGridModifiedCount: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: { one: '# modificada', other: '# modificadas' },
+  },
+  propertyGridResetCategory: 'Restablecer {name}',
   propertyGridResetConfirm: {
     type: 'plural' as const,
     argument: 'count',

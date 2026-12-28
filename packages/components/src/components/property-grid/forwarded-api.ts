@@ -69,6 +69,10 @@ export interface PropertyGridForwardedApi {
   reset(path?: string | WarPropertyPath): Promise<boolean>;
   resetAll(options?: WarPropertyResetAll): Promise<boolean>;
   setModifiedFilter(mode: WarPropertyModifiedFilter): Promise<void>;
+  resetCategory(
+    category: string,
+    options?: { readonly target?: 'default' | 'original' },
+  ): Promise<boolean>;
   resetToDefault(path: string | WarPropertyPath): Promise<boolean>;
   revertToOriginal(path: string | WarPropertyPath): Promise<boolean>;
   validate(): Promise<WarPropertyError[]>;

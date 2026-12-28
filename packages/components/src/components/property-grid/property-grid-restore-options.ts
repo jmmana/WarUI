@@ -20,4 +20,8 @@ export abstract class PropertyGridRestoreOptions extends PropertyGridForwardedAp
   declare confirmReset: WarPropertyResetAll['confirm'];
   /** Shows only the rows that changed, with their parents. */
   declare modifiedFilter: WarPropertyModifiedFilter | undefined;
+  /** Headings count their changed properties and offer to reset them. */
+  declare showCategoryBadges: boolean | undefined;
+  /** What the badge counts: `nonDefault` (the default), `dirty` or `both`. */
+  declare categoryBadgeMode: 'nonDefault' | 'dirty' | 'both' | undefined;
 }

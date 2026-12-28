@@ -192,6 +192,22 @@ describe('war-property-grid: revert to original', () => {
     expect(grid.isPathDirty('title')).toBe(true);
   });
 
+  it('PROP-A15-F05 a refused reset keeps the mark, also in resetAll', async () => {
+    let isAllowed = false;
+    const { grid } = await open({
+      beforeChange: () =>
+        isAllowed ? 'accept' : Promise.resolve('reject' as const),
+    });
+    grid.markDirty('margin');
+    expect(await grid.resetToDefault('margin')).toBe(false);
+    await grid.resetAll();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(grid.isPathDirty('margin')).toBe(true);
+    isAllowed = true;
+    expect(await grid.resetToDefault('margin')).toBe(true);
+    expect(grid.getDirtyPaths()).toEqual([['margin']]);
+  });
+
   it('PROP-A15-F06 one button when both would do the same', async () => {
     const { grid } = await open({
       showRevertButton: true,

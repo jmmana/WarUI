@@ -1,4 +1,5 @@
 /** One category heading or property row. */
+import { renderCategoryBadge } from './category-reset.js';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { CategoryRow, PropertyRow } from './property-rows.js';
 import { getRowPosition } from './aria-rows.js';
@@ -74,6 +75,7 @@ export function renderCategory(
         >${row.label}</span
       >
       <span class="count">${row.count}</span>
+      ${renderCategoryBadge(context, row, active)}
     </div>
   </div>`;
 }

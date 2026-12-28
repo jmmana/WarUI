@@ -19,7 +19,6 @@ import type {
 } from './property-grid-types.js';
 
 registerMessages('propertyGrid', 'en', en);
-
 export type * from './property-grid-types.js';
 
 /**
@@ -40,6 +39,8 @@ export type * from './property-grid-types.js';
  * @csspart editor - The input of a property.
  * @csspart reset - Reset button of a changed property.
  * @csspart revert - Button that puts the original value back.
+ * @csspart badge - Count of changed properties of a category.
+ * @csspart reset-category - Button that resets a category.
  * @csspart error - Validation or loading message.
  * @csspart splitter - Handle that resizes the name column.
  * @csspart description - Panel that explains the active property.
@@ -65,6 +66,7 @@ export type * from './property-grid-types.js';
  * @fires {CustomEvent<{key: string, index: number, value: unknown}>} war-item-added - An item joined an array.
  * @fires {CustomEvent<{key: string, index: number, value: unknown}>} war-item-removed - An item left an array.
  * @fires {CustomEvent<{key: string, fromIndex: number, toIndex: number}>} war-item-moved - An item changed places.
+ * @fires {CustomEvent<{category: string, target: string, paths: string[], skipped: string[]}>} war-category-reset - A category went back.
  * @fires {CustomEvent<{target: string, paths: string[], skipped: string[]}>} war-grid-reset - `resetAll` or the toolbar button put the grid back.
  * @fires {CustomEvent<{modifiedFilter: string}>} war-filter-change - The toolbar or `setModifiedFilter` turned the filter.
  * @fires {CustomEvent<{path: string, previousValue: unknown, value: unknown}>} war-property-revert - A property went back to its original value.
@@ -93,7 +95,6 @@ export class WarPropertyGrid extends PropertyGridOptions {
   static readonly formAssociated = true;
 
   static override styles = [WarElement.styles, propertyGridStyles];
-
   static override features = defineFeatures({
     grid: {
       props: {

@@ -15,3 +15,6 @@ The focus now stays on the row after its reset button is used.
 from the toolbar button. `war-grid-reset` follows `resetAll` and that button.
 `modifiedFilter`, `setModifiedFilter` and `war-filter-change` show changed rows
 only.
+
+`showCategoryBadges`, `categoryBadgeMode`, `resetCategory` and
+`war-category-reset`.

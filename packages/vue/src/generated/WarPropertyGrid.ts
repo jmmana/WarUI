@@ -157,6 +157,8 @@ type NativeElement = HTMLElement & {
   resetShortcut?: string | false | undefined;
   confirmReset?: WarPropertyResetAll['confirm'];
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
+  showCategoryBadges?: boolean | undefined;
+  categoryBadgeMode?: 'nonDefault' | 'dirty' | 'both' | undefined;
   selectedObject?: object | undefined;
 };
 
@@ -425,6 +427,14 @@ export const WarPropertyGrid = defineComponent({
     modifiedFilter: {
       type: null as unknown as PropType<WarPropertyModifiedFilter | undefined>,
     },
+    showCategoryBadges: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    categoryBadgeMode: {
+      type: null as unknown as PropType<
+        'nonDefault' | 'dirty' | 'both' | undefined
+      >,
+    },
     selectedObject: { type: null as unknown as PropType<object | undefined> },
   },
   emits: {
@@ -495,6 +505,14 @@ export const WarPropertyGrid = defineComponent({
     ) => event instanceof CustomEvent,
     'item-moved': (
       event: CustomEvent<{ key: string; fromIndex: number; toIndex: number }>,
+    ) => event instanceof CustomEvent,
+    'category-reset': (
+      event: CustomEvent<{
+        category: string;
+        target: string;
+        paths: string[];
+        skipped: string[];
+      }>,
     ) => event instanceof CustomEvent,
     'grid-reset': (
       event: CustomEvent<{
@@ -679,6 +697,8 @@ export const WarPropertyGrid = defineComponent({
         syncProp(node, 'resetShortcut', props.resetShortcut);
         syncProp(node, 'confirmReset', props.confirmReset);
         syncProp(node, 'modifiedFilter', props.modifiedFilter);
+        syncProp(node, 'showCategoryBadges', props.showCategoryBadges);
+        syncProp(node, 'categoryBadgeMode', props.categoryBadgeMode);
         syncProp(node, 'selectedObject', props.selectedObject);
       },
       { flush: 'post' },
@@ -800,6 +820,16 @@ export const WarPropertyGrid = defineComponent({
             }>,
           ) => {
             emit('item-moved', event);
+          },
+          'on:war-category-reset': (
+            event: CustomEvent<{
+              category: string;
+              target: string;
+              paths: string[];
+              skipped: string[];
+            }>,
+          ) => {
+            emit('category-reset', event);
           },
           'on:war-grid-reset': (
             event: CustomEvent<{

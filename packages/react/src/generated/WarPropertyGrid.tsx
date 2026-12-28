@@ -161,6 +161,8 @@ type NativeElement = HTMLElement & {
   resetShortcut?: string | false | undefined;
   confirmReset?: WarPropertyResetAll['confirm'];
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
+  showCategoryBadges?: boolean | undefined;
+  categoryBadgeMode?: 'nonDefault' | 'dirty' | 'both' | undefined;
   selectedObject?: object | undefined;
 };
 
@@ -261,6 +263,8 @@ export interface WarPropertyGridProps extends Omit<
   | 'resetShortcut'
   | 'confirmReset'
   | 'modifiedFilter'
+  | 'showCategoryBadges'
+  | 'categoryBadgeMode'
   | 'selectedObject'
   | 'onPinChange'
   | 'onStateRestored'
@@ -280,6 +284,7 @@ export interface WarPropertyGridProps extends Omit<
   | 'onItemAdded'
   | 'onItemRemoved'
   | 'onItemMoved'
+  | 'onCategoryReset'
   | 'onGridReset'
   | 'onFilterChange'
   | 'onPropertyRevert'
@@ -415,6 +420,8 @@ export interface WarPropertyGridProps extends Omit<
   resetShortcut?: string | false | undefined;
   confirmReset?: WarPropertyResetAll['confirm'];
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
+  showCategoryBadges?: boolean | undefined;
+  categoryBadgeMode?: 'nonDefault' | 'dirty' | 'both' | undefined;
   selectedObject?: object | undefined;
   onPinChange?: (event: CustomEvent<{ key: string; pinned: boolean }>) => void;
   onStateRestored?: (
@@ -478,6 +485,14 @@ export interface WarPropertyGridProps extends Omit<
   ) => void;
   onItemMoved?: (
     event: CustomEvent<{ key: string; fromIndex: number; toIndex: number }>,
+  ) => void;
+  onCategoryReset?: (
+    event: CustomEvent<{
+      category: string;
+      target: string;
+      paths: string[];
+      skipped: string[];
+    }>,
   ) => void;
   onGridReset?: (
     event: CustomEvent<{ target: string; paths: string[]; skipped: string[] }>,
@@ -638,6 +653,8 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       resetShortcut,
       confirmReset,
       modifiedFilter,
+      showCategoryBadges,
+      categoryBadgeMode,
       selectedObject,
       onPinChange,
       onStateRestored,
@@ -657,6 +674,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       onItemAdded,
       onItemRemoved,
       onItemMoved,
+      onCategoryReset,
       onGridReset,
       onFilterChange,
       onPropertyRevert,
@@ -787,6 +805,8 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'resetShortcut', resetShortcut);
       syncProp(node, 'confirmReset', confirmReset);
       syncProp(node, 'modifiedFilter', modifiedFilter);
+      syncProp(node, 'showCategoryBadges', showCategoryBadges);
+      syncProp(node, 'categoryBadgeMode', categoryBadgeMode);
       syncProp(node, 'selectedObject', selectedObject);
       const handleonPinChange = (event: Event) => {
         onPinChange?.(event as CustomEvent<{ key: string; pinned: boolean }>);
@@ -913,6 +933,17 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         );
       };
       node.addEventListener('war-item-moved', handleonItemMoved);
+      const handleonCategoryReset = (event: Event) => {
+        onCategoryReset?.(
+          event as CustomEvent<{
+            category: string;
+            target: string;
+            paths: string[];
+            skipped: string[];
+          }>,
+        );
+      };
+      node.addEventListener('war-category-reset', handleonCategoryReset);
       const handleonGridReset = (event: Event) => {
         onGridReset?.(
           event as CustomEvent<{
@@ -1108,6 +1139,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         node.removeEventListener('war-item-added', handleonItemAdded);
         node.removeEventListener('war-item-removed', handleonItemRemoved);
         node.removeEventListener('war-item-moved', handleonItemMoved);
+        node.removeEventListener('war-category-reset', handleonCategoryReset);
         node.removeEventListener('war-grid-reset', handleonGridReset);
         node.removeEventListener('war-filter-change', handleonFilterChange);
         node.removeEventListener('war-property-revert', handleonPropertyRevert);

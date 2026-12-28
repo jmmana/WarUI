@@ -126,6 +126,8 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public JsonElement? ResetShortcut { get; set; }
     [Parameter] public JsonElement? ConfirmReset { get; set; }
     [Parameter] public JsonElement? ModifiedFilter { get; set; }
+    [Parameter] public JsonElement? ShowCategoryBadges { get; set; }
+    [Parameter] public string? CategoryBadgeMode { get; set; }
     [Parameter] public JsonElement? SelectedObject { get; set; }
     [Parameter] public EventCallback<WarPropertyGridPinChangeDetail> OnPinChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnStateRestored { get; set; }
@@ -145,6 +147,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnItemAdded { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemRemoved { get; set; }
     [Parameter] public EventCallback<WarPropertyGridItemMovedDetail> OnItemMoved { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCategoryReset { get; set; }
     [Parameter] public EventCallback<JsonElement> OnGridReset { get; set; }
     [Parameter] public EventCallback<WarPropertyGridFilterChangeDetail> OnFilterChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPropertyRevert { get; set; }
@@ -220,6 +223,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
                 ["war-item-added"] = nameof(ReceiveOnItemAdded),
                 ["war-item-removed"] = nameof(ReceiveOnItemRemoved),
                 ["war-item-moved"] = nameof(ReceiveOnItemMoved),
+                ["war-category-reset"] = nameof(ReceiveOnCategoryReset),
                 ["war-grid-reset"] = nameof(ReceiveOnGridReset),
                 ["war-filter-change"] = nameof(ReceiveOnFilterChange),
                 ["war-property-revert"] = nameof(ReceiveOnPropertyRevert),
@@ -344,6 +348,8 @@ public partial class WarPropertyGrid : IAsyncDisposable
             ["resetShortcut"] = ResetShortcut,
             ["confirmReset"] = ConfirmReset,
             ["modifiedFilter"] = ModifiedFilter,
+            ["showCategoryBadges"] = ShowCategoryBadges,
+            ["categoryBadgeMode"] = CategoryBadgeMode,
             ["selectedObject"] = SelectedObject,
         });
     }
@@ -454,6 +460,12 @@ public partial class WarPropertyGrid : IAsyncDisposable
     public async Task ReceiveOnItemMoved(WarPropertyGridItemMovedDetail detail)
     {
         await OnItemMoved.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCategoryReset(JsonElement detail)
+    {
+        await OnCategoryReset.InvokeAsync(detail);
     }
 
     [JSInvokable]

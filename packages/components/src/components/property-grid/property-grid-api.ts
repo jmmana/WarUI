@@ -102,6 +102,12 @@ export abstract class PropertyGridApi extends WarElement {
    */
   abstract resetAll(options?: WarPropertyResetAll): Promise<boolean>;
 
+  /** `reset` of one category, as one step; `target` is `default` unset. */
+  abstract resetCategory(
+    category: string,
+    options?: { readonly target?: 'default' | 'original' },
+  ): Promise<boolean>;
+
   /** Shows only changed rows; the same mode again drops the rows kept. */
   abstract setModifiedFilter(mode: WarPropertyModifiedFilter): Promise<void>;
 

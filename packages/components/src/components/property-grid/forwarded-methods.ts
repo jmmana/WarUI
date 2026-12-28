@@ -40,6 +40,7 @@ import {
   updateBaseline,
 } from './grid-reports.js';
 import { updateFromSource } from './refresh.js';
+import { applyCategoryReset } from './category-reset.js';
 import { applyGridReset } from './grid-reset.js';
 import { applyModifiedFilter } from './modified-filter.js';
 import { applyReset } from './reset.js';
@@ -70,6 +71,7 @@ export {
   applyPropertyRemoval as removeProperty,
   applyReset as reset,
   applyGridReset as resetAll,
+  applyCategoryReset as resetCategory,
   applyModifiedFilter as setModifiedFilter,
   applyDefaultReset as resetToDefault,
   applyRevert as revertToOriginal,
