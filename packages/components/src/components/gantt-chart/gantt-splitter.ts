@@ -68,10 +68,12 @@ export function getTableWidth(host: WarGanttChart, sum: number): number {
 
 /** Gives the table a new width, as a share when the position is one. */
 function applyWidth(host: WarGanttChart, width: number): void {
+  // 0 reads as "not set", so a table closed by hand keeps a hundredth.
+  const kept = Math.max(width, 0.01);
   if (host.splitterUnit !== 'px' && host.splitterPosition > 0) {
     host.tableWidth = 0;
-    host.splitterPosition = (width / getInner(host)) * 100;
-  } else host.tableWidth = width;
+    host.splitterPosition = (kept / getInner(host)) * 100;
+  } else host.tableWidth = kept;
 }
 
 /** Tells a step of a resize, by callback and event. */

@@ -29,7 +29,8 @@ export function loadNeeded(host: WarGanttChart): Promise<unknown>[] {
     [hasTableMode(host), 'tableView'],
     [!host.hideToolbar, 'toolbar'],
     [true, 'speech'],
-    [host.shownView === 'split' || !!host.layout, 'pane'],
+    // Always: the splitter, scroll positions and size reports of every view.
+    [true, 'pane'],
   ];
   return needed.flatMap(([isNeeded, name]) =>
     isNeeded ? [host.loadPart(name)] : [],

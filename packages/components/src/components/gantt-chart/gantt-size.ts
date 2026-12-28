@@ -44,6 +44,8 @@ function handleHeightProblem(host: WarGanttChart, seen: Set<string>): void {
 function applyHeight(host: WarGanttChart): void {
   const { heightMode, height, maxHeight, minHeight } = host.layout ?? {};
   const { style } = host;
+  // Read before anything is written, so one layout is enough.
+  const content = heightMode === 'auto' ? `${getContentHeight(host)}px` : '';
   if (heightMode) host.setAttribute('data-height', heightMode);
   else if (!host.hasAttribute('data-height')) return;
   else host.removeAttribute('data-height');
@@ -51,10 +53,7 @@ function applyHeight(host: WarGanttChart): void {
   style.blockSize = heightMode ? sizes[heightMode] : '';
   style.maxBlockSize = heightMode === 'auto' ? getCssSize(maxHeight) : '';
   style.minBlockSize = heightMode ? getCssSize(minHeight) || '0px' : '';
-  style.setProperty(
-    '--war-gantt-content',
-    heightMode === 'auto' ? `${getContentHeight(host)}px` : '',
-  );
+  style.setProperty('--war-gantt-content', content);
 }
 
 /** Reports each new size of the chart, at most once a frame. */

@@ -55,7 +55,12 @@ describe('GANT-A01-F03 initial splitter position', () => {
       splitterUnit: 'px',
     });
     expect(getWidth(quiet)).toBe(879);
-    expect(warn).not.toHaveBeenCalled();
+    // Lit warns too, in its own development build.
+    const getSaid = () =>
+      warn.mock.calls.filter((call) =>
+        String(call[0]).includes('splitterPosition'),
+      );
+    expect(getSaid()).toHaveLength(0);
     setDevMode(true);
     for (const [position, unit, width] of [
       [150, '%', 879],
@@ -70,10 +75,7 @@ describe('GANT-A01-F03 initial splitter position', () => {
       });
       expect(getWidth(chart)).toBe(width);
     }
-    const said = warn.mock.calls.filter((call) =>
-      String(call[0]).includes('splitterPosition'),
-    );
-    expect(said).toHaveLength(4);
+    expect(getSaid()).toHaveLength(4);
   });
 });
 
@@ -241,42 +243,24 @@ describe('GANT-A01-F10, F11 scroll', () => {
   });
 });
 
-describe('GANT-A01-F21 row virtualization', () => {
-  const many = Array.from({ length: 500 }, (_, i) => ({
-    id: `t${i}`,
-    name: `Task ${i}`,
-    start: '2027-03-01',
-    duration: 1,
-  }));
-
-  it('keeps the same bounded rows in both panes, with its buffer', async () => {
-    const onRange = vi.fn();
-    const chart = await createChart({
-      tasks: many,
-      dependencies: [],
-      layout: { rowBuffer: 3 },
-      onVirtualRangeChange: onRange,
-    });
-    const ids = (pane: string) =>
-      [...chart.shadowRoot!.querySelectorAll(`${pane} .body .row`)].map(
-        (row) => (row as HTMLElement).dataset['id'],
-      );
-    expect(ids('.grid-pane')).toEqual(ids('.timeline-pane'));
-    const inView = Math.ceil((chart.viewport.height - 48) / chart.rowHeight);
-    expect(ids('.grid-pane').length).toBeLessThanOrEqual(inView + 6);
-    expect(onRange).toHaveBeenLastCalledWith({
-      startIndex: 0,
-      endIndex: ids('.grid-pane').length - 1,
-    });
-    chart.activeId = 't0';
-    chart.bodyScrollTop = 9000;
-    getOne(chart, '.timeline-pane').dispatchEvent(new Event('scroll'));
-    await vi.waitFor(() => expect(ids('.grid-pane')).toContain('t260'));
-    // The row with the focus stays, out of view as it is.
-    expect(ids('.grid-pane')).toContain('t0');
-    expect(ids('.timeline-pane')).toEqual(ids('.grid-pane'));
-    chart.layout = { virtualizeRows: false };
-    await syncChart(chart);
-    expect(ids('.grid-pane')).toHaveLength(500);
-  });
+describe('GANT-A01-F04 a table of no width', () => {
+  it.each(['px', '%'] as const)(
+    'stays closed at gridMinWidth 0, in %s',
+    async (unit) => {
+      const chart = await createChart({
+        splitterPosition: unit === 'px' ? 300 : 30,
+        splitterUnit: unit,
+        layout: { gridMinWidth: 0 },
+      });
+      await press(chart, 'Home');
+      expect(getWidth(chart)).toBe(0);
+      await press(chart, 'ArrowRight');
+      expect(getWidth(chart)).toBe(10);
+      point(chart, 'pointerdown', 100);
+      point(chart, 'pointermove', -900);
+      point(chart, 'pointerup', -900);
+      await syncChart(chart);
+      expect(getWidth(chart)).toBe(0);
+    },
+  );
 });

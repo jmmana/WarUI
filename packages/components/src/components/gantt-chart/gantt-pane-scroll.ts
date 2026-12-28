@@ -92,40 +92,46 @@ function createRangeReporter(host: WarGanttChart): () => void {
   };
 }
 
-/** Keeps the bottoms level when only one pane has a horizontal scrollbar. */
-function applyGutter(host: WarGanttChart): void {
-  const isSplit = !!getPart(host, '.frame.split');
+/** The heights of the horizontal scrollbars of the table and the timeline. */
+function getGutters(host: WarGanttChart, isSplit: boolean): [number, number] {
   const panes = isSplit ? [getGrid(host), getLane(host)] : [];
-  const bars = panes.map((pane) =>
+  const [grid = 0, lane = 0] = panes.map((pane) =>
     pane && pane.scrollWidth > pane.clientWidth
       ? pane.offsetHeight - pane.clientHeight
       : 0,
   );
-  const [grid, lane] = bars as [number, number];
-  getPart(host, '.grid-pane')?.style.setProperty(
-    'margin-block-end',
-    panes[1] && !grid ? `${lane}px` : '',
-  );
-  getLane(host)?.style.setProperty(
-    'margin-block-end',
-    panes[0] && !lane ? `${grid}px` : '',
-  );
+  return [grid, lane];
 }
 
-/** Puts the only vertical scrollbar at the table when asked. */
-function applyBarSide(host: WarGanttChart): void {
+/**
+ * Puts the vertical scrollbar at the table when asked and keeps the bottoms
+ * level. Everything is read before anything is written: one layout a frame.
+ */
+function applyScrollbars(host: WarGanttChart): void {
   const isGrid = isGridBar(host);
+  // These follow the options only, so they change nothing while scrolling.
   host.toggleAttribute('data-vbar', isGrid);
+  const grid = getPart(host, '.grid-pane');
   const lane = getLane(host);
+  const isSplit = !!getPart(host, '.frame.split');
   const size = isGrid && lane ? lane.offsetWidth - lane.clientWidth : 0;
+  const [gridBar, laneBar] = getGutters(host, isSplit);
   host.style.setProperty('--war-gantt-vbar', `${size}px`);
+  grid?.style.setProperty(
+    'margin-block-end',
+    laneBar && !gridBar ? `${laneBar}px` : '',
+  );
+  lane?.style.setProperty(
+    'margin-block-end',
+    gridBar && !laneBar ? `${gridBar}px` : '',
+  );
 }
 
 /** An empty table has nothing to focus, so it takes the focus to scroll. */
 function applyFocusable(host: WarGanttChart): void {
-  getPart(host, '.grid-pane')?.toggleAttribute('tabindex', false);
-  if (!getRows(host).rows.length)
-    getPart(host, '.grid-pane')?.setAttribute('tabindex', '0');
+  const grid = getPart(host, '.grid-pane');
+  if (getRows(host).rows.length) grid?.removeAttribute('tabindex');
+  else grid?.setAttribute('tabindex', '0');
 }
 
 /** Accessors, callbacks and layout of the scroll of both panes. */
@@ -152,8 +158,7 @@ export function createScrollController(
       frame = 0;
     },
     hostUpdated: () => {
-      applyBarSide(host);
-      applyGutter(host);
+      applyScrollbars(host);
       applyFocusable(host);
       reportRange();
     },
