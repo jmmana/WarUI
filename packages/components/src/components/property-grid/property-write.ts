@@ -1,4 +1,5 @@
 /** Writing edits into the objects, and telling the host about them. */
+import { updateReplaced } from './contains.js';
 import { getPathDescriptor } from './host-descriptors.js';
 import { getRegion, isControlled, emitWarningOnce } from './binding.js';
 import { updateInvalidated } from './computed.js';
@@ -265,6 +266,7 @@ export function applyChanges(
   // With `notifyVia: 'proxy'`, the proxy's owner asks for the next draw.
   if (host.notifyVia !== 'proxy') host.requestUpdate();
   if (!next) return false;
+  updateReplaced(state, edits, next);
   const controlled = isControlled(host);
   applyNext(state, host, next);
   updateKnown(host, edits);

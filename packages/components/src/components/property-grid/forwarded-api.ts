@@ -36,8 +36,13 @@ export interface PropertyGridForwardedApi {
   beginUpdate(): Promise<void>;
   endUpdate(): Promise<void>;
   getResolvedDescriptors(): WarPropertyResolvedDescriptor[];
-  getDirtyPaths(): (string | symbol)[][];
-  getDirtyPaths(options: { readonly format: 'dot' }): string[];
+  getDirtyPaths(options?: {
+    readonly includeAncestors?: boolean;
+  }): (string | symbol)[][];
+  getDirtyPaths(options: {
+    readonly format: 'dot';
+    readonly includeAncestors?: boolean;
+  }): string[];
   getNonDefaultPaths(): (string | symbol)[][];
   getNonDefaultPaths(options: { readonly format: 'dot' }): string[];
   getDefaultValue(path: string | WarPropertyPath): unknown;
@@ -74,7 +79,10 @@ export interface PropertyGridForwardedApi {
     category: string,
     options?: { readonly target?: 'default' | 'original' },
   ): Promise<boolean>;
-  resetToDefault(path: string | WarPropertyPath): Promise<boolean>;
+  resetToDefault(
+    path: string | WarPropertyPath,
+    options?: { readonly deep?: boolean },
+  ): Promise<boolean>;
   revertToOriginal(path: string | WarPropertyPath): Promise<boolean>;
   validate(): Promise<WarPropertyError[]>;
   focusProperty(path: string | WarPropertyPath): Promise<boolean>;

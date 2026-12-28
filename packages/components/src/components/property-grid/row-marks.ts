@@ -1,6 +1,7 @@
 /** How a row shows that it is away from its default or from its original. */
 import { html, nothing } from 'lit';
 import { devWarn } from '../../base/dev-warn.js';
+import { getContainedCount } from './contains.js';
 import type { GridContext } from './features/grid.js';
 import type { WarPropertyIndicatorRenderer } from './reset-types.js';
 import type { PropertyRow } from './property-rows.js';
@@ -27,8 +28,11 @@ function getStates(host: WarPropertyGrid, row: PropertyRow) {
 }
 
 /** The classes of the label. */
-export function getLabelClass(host: WarPropertyGrid, row: PropertyRow): string {
+export function getLabelClass(context: GridContext, row: PropertyRow): string {
+  const { host } = context;
   const names = ['label'];
+  // A parent that only holds modified properties is never bold.
+  if (getContainedCount(context, row)) return 'label war-pg-highlight';
   if (hasIndicators(host)) {
     // Takes away the bold of a changed row; the indicator says what is bold.
     names.push('war-pg-highlight');
@@ -72,6 +76,16 @@ const renderMark = (shape: string, name: string) =>
 /** The marks after the name of a row. */
 export function renderMarks(context: GridContext, row: PropertyRow): unknown {
   const { host } = context;
+  const count = getContainedCount(context, row);
+  if (count)
+    return html`<span
+        part="contains"
+        class="mark mark-contains"
+        aria-hidden="true"
+      ></span
+      ><span class="hidden"
+        >${context.text('propertyGridContains', { count })}</span
+      >`;
   if (!hasIndicators(host))
     return row.changed && host.showModifiedIndicator !== false
       ? html`<span class="dot" aria-hidden="true"></span

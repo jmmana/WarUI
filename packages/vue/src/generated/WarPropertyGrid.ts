@@ -160,6 +160,7 @@ type NativeElement = HTMLElement & {
   confirmReset?: WarPropertyResetAll['confirm'];
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
   defaultContext?: unknown;
+  propagateModifiedState?: boolean | undefined;
   typeComparers?:
     Record<string, (a: unknown, b: unknown) => boolean> | undefined;
   defaultComparer?: 'strict' | 'deep' | undefined;
@@ -438,6 +439,9 @@ export const WarPropertyGrid = defineComponent({
       type: null as unknown as PropType<WarPropertyModifiedFilter | undefined>,
     },
     defaultContext: { type: null as unknown as PropType<unknown> },
+    propagateModifiedState: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
     typeComparers: {
       type: null as unknown as PropType<
         Record<string, (a: unknown, b: unknown) => boolean> | undefined
@@ -731,6 +735,7 @@ export const WarPropertyGrid = defineComponent({
         syncProp(node, 'confirmReset', props.confirmReset);
         syncProp(node, 'modifiedFilter', props.modifiedFilter);
         syncProp(node, 'defaultContext', props.defaultContext);
+        syncProp(node, 'propagateModifiedState', props.propagateModifiedState);
         syncProp(node, 'typeComparers', props.typeComparers);
         syncProp(node, 'defaultComparer', props.defaultComparer);
         syncProp(node, 'floatTolerance', props.floatTolerance);

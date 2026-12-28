@@ -136,9 +136,14 @@ export abstract class PropertyGridApi extends WarElement {
   abstract getResolvedDescriptors(): WarPropertyResolvedDescriptor[];
 
   /** The paths that differ from the clean copy, sorted. */
-  abstract getDirtyPaths(): (string | symbol)[][];
+  abstract getDirtyPaths(options?: {
+    readonly includeAncestors?: boolean;
+  }): (string | symbol)[][];
   /** The same as dot text, `lines[0].name`. */
-  abstract getDirtyPaths(options: { readonly format: 'dot' }): string[];
+  abstract getDirtyPaths(options: {
+    readonly format: 'dot';
+    readonly includeAncestors?: boolean;
+  }): string[];
 
   /** The paths of the rows away from their declared default, sorted. */
   abstract getNonDefaultPaths(): (string | symbol)[][];
@@ -242,8 +247,14 @@ export abstract class PropertyGridApi extends WarElement {
   /** Restores the default (or given) value of one property, or of all. */
   abstract reset(path?: string | WarPropertyPath): Promise<boolean>;
 
-  /** `reset` to the declared default; false when there is none. */
-  abstract resetToDefault(path: string | WarPropertyPath): Promise<boolean>;
+  /**
+   * `reset` to the declared default; false when there is none. With `deep`,
+   * an object without one resets its properties.
+   */
+  abstract resetToDefault(
+    path: string | WarPropertyPath,
+    options?: { readonly deep?: boolean },
+  ): Promise<boolean>;
 
   /** Puts back the value the property had when the data was bound. */
   abstract revertToOriginal(path: string | WarPropertyPath): Promise<boolean>;

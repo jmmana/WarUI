@@ -83,12 +83,27 @@ export function getChangedKeys(host: WarPropertyGrid): (string | symbol)[][] {
   return found.sort(getKeyOrder);
 }
 
+/** The paths and everything above them, each once, sorted. */
+function createWithAncestors(paths: readonly (string | symbol)[][]) {
+  const found = new Map<string, (string | symbol)[]>();
+  for (const path of paths)
+    path.forEach((_, end) => {
+      const to = path.slice(0, end + 1);
+      found.set(to.map(String).join('\n'), to);
+    });
+  return [...found.values()].sort(getKeyOrder);
+}
+
 /** The paths that differ, as lists of keys or, asked, as dot text. */
 export function getDirtyPaths(
   host: WarPropertyGrid,
-  options?: { readonly format?: 'dot' },
+  options?: {
+    readonly format?: 'dot';
+    readonly includeAncestors?: boolean;
+  },
 ) {
-  const found = getChangedKeys(host);
+  let found = getChangedKeys(host);
+  if (options?.includeAncestors) found = createWithAncestors(found);
   return options?.format === 'dot' ? formatDotPaths(found) : found;
 }
 

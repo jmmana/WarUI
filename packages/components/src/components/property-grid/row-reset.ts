@@ -18,12 +18,12 @@ import {
 import { isPathDirty } from './baseline.js';
 import { applyHook } from './change-hook.js';
 import { isReadOnlyPath } from './read-only.js';
-import { applyPathReset } from './reset.js';
-import type { Outcome } from './property-commit.js';
+import { applyPathReset, applyRows } from './reset.js';
+import { applyDefault, type Outcome } from './property-commit.js';
 import type { PropertyRow } from './property-rows.js';
 import type { WarPropertyPath } from './property-grid-types.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
-import { resolvePath, type GridContext } from './features/grid.js';
+import { getAllRows, resolvePath, type GridContext } from './features/grid.js';
 
 /**
  * `reset` is to the declared default, `revert` to the original, and `changed`
@@ -34,15 +34,43 @@ export type RestoreAction = 'changed' | 'reset' | 'revert';
 const createCopyOf = (value: unknown) =>
   createSnapshot(value, isCopyable, createNodeCopy);
 
-/** Puts the value back to the declared default; false without one. */
+/** The rows below a path that a deep reset writes, the outermost ones. */
+function getDeepRows(context: GridContext, id: string): PropertyRow[] {
+  const below = `${id.slice(0, -1)},`;
+  const picked: string[] = [];
+  return getAllRows(context).filter((row): row is PropertyRow => {
+    if (row.kind !== 'property' || !row.id.startsWith(below)) return false;
+    if (row.readOnly || picked.some((one) => row.id.startsWith(one)))
+      return false;
+    // An object without a default goes back through its properties.
+    const isWhole = hasDeclaredDefault(row.descriptor);
+    if (row.type === 'object' && !isWhole) return false;
+    if (!row.nonDefault && (isWhole || !row.dirty)) return false;
+    picked.push(`${row.id.slice(0, -1)},`);
+    return true;
+  });
+}
+
+/**
+ * Puts the value back to the declared default; false without one. `deep`
+ * then resets what is below, as one history step.
+ */
 export function applyDefaultReset(
   context: GridContext,
   path: string | WarPropertyPath,
+  options: { readonly deep?: boolean } = {},
 ): Outcome {
   const keys = resolvePath(context, path);
   if (!keys) return false;
   const descriptor = getPathDescriptor(context.host, keys);
-  return hasDeclaredDefault(descriptor) && applyPathReset(context, keys);
+  if (hasDeclaredDefault(descriptor)) return applyPathReset(context, keys);
+  if (!options.deep || isReadOnlyPath(context, keys)) return false;
+  const rows = getDeepRows(context, getRowId(keys));
+  const below = `${getRowId(keys).slice(0, -1)},`;
+  const scope = getAllRows(context).filter((row) => row.id.startsWith(below));
+  const { paths, isDone } = applyRows(context, rows, applyDefault, scope);
+  if (paths.length) context.emit('property-reset', { keys: paths });
+  return isDone;
 }
 
 /** Says what went back, to the page and to a screen reader. */

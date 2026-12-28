@@ -164,6 +164,7 @@ type NativeElement = HTMLElement & {
   confirmReset?: WarPropertyResetAll['confirm'];
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
   defaultContext?: unknown;
+  propagateModifiedState?: boolean | undefined;
   typeComparers?:
     Record<string, (a: unknown, b: unknown) => boolean> | undefined;
   defaultComparer?: 'strict' | 'deep' | undefined;
@@ -274,6 +275,7 @@ export interface WarPropertyGridProps extends Omit<
   | 'confirmReset'
   | 'modifiedFilter'
   | 'defaultContext'
+  | 'propagateModifiedState'
   | 'typeComparers'
   | 'defaultComparer'
   | 'floatTolerance'
@@ -439,6 +441,7 @@ export interface WarPropertyGridProps extends Omit<
   confirmReset?: WarPropertyResetAll['confirm'];
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
   defaultContext?: unknown;
+  propagateModifiedState?: boolean | undefined;
   typeComparers?:
     Record<string, (a: unknown, b: unknown) => boolean> | undefined;
   defaultComparer?: 'strict' | 'deep' | undefined;
@@ -681,6 +684,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       confirmReset,
       modifiedFilter,
       defaultContext,
+      propagateModifiedState,
       typeComparers,
       defaultComparer,
       floatTolerance,
@@ -841,6 +845,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'confirmReset', confirmReset);
       syncProp(node, 'modifiedFilter', modifiedFilter);
       syncProp(node, 'defaultContext', defaultContext);
+      syncProp(node, 'propagateModifiedState', propagateModifiedState);
       syncProp(node, 'typeComparers', typeComparers);
       syncProp(node, 'defaultComparer', defaultComparer);
       syncProp(node, 'floatTolerance', floatTolerance);

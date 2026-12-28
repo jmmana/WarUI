@@ -29,12 +29,24 @@ export const indicatorStyles = css`
   .mark.dirty.mark-bar {
     inset-inline-start: 5px;
   }
+  .mark.mark-contains {
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    box-sizing: border-box;
+    border: 2px solid var(--war-pg-nondefault-color, var(--war-color-primary));
+    border-radius: 50%;
+    background: transparent;
+  }
   [part='name'] {
     position: relative;
   }
   @media (forced-colors: active) {
     .mark {
       background: CanvasText;
+    }
+    .mark.mark-contains {
+      border-color: CanvasText;
+      background: transparent;
     }
   }
   [part='badge'] {

@@ -6,6 +6,7 @@ import { getRowPosition } from './aria-rows.js';
 import { isAddedRow } from './dynamic-properties.js';
 import { isRevealedRow } from './history-reveal.js';
 import { getState } from './grid-state.js';
+import { getMarkedRow } from './contains.js';
 import { getLabelClass, renderMarks, getMarkKeys } from './row-marks.js';
 import { getFailures } from './multi-validation.js';
 import { getErrorId, renderEditor } from './editor-render.js';
@@ -85,7 +86,7 @@ function getRowDescription(context: GridContext, row: PropertyRow): string {
   return [
     row.computed && row.locked && 'propertyGridComputed',
     row.pending && (row.busy ? 'propertyGridSaving' : 'propertyGridPending'),
-    ...getMarkKeys(context.host, row),
+    ...getMarkKeys(context.host, getMarkedRow(context, row)),
     row.mixed && 'propertyGridMixed',
   ]
     .flatMap((key) => (key ? [context.text(key)] : []))
@@ -108,7 +109,7 @@ function renderName(context: GridContext, row: PropertyRow): TemplateResult {
             row.id === getState(context.host).active ? 0 : -1,
           )
         : html`<span
-            class=${getLabelClass(context.host, row)}
+            class=${getLabelClass(context, row)}
             id=${getLabelId(row)}
             dir="auto"
             title=${row.label}

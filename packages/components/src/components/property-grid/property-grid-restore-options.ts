@@ -24,6 +24,8 @@ export abstract class PropertyGridRestoreOptions extends PropertyGridForwardedAp
   declare modifiedFilter: WarPropertyModifiedFilter | undefined;
   /** Handed to computed defaults as their third argument. */
   declare defaultContext: unknown;
+  /** Parents say how many modified properties they hold. */
+  declare propagateModifiedState: boolean | undefined;
   /** `equals` by type name, for properties without their own. */
   declare typeComparers:
     Record<string, (a: unknown, b: unknown) => boolean> | undefined;

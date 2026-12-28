@@ -1,5 +1,13 @@
 // Texts of putting a property of property-grid back.
 export const en = {
+  propertyGridContains: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: {
+      one: 'contains # modified property',
+      other: 'contains # modified properties',
+    },
+  },
   propertyGridModifiedCount: {
     type: 'plural' as const,
     argument: 'count',
@@ -28,6 +36,14 @@ export const en = {
 };
 
 export const es = {
+  propertyGridContains: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: {
+      one: 'contiene # propiedad modificada',
+      other: 'contiene # propiedades modificadas',
+    },
+  },
   propertyGridModifiedCount: {
     type: 'plural' as const,
     argument: 'count',
