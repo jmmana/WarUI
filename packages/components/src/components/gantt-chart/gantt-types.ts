@@ -100,6 +100,8 @@ export interface WarGanttColumn {
   width?: number;
   /** Stays in view while the table scrolls; only leading columns can. */
   frozen?: boolean;
+  /** Long text goes on more lines and the row grows. */
+  wrapText?: boolean;
   /** Name shared with the columns beside it, when `gridHeaderRows` is 2. */
   group?: string;
   type?: 'text' | 'date' | 'number' | 'percent';

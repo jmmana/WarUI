@@ -1,4 +1,5 @@
 /** Buttons at the edge for the links that leave the rows on screen. */
+import { getRowAt } from './gantt-row-geometry.js';
 import { GanttFormat } from './gantt-format.js';
 import { focusCell } from './gantt-focus.js';
 import { getGraph } from './gantt-graph.js';
@@ -122,8 +123,8 @@ function renderExits(host: WarGanttChart, layer: HTMLElement): void {
   const pane = timeline.getBoundingClientRect();
   const headHeight = head?.offsetHeight ?? 48;
   const room = pane.height - headHeight;
-  const first = Math.ceil(timeline.scrollTop / host.rowHeight);
-  const last = Math.floor((timeline.scrollTop + room) / host.rowHeight) - 1;
+  const first = getRowAt(host, timeline.scrollTop - 1) + 1;
+  const last = getRowAt(host, timeline.scrollTop + room) - 1;
   const box = new DOMRect(
     pane.left - around.left,
     pane.top - around.top + headHeight,

@@ -162,4 +162,9 @@ export const paneStyles = css`
     white-space: nowrap;
     text-overflow: ellipsis;
   }
+  .cell.wrap .text {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
 `;

@@ -1,3 +1,4 @@
+import { getRowAt, getRowTop } from './gantt-row-geometry.js';
 import { parseDay } from '@warlockcode/warui-core/gantt/days';
 import { getColumns } from './gantt-cells.js';
 import {
@@ -82,8 +83,8 @@ export function computeScrollKey(host: WarGanttChart): string {
   // Draw again before a scroll gets past the extra rows.
   const rows = Math.max(1, Math.min(4, getRowOptions(host).overscan));
   return [
-    Math.floor(top / host.rowHeight / rows),
-    Math.floor((top + height) / host.rowHeight / rows),
+    Math.floor(getRowAt(host, top) / rows),
+    Math.floor(getRowAt(host, top + height) / rows),
     Math.floor(left / 200),
     Math.floor((left + width) / 200),
   ].join();
@@ -126,13 +127,14 @@ export function applyScrollRow(
   const { rows } = getRows(host);
   const at = rows.findIndex((node) => node.id === id);
   if (!scroller || at < 0) return;
-  const { rowHeight, viewport } = host;
+  const { viewport } = host;
   const head = host.renderRoot.querySelector<HTMLElement>('.head');
   const room = viewport.height - (head?.offsetHeight || 48);
-  const y = at * rowHeight;
+  const y = getRowTop(host, at);
+  const bottom = getRowTop(host, at + 1);
   if (y < scroller.scrollTop) applyScrollTop(host, y);
-  else if (y + rowHeight > scroller.scrollTop + room)
-    applyScrollTop(host, y + rowHeight - room);
+  else if (bottom > scroller.scrollTop + room)
+    applyScrollTop(host, bottom - room);
   if (isLane && rows[at]!.dated) applyScrollBar(host, rows[at]!.start);
   if (measureViewport(host)) host.requestUpdate();
 }

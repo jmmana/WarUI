@@ -2,6 +2,8 @@
  * A line that goes round the bars: along the edges between rows, where there
  * is none, and down one upright stretch that is clear of every row it passes.
  */
+import { getRowCentre } from './gantt-row-centre.js';
+import { getRowTop } from './gantt-row-geometry.js';
 import type { DiagramPoint } from '@warlockcode/warui-core/diagram/model';
 import { computeChannel, type Span } from './gantt-link-channel.js';
 import { getRows } from './gantt-state.js';
@@ -206,7 +208,7 @@ function computeAvoidRoute(
   if (from === to || last - first > (host.linkRoutingBudget ?? 5000))
     return undefined;
   const down = to > from ? 1 : -1;
-  const half = host.rowHeight / 2;
+  const getHalf = (at: number) => getRowCentre(host, at) - getRowTop(host, at);
   const leave = [`${from}:${out}`];
   const enter = [`${to}:${into}`];
   const [start, end] = computeTurns(view, channels, [
@@ -222,7 +224,7 @@ function computeAvoidRoute(
   const x = computeUpright(
     view,
     channels,
-    [(first + 0.5) * host.rowHeight, (last + 0.5) * host.rowHeight],
+    [getRowCentre(host, first), getRowCentre(host, last)],
     end,
     [...leave, ...enter],
     getBars(view, first, last),
@@ -230,7 +232,7 @@ function computeAvoidRoute(
   const isNext = last - first === 1;
   const across = isNext ? end : x;
   const [near, far] = computeLevels(view, channels, {
-    wanted: [a.y + down * half, b.y - down * half],
+    wanted: [a.y + down * getHalf(from), b.y - down * getHalf(to)],
     run: [start, across, end],
     keys: [leave, enter],
     isNext,

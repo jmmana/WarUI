@@ -1,6 +1,6 @@
 /** Scroll positions, their reports, the scrollbar side and level gutters. */
-import type { ReactiveController } from 'lit';
 import { fixedRowWindow } from '../../base/row-window.js';
+import type { ReactiveController } from 'lit';
 import { applyScrollTop, getRowOptions, getScroller } from './gantt-scroll.js';
 import { computeLayout, getRows } from './gantt-state.js';
 import { computeDays } from './gantt-timeline-window.js';
@@ -97,7 +97,8 @@ function createRangeReporter(host: WarGanttChart): () => void {
     const { top, height } = host.viewport;
     const room = Math.max(host.rowHeight, height - 48);
     const { start, end } = enabled
-      ? fixedRowWindow(count, host.rowHeight, overscan, top, room)
+      ? (host.geometry?.range(overscan, top, room) ??
+        fixedRowWindow(count, host.rowHeight, overscan, top, room))
       : { start: 0, end: count };
     const key = `${start}-${end}`;
     if (key === seen) return;

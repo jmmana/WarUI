@@ -1,5 +1,6 @@
 /** Options about motion, contrast and cues that do not rely on colour. */
 
+import type { WarGanttTask } from './gantt-types.js';
 export interface WarGanttA11yOptions {
   /** `auto` follows the system; `never` ignores it, only because you ask. */
   reducedMotion?: 'auto' | 'always' | 'never';
@@ -12,6 +13,10 @@ export interface WarGanttA11yOptions {
 }
 
 export interface WarGanttLayoutOptions {
+  /** Height of one row, in pixels; not above 0 keeps `rowHeight`. */
+  rowHeightResolver?: (task: WarGanttTask) => number | undefined;
+  /** Text of every column goes on more lines and the rows grow. */
+  wrapText?: boolean;
   /** Height of both headers, in pixels; without it, what their rows need. */
   headerHeight?: number;
   /** Time rows of the timeline header, 1 to 4. */

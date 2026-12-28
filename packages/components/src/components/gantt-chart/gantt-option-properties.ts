@@ -112,6 +112,12 @@ export class GanttOptionProperties extends GanttLinkViewProperties {
         tiers: number;
       }) => void)
     | undefined;
+  /** The places of the rows, when their heights change. */
+  declare onRowLayout:
+    | ((layout: {
+        rows: { id: string; top: number; height: number }[];
+      }) => void)
+    | undefined;
   /** The measured size of the scrollbars, when it changes. */
   declare onScrollbarMeasure:
     ((size: { width: number; height: number }) => void) | undefined;

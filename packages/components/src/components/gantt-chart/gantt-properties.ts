@@ -1,3 +1,4 @@
+import type { RowGeometry } from './gantt-row-geometry.js';
 import type { PropertyDeclarations } from 'lit';
 import type { GanttNode } from '@warlockcode/warui-core/gantt/tree';
 import type { GanttSpan } from '@warlockcode/warui-core/gantt/types';
@@ -115,6 +116,8 @@ export class GanttProperties extends WarElement {
   /** @internal */ declare hasFailed: boolean;
 
   #rowHeight = 36;
+  /** @internal */
+  declare geometry: RowGeometry | undefined;
   /** @internal Height the text needs, when it is larger than `rowHeight`. */
   textRowHeight = 0;
 
