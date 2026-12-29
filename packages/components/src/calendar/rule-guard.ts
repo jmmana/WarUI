@@ -3,6 +3,8 @@
  * (CALE-A15-F02, F04, F22).
  */
 import { getHeldEvents, getResourceLoad } from './conflict-layer.js';
+import { emitBrokenLinks, emitLinkProblems, getBrokenLinks, renderDependencies } from './dependency-rules.js';
+import { CalendarDragFeedback } from './drag-feedback.js';
 import { validateRange } from './edit-math.js';
 import type { EventApi } from './events.js';
 import type { EditChange, ExtraOptions } from './extra-options.js';
@@ -31,6 +33,8 @@ const MESSAGES: Readonly<Record<string, string>> = {
   'disabled-date': 'That day is not available.',
   'read-only': 'The calendar is read only.',
   'not-allowed': 'That change is not allowed.',
+  dependency: '{successor} cannot {mine} until {wait}{predecessor} {theirs}.',
+  checking: 'Checking…',
   custom: 'The change breaks the rule "{rule}".',
 };
 /** Reasons that `eventrejected` already had; a constraint keeps `not-allowed` there. */
@@ -42,9 +46,13 @@ export class CalendarRuleGuard {
   private isSilencing = false;
   private readonly listened = new WeakSet<HTMLElement>();
   private readonly notice: CalendarRuleNotice;
+  private readonly feedback: CalendarDragFeedback;
+  private linkKey = '';
+  private linkTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(private readonly host: CalendarRuleGuardHost) {
     this.notice = new CalendarRuleNotice(host);
+    this.feedback = new CalendarDragFeedback(host, (change, source) => this.getReasons(change, source), (rule) => this.createReason(rule, {}));
   }
 
   /** The interaction options with the built-in rules moved here, so every broken rule is listed. */
@@ -65,6 +73,7 @@ export class CalendarRuleGuard {
     };
     const limit = applyClamp(this.host, attempted);
     const reasons = this.getReasons(attempted, event);
+    this.feedback.handleAttempt(attempted, event, reasons);
     if (limit !== null && !reasons.length) this.notice.render(this.createReason('clamped', { minutes: limit, limit: formatLength(limit) }).message, change.id);
     if (!reasons.length && !this.host.emit('beforeeventchange', { change: attempted, event } as never)) reasons.push(this.createReason('not-allowed', {}));
     if (reasons.length) return this.handleRefusal(attempted, reasons);
@@ -78,6 +87,7 @@ export class CalendarRuleGuard {
 
   /** Sees what the calendar is about to emit; `false` stops a create or an update of the editor. */
   handleFire(type: string, detail: Record<string, unknown>): boolean {
+    this.feedback.handleFire(type, detail);
     if (type === 'eventrejected') {
       const { reason } = detail as { reason: string };
       const pending = this.pending ?? { change: null, reasons: [this.createReason(reason, {})] };
@@ -123,7 +133,10 @@ export class CalendarRuleGuard {
   /** Draws the marks of the time rules after a layout, and listens for Delete on a locked event. */
   refresh(): void {
     renderTimeMarks(this.host);
+    renderDependencies(this.host);
+    this.linkKey = emitLinkProblems(this.host, this.linkKey);
     const root = this.host.root();
+    this.feedback.refresh();
     if (root && !this.listened.has(root)) {
       this.listened.add(root);
       root.addEventListener('keydown', (e) => {
@@ -155,6 +168,7 @@ export class CalendarRuleGuard {
     const isOutside = (): boolean =>
       validateRange(change.start, change.end, { minDuration: null, maxDuration: null, business: o, overlap: true, others: [], id: '', allDay: change.allDay }) !== null;
     if (o.eventConstrainToBusinessHours && isOutside()) reasons.push(this.createReason('business-hours', {}));
+    reasons.push(...getBrokenLinks(this.host, change).map((broken) => this.createReason('dependency', broken.params)));
     return [...reasons, ...this.getConstraintReasons(change)];
   }
 
@@ -251,6 +265,8 @@ export class CalendarRuleGuard {
 
   /** Takes away the message, its listener and its timers. */
   destroy(): void {
+    clearTimeout(this.linkTimer);
+    this.feedback.destroy();
     this.notice.destroy();
   }
 
@@ -269,6 +285,8 @@ export class CalendarRuleGuard {
   private renderRefusal(refused: CalendarRefusedChange): void {
     this.isSilencing = true;
     this.host.emit('eventchangerejected', refused as never);
+    clearTimeout(this.linkTimer);
+    this.linkTimer = emitBrokenLinks(this.host, refused.change);
     this.notice.render(refused.reasons.map((reason) => reason.message).join(' '), refused.event?.id);
   }
 }

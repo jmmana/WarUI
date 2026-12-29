@@ -585,6 +585,14 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? ShowFooter { get; set; }
     [Parameter] public string? OkLabel { get; set; }
     [Parameter] public string? CancelLabel { get; set; }
+    [Parameter] public JsonElement? ShowAdjacentYears { get; set; }
+    [Parameter] public string? DecadeLabelFormat { get; set; }
+    [Parameter] public string? QuarterLabelFormat { get; set; }
+    [Parameter] public JsonElement? ShowQuarterMonths { get; set; }
+    [Parameter] public JsonElement? ShowQuarterView { get; set; }
+    [Parameter] public string? PartialPeriodPolicy { get; set; }
+    [Parameter] public string? YearWindowAlign { get; set; }
+    [Parameter] public JsonElement? YearWindowStart { get; set; }
     [Parameter] public JsonElement? Value { get; set; }
     [Parameter] public JsonElement? DefaultValue { get; set; }
     [Parameter] public string? ValueType { get; set; }
@@ -907,6 +915,10 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["time-panel-layout"] = TimePanelLayout,
         ["ok-label"] = OkLabel,
         ["cancel-label"] = CancelLabel,
+        ["decade-label-format"] = DecadeLabelFormat,
+        ["quarter-label-format"] = QuarterLabelFormat,
+        ["partial-period-policy"] = PartialPeriodPolicy,
+        ["year-window-align"] = YearWindowAlign,
         ["value-type"] = ValueType,
         ["plain-values"] = PlainValues,
         ["iso-format"] = IsoFormat,
@@ -1544,6 +1556,14 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["showFooter"] = ShowFooter,
             ["okLabel"] = OkLabel,
             ["cancelLabel"] = CancelLabel,
+            ["showAdjacentYears"] = ShowAdjacentYears,
+            ["decadeLabelFormat"] = DecadeLabelFormat,
+            ["quarterLabelFormat"] = QuarterLabelFormat,
+            ["showQuarterMonths"] = ShowQuarterMonths,
+            ["showQuarterView"] = ShowQuarterView,
+            ["partialPeriodPolicy"] = PartialPeriodPolicy,
+            ["yearWindowAlign"] = YearWindowAlign,
+            ["yearWindowStart"] = YearWindowStart,
             ["value"] = Value,
             ["defaultValue"] = DefaultValue,
             ["valueType"] = ValueType,

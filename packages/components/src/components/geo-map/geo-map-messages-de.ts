@@ -1,0 +1,66 @@
+/* German texts of the map. Machine-made and not reviewed by a native
+   speaker. Import once, before the first render:
+   import '@warlockcode/warui/components/geo-map/geo-map-messages-de.js'; */
+import { registerMessages } from '../../base/messages.js';
+
+/** The German catalogue of `war-geo-map`. */
+export const geoMapMessagesDe = {
+  geoMapLabel: 'Karte',
+  geoMapHelp:
+    'Pfeiltasten verschieben, Plus und Minus zoomen, 0 zeigt die ganze Karte. Mit Tab zu den Regionen, dann wechseln die Pfeiltasten zu den Nachbarn.',
+  geoMapRegions: 'Regionen',
+  geoMapPlaces: 'Orte',
+  geoMapZoomIn: 'Vergrößern',
+  geoMapZoomOut: 'Verkleinern',
+  geoMapReset: 'Ganze Karte anzeigen',
+  geoMapBack: 'Zurück',
+  geoMapNoData: 'Keine Daten',
+  geoMapLoading: 'Karte wird geladen…',
+  geoMapEmpty: 'Keine Regionen oder Orte vorhanden',
+  geoMapError: 'Die Karte konnte nicht geladen werden.',
+  geoMapFeatureError: 'Ein Teil der Karte konnte nicht geladen werden.',
+  geoMapRetry: 'Erneut versuchen',
+  geoMapClose: 'Schließen',
+  geoMapShowTable: 'Datentabelle anzeigen',
+  geoMapHideTable: 'Datentabelle ausblenden',
+  geoMapName: 'Name',
+  geoMapKind: 'Art',
+  geoMapValue: 'Wert',
+  geoMapKindRegion: 'Region',
+  geoMapKindPlace: 'Ort',
+  geoMapKindFlow: 'Verbindung',
+  geoMapMore: 'Weitere Zeilen anzeigen',
+  geoMapZoomLevel: 'Zoom {zoom}',
+  geoMapLegend: 'Legende',
+  geoMapCluster: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: { one: '# Ort', other: '# Orte' },
+  },
+  geoMapKey_panLeft: 'Nach links',
+  geoMapKey_panRight: 'Nach rechts',
+  geoMapKey_panUp: 'Nach oben',
+  geoMapKey_panDown: 'Nach unten',
+  geoMapKey_zoomIn: 'Vergrößern',
+  geoMapKey_zoomOut: 'Verkleinern',
+  geoMapKey_reset: 'Ganze Karte anzeigen',
+  geoMapKey_back: 'Zurück',
+  geoMapKey_dismiss: 'Schließen',
+  geoMapKey_activate: 'Auswählen',
+  geoMapKey_zoomToSelection: 'Auf die Auswahl zoomen',
+  geoMapKeyReserved: '{keys} ist reserviert und wurde nicht belegt.',
+  geoMapKeyReplaced: '{keys} hatte eine andere Aktion und wurde ersetzt.',
+  geoMapNoKeys: 'Die Karte hat keine Tastenkürzel.',
+  geoMapSingleKeys: 'Einzeltasten-Kürzel',
+  geoMapPlay: 'Abspielen',
+  geoMapPause: 'Pause',
+  geoMapPrevious: 'Zurück',
+  geoMapNext: 'Weiter',
+  geoMapStep: 'Schritt {at} von {total}',
+  geoMapNear: 'Mitte nahe {place}',
+  geoMapNorthUp: 'Norden oben',
+  geoMapFlat: 'flache Ansicht',
+  geoMapAcross: 'etwa {distance} breit',
+};
+
+registerMessages('geo-map', 'de', geoMapMessagesDe);

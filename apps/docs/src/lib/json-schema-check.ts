@@ -1,6 +1,6 @@
 /** The part of JSON Schema that the data files of the docs use. */
 export interface JsonSchema {
-  type?: 'object' | 'array' | 'string' | 'boolean';
+  type?: 'object' | 'array' | 'string' | 'number' | 'boolean';
   const?: unknown;
   enum?: unknown[];
   pattern?: string;

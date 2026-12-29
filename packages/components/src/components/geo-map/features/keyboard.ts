@@ -1,4 +1,4 @@
-/* Arrows, Enter, zoom keys, back and Escape. */
+/* Arrows, Enter, zoom keys, back and Escape; arrows along the toolbar. */
 import { findNeighbour } from '@warlockcode/warui-core/geo/view';
 import { handleFeatureCall } from '../../../base/handle-feature-call.js';
 import {
@@ -121,4 +121,30 @@ export function handleKey(
     return true;
   }
   return handleCommandKey(host, key);
+}
+
+/**
+ * Arrows, Home and End along the toolbar. In a right-to-left language the right
+ * arrow goes to the control on the right, unless `mirrorToolbarKeys` is off.
+ */
+export function handleToolbarKey(host: GeoMapHost, event: KeyboardEvent): void {
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  const bar = event.currentTarget as HTMLElement;
+  const buttons = [
+    ...bar.querySelectorAll<HTMLButtonElement>('button:not([disabled])'),
+  ];
+  const at = buttons.indexOf(event.target as HTMLButtonElement);
+  const isMirrored =
+    host.mirrorToolbarKeys && getComputedStyle(bar).direction === 'rtl';
+  const forward = isMirrored ? 'ArrowLeft' : 'ArrowRight';
+  const back = isMirrored ? 'ArrowRight' : 'ArrowLeft';
+  const next = {
+    [forward]: (at + 1) % buttons.length,
+    [back]: (at - 1 + buttons.length) % buttons.length,
+    Home: 0,
+    End: buttons.length - 1,
+  }[event.key];
+  if (at < 0 || next === undefined) return;
+  event.preventDefault();
+  buttons[next]!.focus();
 }

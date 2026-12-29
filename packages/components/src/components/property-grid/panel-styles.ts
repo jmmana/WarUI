@@ -35,8 +35,31 @@ export const panelStyles = css`
     inline-size: 0.375rem;
     cursor: col-resize;
   }
+  /* A finger needs 24px: a clear strip around the thin line. */
+  @media (pointer: coarse) {
+    [part='description-splitter'] {
+      position: relative;
+    }
+    [part='description-splitter']::after {
+      content: '';
+      position: absolute;
+      inset: -9px 0;
+      z-index: 1;
+    }
+    .split [part='description-splitter']::after {
+      inset: 0 -9px;
+    }
+  }
   [part='description-splitter']:focus-visible {
     outline: 2px solid var(--war-color-primary);
+  }
+  [part='validation'] {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  [part='validation'] [data-severity='error'] {
+    color: var(--war-color-danger, inherit);
   }
   [part='description-toggle'] {
     inline-size: 100%;

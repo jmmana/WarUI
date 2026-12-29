@@ -772,6 +772,14 @@ type NativeElement = HTMLElement & {
   showFooter?: boolean | undefined;
   okLabel?: string | undefined;
   cancelLabel?: string | undefined;
+  showAdjacentYears?: boolean | undefined;
+  decadeLabelFormat?: 'start' | 'range' | undefined;
+  quarterLabelFormat?: 'short' | 'long' | 'months' | undefined;
+  showQuarterMonths?: boolean | undefined;
+  showQuarterView?: boolean | undefined;
+  partialPeriodPolicy?: 'clamp' | 'disable' | undefined;
+  yearWindowAlign?: 'decade' | 'centered' | 'fixed' | undefined;
+  yearWindowStart?: number | undefined;
   value?: unknown;
   defaultValue?: unknown;
   valueType?:
@@ -1419,6 +1427,14 @@ export interface WarDateTimePickerProps extends Omit<
   | 'showFooter'
   | 'okLabel'
   | 'cancelLabel'
+  | 'showAdjacentYears'
+  | 'decadeLabelFormat'
+  | 'quarterLabelFormat'
+  | 'showQuarterMonths'
+  | 'showQuarterView'
+  | 'partialPeriodPolicy'
+  | 'yearWindowAlign'
+  | 'yearWindowStart'
   | 'value'
   | 'defaultValue'
   | 'valueType'
@@ -2204,6 +2220,14 @@ export interface WarDateTimePickerProps extends Omit<
   showFooter?: boolean | undefined;
   okLabel?: string | undefined;
   cancelLabel?: string | undefined;
+  showAdjacentYears?: boolean | undefined;
+  decadeLabelFormat?: 'start' | 'range' | undefined;
+  quarterLabelFormat?: 'short' | 'long' | 'months' | undefined;
+  showQuarterMonths?: boolean | undefined;
+  showQuarterView?: boolean | undefined;
+  partialPeriodPolicy?: 'clamp' | 'disable' | undefined;
+  yearWindowAlign?: 'decade' | 'centered' | 'fixed' | undefined;
+  yearWindowStart?: number | undefined;
   value?: unknown;
   defaultValue?: unknown;
   valueType?:
@@ -2942,6 +2966,14 @@ export const WarDateTimePicker = forwardRef<
     showFooter,
     okLabel,
     cancelLabel,
+    showAdjacentYears,
+    decadeLabelFormat,
+    quarterLabelFormat,
+    showQuarterMonths,
+    showQuarterView,
+    partialPeriodPolicy,
+    yearWindowAlign,
+    yearWindowStart,
     value,
     defaultValue,
     valueType,
@@ -3603,6 +3635,14 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'showFooter', showFooter);
     syncProp(node, 'okLabel', okLabel);
     syncProp(node, 'cancelLabel', cancelLabel);
+    syncProp(node, 'showAdjacentYears', showAdjacentYears);
+    syncProp(node, 'decadeLabelFormat', decadeLabelFormat);
+    syncProp(node, 'quarterLabelFormat', quarterLabelFormat);
+    syncProp(node, 'showQuarterMonths', showQuarterMonths);
+    syncProp(node, 'showQuarterView', showQuarterView);
+    syncProp(node, 'partialPeriodPolicy', partialPeriodPolicy);
+    syncProp(node, 'yearWindowAlign', yearWindowAlign);
+    syncProp(node, 'yearWindowStart', yearWindowStart);
     ownWrites.current.apply(node, 'value', value);
     syncProp(node, 'value', value);
     syncProp(node, 'defaultValue', defaultValue);

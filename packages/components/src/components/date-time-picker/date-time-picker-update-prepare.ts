@@ -113,7 +113,8 @@ export function applyViewOnConfigChange(host: DateTimePickerHost, changed: Prope
     changed.has('locale') ||
     changed.has('startView') ||
     changed.has('minView') ||
-    changed.has('maxView')
+    changed.has('maxView') ||
+    changed.has('showQuarterView')
   ) {
     handleCheckConfiguration(host);
     if (!opened) handleResetView(host);

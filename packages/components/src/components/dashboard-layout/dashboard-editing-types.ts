@@ -1,3 +1,4 @@
+import type { DashboardItem } from './dashboard-layout-types.js';
 import type { DashboardPermissions } from './dashboard-permissions.js';
 
 export type Mode = 'edit' | 'view';
@@ -10,7 +11,22 @@ export interface DashboardModeChange {
   source: 'api' | 'direct' | 'permission';
 }
 
+export type DashboardLockFlags = Partial<
+  Pick<DashboardItem, 'locked' | 'static' | 'draggable' | 'resizable'>
+>;
+
+/** What the lock button and `toggleLock` flip: `locked`, `static`, `draggable` or `resizable`. */
+export type DashboardLockLevel = 'locked' | 'static' | 'position' | 'size';
+
 export interface DashboardEditingOptions {
+  /** @default 'locked' */
+  lockLevel?: DashboardLockLevel;
+  /** A lock button in the header of each panel the role may lock, in edit mode. */
+  showLockButton?: boolean;
+  /** The accessible name of that button. @default 'Lock <title>' */
+  lockButtonLabel?: (panel: DashboardItem) => string;
+  /** An element of yours that is in the page only in edit mode. */
+  toolbar?: HTMLElement;
   permissions?: DashboardPermissions;
   /** Passed to every hook as `context`. */
   context?: () => unknown;
@@ -32,6 +48,12 @@ export interface DashboardEditing {
   applyMode(mode: Mode): Promise<boolean>;
   /** Asks the hooks again; leaves edit mode when `canEdit` no longer allows it. */
   updatePermissions(): Promise<boolean>;
+  /** Changes lock flags; `war-panel-lock-change` carries the ones before and after. */
+  setPanelLock(id: string, flags: DashboardLockFlags): boolean;
+  /** Refused in view mode, with `war-action-rejected`, unless `force`. */
+  addPanel(item: DashboardItem, options?: { force?: boolean }): boolean;
+  /** As `addPanel`; `force` never passes over `canRemovePanel`. */
+  removePanel(id: string, options?: { force?: boolean }): boolean;
   /** True while an answer is awaited: keep the edit switch disabled. */
   readonly isPending: boolean;
   /** Gives the element back as it was. */

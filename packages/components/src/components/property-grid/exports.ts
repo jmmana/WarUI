@@ -44,6 +44,8 @@ export {
   type WarPropertyDescriptorSource,
   type WarPropertyMergeStrategy,
   type WarPropertySchemaOptions,
+  type WarPropertyValidateOutcome,
+  type WarPropertyValidationResult,
   type WarPropertyInferenceRules,
   type WarPropertyResolvedDescriptor,
   type WarPropertyDescriptor,

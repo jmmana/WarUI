@@ -120,7 +120,14 @@ function renderToolbar(host: GeoMapHost): TemplateResult {
       <span aria-hidden="true">${symbol}</span>
     </button>`;
   const { k } = host.view;
-  return html`<div class="toolbar" part="toolbar">
+  return html`<div
+    class="toolbar"
+    part="toolbar"
+    @keydown=${(event: KeyboardEvent) =>
+      host
+        .feature<typeof import('./features/keyboard.js')>('keyboard')
+        ?.handleToolbarKey(host, event)}
+  >
     ${
       host.path.length
         ? html`<button
@@ -165,7 +172,12 @@ function renderLegend(host: GeoMapHost) {
 /** The whole component. */
 export function renderGeoMap(host: GeoMapHost): TemplateResult {
   const state = getState(host);
-  return html`<div part="chart" dir=${host.getAttribute('dir') ?? nothing}>
+  const texts = host.feature<typeof import('./features/strings.js')>('strings');
+  return html`<div
+    part="chart"
+    dir=${host.getAttribute('dir') ?? texts?.getTextDirection(host) ?? nothing}
+    lang=${texts?.getTextLanguage(host) ?? nothing}
+  >
     ${renderToolbar(host)}
     ${
       state
@@ -199,7 +211,7 @@ export function renderGeoMap(host: GeoMapHost): TemplateResult {
       host.a11y?.announcements?.enabled === false
         ? nothing
         : html`<p class="sr-only" role="status" aria-live="polite">
-            ${host.announcement}
+            ${texts?.getAnnouncement(host) ?? host.announcement}
           </p>`
     }
   </div>`;

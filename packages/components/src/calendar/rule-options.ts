@@ -2,6 +2,12 @@
 import type { Check, CheckHelpers } from './extra-options.js';
 
 export interface RuleOptions {
+  /** Order between events: a change that breaks a link is refused. */
+  dependencies: readonly import('./rule-guard.js').CalendarDependency[] | null;
+  /** Draws the links as arrows. */
+  showDependencies: boolean;
+  /** Says during a drag where the drop would be refused. */
+  dragFeedback: import('./rule-guard.js').CalendarDragFeedback | null;
   /** Minutes kept free before and after every event; `0` honours the buffers of events. `null` turns buffers off. */
   bufferBefore: number | null;
   bufferAfter: number | null;
@@ -41,6 +47,9 @@ export interface RuleOptions {
 }
 
 export const RULE_DEFAULTS: RuleOptions = {
+  dependencies: null,
+  showDependencies: false,
+  dragFeedback: null,
   bufferBefore: null,
   bufferAfter: null,
   bufferOverlap: false,
@@ -68,6 +77,9 @@ export function getRuleChecks({ ok, fnOrNull, oneOf }: CheckHelpers): Readonly<R
   const minutes: Check = (v) => (v === null || (typeof v === 'number' && v >= 0) ? ok(v) : 'must be a number of minutes or null');
   const flag: Check = (v) => ok(Boolean(v));
   return {
+    dependencies: (v) => (v === null || Array.isArray(v) ? ok(v) : 'must be an array'),
+    showDependencies: flag,
+    dragFeedback: isObject,
     bufferBefore: minutes,
     bufferAfter: minutes,
     bufferOverlap: flag,

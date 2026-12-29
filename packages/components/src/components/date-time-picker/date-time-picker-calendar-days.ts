@@ -4,7 +4,8 @@ import { wallParts } from '@warlockcode/warui-core/datetime/zone';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { getCellColumns, handleCells, handleHeaderText, handlePeriodTitle } from './date-time-picker-render-panel.js';
+import { getCellColumns, handleCells } from './date-time-picker-period-cells.js';
+import { handleHeaderText, handlePeriodTitle } from './date-time-picker-render-panel.js';
 import { handleSystem } from './date-time-picker-api-events.js';
 import { getFormatLocale } from './date-time-picker-locale.js';
 import { handleWeekLabel, handleWeekNumber } from './date-time-picker-week-labels.js';
@@ -182,7 +183,7 @@ export function renderCells(host: DateTimePickerHost) {
   const items = handleCells(host);
   const columns = getCellColumns(host);
   return html`<div
-    data-columns=${ifDefined(host.view === 'month' ? columns : undefined)}
+    data-columns=${ifDefined(host.view === 'month' || columns !== 4 ? columns : undefined)}
     role="grid"
     aria-label=${handlePeriodTitle(host)}
     aria-multiselectable=${ifDefined(getMultiplePeriods(host) ? 'true' : undefined)}

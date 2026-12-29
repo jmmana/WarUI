@@ -1,0 +1,73 @@
+/* Arabic texts of the map. Machine-made and not reviewed by a native
+   speaker. Import once, before the first render:
+   import '@warlockcode/warui/components/geo-map/geo-map-messages-ar.js'; */
+import { registerMessages } from '../../base/messages.js';
+
+/** The Arabic catalogue of `war-geo-map`. */
+export const geoMapMessagesAr = {
+  geoMapLabel: 'خريطة',
+  geoMapHelp:
+    'مفاتيح الأسهم للتحريك، وعلامتا الزائد والناقص للتكبير والتصغير، والرقم 0 لعرض الخريطة كاملة. انتقل بمفتاح Tab إلى المناطق، ثم تنقّل بالأسهم بين المناطق المجاورة.',
+  geoMapRegions: 'المناطق',
+  geoMapPlaces: 'الأماكن',
+  geoMapZoomIn: 'تكبير',
+  geoMapZoomOut: 'تصغير',
+  geoMapReset: 'عرض الخريطة كاملة',
+  geoMapBack: 'رجوع',
+  geoMapNoData: 'لا توجد بيانات',
+  geoMapLoading: 'جارٍ تحميل الخريطة…',
+  geoMapEmpty: 'لا توجد مناطق أو أماكن لعرضها',
+  geoMapError: 'تعذّر تحميل الخريطة.',
+  geoMapFeatureError: 'تعذّر تحميل جزء من الخريطة.',
+  geoMapRetry: 'إعادة المحاولة',
+  geoMapClose: 'إغلاق',
+  geoMapShowTable: 'عرض جدول البيانات',
+  geoMapHideTable: 'إخفاء جدول البيانات',
+  geoMapName: 'الاسم',
+  geoMapKind: 'النوع',
+  geoMapValue: 'القيمة',
+  geoMapKindRegion: 'منطقة',
+  geoMapKindPlace: 'مكان',
+  geoMapKindFlow: 'تدفق',
+  geoMapMore: 'عرض المزيد من الصفوف',
+  geoMapZoomLevel: 'التكبير {zoom}',
+  geoMapLegend: 'مفتاح الخريطة',
+  geoMapCluster: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: {
+      zero: 'لا أماكن',
+      one: 'مكان واحد',
+      two: 'مكانان',
+      few: '# أماكن',
+      many: '# مكانًا',
+      other: '# مكان',
+    },
+  },
+  geoMapKey_panLeft: 'التحرك يسارًا',
+  geoMapKey_panRight: 'التحرك يمينًا',
+  geoMapKey_panUp: 'التحرك إلى الأعلى',
+  geoMapKey_panDown: 'التحرك إلى الأسفل',
+  geoMapKey_zoomIn: 'تكبير',
+  geoMapKey_zoomOut: 'تصغير',
+  geoMapKey_reset: 'عرض الخريطة كاملة',
+  geoMapKey_back: 'رجوع',
+  geoMapKey_dismiss: 'إغلاق',
+  geoMapKey_activate: 'اختيار',
+  geoMapKey_zoomToSelection: 'التكبير على التحديد',
+  geoMapKeyReserved: 'الاختصار {keys} محجوز ولم يُعيَّن.',
+  geoMapKeyReplaced: 'كان للاختصار {keys} إجراء آخر وتم استبداله.',
+  geoMapNoKeys: 'ليس للخريطة اختصارات لوحة مفاتيح.',
+  geoMapSingleKeys: 'اختصارات المفتاح الواحد',
+  geoMapPlay: 'تشغيل',
+  geoMapPause: 'إيقاف مؤقت',
+  geoMapPrevious: 'السابق',
+  geoMapNext: 'التالي',
+  geoMapStep: 'الخطوة {at} من {total}',
+  geoMapNear: 'المركز بالقرب من {place}',
+  geoMapNorthUp: 'الشمال إلى الأعلى',
+  geoMapFlat: 'عرض مسطح',
+  geoMapAcross: 'بعرض {distance} تقريبًا',
+};
+
+registerMessages('geo-map', 'ar', geoMapMessagesAr);

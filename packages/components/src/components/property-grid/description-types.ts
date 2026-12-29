@@ -14,6 +14,12 @@ export interface WarPropertyDescriptionPanel {
   readonly showTitleWhenEmpty?: boolean;
   /** The level of the heading of the panel; 3 unset. */
   readonly headingLevel?: 1 | 2 | 3 | 4 | 5 | 6;
+  /** Lists what is wrong with the value of the focused property. */
+  readonly showValidation?: boolean;
+  /** Before or after the description; `above` unset. */
+  readonly validationPlacement?: 'above' | 'below';
+  /** `errors` leaves the warnings out. */
+  readonly validationSeverity?: 'errors' | 'all';
   /** Adds a splitter between the grid and the panel. */
   readonly resizable?: boolean;
   /** Pixels, or `"30%"` of the grid; a height, or a width beside the rows. */

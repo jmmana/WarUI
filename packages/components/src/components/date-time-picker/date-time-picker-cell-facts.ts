@@ -1,3 +1,4 @@
+import { getOutsideText, getPeriodName } from './date-time-picker-period-names.js';
 import { getMaxText } from './date-time-picker-day-selection.js';
 import { formatTokens } from '@warlockcode/warui-core/datetime/format';
 import { periodBounds, startOfDay } from '@warlockcode/warui-core/datetime/period';
@@ -10,7 +11,7 @@ import { annotationText, heatLevel } from './range-annotations.js';
 import { getFormatLocale } from './date-time-picker-locale.js';
 import { styledText } from './text-formats.js';
 import { getPeriodOptions } from './date-time-picker-periods.js';
-import { handleSameUnit, handleUnitMode } from './date-time-picker-period-picking.js';
+import { handleSameUnit, handleUnitMode, isAnchorOutside } from './date-time-picker-period-picking.js';
 import { formatTodayWall, getFormatOptions, handleNowWall } from './date-time-picker-formatting.js';
 import { isEndRefused } from './range-limits.js';
 import { handleRules } from './date-time-picker-constraints.js';
@@ -59,6 +60,7 @@ export function computeCellStatus(host: DateTimePickerHost, view: ViewName, wall
     disabled:
       host.locked ||
       host.blocked(bounds.start, bounds.end) ||
+      isAnchorOutside(host, view, wall) ||
       (view === 'day' && outside && !host.selectAdjacentDays),
     full:
       view === 'day' &&
@@ -141,7 +143,7 @@ export function computeCellName(host: DateTimePickerHost, view: ViewName, wall: 
       ? getDayLabel(host, wall, status)
       : view === 'month' && host.monthFormat === 'narrow'
         ? formatTokens(wall, 'MMMM', getFormatOptions(host))
-        : label;
+        : getPeriodName(host, view, wall, label);
   const part = status.ranged?.part;
   const rangeName =
     part === 'start'
@@ -189,6 +191,7 @@ export function computeCellDescription(host: DateTimePickerHost, view: ViewName,
       ? handlePreviewLengthText(host, dayIso)
       : '',
     ...(ann.marks?.words ?? []),
+    outside ? getOutsideText(host, view, wall) : '',
   ]
     .filter(Boolean)
     .join(', ');

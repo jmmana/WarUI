@@ -1,3 +1,4 @@
+import type { Message } from '@warlockcode/warui-core/i18n/catalog';
 import type { GeoInput } from '@warlockcode/warui-core/geo/geometry';
 import type { WarTopology } from '@warlockcode/warui-core/geo/topology';
 
@@ -120,7 +121,18 @@ export interface WarGeoCamera {
   region: { key: string; name: string } | undefined;
 }
 
-export type WarGeoAnnouncementPart = 'zoom' | 'bearing' | 'pitch' | 'place';
+export type WarGeoAnnouncementPart =
+  'zoom' | 'bearing' | 'pitch' | 'place' | 'scale';
+
+export type WarGeoUnitSystem = 'metric' | 'imperial' | 'auto';
+
+/** Texts by catalogue key, such as `geoMapZoomIn`; plurals by CLDR category. */
+export type WarGeoMessages = Readonly<Record<string, Message>>;
+
+export type WarGeoAnnouncementFormatter = (
+  message: string,
+  context: { locale: string; camera: WarGeoCamera },
+) => string;
 
 export interface WarGeoAnnouncementOptions {
   enabled?: boolean;

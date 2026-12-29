@@ -59,6 +59,11 @@ public partial class WarGeoMap : IAsyncDisposable
     [Parameter] public string? Error { get; set; }
     [Parameter] public string? EmptyText { get; set; }
     [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? A11yMessages { get; set; }
+    [Parameter] public JsonElement? UnitSystem { get; set; }
+    [Parameter] public bool? MirrorToolbarKeys { get; set; }
+    [Parameter] public JsonElement? FormatAnnouncement { get; set; }
+    [Parameter] public JsonElement? OnMissingTranslation { get; set; }
     [Parameter] public JsonElement? InteractionOptions { get; set; }
     [Parameter] public EventCallback<JsonElement> OnRegionClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPointClick { get; set; }
@@ -169,6 +174,11 @@ public partial class WarGeoMap : IAsyncDisposable
             ["error"] = Error,
             ["emptyText"] = EmptyText,
             ["locale"] = Locale,
+            ["a11yMessages"] = A11yMessages,
+            ["unitSystem"] = UnitSystem,
+            ["mirrorToolbarKeys"] = MirrorToolbarKeys,
+            ["formatAnnouncement"] = FormatAnnouncement,
+            ["onMissingTranslation"] = OnMissingTranslation,
             ["interactionOptions"] = InteractionOptions,
         });
     }

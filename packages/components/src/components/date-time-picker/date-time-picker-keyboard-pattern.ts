@@ -1,9 +1,9 @@
 import { setLive } from './announcement.js';
 import { handleCausedOpen } from './date-time-picker-keyboard-open.js';
-import { resolveViews, viewLadder } from '@warlockcode/warui-core/datetime/period';
+import { resolveViews } from '@warlockcode/warui-core/datetime/period';
 import { formatTokens } from '@warlockcode/warui-core/datetime/format';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
-import { handleRules, handleViewConfig } from './date-time-picker-constraints.js';
+import { getLadder, handleRules, handleViewConfig } from './date-time-picker-constraints.js';
 import { formatTodayWall, getFormatOptions } from './date-time-picker-formatting.js';
 import { handleClampWall } from './date-time-picker-time-limits.js';
 import { handleChangeView } from './date-time-picker-periods.js';
@@ -47,7 +47,7 @@ export function handlePatternView(
   if (!down && !(event.ctrlKey && event.key === 'ArrowUp')) return false;
   // Outside `apg` only Ctrl+ArrowUp steps, and only while no key binding has it.
   if (!isApg(host) && (down || bound)) return false;
-  const ladder = viewLadder(host.mode);
+  const ladder = getLadder(host);
   const { minView, maxView } = resolveViews(host.mode, handleViewConfig(host));
   const at = ladder.indexOf(host.view);
   const to = down ? ladder[at - 1] : ladder[at + 1];

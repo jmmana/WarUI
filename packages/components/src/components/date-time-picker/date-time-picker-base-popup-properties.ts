@@ -1,7 +1,7 @@
 import { type WarDateTimePickerCollisionPadding } from './date-time-picker-popup-position.js';
 import { type WarDateTimePickerStepRounding } from './time-view.js';
 import { type PropertyDeclarations } from 'lit';
-import { DateTimePickerValuePropertiesBase } from './date-time-picker-base-value-properties.js';
+import { DateTimePickerPeriodPropertiesBase } from './date-time-picker-base-period-properties.js';
 
 /** Reads `first-day-of-week`: a number from 0 (Sunday) to 6, or `locale`. */
 function parseFirstDay(value: string | null): number | 'locale' | undefined {
@@ -10,7 +10,7 @@ function parseFirstDay(value: string | null): number | 'locale' | undefined {
 }
 
 /** Declares the popup, flip and now-button properties of the date-time picker. */
-export class DateTimePickerPopupPropertiesBase extends DateTimePickerValuePropertiesBase {
+export class DateTimePickerPopupPropertiesBase extends DateTimePickerPeriodPropertiesBase {
   static override properties: PropertyDeclarations = {
     flipStrategy: { attribute: 'flip-strategy' },
     shift: { attribute: false },
