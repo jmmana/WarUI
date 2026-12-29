@@ -7,6 +7,7 @@ import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { handleRtlSign } from './date-time-picker-popup-position.js';
 import { handleEnsureEditor, syncEditor } from './date-time-picker-segment-editor.js';
 import { handleEndWaiting, handleLeaveWaiting, isEndingKey, isWaitingDigit } from './date-time-picker-segment-wait.js';
+import { getVisualNeighbour } from './date-time-picker-segment-neighbour.js';
 import { handleSegmentName } from './date-time-picker-segment-speech.js';
 import { getSegmented } from './date-time-picker-segments.js';
 import { handleInvalidBlur } from './date-time-picker-text-input.js';
@@ -93,20 +94,6 @@ function handleSegmentTab(host: DateTimePickerHost, editor: SegmentEditor, event
     host.pendingSegmentFocus = true;
     host.segTick++;
   }
-}
-
-/**
- * The segment drawn beside this one, as laid out on screen; null at the edge,
- * undefined where nothing is laid out and the order has to be assumed.
- */
-function getVisualNeighbour(current: HTMLElement, right: boolean): number | null | undefined {
-  const drawn = [...(current.parentElement?.querySelectorAll<HTMLElement>('[data-index]') ?? [])]
-    .filter((segment) => segment.getBoundingClientRect().width > 0)
-    .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
-  const at = drawn.indexOf(current);
-  if (at < 0) return undefined;
-  const next = drawn[at + (right ? 1 : -1)];
-  return next ? Number(next.dataset['index']) : null;
 }
 
 /** Moves between segments with the left and right arrows. */
