@@ -133,6 +133,27 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public JsonElement? InfoTooltip { get; set; }
     [Parameter] public JsonElement? Keyboard { get; set; }
     [Parameter] public JsonElement? A11y { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? ShowMessageKeys { get; set; }
+    [Parameter] public JsonElement? FallbackLocales { get; set; }
+    [Parameter] public string? MissingMessageStrategy { get; set; }
+    [Parameter] public JsonElement? PluralRules { get; set; }
+    [Parameter] public string? LayoutDirection { get; set; }
+    [Parameter] public JsonElement? LabelResolver { get; set; }
+    [Parameter] public JsonElement? LoadMessages { get; set; }
+    [Parameter] public JsonElement? NumberFormatter { get; set; }
+    [Parameter] public JsonElement? NumberParser { get; set; }
+    [Parameter] public JsonElement? AcceptLatinDigits { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public JsonElement? DateParser { get; set; }
+    [Parameter] public JsonElement? IndentSize { get; set; }
+    [Parameter] public JsonElement? CaretIcon { get; set; }
+    [Parameter] public JsonElement? BidiIsolation { get; set; }
+    [Parameter] public JsonElement? RevealBidiControls { get; set; }
+    [Parameter] public JsonElement? ValueRenderer { get; set; }
+    [Parameter] public JsonElement? MinColumnWidth { get; set; }
+    [Parameter] public JsonElement? KeyboardMap { get; set; }
     [Parameter] public string? ShowResetButton { get; set; }
     [Parameter] public JsonElement? ShowRevertButton { get; set; }
     [Parameter] public JsonElement? ResetShortcut { get; set; }
@@ -404,6 +425,27 @@ public partial class WarPropertyGrid : IAsyncDisposable
             ["infoTooltip"] = InfoTooltip,
             ["keyboard"] = Keyboard,
             ["a11y"] = A11y,
+            ["messages"] = Messages,
+            ["showMessageKeys"] = ShowMessageKeys,
+            ["fallbackLocales"] = FallbackLocales,
+            ["missingMessageStrategy"] = MissingMessageStrategy,
+            ["pluralRules"] = PluralRules,
+            ["layoutDirection"] = LayoutDirection,
+            ["labelResolver"] = LabelResolver,
+            ["loadMessages"] = LoadMessages,
+            ["numberFormatter"] = NumberFormatter,
+            ["numberParser"] = NumberParser,
+            ["acceptLatinDigits"] = AcceptLatinDigits,
+            ["timeZone"] = TimeZone,
+            ["calendar"] = Calendar,
+            ["dateParser"] = DateParser,
+            ["indentSize"] = IndentSize,
+            ["caretIcon"] = CaretIcon,
+            ["bidiIsolation"] = BidiIsolation,
+            ["revealBidiControls"] = RevealBidiControls,
+            ["valueRenderer"] = ValueRenderer,
+            ["minColumnWidth"] = MinColumnWidth,
+            ["keyboardMap"] = KeyboardMap,
             ["showResetButton"] = ShowResetButton,
             ["showRevertButton"] = ShowRevertButton,
             ["resetShortcut"] = ResetShortcut,

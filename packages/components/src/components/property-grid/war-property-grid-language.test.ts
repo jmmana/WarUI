@@ -27,7 +27,7 @@ const open = async (props = {}) => {
   return { grid, api: createPropertyGridApi(grid) };
 };
 
-const getText = (grid: Element) => grid.shadowRoot!.textContent!;
+const getText = (grid: Element) => grid.shadowRoot!.textContent;
 const getEditor = (grid: Parameters<typeof getRoot>[0], at = 0) =>
   getRoot(grid).querySelectorAll<HTMLInputElement>('[part="editor"]')[at]!;
 
@@ -67,9 +67,10 @@ describe('languages (PROP-A24)', () => {
   });
 
   it('loads a bundle, and keeps the last locale asked', async () => {
-    const loadMessages = vi.fn(async (locale: string) => {
-      if (locale === 'it') throw new Error('offline');
-      return { propertyGridMixed: locale };
+    const loadMessages = vi.fn((locale: string) => {
+      return locale === 'it'
+        ? Promise.reject(new Error('offline'))
+        : Promise.resolve({ propertyGridMixed: locale });
     });
     const { grid, api } = await open({ locale: 'en', loadMessages });
     await Promise.all([api.setLocale('pl'), api.setLocale('pt')]);

@@ -37,6 +37,7 @@ import type {
   WarPropertyInferenceRules,
   WarPropertyInfoTooltip,
   WarPropertyInlineDiff,
+  WarPropertyLanguageSettings,
   WarPropertyMergeStrategy,
   WarPropertyModifiedFilter,
   WarPropertyOperationFailure,
@@ -176,6 +177,27 @@ type NativeElement = HTMLElement & {
   infoTooltip?: WarPropertyInfoTooltip | undefined;
   keyboard?: WarPropertyHelpKeyboard | undefined;
   a11y?: WarPropertyDescriptionA11y | undefined;
+  messages?: WarPropertyLanguageSettings['messages'];
+  showMessageKeys?: boolean | undefined;
+  fallbackLocales?: readonly string[] | undefined;
+  missingMessageStrategy?: 'fallback' | 'key' | 'empty' | undefined;
+  pluralRules?: WarPropertyLanguageSettings['pluralRules'];
+  layoutDirection?: 'ltr' | 'rtl' | 'auto' | undefined;
+  labelResolver?: WarPropertyLanguageSettings['labelResolver'];
+  loadMessages?: WarPropertyLanguageSettings['loadMessages'];
+  numberFormatter?: WarPropertyLanguageSettings['numberFormatter'];
+  numberParser?: WarPropertyLanguageSettings['numberParser'];
+  acceptLatinDigits?: boolean | undefined;
+  timeZone?: string | undefined;
+  calendar?: string | undefined;
+  dateParser?: WarPropertyLanguageSettings['dateParser'];
+  indentSize?: number | undefined;
+  caretIcon?: WarPropertyLanguageSettings['caretIcon'];
+  bidiIsolation?: boolean | undefined;
+  revealBidiControls?: boolean | undefined;
+  valueRenderer?: WarPropertyLanguageSettings['valueRenderer'];
+  minColumnWidth?: number | undefined;
+  keyboardMap?: WarPropertyLanguageSettings['keyboardMap'];
   showResetButton?: 'hover' | 'always' | 'never' | undefined;
   showRevertButton?: boolean | undefined;
   resetShortcut?: string | false | undefined;
@@ -304,6 +326,27 @@ export interface WarPropertyGridProps extends Omit<
   | 'infoTooltip'
   | 'keyboard'
   | 'a11y'
+  | 'messages'
+  | 'showMessageKeys'
+  | 'fallbackLocales'
+  | 'missingMessageStrategy'
+  | 'pluralRules'
+  | 'layoutDirection'
+  | 'labelResolver'
+  | 'loadMessages'
+  | 'numberFormatter'
+  | 'numberParser'
+  | 'acceptLatinDigits'
+  | 'timeZone'
+  | 'calendar'
+  | 'dateParser'
+  | 'indentSize'
+  | 'caretIcon'
+  | 'bidiIsolation'
+  | 'revealBidiControls'
+  | 'valueRenderer'
+  | 'minColumnWidth'
+  | 'keyboardMap'
   | 'showResetButton'
   | 'showRevertButton'
   | 'resetShortcut'
@@ -498,6 +541,27 @@ export interface WarPropertyGridProps extends Omit<
   infoTooltip?: WarPropertyInfoTooltip | undefined;
   keyboard?: WarPropertyHelpKeyboard | undefined;
   a11y?: WarPropertyDescriptionA11y | undefined;
+  messages?: WarPropertyLanguageSettings['messages'];
+  showMessageKeys?: boolean | undefined;
+  fallbackLocales?: readonly string[] | undefined;
+  missingMessageStrategy?: 'fallback' | 'key' | 'empty' | undefined;
+  pluralRules?: WarPropertyLanguageSettings['pluralRules'];
+  layoutDirection?: 'ltr' | 'rtl' | 'auto' | undefined;
+  labelResolver?: WarPropertyLanguageSettings['labelResolver'];
+  loadMessages?: WarPropertyLanguageSettings['loadMessages'];
+  numberFormatter?: WarPropertyLanguageSettings['numberFormatter'];
+  numberParser?: WarPropertyLanguageSettings['numberParser'];
+  acceptLatinDigits?: boolean | undefined;
+  timeZone?: string | undefined;
+  calendar?: string | undefined;
+  dateParser?: WarPropertyLanguageSettings['dateParser'];
+  indentSize?: number | undefined;
+  caretIcon?: WarPropertyLanguageSettings['caretIcon'];
+  bidiIsolation?: boolean | undefined;
+  revealBidiControls?: boolean | undefined;
+  valueRenderer?: WarPropertyLanguageSettings['valueRenderer'];
+  minColumnWidth?: number | undefined;
+  keyboardMap?: WarPropertyLanguageSettings['keyboardMap'];
   showResetButton?: 'hover' | 'always' | 'never' | undefined;
   showRevertButton?: boolean | undefined;
   resetShortcut?: string | false | undefined;
@@ -783,6 +847,27 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       infoTooltip,
       keyboard,
       a11y,
+      messages,
+      showMessageKeys,
+      fallbackLocales,
+      missingMessageStrategy,
+      pluralRules,
+      layoutDirection,
+      labelResolver,
+      loadMessages,
+      numberFormatter,
+      numberParser,
+      acceptLatinDigits,
+      timeZone,
+      calendar,
+      dateParser,
+      indentSize,
+      caretIcon,
+      bidiIsolation,
+      revealBidiControls,
+      valueRenderer,
+      minColumnWidth,
+      keyboardMap,
       showResetButton,
       showRevertButton,
       resetShortcut,
@@ -972,6 +1057,27 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'infoTooltip', infoTooltip);
       syncProp(node, 'keyboard', keyboard);
       syncProp(node, 'a11y', a11y);
+      syncProp(node, 'messages', messages);
+      syncProp(node, 'showMessageKeys', showMessageKeys);
+      syncProp(node, 'fallbackLocales', fallbackLocales);
+      syncProp(node, 'missingMessageStrategy', missingMessageStrategy);
+      syncProp(node, 'pluralRules', pluralRules);
+      syncProp(node, 'layoutDirection', layoutDirection);
+      syncProp(node, 'labelResolver', labelResolver);
+      syncProp(node, 'loadMessages', loadMessages);
+      syncProp(node, 'numberFormatter', numberFormatter);
+      syncProp(node, 'numberParser', numberParser);
+      syncProp(node, 'acceptLatinDigits', acceptLatinDigits);
+      syncProp(node, 'timeZone', timeZone);
+      syncProp(node, 'calendar', calendar);
+      syncProp(node, 'dateParser', dateParser);
+      syncProp(node, 'indentSize', indentSize);
+      syncProp(node, 'caretIcon', caretIcon);
+      syncProp(node, 'bidiIsolation', bidiIsolation);
+      syncProp(node, 'revealBidiControls', revealBidiControls);
+      syncProp(node, 'valueRenderer', valueRenderer);
+      syncProp(node, 'minColumnWidth', minColumnWidth);
+      syncProp(node, 'keyboardMap', keyboardMap);
       syncProp(node, 'showResetButton', showResetButton);
       syncProp(node, 'showRevertButton', showRevertButton);
       syncProp(node, 'resetShortcut', resetShortcut);
