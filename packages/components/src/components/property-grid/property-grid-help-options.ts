@@ -4,6 +4,7 @@ import type { WarPropertyDescriptor } from './property-descriptor-types.js';
 import type {
   WarPropertyDescriptionA11y,
   WarPropertyDescriptionPanel,
+  WarPropertyHelpKeyboard,
 } from './description-types.js';
 import type {
   WarPropertyHelp,
@@ -26,6 +27,8 @@ export abstract class PropertyGridHelpOptions extends PropertyGridRestoreOptions
   declare help: WarPropertyHelp | undefined;
   /** An info button on the rows that have something to say. */
   declare infoTooltip: WarPropertyInfoTooltip | undefined;
+  /** Keys that reach the help. */
+  declare keyboard: WarPropertyHelpKeyboard | undefined;
   /** How descriptions reach screen readers. */
   declare a11y: WarPropertyDescriptionA11y | undefined;
 }

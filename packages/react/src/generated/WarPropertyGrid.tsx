@@ -27,6 +27,7 @@ import type {
   WarPropertyGuardPrompt,
   WarPropertyGuardRequest,
   WarPropertyHelp,
+  WarPropertyHelpKeyboard,
   WarPropertyHistoryConflict,
   WarPropertyHistoryEntry,
   WarPropertyHistoryOptions,
@@ -171,6 +172,7 @@ type NativeElement = HTMLElement & {
   descriptionPanel?: WarPropertyDescriptionPanel | undefined;
   help?: WarPropertyHelp | undefined;
   infoTooltip?: WarPropertyInfoTooltip | undefined;
+  keyboard?: WarPropertyHelpKeyboard | undefined;
   a11y?: WarPropertyDescriptionA11y | undefined;
   showResetButton?: 'hover' | 'always' | 'never' | undefined;
   showRevertButton?: boolean | undefined;
@@ -297,6 +299,7 @@ export interface WarPropertyGridProps extends Omit<
   | 'descriptionPanel'
   | 'help'
   | 'infoTooltip'
+  | 'keyboard'
   | 'a11y'
   | 'showResetButton'
   | 'showRevertButton'
@@ -328,6 +331,9 @@ export interface WarPropertyGridProps extends Omit<
   | 'onPinChange'
   | 'onHelpLinkClick'
   | 'onContentSanitized'
+  | 'onDescriptionPanelResize'
+  | 'onDescriptionPanelResizeEnd'
+  | 'onDescriptionPanelCollapsedChange'
   | 'onTooltipOpen'
   | 'onTooltipClose'
   | 'onStateRestored'
@@ -486,6 +492,7 @@ export interface WarPropertyGridProps extends Omit<
   descriptionPanel?: WarPropertyDescriptionPanel | undefined;
   help?: WarPropertyHelp | undefined;
   infoTooltip?: WarPropertyInfoTooltip | undefined;
+  keyboard?: WarPropertyHelpKeyboard | undefined;
   a11y?: WarPropertyDescriptionA11y | undefined;
   showResetButton?: 'hover' | 'always' | 'never' | undefined;
   showRevertButton?: boolean | undefined;
@@ -519,6 +526,11 @@ export interface WarPropertyGridProps extends Omit<
   onHelpLinkClick?: (event: CustomEvent<{ url: string; path: string }>) => void;
   onContentSanitized?: (
     event: CustomEvent<{ path: string; removed: string[] }>,
+  ) => void;
+  onDescriptionPanelResize?: (event: CustomEvent<{ size: number }>) => void;
+  onDescriptionPanelResizeEnd?: (event: CustomEvent<{ size: number }>) => void;
+  onDescriptionPanelCollapsedChange?: (
+    event: CustomEvent<{ collapsed: boolean }>,
   ) => void;
   onTooltipOpen?: (event: CustomEvent<{ path: string }>) => void;
   onTooltipClose?: (event: CustomEvent<{ path: string }>) => void;
@@ -758,6 +770,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       descriptionPanel,
       help,
       infoTooltip,
+      keyboard,
       a11y,
       showResetButton,
       showRevertButton,
@@ -789,6 +802,9 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       onPinChange,
       onHelpLinkClick,
       onContentSanitized,
+      onDescriptionPanelResize,
+      onDescriptionPanelResizeEnd,
+      onDescriptionPanelCollapsedChange,
       onTooltipOpen,
       onTooltipClose,
       onStateRestored,
@@ -942,6 +958,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'descriptionPanel', descriptionPanel);
       syncProp(node, 'help', help);
       syncProp(node, 'infoTooltip', infoTooltip);
+      syncProp(node, 'keyboard', keyboard);
       syncProp(node, 'a11y', a11y);
       syncProp(node, 'showResetButton', showResetButton);
       syncProp(node, 'showRevertButton', showRevertButton);
@@ -984,6 +1001,29 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         );
       };
       node.addEventListener('war-content-sanitized', handleonContentSanitized);
+      const handleonDescriptionPanelResize = (event: Event) => {
+        onDescriptionPanelResize?.(event as CustomEvent<{ size: number }>);
+      };
+      node.addEventListener(
+        'war-description-panel-resize',
+        handleonDescriptionPanelResize,
+      );
+      const handleonDescriptionPanelResizeEnd = (event: Event) => {
+        onDescriptionPanelResizeEnd?.(event as CustomEvent<{ size: number }>);
+      };
+      node.addEventListener(
+        'war-description-panel-resize-end',
+        handleonDescriptionPanelResizeEnd,
+      );
+      const handleonDescriptionPanelCollapsedChange = (event: Event) => {
+        onDescriptionPanelCollapsedChange?.(
+          event as CustomEvent<{ collapsed: boolean }>,
+        );
+      };
+      node.addEventListener(
+        'war-description-panel-collapsed-change',
+        handleonDescriptionPanelCollapsedChange,
+      );
       const handleonTooltipOpen = (event: Event) => {
         onTooltipOpen?.(event as CustomEvent<{ path: string }>);
       };
@@ -1309,6 +1349,18 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         node.removeEventListener(
           'war-content-sanitized',
           handleonContentSanitized,
+        );
+        node.removeEventListener(
+          'war-description-panel-resize',
+          handleonDescriptionPanelResize,
+        );
+        node.removeEventListener(
+          'war-description-panel-resize-end',
+          handleonDescriptionPanelResizeEnd,
+        );
+        node.removeEventListener(
+          'war-description-panel-collapsed-change',
+          handleonDescriptionPanelCollapsedChange,
         );
         node.removeEventListener('war-tooltip-open', handleonTooltipOpen);
         node.removeEventListener('war-tooltip-close', handleonTooltipClose);

@@ -65,7 +65,8 @@ export function applyForwarding(prototype: object): void {
       'setValue setProperty undo redo transaction expandToPath setSchema ' +
       'importHistory resetToDefault revertToOriginal resetAll ' +
       'resetCategory applyPatch updateSource resolveConflict ' +
-      'replaceData enableUnloadGuard clearFocus',
+      'replaceData enableUnloadGuard clearFocus toggleDescriptionPanel ' +
+      'focusDescriptionPanel',
     (name) => createLater(name, () => false),
   );
   add(

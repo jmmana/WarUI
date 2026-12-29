@@ -151,4 +151,6 @@ export interface PropertyGridForwardedApi {
   enableUnloadGuard(isOn?: boolean): Promise<boolean>;
   getFocusedProperty(): WarPropertyFocused | undefined;
   clearFocus(): Promise<boolean>;
+  toggleDescriptionPanel(): Promise<boolean>;
+  focusDescriptionPanel(): Promise<boolean>;
 }

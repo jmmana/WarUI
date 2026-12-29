@@ -1,5 +1,8 @@
 /** The panel that explains the active row. */
 import { html, nothing, type TemplateResult } from 'lit';
+import { styleMap } from 'lit/directives/style-map.js';
+import { handleHelpKey, renderPanelFrame } from './panel-frame.js';
+import { getPanelSizes, isPanelCollapsed } from './panel-state.js';
 import { formatPath } from './object-path.js';
 import { handleDescriptionNews, isUnfocused } from './description-focus.js';
 import {
@@ -85,11 +88,30 @@ export function renderHelpPanel(
 ): TemplateResult | typeof nothing {
   handleDescriptionNews(context, row?.kind === 'property' ? row : undefined);
   if (!hasHelpPanel(context)) return nothing;
-  return html`<div
+  const { host } = context;
+  const options = host.descriptionPanel ?? {};
+  const isFramed = !!(options.resizable || options.collapsible);
+  const isSized = !!(options.resizable || options.size !== undefined);
+  const side = host.helpPanelPosition === 'right' ? 'inlineSize' : 'blockSize';
+  const panel = html`<div
     part="description"
     role="region"
+    id=${isFramed ? 'help-panel' : nothing}
     aria-label=${context.text('propertyGridDescriptionPanel')}
+    style=${
+      isSized ? styleMap({ [side]: `${getPanelSizes(host).size}px` }) : nothing
+    }
+    ?hidden=${isPanelCollapsed(host)}
+    @keydown=${(event: KeyboardEvent) => handleHelpKey(context, event)}
+    @focusout=${(event: FocusEvent) => {
+      const region = event.currentTarget as HTMLElement;
+      if (!region.contains(event.relatedTarget as Node | null))
+        region.removeAttribute('tabindex');
+    }}
   >
     ${renderPanelBody(context, row)}
   </div>`;
+  if (!isFramed) return panel;
+  const title = row?.kind === 'property' && !isUnfocused(host) ? row.label : '';
+  return renderPanelFrame(context, title, panel);
 }

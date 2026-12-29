@@ -8,4 +8,10 @@ export abstract class PropertyGridDescriptionApi extends PropertyGridGuardApi {
 
   /** Leaves no property focused: the panel shows its placeholder. */
   abstract clearFocus(): Promise<boolean>;
+
+  /** Collapses or expands a collapsible description panel. */
+  abstract toggleDescriptionPanel(): Promise<boolean>;
+
+  /** Expands the description panel and moves the focus into it. */
+  abstract focusDescriptionPanel(): Promise<boolean>;
 }

@@ -110,6 +110,7 @@ export type {
 export type {
   WarPropertyDescriptionA11y,
   WarPropertyDescriptionPanel,
+  WarPropertyHelpKeyboard,
   WarPropertyFocused,
 } from './description-types.js';
 export { invalidateOptions } from './async-options.js';

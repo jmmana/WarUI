@@ -14,6 +14,36 @@ export interface WarPropertyDescriptionPanel {
   readonly showTitleWhenEmpty?: boolean;
   /** The level of the heading of the panel; 3 unset. */
   readonly headingLevel?: 1 | 2 | 3 | 4 | 5 | 6;
+  /** Adds a splitter between the grid and the panel. */
+  readonly resizable?: boolean;
+  /** Pixels, or `"30%"` of the grid; a height, or a width beside the rows. */
+  readonly size?: number | string;
+  readonly minSize?: number | string;
+  readonly maxSize?: number | string;
+  /** Adds a bar with a button that closes and opens the panel. */
+  readonly collapsible?: boolean;
+  /** Set, the app decides; unset, the panel keeps it. */
+  readonly collapsed?: boolean;
+  /** Names the focused property in the bar of a collapsed panel. */
+  readonly showTitleWhenCollapsed?: boolean;
+  /** Dragging well under `minSize` collapses a collapsible panel. */
+  readonly snapToCollapse?: boolean;
+}
+
+export interface WarPropertyHelpKeyboard {
+  /**
+   * Off unset. `true` is `F1` to the panel, `Mod+Shift+H` to collapse it and
+   * `Shift+F1` to the documentation; each can be changed or be `false`.
+   */
+  readonly helpShortcuts?:
+    | boolean
+    | {
+        readonly focus?: string | false;
+        readonly collapse?: string | false;
+        readonly docs?: string | false;
+      };
+  /** `false` leaves the focus in the panel on Escape. */
+  readonly returnFocusOnEscape?: boolean;
 }
 
 export interface WarPropertyDescriptionA11y {
