@@ -121,7 +121,7 @@ export class TreeViewInteraction extends TreeViewChecking {
   /** A click on the row itself: selects, activates and may open. */
   #handleRowClick(row: TreeViewRow, event: MouseEvent): void {
     const expansion = this.getExpansion();
-    if (expansion?.keepsSelection(row, event) !== true)
+    if (!expansion?.keepsSelection(row, event))
       this.select(row.key, {
         range: event.shiftKey,
         toggle: event.ctrlKey || event.metaKey,

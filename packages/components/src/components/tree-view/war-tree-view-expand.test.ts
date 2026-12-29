@@ -189,6 +189,19 @@ describe('war-tree-view data, loading and movement', () => {
     expect(getRow(tree, 'a').hasAttribute('aria-expanded')).toBe(false);
   });
 
+  it('shows a loader that throws as an error to retry', async () => {
+    const tree = await createTree({
+      items: [{ id: 'a', label: 'A', hasChildren: true }],
+      loadChildren: () => {
+        throw new Error('no');
+      },
+    });
+    tree.expand('a');
+    await vi.waitFor(() =>
+      expect(getPart(tree, 'a', 'retry').getAttribute('tabindex')).toBe('0'),
+    );
+  });
+
   it('says once when a movement of no length ends', async () => {
     const tree = await createTree({ animation: { duration: 0 } });
     await settle(tree);

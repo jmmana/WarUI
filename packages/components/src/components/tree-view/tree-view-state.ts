@@ -153,11 +153,9 @@ export class TreeViewState extends TreeViewEditProperties {
 
   /** The keys of the nodes whose children are loading. */
   get loadingKeys(): string[] {
-    const keys: string[] = [];
-    this.model.forEachNode((node) => {
-      if (node.loadState === 'loading') keys.push(node.id);
-    });
-    return keys;
+    return [...this.model.nodes.values()]
+      .filter((node) => node.loadState === 'loading')
+      .map((node) => node.id);
   }
 
   /** Loads again the children of a node that failed. */
@@ -176,7 +174,7 @@ export class TreeViewState extends TreeViewEditProperties {
     return node && this.data.item(node);
   }
 
-  /** The keys of the open nodes. */
+  /** The keys of the open nodes; `items` given just before already count. */
   getExpandedKeys(): string[] {
     return [...this.model.expanded];
   }

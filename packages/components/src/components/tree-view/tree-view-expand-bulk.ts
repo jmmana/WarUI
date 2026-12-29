@@ -1,4 +1,5 @@
 /** Changes of many nodes at once, and what new data does to the open ones. */
+import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import type { TreeNode, TreeViewRow } from './tree-view-data.js';
 import type {
   WarTreeBulkOptions,
@@ -128,6 +129,9 @@ export function handleDataUpdate(
       });
     }
   }
+  const { keyField, items } = host;
+  if (isDevMode() && items.some((item) => item[keyField] === undefined))
+    devWarn('war-tree-view', `items without "${keyField}" get keys by place.`);
   const { rows, focused } = before;
   const at = rows.findIndex((row) => row.key === focused);
   if (at < 0 || has(focused!)) return;
@@ -135,6 +139,9 @@ export function handleDataUpdate(
     .slice(0, at)
     .reverse()
     .find((row) => row.level <= rows[at]!.level && has(row.key));
-  if (near) host.focusKey(near.key);
+  // A tree without the focus does not take it.
+  if (near && host.shadowRoot?.activeElement) host.focusKey(near.key);
+  else if (near)
+    (host as unknown as { focusedKey: string }).focusedKey = near.key;
   host.announce(host.message('treeView.nodeRemoved'));
 }

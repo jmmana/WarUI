@@ -124,7 +124,7 @@ export class TreeViewData {
     const keys = config.defaultExpandedKeys;
     if (this.#hasData || !config.items.length) return;
     this.#hasData = true;
-    this.#events.bound?.();
+    if (keys?.length || config.defaultExpandDepth) this.#events.bound?.();
     if (!keys?.length) return;
     const depth = computeDepth(config.defaultExpandDepth);
     model.forEachNode((node) => {
@@ -163,8 +163,15 @@ export class TreeViewData {
         .map(({ node, level, posinset, setsize }) => {
           const expandable = !this.model.isLeafNode(node);
           const expanded = expandable && this.model.expanded.has(node.id);
-          const key = node.id;
-          return { node, key, level, posinset, setsize, expanded, expandable };
+          return {
+            node,
+            key: node.id,
+            level,
+            posinset,
+            setsize,
+            expanded,
+            expandable,
+          };
         });
     const list = this.patch?.(all, old, make) ?? make(all);
     this.#cache = { rows: all, list };
