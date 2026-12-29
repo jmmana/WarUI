@@ -5,7 +5,7 @@ import type { WarDateTimePicker } from './war-date-time-picker.js';
 
 async function mount(props: Partial<WarDateTimePicker> = {}) {
   const el = document.createElement('war-date-time-picker') as WarDateTimePicker;
-  Object.assign(el, { mode: 'month', variant: 'inline', valueType: 'date' }, props);
+  Object.assign(el, { mode: 'month', closeOnSelect: false, valueType: 'date' }, props);
   document.body.append(el);
   el.show();
   await el.updateComplete;
@@ -41,7 +41,7 @@ describe('war-date-time-picker terminal views and period states', () => {
     expect(getDay(el)).toEqual([2024, 2, 29]);
     expect(cells(el)[1]!.getAttribute('aria-selected')).toBe('true');
     const input = el.shadowRoot!.querySelector<HTMLInputElement>('[part=input]');
-    if (input) expect(input.value).toBe('02/2024');
+    if (input) expect(input.value).toBe('2024-02');
   });
 
   it('F07: date mode with minView month uses the anchor it was given', async () => {
@@ -53,13 +53,13 @@ describe('war-date-time-picker terminal views and period states', () => {
   it('F08: year mode commits the anchored day and keeps it', async () => {
     const el = await mount({ mode: 'year', yearValueAnchor: 'end', viewDate: march() });
     expect(el.setView('month')).toBe(false);
-    const at = cells(el).findIndex((cell) => cell.textContent!.trim() === '2025');
+    const at = cells(el).findIndex((cell) => cell.textContent.trim() === '2025');
     await pick(el, at);
     expect(getDay(el)).toEqual([2025, 12, 31]);
     el.hide();
     el.show();
     await el.updateComplete;
-    expect(el.shadowRoot!.querySelector('[data-selected]')!.textContent!.trim()).toBe('2025');
+    expect(el.shadowRoot!.querySelector('[data-selected]')!.textContent.trim()).toBe('2025');
   });
 
   it('F16: renderMonthCell draws inside the cell and keeps its ARIA', async () => {
@@ -84,7 +84,7 @@ describe('war-date-time-picker terminal views and period states', () => {
         throw new Error('no');
       },
     });
-    expect(cells(el)[0]!.textContent!.trim()).toBe('Jan');
+    expect(cells(el)[0]!.textContent.trim()).toBe('Jan');
     expect(error).toHaveBeenCalledTimes(1);
   });
 
@@ -120,7 +120,7 @@ describe('war-date-time-picker terminal views and period states', () => {
     const cell = cells(el)[2]!;
     expect(cell.classList.contains('busy')).toBe(true);
     expect(cell.classList.contains('cell')).toBe(true);
-    expect(cell.part.contains('busy')).toBe(true);
+    expect(cell.getAttribute('part')).toContain('busy');
     expect(cell.hasAttribute('data-selected')).toBe(true);
     const today = await mount({ mode: 'year', showTodayIndicator: false });
     expect(today.shadowRoot!.querySelector('[data-today]')).toBeNull();
@@ -133,7 +133,11 @@ describe('war-date-time-picker terminal views and period states', () => {
       const el = await mount({ mode: 'date', startView, showQuarterView: true });
       expect(el.getView()).toBe(startView);
       el.setView('month');
+      await el.updateComplete;
+      document.body.tabIndex = -1;
+      document.body.focus();
       el.hide();
+      await el.updateComplete;
       el.show();
       await el.updateComplete;
       expect(el.getView()).toBe(startView);

@@ -1,4 +1,4 @@
-import { html, nothing } from 'lit';
+import { html } from 'lit';
 import type { ViewName } from '@warlockcode/warui-core/datetime/period';
 import type { WarDateTimePickerCellContext } from './cell-content.js';
 import type { CellStatus } from './date-time-picker-cell-facts.js';
