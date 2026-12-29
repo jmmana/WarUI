@@ -12,6 +12,7 @@ import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   DashboardDragOptions,
   DashboardItem,
+  DashboardResizeHandle,
   WarDashboardBreakpoint,
   WarDashboardReflowStrategy,
 } from '@warlockcode/warui';
@@ -63,7 +64,7 @@ type NativeElement = HTMLElement & {
   serializeTokens?: boolean;
   cacheTileClass?: boolean;
   highContrastAuto?: boolean;
-  resizeHandles?: readonly ('se' | 'e' | 's')[] | undefined;
+  resizeHandles?: readonly DashboardResizeHandle[] | undefined;
   partClass?: string | Record<string, string> | null;
   cssLayer?: boolean | string;
   styleInjection?: 'adopted' | 'style-tag' | 'none';
@@ -193,7 +194,9 @@ export class WarDashboardLayout {
   readonly serializeTokens = input<boolean>();
   readonly cacheTileClass = input<boolean>();
   readonly highContrastAuto = input<boolean>();
-  readonly resizeHandles = input<readonly ('se' | 'e' | 's')[] | undefined>();
+  readonly resizeHandles = input<
+    readonly DashboardResizeHandle[] | undefined
+  >();
   readonly partClass = input<string | Record<string, string> | null>();
   readonly cssLayer = input<boolean | string>();
   readonly styleInjection = input<'adopted' | 'style-tag' | 'none'>();

@@ -2,6 +2,7 @@
 import type {
   DashboardDragOptions,
   DashboardItem,
+  DashboardResizeHandle,
   WarDashboardBreakpoint,
   WarDashboardReflowStrategy,
 } from '@warlockcode/warui';
@@ -61,7 +62,7 @@ type NativeElement = HTMLElement & {
   serializeTokens?: boolean;
   cacheTileClass?: boolean;
   highContrastAuto?: boolean;
-  resizeHandles?: readonly ('se' | 'e' | 's')[] | undefined;
+  resizeHandles?: readonly DashboardResizeHandle[] | undefined;
   partClass?: string | Record<string, string> | null;
   cssLayer?: boolean | string;
   styleInjection?: 'adopted' | 'style-tag' | 'none';
@@ -187,7 +188,7 @@ export const WarDashboardLayout = defineComponent({
     highContrastAuto: { type: Boolean, default: undefined },
     resizeHandles: {
       type: null as unknown as PropType<
-        readonly ('se' | 'e' | 's')[] | undefined
+        readonly DashboardResizeHandle[] | undefined
       >,
     },
     partClass: {
