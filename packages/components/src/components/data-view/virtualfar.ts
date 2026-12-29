@@ -15,7 +15,16 @@ dataViewFeatures.drawRow = (host: HTMLElement, key: string | number): void => {
   wanted.set(host, String(key));
 };
 
+/** The focused row of each view at its last drawing, and the rows it was drawn from. */
+const places = new WeakMap<
+  HTMLElement,
+  { key: string; at: number; count: number; data?: unknown; sort?: unknown }
+>();
+
 interface FarHost extends HTMLElement {
+  scrollAnchor?: string;
+  data?: unknown;
+  sortDescriptors?: unknown;
   readonly shadowRoot: ShadowRoot | null;
   readonly updateComplete?: Promise<unknown>;
 }
@@ -30,6 +39,30 @@ const getRow = (host: FarHost, key: string): HTMLElement | null | undefined =>
   host.shadowRoot?.querySelector<HTMLElement>(
     `[data-war-row][data-key="${CSS.escape(key)}"]`,
   );
+
+/**
+ * The scroll position that keeps the focused row where it is seen, when rows were added or
+ * removed above it, also when as many rows came as went. A new order chosen with a sort is
+ * not held, nor a drawing of the same data with as many rows.
+ */
+function getAnchor(
+  host: FarHost,
+  key: string,
+  at: number,
+  count: number,
+  offsetOf: (index: number) => number,
+): number | undefined {
+  const last = places.get(host);
+  const { data, sortDescriptors: sort } = host;
+  places.set(host, { key, at, count, data, sort });
+  if (last?.key !== key || at < 0) return undefined;
+  const replaced = last.data !== data && last.sort === sort;
+  if (last.count === count && !replaced) return undefined;
+  if (host.scrollAnchor !== 'focused') return undefined;
+  const top = offsetOf(last.at) - host.scrollTop;
+  if (top < 0 || top >= host.clientHeight) return undefined;
+  return host.scrollTop + offsetOf(at) - offsetOf(last.at);
+}
 
 /** What holds the focus before a drawing, with the text selection of a field. */
 interface Held {
@@ -67,7 +100,7 @@ function syncFocus(host: FarHost, key: string, held: Held): void {
 /** After the drawing: the space between the far row and the run, and the focus where it was. */
 function syncFarRows(
   host: FarHost,
-  focused: { key: string; held: Held } | undefined,
+  focused: { key: string; held: Held; anchor?: number } | undefined,
   after: string[],
   gap: number,
 ): void {
@@ -86,22 +119,22 @@ function syncFarRows(
       row?.setAttribute('data-war-gap', '');
       if (row) row.style.marginBlockStart = `${gap}px`;
     }
-    if (focused) syncFocus(host, focused.key, focused.held);
+    if (!focused) return;
+    syncFocus(host, focused.key, focused.held);
+    if (focused.anchor !== undefined) host.scrollTop = focused.anchor;
   });
 }
 
 /** The line that holds the focused row, when it is outside the run. */
 function getFarLine(
-  flat: readonly (readonly [string | number, unknown])[],
-  key: string | undefined,
+  at: number,
+  count: number,
   window: WarDataViewEngineWindow,
   columns: number,
 ): [number, number] | undefined {
-  if (key === undefined) return undefined;
-  const at = flat.findIndex(([entry]) => String(entry) === key);
   if (at < 0 || (at >= window.start && at < window.end)) return undefined;
   const from = at - (at % columns);
-  return [from, Math.min(flat.length, from + columns)];
+  return [from, Math.min(count, from + columns)];
 }
 
 const getKeys = (
@@ -122,7 +155,8 @@ export function createFarWindow(
   const key = wanted.get(host) ?? getFocusedKey(host);
   wanted.delete(host);
   const held = getHeld(host);
-  const focused = key === undefined || !held ? undefined : { key, held };
+  const focused: { key: string; held: Held; anchor?: number } | undefined =
+    key === undefined || !held ? undefined : { key, held };
   const { start, end } = window;
   // The browser would anchor on the focused row and scroll back as the rows around it change.
   host.style.overflowAnchor = 'none';
@@ -130,7 +164,9 @@ export function createFarWindow(
   window.rows = <T extends readonly [string | number, unknown]>(
     flat: T[],
   ): T[] => {
-    line = getFarLine(flat, key, window, columns);
+    const at = key === undefined ? -1 : flat.findIndex(([entry]) => String(entry) === key);
+    if (focused) focused.anchor = getAnchor(host, focused.key, at, count, offsetOf);
+    line = getFarLine(at, flat.length, window, columns);
     const run = flat.slice(start, end);
     if (!line) {
       syncFarRows(host, focused, [], 0);

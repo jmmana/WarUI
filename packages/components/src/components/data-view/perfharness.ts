@@ -19,6 +19,7 @@ export interface WarDataViewFrameStats {
 interface PerfHost extends HTMLElement {
   keyField?: string;
   data?: Item[];
+  emit?(name: string, detail: unknown): void;
 }
 
 /** Applies add, update and remove operations by key, keeping the order. */
@@ -48,11 +49,13 @@ export function applyTransaction(
   }
   next.push(...(transaction.add ?? []));
   host.data = next;
-  return {
+  const applied = {
     added: transaction.add?.length ?? 0,
     updated,
     removed: dropped,
   };
+  host.emit?.('transaction-applied', applied);
+  return applied;
 }
 
 /** Collects frame durations; the stats stay local and never leave the page. */

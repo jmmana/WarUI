@@ -135,6 +135,7 @@ state-rejected: { reasons: (string)[] }
 state-restored: { missingKeys?: (number | string)[] | undefined; slices: ("filters" | "grouping" | "layout" | "page" | "scroll" | "selection" | "sort")[]; state: { filters?: undefined | { search: string; facets: Record<string, unknown>; expression?: unknown; }; grouping?: undefined | { groupBy: string[]; collapsed: string[]; expanded: string[]; }; layout?: undefined | { layout: string; density: string; columns?: WarDataViewStateColumn[] | undefined; }; page?: undefined | { page: number; pageSize: number; }; schemaVersion?: number | undefined; scroll?: WarDataViewScrollState & { focusKey?: string | number | undefined; } | undefined; selection?: undefined | { keys: (string | number)[]; }; sort?: ({ field: string; direction: "asc" | "desc"; })[] | undefined; v: 1 } }
 sticky-header-change: { key: null | string; keyPath: (string)[] | null }
 theme-change: { from: string | undefined; to: string }
+transaction-applied: { added: number; removed: number; updated: number }
 transition-end: Record<string, never>
 transition-start: Record<string, never>
 tree-error: { ids: (number | string)[]; kind: "cycle" | "orphan" }
