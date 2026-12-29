@@ -1,6 +1,6 @@
 /** Which property the description panel is about, and what is said of it. */
 import { LiveRegionController } from '../../controllers/live-region.js';
-import { getPlainDescription } from './format-description.js';
+import { getPlainDescription } from './help-text.js';
 import { getState } from './grid-state.js';
 import { formatPath } from './object-path.js';
 import { formatName } from './property-infer.js';
@@ -69,9 +69,10 @@ export function formatShortText(text: string, max = Infinity): string {
  * waits is dropped when the focus moves, also to one with nothing to say.
  */
 export function handleDescriptionNews(
-  { host }: GridContext,
+  context: GridContext,
   row: PropertyRow | undefined,
 ): void {
+  const { host } = context;
   const { announceDescriptions, descriptionMaxLength } = host.a11y ?? {};
   // The row the panel shows: `selectedProperty` may be one drawing ahead.
   const id =
@@ -86,7 +87,7 @@ export function handleDescriptionNews(
     region = new LiveRegionController(host, { debounce: WAIT });
     regions.set(host, region);
   }
-  const words = getPlainDescription(host, description, row.descriptor);
+  const words = getPlainDescription(context, description, row.descriptor);
   region.announce(
     `${row.label}. ${formatShortText(words, descriptionMaxLength)}`,
   );

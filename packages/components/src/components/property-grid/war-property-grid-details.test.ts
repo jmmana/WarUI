@@ -52,7 +52,9 @@ describe('war-property-grid descriptions', () => {
     expect(getPanel(grid)!.getAttribute('aria-live')).toBeNull();
     await focusRow(grid, 'wait');
     const panel = getPanel(grid)!;
-    expect(panel.querySelector('h3 + p strong')!.textContent).toBe('Delay');
+    expect(
+      panel.querySelector('h3 + [part="description-text"] strong')!.textContent,
+    ).toBe('Delay');
     expect(panel.querySelector('code')!.textContent).toBe('ms');
     const links = panel.querySelectorAll('a');
     expect(links).toHaveLength(1);

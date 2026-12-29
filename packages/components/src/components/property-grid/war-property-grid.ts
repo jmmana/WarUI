@@ -47,6 +47,8 @@ export type * from './property-grid-types.js';
  * @csspart failures - List of the failing objects.
  * @csspart variant - Selector of a schema branch.
  * @fires {CustomEvent<{key: string, pinned: boolean}>} war-pin-change - A property was pinned or unpinned from its row menu.
+ * @fires {CustomEvent<{url: string, path: string}>} war-help-link-click - Cancelable; a link of a help text was activated.
+ * @fires {CustomEvent<{path: string, removed: string[]}>} war-content-sanitized - Something was taken out of HTML help.
  * @fires {CustomEvent<{state: WarPropertySortState}>} war-state-restored - A saved view was applied.
  * @fires {CustomEvent<WarPropertyChangeDetail>} war-change - Cancelable; a value is about to change.
  * @fires {CustomEvent<{value: unknown, path: WarPropertyPath, key: string, oldValue: unknown, newValue: unknown, source: WarPropertyChangeSource, targets: object[], oldValues: unknown[]}>} war-value-change - A value changed; `value` is the new root (or the new `objects`).
@@ -189,10 +191,7 @@ export class WarPropertyGrid extends PropertyGridOptions {
     this.isFormDisabled = false;
   }
 
-  /**
-   * Adds an editor that a descriptor can ask for by name; with `types`, only
-   * for properties of those types.
-   */
+  /** Adds an editor by name; with `types`, only for those types. */
   registerEditor(
     name: string,
     editor: WarPropertyEditor,

@@ -26,6 +26,7 @@ import type {
   WarPropertyGridView,
   WarPropertyGuardPrompt,
   WarPropertyGuardRequest,
+  WarPropertyHelp,
   WarPropertyHistoryConflict,
   WarPropertyHistoryEntry,
   WarPropertyHistoryOptions,
@@ -167,6 +168,7 @@ type NativeElement = HTMLElement & {
     | undefined;
   showDescriptionTooltips?: boolean | undefined;
   descriptionPanel?: WarPropertyDescriptionPanel | undefined;
+  help?: WarPropertyHelp | undefined;
   a11y?: WarPropertyDescriptionA11y | undefined;
   showResetButton?: 'hover' | 'always' | 'never' | undefined;
   showRevertButton?: boolean | undefined;
@@ -291,6 +293,7 @@ export interface WarPropertyGridProps extends Omit<
   | 'descriptionRenderer'
   | 'showDescriptionTooltips'
   | 'descriptionPanel'
+  | 'help'
   | 'a11y'
   | 'showResetButton'
   | 'showRevertButton'
@@ -320,6 +323,8 @@ export interface WarPropertyGridProps extends Omit<
   | 'indicatorRenderer'
   | 'selectedObject'
   | 'onPinChange'
+  | 'onHelpLinkClick'
+  | 'onContentSanitized'
   | 'onStateRestored'
   | 'onChange'
   | 'onValueChange'
@@ -474,6 +479,7 @@ export interface WarPropertyGridProps extends Omit<
     | undefined;
   showDescriptionTooltips?: boolean | undefined;
   descriptionPanel?: WarPropertyDescriptionPanel | undefined;
+  help?: WarPropertyHelp | undefined;
   a11y?: WarPropertyDescriptionA11y | undefined;
   showResetButton?: 'hover' | 'always' | 'never' | undefined;
   showRevertButton?: boolean | undefined;
@@ -504,6 +510,10 @@ export interface WarPropertyGridProps extends Omit<
   indicatorRenderer?: WarPropertyIndicatorRenderer | undefined;
   selectedObject?: object | undefined;
   onPinChange?: (event: CustomEvent<{ key: string; pinned: boolean }>) => void;
+  onHelpLinkClick?: (event: CustomEvent<{ url: string; path: string }>) => void;
+  onContentSanitized?: (
+    event: CustomEvent<{ path: string; removed: string[] }>,
+  ) => void;
   onStateRestored?: (
     event: CustomEvent<{ state: WarPropertySortState }>,
   ) => void;
@@ -738,6 +748,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       descriptionRenderer,
       showDescriptionTooltips,
       descriptionPanel,
+      help,
       a11y,
       showResetButton,
       showRevertButton,
@@ -767,6 +778,8 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       indicatorRenderer,
       selectedObject,
       onPinChange,
+      onHelpLinkClick,
+      onContentSanitized,
       onStateRestored,
       onChange,
       onValueChange,
@@ -916,6 +929,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'descriptionRenderer', descriptionRenderer);
       syncProp(node, 'showDescriptionTooltips', showDescriptionTooltips);
       syncProp(node, 'descriptionPanel', descriptionPanel);
+      syncProp(node, 'help', help);
       syncProp(node, 'a11y', a11y);
       syncProp(node, 'showResetButton', showResetButton);
       syncProp(node, 'showRevertButton', showRevertButton);
@@ -948,6 +962,16 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         onPinChange?.(event as CustomEvent<{ key: string; pinned: boolean }>);
       };
       node.addEventListener('war-pin-change', handleonPinChange);
+      const handleonHelpLinkClick = (event: Event) => {
+        onHelpLinkClick?.(event as CustomEvent<{ url: string; path: string }>);
+      };
+      node.addEventListener('war-help-link-click', handleonHelpLinkClick);
+      const handleonContentSanitized = (event: Event) => {
+        onContentSanitized?.(
+          event as CustomEvent<{ path: string; removed: string[] }>,
+        );
+      };
+      node.addEventListener('war-content-sanitized', handleonContentSanitized);
       const handleonStateRestored = (event: Event) => {
         onStateRestored?.(
           event as CustomEvent<{ state: WarPropertySortState }>,
@@ -1261,6 +1285,11 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       node.addEventListener('war-dirty-change', handleonDirtyChange);
       return () => {
         node.removeEventListener('war-pin-change', handleonPinChange);
+        node.removeEventListener('war-help-link-click', handleonHelpLinkClick);
+        node.removeEventListener(
+          'war-content-sanitized',
+          handleonContentSanitized,
+        );
         node.removeEventListener('war-state-restored', handleonStateRestored);
         node.removeEventListener('war-change', handleonChange);
         node.removeEventListener('war-value-change', handleonValueChange);

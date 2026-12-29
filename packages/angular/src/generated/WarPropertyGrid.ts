@@ -33,6 +33,7 @@ import type {
   WarPropertyGridView,
   WarPropertyGuardPrompt,
   WarPropertyGuardRequest,
+  WarPropertyHelp,
   WarPropertyHistoryConflict,
   WarPropertyHistoryEntry,
   WarPropertyHistoryOptions,
@@ -165,6 +166,7 @@ type NativeElement = HTMLElement & {
     | undefined;
   showDescriptionTooltips?: boolean | undefined;
   descriptionPanel?: WarPropertyDescriptionPanel | undefined;
+  help?: WarPropertyHelp | undefined;
   a11y?: WarPropertyDescriptionA11y | undefined;
   showResetButton?: 'hover' | 'always' | 'never' | undefined;
   showRevertButton?: boolean | undefined;
@@ -205,6 +207,8 @@ type NativeElement = HTMLElement & {
     <war-property-grid
       #control
       (war-pin-change)="handleonPinChange($event)"
+      (war-help-link-click)="handleonHelpLinkClick($event)"
+      (war-content-sanitized)="handleonContentSanitized($event)"
       (war-state-restored)="handleonStateRestored($event)"
       (war-change)="handleonChange($event)"
       (war-value-change)="handleonValueChange($event)"
@@ -388,6 +392,7 @@ export class WarPropertyGrid {
   >();
   readonly showDescriptionTooltips = input<boolean | undefined>();
   readonly descriptionPanel = input<WarPropertyDescriptionPanel | undefined>();
+  readonly help = input<WarPropertyHelp | undefined>();
   readonly a11y = input<WarPropertyDescriptionA11y | undefined>();
   readonly showResetButton = input<'hover' | 'always' | 'never' | undefined>();
   readonly showRevertButton = input<boolean | undefined>();
@@ -427,6 +432,9 @@ export class WarPropertyGrid {
   >();
   readonly selectedObject = input<object | undefined>();
   readonly pinChange = output<CustomEvent<{ key: string; pinned: boolean }>>();
+  readonly helpLinkClick = output<CustomEvent<{ url: string; path: string }>>();
+  readonly contentSanitized =
+    output<CustomEvent<{ path: string; removed: string[] }>>();
   readonly stateRestored =
     output<CustomEvent<{ state: WarPropertySortState }>>();
   readonly change = output<CustomEvent<WarPropertyChangeDetail>>();
@@ -667,6 +675,7 @@ export class WarPropertyGrid {
         this.showDescriptionTooltips(),
       );
       syncProp(control, 'descriptionPanel', this.descriptionPanel());
+      syncProp(control, 'help', this.help());
       syncProp(control, 'a11y', this.a11y());
       syncProp(control, 'showResetButton', this.showResetButton());
       syncProp(control, 'showRevertButton', this.showRevertButton());
@@ -706,6 +715,21 @@ export class WarPropertyGrid {
     const customEvent = event as CustomEvent<{ key: string; pinned: boolean }>;
 
     this.pinChange.emit(customEvent);
+  }
+
+  protected handleonHelpLinkClick(event: Event): void {
+    const customEvent = event as CustomEvent<{ url: string; path: string }>;
+
+    this.helpLinkClick.emit(customEvent);
+  }
+
+  protected handleonContentSanitized(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      path: string;
+      removed: string[];
+    }>;
+
+    this.contentSanitized.emit(customEvent);
   }
 
   protected handleonStateRestored(event: Event): void {

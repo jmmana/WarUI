@@ -171,10 +171,10 @@ describe('war-property-grid: description panel', () => {
     });
     await focus(grid, 'width');
     await vi.advanceTimersByTimeAsync(400);
-    expect(getSaid()).toBe('Width. Wide in px, see docs');
+    expect(getSaid()).toBe('Width. Wide in px, see docs (opens in new tab)');
     const id = getEditor(grid, 'width').getAttribute('aria-describedby')!;
     const hidden = grid.renderRoot.querySelector(`[id="${id.split(' ')[0]}"]`);
-    expect(hidden!.textContent.trim()).toBe('Wide in px, see docs');
+    expect(hidden!.textContent.trim()).toBe('Wide in px, see docs (opens in new tab)');
   });
 
   it('PROP-A18-F01 keeps the heading element between drawings', async () => {

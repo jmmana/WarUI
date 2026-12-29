@@ -23,6 +23,7 @@ import type {
   WarPropertyGridView,
   WarPropertyGuardPrompt,
   WarPropertyGuardRequest,
+  WarPropertyHelp,
   WarPropertyHistoryConflict,
   WarPropertyHistoryEntry,
   WarPropertyHistoryOptions,
@@ -163,6 +164,7 @@ type NativeElement = HTMLElement & {
     | undefined;
   showDescriptionTooltips?: boolean | undefined;
   descriptionPanel?: WarPropertyDescriptionPanel | undefined;
+  help?: WarPropertyHelp | undefined;
   a11y?: WarPropertyDescriptionA11y | undefined;
   showResetButton?: 'hover' | 'always' | 'never' | undefined;
   showRevertButton?: boolean | undefined;
@@ -447,6 +449,7 @@ export const WarPropertyGrid = defineComponent({
         WarPropertyDescriptionPanel | undefined
       >,
     },
+    help: { type: null as unknown as PropType<WarPropertyHelp | undefined> },
     a11y: {
       type: null as unknown as PropType<WarPropertyDescriptionA11y | undefined>,
     },
@@ -541,6 +544,11 @@ export const WarPropertyGrid = defineComponent({
   emits: {
     'pin-change': (event: CustomEvent<{ key: string; pinned: boolean }>) =>
       event instanceof CustomEvent,
+    'help-link-click': (event: CustomEvent<{ url: string; path: string }>) =>
+      event instanceof CustomEvent,
+    'content-sanitized': (
+      event: CustomEvent<{ path: string; removed: string[] }>,
+    ) => event instanceof CustomEvent,
     'state-restored': (event: CustomEvent<{ state: WarPropertySortState }>) =>
       event instanceof CustomEvent,
     change: (event: CustomEvent<WarPropertyChangeDetail>) =>
@@ -805,6 +813,7 @@ export const WarPropertyGrid = defineComponent({
           props.showDescriptionTooltips,
         );
         syncProp(node, 'descriptionPanel', props.descriptionPanel);
+        syncProp(node, 'help', props.help);
         syncProp(node, 'a11y', props.a11y);
         syncProp(node, 'showResetButton', props.showResetButton);
         syncProp(node, 'showRevertButton', props.showRevertButton);
@@ -847,6 +856,16 @@ export const WarPropertyGrid = defineComponent({
             event: CustomEvent<{ key: string; pinned: boolean }>,
           ) => {
             emit('pin-change', event);
+          },
+          'on:war-help-link-click': (
+            event: CustomEvent<{ url: string; path: string }>,
+          ) => {
+            emit('help-link-click', event);
+          },
+          'on:war-content-sanitized': (
+            event: CustomEvent<{ path: string; removed: string[] }>,
+          ) => {
+            emit('content-sanitized', event);
           },
           'on:war-state-restored': (
             event: CustomEvent<{ state: WarPropertySortState }>,

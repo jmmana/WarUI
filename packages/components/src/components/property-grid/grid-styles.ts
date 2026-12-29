@@ -93,6 +93,26 @@ const layoutStyles = css`
   [part='description'] :is(h1, h2, h3, h4, h5, h6) {
     font-size: inherit;
   }
+  [part='description-lines'] {
+    white-space: pre-line;
+  }
+  [part='description-text'] :is(ul, ol, pre, table) {
+    margin: 0;
+  }
+  [part='description-text'] pre {
+    max-block-size: 6rem;
+    overflow: auto;
+  }
+  [part='description-text'] img {
+    max-inline-size: 100%;
+  }
+  [part='description-text'] :is(th, td) {
+    border: 1px solid var(--war-color-border);
+    padding-inline: var(--war-space-1, 0.25rem);
+  }
+  [part='help-heading'] {
+    font-weight: 600;
+  }
   [part='description-placeholder'] {
     color: var(--war-color-on-surface-subtle, inherit);
   }
