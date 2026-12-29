@@ -98,7 +98,7 @@ function isLayoutChanged(chart: LineChartHost): boolean {
 /** True when an axis option needs the `axis` part to scale or draw it. */
 export function isAxisStyled(chart: LineChartHost): boolean {
   return (
-    !!chart.domainHeld ||
+    !!(chart.domainHeld || chart.domain2Held) ||
     isLayoutChanged(chart) ||
     isScaleChanged(chart) ||
     // The category axis shares `tickStyle`, `reverse` and `bandPadding`.

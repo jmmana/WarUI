@@ -1,3 +1,4 @@
+import type { WarLineChartZoomMethods as Zoom } from './line-chart-zoom-types.js';
 import type { DrawnLine } from './line-chart-host-types.js';
 import { DATA_KEYS } from './line-chart-constants.js';
 import type { PropertyValues, TemplateResult } from 'lit';
@@ -45,12 +46,18 @@ registerMessages('line-chart', 'en', lineChartEnglish);
  * @fires war-series-state-change - Detail has `seriesId` and `state`.
  * @fires war-curve-change - Detail has `seriesId`, `from` and `to`.
  * @fires war-viewport-change - The window of the x axis moved; detail has `source`, `x`, `min`, `max`, `viewport` and `previous`.
+ * @fires war-viewport-change-start - A zoom or pan began; same detail.
+ * @fires war-viewport-change-end - It ended; `previous` is the window before it.
  * @fires war-zoom-reset - A reset restored the window.
+ * @fires war-preset-select - A range button was pressed: `{ label }`.
  * @fires war-zoom-limit - A zoom arrived at a range limit; detail has `limit`, `min` or `max`.
  * @fires war-pan-start - A drag began to move the window; detail has `x`, `min`, `max` and `viewport`.
  * @fires war-pan - A drag moved it; same detail.
  * @fires war-pan-end - The drag was released; same detail.
  * @fires war-box-zoom - A dragged band zoomed; detail has `pixels`, `x`, `min`, `max` and `viewport`.
+ * @csspart navigator-mask - The dimmed sides of the navigator.
+ * @csspart navigator-window - The window of the navigator.
+ * @csspart navigator-handle - Its two grips.
  * @csspart svg - The drawing.
  * @csspart zoom-box - The band dragged by `zoom.box`.
  * @csspart line - Each series line.
@@ -65,37 +72,45 @@ registerMessages('line-chart', 'en', lineChartEnglish);
  */
 export class WarLineChart extends LineChartPropertiesBase {
   static override styles = [WarElement.styles, ...lineChartStyles];
-  private warnedName = '';
-  private updateStart = 0;
+  private isWarned = false;
+  private started = 0;
   private unsubscribe: (() => void) | undefined;
   /** The lines as drawn before a curve change. */
-  private drawnSeries: DrawnLine[] = [];
+  private drawn: DrawnLine[] = [];
 
   /** Restores the window a reset shows, as the "Reset zoom" button does. */
-  resetZoom(): Promise<void> {
-    const host = this as unknown as LineChartHost;
-    return applyLinePart(host, 'zoom', (part) => part.applyReset(host));
-  }
+  declare readonly resetZoom: () => Promise<void>;
+  /** Shows a window of the x axis. Calls before the first render wait for it. */
+  declare readonly setViewport: Zoom['setViewport'];
+  /** The window shown; undefined before there is one. */
+  declare readonly getViewport: Zoom['getViewport'];
+  /** More than 1 zooms in, around the middle. */
+  declare readonly zoomBy: Zoom['zoomBy'];
+  /** Categories, or milliseconds on a time axis; positive moves on. */
+  declare readonly panBy: Zoom['panBy'];
+  /** Fits a range, or the values of some series. */
+  declare readonly fitTo: Zoom['fitTo'];
 
   protected override shouldUpdate(): boolean {
     return handleFirstPaint(this as unknown as LineChartHost);
   }
 
   override willUpdate(changed: PropertyValues): void {
-    this.updateStart = performance.now();
+    this.started = performance.now();
     // Not on the server, where nothing is drawn yet.
     if (
       this.hasUpdated &&
-      !this.drawnSeries.length &&
+      !this.drawn.length &&
       (changed.has('curve') || changed.has('series'))
     )
-      this.drawnSeries = [
-        ...this.renderRoot.querySelectorAll('g[data-curve]'),
-      ].map((g) => ({
-        id: g.getAttribute('data-series')!,
-        curve: g.getAttribute('data-curve')!,
-        d: g.querySelector('path.line')?.getAttribute('d'),
-      }));
+      this.drawn = Array.from(
+        this.renderRoot.querySelectorAll<SVGElement>('[data-curve]'),
+        (g) => [
+          g.dataset.series,
+          g.dataset.curve,
+          g.querySelector('.line')?.getAttribute('d'),
+        ],
+      );
     return applyUpdateChanges(this as unknown as LineChartHost, changed);
   }
 
@@ -123,26 +138,24 @@ export class WarLineChart extends LineChartPropertiesBase {
   }
 
   /** Reports and animates new curves, with the code that draws them. */
-  private applyCurveChange(): void {
-    const old = this.drawnSeries;
-    if (!old.length) return;
+  private applyCurve(): void {
+    const old = this.drawn;
     const host = this as unknown as LineChartHost;
-    const isChanged = old.some(({ id, curve }) => {
-      const now = host.resolved.series.find((x) => x.id === id)?.curve;
-      return now && now !== curve;
-    });
+    const isChanged = old.some(([id, curve]) =>
+      host.resolved.series.some((s) => s.id === id && s.curve !== curve),
+    );
     const curves = isChanged ? getLinePart(host, 'curves') : undefined;
     if (isChanged && !curves) return;
     curves?.applyCurveMorph(host, old);
-    this.drawnSeries = [];
+    this.drawn = [];
   }
 
   /** Reports how long it took to put new data, or another renderer, on screen. */
-  private emitRenderComplete(changed: PropertyValues): void {
+  private emitRender(changed: PropertyValues): void {
     const isDrawn =
       changed.has('renderer') || DATA_KEYS.some((k) => changed.has(k));
     if (!isDrawn || (this as unknown as LineChartHost).isDataPending) return;
-    const start = this.updateStart;
+    const start = this.started;
     void this.updateComplete.then(() =>
       this.emit('render-complete', {
         duration: performance.now() - start,
@@ -152,7 +165,7 @@ export class WarLineChart extends LineChartPropertiesBase {
   }
 
   /** Reports the animation and the data issues of an update that drew new data. */
-  private emitDataEvents(changed: PropertyValues): void {
+  private emitData(changed: PropertyValues): void {
     const host = this as unknown as LineChartHost;
     // Nothing to report while the code that reads the data is downloading.
     const dataChanged =
@@ -194,25 +207,39 @@ export class WarLineChart extends LineChartPropertiesBase {
       changed.get('autoResize') !== undefined
     )
       applyResizeObserver(this as unknown as LineChartHost);
-    this.applyCurveChange();
-    this.emitDataEvents(changed);
-    this.emitRenderComplete(changed);
+    this.applyCurve();
+    this.emitData(changed);
+    this.emitRender(changed);
     const name = getAccessibleName(this as unknown as LineChartHost);
     if (
       !name &&
       this.accessibility?.enabled !== false &&
-      this.warnedName !== 'x'
+      !this.isWarned
     ) {
-      this.warnedName = 'x';
+      this.isWarned = true;
       this.emit('a11y-warning', { code: 'missing-name' });
       devWarn('war-line-chart', 'set `label`.');
-    } else if (name) this.warnedName = '';
+    } else if (name) this.isWarned = false;
   }
 
   override render(): TemplateResult {
     return render(this as unknown as LineChartHost);
   }
 }
+
+// On the element from the start: a call waits for the zoom code and a window.
+for (const name of 'resetZoom setViewport getViewport zoomBy panBy fitTo'.split(
+  ' ',
+))
+  (WarLineChart.prototype as unknown as Record<string, unknown>)[name] =
+    function (this: LineChartHost, ...args: unknown[]) {
+      let answer: unknown;
+      // Runs at once when the code is here, so `getViewport` can answer.
+      const done = applyLinePart(this, 'zoom', (part) => {
+        answer = part.applyZoomCall(this, name, args);
+      });
+      return name[0] === 'g' ? answer : done;
+    };
 
 defineWarElement('line-chart', WarLineChart);
 

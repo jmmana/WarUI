@@ -1,7 +1,7 @@
 /** Reports a new curve of a series and moves its line from the old shape to the new one. */
+import type { DrawnLine } from '../line-chart-host-types.js';
 import type { LineCurve } from '../line-chart-core-types.js';
 import type { LineChartHost } from '../line-chart-host.js';
-import type { DrawnLine } from '../line-chart-host-types.js';
 import { createBlend } from './area-shapes.js';
 
 const frames = new WeakMap<Element, number>();
@@ -43,7 +43,7 @@ export function applyCurveMorph(
   chart: LineChartHost,
   drawn: readonly DrawnLine[],
 ): void {
-  for (const { id: seriesId, curve, d } of drawn) {
+  for (const [seriesId, curve, d] of drawn) {
     const series = chart.resolved.series.find((s) => s.id === seriesId);
     const from = curve as LineCurve;
     if (!series || series.curve === from) continue;

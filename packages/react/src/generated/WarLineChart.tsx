@@ -135,7 +135,10 @@ export interface WarLineChartProps extends Omit<
   | 'onSeriesStateChange'
   | 'onCurveChange'
   | 'onViewportChange'
+  | 'onViewportChangeStart'
+  | 'onViewportChangeEnd'
   | 'onZoomReset'
+  | 'onPresetSelect'
   | 'onZoomLimit'
   | 'onPanStart'
   | 'onPan'
@@ -200,7 +203,10 @@ export interface WarLineChartProps extends Omit<
   onSeriesStateChange?: (event: CustomEvent<unknown>) => void;
   onCurveChange?: (event: CustomEvent<unknown>) => void;
   onViewportChange?: (event: CustomEvent<unknown>) => void;
+  onViewportChangeStart?: (event: CustomEvent<unknown>) => void;
+  onViewportChangeEnd?: (event: CustomEvent<unknown>) => void;
   onZoomReset?: (event: CustomEvent<unknown>) => void;
+  onPresetSelect?: (event: CustomEvent<unknown>) => void;
   onZoomLimit?: (event: CustomEvent<unknown>) => void;
   onPanStart?: (event: CustomEvent<unknown>) => void;
   onPan?: (event: CustomEvent<unknown>) => void;
@@ -262,7 +268,10 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       onSeriesStateChange,
       onCurveChange,
       onViewportChange,
+      onViewportChangeStart,
+      onViewportChangeEnd,
       onZoomReset,
+      onPresetSelect,
       onZoomLimit,
       onPanStart,
       onPan,
@@ -374,10 +383,28 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
         onViewportChange?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-viewport-change', handleonViewportChange);
+      const handleonViewportChangeStart = (event: Event) => {
+        onViewportChangeStart?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-viewport-change-start',
+        handleonViewportChangeStart,
+      );
+      const handleonViewportChangeEnd = (event: Event) => {
+        onViewportChangeEnd?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-viewport-change-end',
+        handleonViewportChangeEnd,
+      );
       const handleonZoomReset = (event: Event) => {
         onZoomReset?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-zoom-reset', handleonZoomReset);
+      const handleonPresetSelect = (event: Event) => {
+        onPresetSelect?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-preset-select', handleonPresetSelect);
       const handleonZoomLimit = (event: Event) => {
         onZoomLimit?.(event as CustomEvent<unknown>);
       };
@@ -419,7 +446,16 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
         );
         node.removeEventListener('war-curve-change', handleonCurveChange);
         node.removeEventListener('war-viewport-change', handleonViewportChange);
+        node.removeEventListener(
+          'war-viewport-change-start',
+          handleonViewportChangeStart,
+        );
+        node.removeEventListener(
+          'war-viewport-change-end',
+          handleonViewportChangeEnd,
+        );
         node.removeEventListener('war-zoom-reset', handleonZoomReset);
+        node.removeEventListener('war-preset-select', handleonPresetSelect);
         node.removeEventListener('war-zoom-limit', handleonZoomLimit);
         node.removeEventListener('war-pan-start', handleonPanStart);
         node.removeEventListener('war-pan', handleonPan);

@@ -8,6 +8,7 @@ import {
   applyBoxRemoval,
   renderBox,
 } from './zoom-box.js';
+import { applyGestureRelease } from './zoom-events.js';
 import {
   applySpan,
   getShownWindow,
@@ -17,6 +18,13 @@ import {
   type ZoomDrag,
 } from './zoom-state.js';
 import { getClampedSpan, type Span } from './zoom-window.js';
+import {
+  applyYPan,
+  getYViews,
+  isYZoomed,
+  isZoomable,
+  isZoomAxis,
+} from './zoom-y.js';
 
 /** True when an option of the zoom was set and not turned off. */
 function isDragOn(chart: LineChartHost, name: 'pan' | 'box'): boolean {
@@ -30,6 +38,8 @@ function getDragMode(
   chart: LineChartHost,
   event: PointerEvent,
 ): ZoomDrag['mode'] | undefined {
+  const chosen = getZoomState(chart).dragMode ?? chart.zoom?.dragMode;
+  if (chosen && chart.zoom!.enabled !== false) return chosen;
   if (isDragOn(chart, 'box')) {
     const key = chart.zoom!.box!.modifierKey ?? 'shift';
     if (key === 'none' || event[`${key}Key`]) return 'box';
@@ -37,13 +47,21 @@ function getDragMode(
   return isDragOn(chart, 'pan') ? 'pan' : undefined;
 }
 
+/** True when this drag also works up and down. */
+const isUpDown = (chart: LineChartHost, mode: ZoomDrag['mode']): boolean =>
+  mode === 'pan'
+    ? !!chart.zoom?.pan?.mode?.includes('y') && isZoomable(chart, 'y')
+    : isZoomAxis(chart, 'y');
+
 /** True when the window leaves something to pan to. */
 function hasRoom(chart: LineChartHost): boolean {
   const { axis } = getZoomState(chart);
   if (!axis) return false;
   const [from, to] = getSpan(chart, axis, chart.viewport);
   const [start, end] = getSpanLimits(chart, axis, chart.viewport).bounds;
-  return end - start - (to - from) > 1e-9;
+  if (isUpDown(chart, 'pan') && isYZoomed(chart)) return true;
+  const isAcross = chart.zoom?.pan?.mode !== 'y' && isZoomable(chart, 'x');
+  return isAcross && end - start - (to - from) > 1e-9;
 }
 
 /** The cursor of the plot, and no text selection from a drag on it. */
@@ -53,14 +71,15 @@ export function applyDragAffordance(chart: LineChartHost): void {
   if (!svgEl) return;
   const { drag } = getZoomState(chart);
   const isPan = isDragOn(chart, 'pan') && hasRoom(chart);
-  const isBox = isDragOn(chart, 'box');
+  const chosen = getZoomState(chart).dragMode ?? chart.zoom?.dragMode;
+  const isBox = chosen ? chosen === 'box' : isDragOn(chart, 'box');
   let cursor = '';
   if (drag?.isMoved) cursor = drag.mode === 'pan' ? 'grabbing' : 'crosshair';
   else if (isPan) cursor = chart.zoom!.pan!.cursor ?? 'grab';
-  else if (isBox && chart.zoom!.box!.modifierKey === 'none')
+  else if (isBox && (chosen || chart.zoom!.box!.modifierKey === 'none'))
     cursor = 'crosshair';
   svgEl.style.cursor = cursor;
-  const select = isBox || isDragOn(chart, 'pan') ? 'none' : '';
+  const select = isBox || isDragOn(chart, 'pan') || chosen ? 'none' : '';
   svgEl.style.userSelect = select;
   svgEl.style.setProperty('-webkit-user-select', select);
 }
@@ -119,6 +138,10 @@ function handleDown(chart: LineChartHost, event: PointerEvent): void {
     isMoved: false,
     stop: new AbortController(),
   };
+  if (isUpDown(chart, mode)) {
+    drag.y = event.clientY;
+    drag.yFrom = getYViews(chart);
+  }
   state.drag = drag;
   // The chart need not have the focus for Escape to drop a band.
   if (mode === 'box')
@@ -155,7 +178,8 @@ function applyPanMove(
   const most = Math.max(0, chart.zoom?.pan?.overscroll ?? 0) * width;
   const past = wanted[0] - next[0];
   const isOver = applyOver(chart, Math.max(-most, Math.min(most, past)));
-  if (applySpan(chart, next, 'pan') || isOver)
+  const isAcross = chart.zoom?.pan?.mode !== 'y' && isZoomable(chart, 'x');
+  if ((isAcross && applySpan(chart, next, 'pan')) || isOver)
     chart.emit<WarLineChartPanDetail>('pan', getShownWindow(chart));
 }
 
@@ -173,9 +197,10 @@ function handleMove(chart: LineChartHost, event: PointerEvent): void {
   const box = drag.svg.getBoundingClientRect();
   const k = box.width ? chart.chartWidth / box.width : 1;
   const distance = (event.clientX - drag.x) * k;
+  const down = drag.y === undefined ? 0 : (event.clientY - drag.y) * k;
   if (!drag.isMoved) {
     const least = drag.mode === 'pan' ? (chart.zoom?.pan?.threshold ?? 5) : 3;
-    if (Math.abs(distance) < least) return;
+    if (Math.hypot(distance, down) < least) return;
     drag.isMoved = true;
     drag.svg.setPointerCapture?.(drag.id);
     chart.active = undefined;
@@ -186,8 +211,13 @@ function handleMove(chart: LineChartHost, event: PointerEvent): void {
   // The tooltip stays away while the window is dragged.
   event.stopPropagation();
   event.preventDefault();
-  if (drag.mode === 'pan') applyPanMove(chart, drag, distance);
-  else renderBox(chart, drag, getBoxEnds(chart, drag, event.clientX));
+  if (drag.mode === 'box') {
+    const ends = getBoxEnds(chart, drag, event.clientX);
+    return renderBox(chart, drag, ends, event.clientY);
+  }
+  applyPanMove(chart, drag, distance);
+  if (drag.yFrom)
+    applyYPan(chart, drag.yFrom, down / chart.plotBox.height);
 }
 
 /** Acts on the release; a press that did not move stays a click. */
@@ -202,10 +232,16 @@ function handleUp(chart: LineChartHost, event: PointerEvent): void {
   applyDragAffordance(chart);
   if (drag.mode === 'box') {
     if (event.type !== 'pointercancel')
-      applyBoxZoom(chart, drag, getBoxEnds(chart, drag, event.clientX));
+      applyBoxZoom(
+        chart,
+        drag,
+        getBoxEnds(chart, drag, event.clientX),
+        event.clientY,
+      );
     return;
   }
   chart.emit<WarLineChartPanDetail>('pan-end', getShownWindow(chart));
+  applyGestureRelease(chart);
   applyZoomAnnouncement(chart);
   applySpringBack(chart);
 }

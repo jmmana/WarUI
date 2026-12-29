@@ -68,7 +68,10 @@ public partial class WarLineChart : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnSeriesStateChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCurveChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnViewportChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnViewportChangeStart { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnViewportChangeEnd { get; set; }
     [Parameter] public EventCallback<JsonElement> OnZoomReset { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPresetSelect { get; set; }
     [Parameter] public EventCallback<JsonElement> OnZoomLimit { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPanStart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPan { get; set; }
@@ -111,7 +114,10 @@ public partial class WarLineChart : IAsyncDisposable
                 ["war-series-state-change"] = nameof(ReceiveOnSeriesStateChange),
                 ["war-curve-change"] = nameof(ReceiveOnCurveChange),
                 ["war-viewport-change"] = nameof(ReceiveOnViewportChange),
+                ["war-viewport-change-start"] = nameof(ReceiveOnViewportChangeStart),
+                ["war-viewport-change-end"] = nameof(ReceiveOnViewportChangeEnd),
                 ["war-zoom-reset"] = nameof(ReceiveOnZoomReset),
+                ["war-preset-select"] = nameof(ReceiveOnPresetSelect),
                 ["war-zoom-limit"] = nameof(ReceiveOnZoomLimit),
                 ["war-pan-start"] = nameof(ReceiveOnPanStart),
                 ["war-pan"] = nameof(ReceiveOnPan),
@@ -248,9 +254,27 @@ public partial class WarLineChart : IAsyncDisposable
     }
 
     [JSInvokable]
+    public async Task ReceiveOnViewportChangeStart(JsonElement detail)
+    {
+        await OnViewportChangeStart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnViewportChangeEnd(JsonElement detail)
+    {
+        await OnViewportChangeEnd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
     public async Task ReceiveOnZoomReset(JsonElement detail)
     {
         await OnZoomReset.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPresetSelect(JsonElement detail)
+    {
+        await OnPresetSelect.InvokeAsync(detail);
     }
 
     [JSInvokable]

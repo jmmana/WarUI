@@ -10,6 +10,14 @@ import {
   applyDragListeners,
   applyDragRemoval,
 } from './zoom-drag.js';
+import { applyWheelClick, applyWheelHint, isWheelOpen } from './zoom-gate.js';
+import { applyGestureRemoval } from './zoom-events.js';
+import { applyToolbar, hasToolbarReset } from './zoom-toolbar.js';
+import { applyRangeInputs } from './zoom-inputs.js';
+import { applyPresets } from './zoom-presets.js';
+import { applyNavigator } from './zoom-navigator.js';
+import { applyTouch } from './zoom-touch.js';
+import { applyWheelY, getWheelAxes } from './zoom-y.js';
 
 const styles = css`
   .zoom-reset {
@@ -33,6 +41,28 @@ const styles = css`
     outline: 2px solid var(--war-color-focus, var(--war-color-primary));
     outline-offset: 2px;
   }
+  .zoom-hint {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 1;
+    width: max-content;
+    max-width: 90%;
+    transform: translate(-50%, -50%);
+    padding: 6px 12px;
+    border: 1px solid var(--war-color-border);
+    border-radius: 4px;
+    background: var(--war-color-surface);
+    color: var(--war-color-on-surface);
+    font: 13px/1.4 var(--war-font-family, system-ui, sans-serif);
+    text-align: center;
+    pointer-events: none;
+  }
+  .zoom-hint:empty {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
   .zoom-box {
     position: absolute;
     box-sizing: border-box;
@@ -53,10 +83,14 @@ function handleWheel(chart: LineChartHost, event: WheelEvent): void {
   const { axis } = getZoomState(chart);
   const { zoom } = chart;
   if (!axis || !zoom || zoom.enabled === false) return;
-  if (zoom.wheel?.enabled === false) return;
+  if (zoom.wheel?.enabled === false || !isWheelOpen(chart, event)) return;
   // Lines and pages, as pixels.
   const unit = [1, 100 / 3, 100][event.deltaMode] ?? 1;
   const [dx, dy] = [event.deltaX * unit, event.deltaY * unit];
+  const axes = getWheelAxes(chart, event);
+  if (axes.y.length && applyWheelY(chart, event, unit, axes.y))
+    event.preventDefault();
+  if (!axes.x) return;
   const box = getOrigin(event).closest('svg')!.getBoundingClientRect();
   const { left, width: pw } = chart.plotBox;
   const k = box.width ? chart.chartWidth / box.width : 1;
@@ -111,6 +145,7 @@ function applyListeners(chart: LineChartHost): void {
   on('wheel', handleWheel);
   on('keydown', handleZoomKey);
   applyDragListeners(chart);
+  applyWheelClick(chart);
   on<MouseEvent>('dblclick', (host, event) => {
     const { zoom } = host;
     if (!zoom || zoom.enabled === false || zoom.resetOnDoubleClick === false)
@@ -136,7 +171,10 @@ export function applyControls(chart: LineChartHost): void {
     (chart as unknown as ReactiveControllerHost).addController({
       hostDisconnected: () => {
         clearTimeout(state.timer);
+        clearTimeout(state.hintTimer);
+        if (state.hint) state.hint.textContent = '';
         applyDragRemoval(chart);
+        applyGestureRemoval(chart);
       },
     });
   }
@@ -148,8 +186,14 @@ export function applyControls(chart: LineChartHost): void {
   }
   if (!state.live.isConnected) root.append(state.live);
   applyResetButton(chart);
+  applyWheelHint(chart);
   applyKeyHelp(chart);
   applyDragAffordance(chart);
+  applyToolbar(chart);
+  applyRangeInputs(chart);
+  applyPresets(chart);
+  applyNavigator(chart);
+  applyTouch(chart);
 }
 
 /** Shows the button while the window differs, and while it keeps the focus. */
@@ -157,7 +201,10 @@ function applyResetButton(chart: LineChartHost): void {
   const state = getZoomState(chart);
   const { zoom } = chart;
   const isOffered =
-    !!zoom && zoom.enabled !== false && zoom.resetButton !== false;
+    !!zoom &&
+    zoom.enabled !== false &&
+    zoom.resetButton !== false &&
+    !hasToolbarReset(chart);
   let { button } = state;
   if (!button) {
     button = state.button = document.createElement('button');

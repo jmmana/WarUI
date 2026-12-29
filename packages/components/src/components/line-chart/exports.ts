@@ -42,6 +42,15 @@ export {
 } from './war-line-chart.js';
 export type {
   WarLineChartViewport,
+  WarLineChartViewportOptions,
+  WarLineChartZoomMethods,
+  WarLineChartZoomToolbar,
+  WarLineChartToolbarItem,
+  WarLineChartRangeInputs,
+  WarLineChartRangePreset,
+  WarLineChartRangePresets,
+  WarLineChartPresetSelect,
+  WarLineChartNavigator,
   WarLineChartViewportChange,
   WarLineChartViewportEnd,
   WarLineChartZoom,

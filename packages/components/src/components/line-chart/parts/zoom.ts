@@ -5,9 +5,14 @@ import type { LineChartHost } from '../line-chart-host.js';
 import { lineParts } from '../line-chart-parts.js';
 import type { LineScene } from '../line-chart-scene.js';
 import { setZoomMessages } from '../line-chart-zoom-messages.js';
+import {
+  applyWaitingCalls,
+  applyZoomCall,
+} from './zoom-api.js';
 import { createCategoryScale } from './zoom-axis.js';
-import { applyReset } from './zoom-apply.js';
+import { applyGestureEnd } from './zoom-events.js';
 import { applyControls } from './zoom-controls.js';
+import { applyRescale } from './zoom-rescale.js';
 import {
   applySpan,
   getSpan,
@@ -27,7 +32,7 @@ import {
   type ZoomAxis,
 } from './zoom-window.js';
 
-export { applyReset };
+export { applyZoomCall };
 
 /** Moves the window so that a point picked with the keys stays in it. */
 function applyFollow(chart: LineChartHost, axis: ZoomAxis): void {
@@ -110,40 +115,15 @@ function applyClip(chart: LineChartHost, isZoomedIn: boolean): void {
     lineParts.canvas?.renderMarkerCanvas(chart);
 }
 
-/** Changes the scene of one render to show the window of `viewport`. */
-export function applyView(
+/** Places the scene so that the window fills the plot. */
+function applyZoomedScene(
   chart: LineChartHost,
   scene: LineScene,
-  register: typeof registerMessages,
+  axis: ZoomAxis,
+  span: Span,
 ): void {
-  // A chart without a zoom is left alone, and the server draws no controls.
-  const isUsed = chart.zoom || chart.viewport || hasZoomState(chart);
-  if (!isUsed || !chart.renderRoot?.querySelector) return;
-  setZoomMessages(chart, register);
-  const state = getZoomState(chart);
-  // By value: an app may hand back a copy or a proxy of what it was given.
-  if (!isSameViewport(chart.viewport, state.seen))
-    state.initial = chart.viewport;
-  state.seen = chart.viewport;
-  const n = scene.cats.length;
-  // Categories down the side are not zoomed.
-  if (n < 2 || chart.orientation === 'horizontal') {
-    state.axis = undefined;
-    return;
-  }
-  const axis = (state.axis = createZoomAxis(chart, scene));
-  const span = getViewSpan(chart, axis);
-  const [from, to] = span;
-  const isZoomedIn = isOtherSpan(span, [0, 1]);
-  applyFollow(chart, axis);
-  // The button and the clip follow what this render writes.
-  queueMicrotask(() => {
-    applyControls(chart);
-    applyClip(chart, isZoomedIn);
-  });
-  // The whole axis is drawn exactly as without a zoom.
-  if (!isZoomedIn) return;
   const { left, pw, xAt: base } = scene;
+  const [from, to] = span;
   const k = 1 / (to - from);
   const xAt = (index: number) => left + (base(index) - left - from * pw) * k;
   const shown = getShownRange(axis, span);
@@ -158,6 +138,54 @@ export function applyView(
       !s.area && !s.bands.length && !scene.tops.has(s.id),
     ),
   );
+}
+
+/** Changes the scene of one render to show the window of `viewport`. */
+export function applyView(
+  chart: LineChartHost,
+  scene: LineScene,
+  register: typeof registerMessages,
+): void {
+  // A chart without a zoom is left alone, and the server draws no controls.
+  const isUsed = chart.zoom || chart.viewport || hasZoomState(chart);
+  if (!isUsed || !chart.renderRoot?.querySelector) return;
+  setZoomMessages(chart, register);
+  const state = getZoomState(chart);
+  if (!state.isDefaulted) {
+    state.isDefaulted = true;
+    chart.viewport ??= chart.zoom?.defaultViewport;
+  }
+  // By value: an app may hand back a copy or a proxy of what it was given.
+  // What a controlled chart asked for is not a window of the app's own.
+  if (
+    !isSameViewport(chart.viewport, state.seen) &&
+    !(state.asked && isSameViewport(chart.viewport, state.asked))
+  ) {
+    state.initial = chart.viewport;
+    // A window set by the app cuts off a gesture of the user.
+    queueMicrotask(() => applyGestureEnd(chart));
+  }
+  state.seen = chart.viewport;
+  const n = scene.cats.length;
+  // Categories down the side are not zoomed.
+  if (n < 2 || chart.orientation === 'horizontal') {
+    state.axis = undefined;
+    return;
+  }
+  const axis = (state.axis = createZoomAxis(chart, scene));
+  const span = getViewSpan(chart, axis);
+  const isZoomedIn = isOtherSpan(span, [0, 1]);
+  applyFollow(chart, axis);
+  const { painted, tops } = scene;
+  queueMicrotask(() => applyRescale(chart, axis, span, painted, tops));
+  // The button and the clip follow what this render writes.
+  queueMicrotask(() => {
+    applyControls(chart);
+    applyClip(chart, isZoomedIn);
+    applyWaitingCalls(chart);
+  });
+  // The whole axis is drawn exactly as without a zoom.
+  if (isZoomedIn) applyZoomedScene(chart, scene, axis, span);
 }
 
 /** The category nearest to a position in the plot; undefined without a zoom. */
