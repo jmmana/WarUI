@@ -8,39 +8,17 @@ import { CalendarDragFeedback } from './drag-feedback.js';
 import { renderFreeBusy } from './free-busy.js';
 import { CalendarRuleSuggestions } from './suggestions.js';
 import { validateRange } from './edit-math.js';
-import type { EventApi } from './events.js';
+import type { EventApi, EventInput } from './events.js';
 import type { EditChange, ExtraOptions } from './extra-options.js';
 import { resolveLocale } from './month.js';
 import { CalendarRuleNotice, renderRevert } from './rule-notice.js';
+import { formatTemplate, RULE_MESSAGES } from './rule-text.js';
 import { renderTimeMarks } from './time-marks.js';
 import { applyClamp, formatLength, getTimeBreaks, isLocked } from './time-rules.js';
 import type { CalendarAttemptedChange, CalendarConstraint, CalendarConstraintContext, CalendarRefusedChange, CalendarRejection, CalendarRuleGuardHost } from './rule-types.js';
 
 export type * from './rule-types.js';
 
-const MESSAGES: Readonly<Record<string, string>> = {
-  overlap: '{who} is already booked {from}–{to}.',
-  capacity: '{who} has {remaining} of {capacity} left at that time.',
-  'invalid-load': 'The load of an event must be a positive number.',
-  'business-hours': 'That time is outside business hours.',
-  'min-duration': 'The event must last at least {minutes} minutes.',
-  'max-duration': 'The event can last at most {minutes} minutes.',
-  'min-notice': 'Changes must start at least {limit} from now.',
-  'max-horizon': 'Changes can start at most {limit} from now.',
-  clamped: 'Stopped at the limit of {minutes} minutes.',
-  locked: '{who} is locked.',
-  blackout: 'Blocked: {label}',
-  availability: '{who} is not available at that time.',
-  buffer: '{who} needs {minutes} minutes free between them.',
-  'disabled-date': 'That day is not available.',
-  'read-only': 'The calendar is read only.',
-  'not-allowed': 'That change is not allowed.',
-  dependency: '{successor} cannot {mine} until {wait}{predecessor} {theirs}.',
-  checking: 'Checking…',
-  'no-suggestions': 'No other time is free.',
-  taken: 'That time was just taken.',
-  custom: 'The change breaks the rule "{rule}".',
-};
 /** Reasons that `eventrejected` already had; a constraint keeps `not-allowed` there. */
 const KNOWN = new Set(['overlap', 'business-hours', 'min-duration', 'max-duration', 'disabled-date', 'read-only']);
 const SLOW_RULE_MS = 16;
@@ -127,6 +105,21 @@ export class CalendarRuleGuard {
     if (!reasons.length) return true;
     this.renderRefusal({ change, event, reasons });
     return false;
+  }
+
+  /** Says why an event added or changed by code was refused: its load is not a positive number. */
+  handleInvalidLoad(input: Partial<EventInput>, id: string | null): void {
+    const event = id === null ? null : this.host.getEvent(id);
+    const start = new Date(input.start ?? event?.start ?? Date.now());
+    const change: CalendarAttemptedChange = {
+      kind: event ? 'update' : 'create',
+      id,
+      start,
+      end: new Date(input.end ?? event?.renderEnd ?? start),
+      allDay: !!(input.allDay ?? event?.allDay),
+      resourceIds: event?.resourceIds ?? [],
+    };
+    this.renderRefusal({ change, event, reasons: [this.createReason('invalid-load', {})] });
   }
 
   /** `false` keeps a locked event; also tells that it was not deleted. */
@@ -253,9 +246,9 @@ export class CalendarRuleGuard {
     const o = this.host.options();
     const given: unknown = o.messages?.[rule];
     if (given !== undefined && typeof given !== 'string') console.error(`WarCalendar: messages["${rule}"] is not a string.`);
-    const template = [given, own, MESSAGES[rule]].find((text) => typeof text === 'string') ?? MESSAGES['custom']!;
+    const template = [given, own, RULE_MESSAGES[rule]].find((text) => typeof text === 'string') ?? RULE_MESSAGES['custom']!;
     const values: Record<string, string | number> = { rule, ...params };
-    const message = template.replace(/\{(\w+)\}/g, (all, key: string) => String(values[key] ?? all));
+    const message = formatTemplate(template, values);
     const reason = { rule, message, params };
     return { ...reason, message: this.formatReason(reason) ?? message };
   }

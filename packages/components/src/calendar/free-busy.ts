@@ -2,6 +2,7 @@
 import type { EventApi } from './events.js';
 import { resolveLocale } from './month.js';
 import type { CalendarResource } from './resources.js';
+import { formatText } from './rule-text.js';
 import type { CalendarFreeBusyBlock, CalendarRuleGuardHost } from './rule-types.js';
 import { getBlackouts, getWall, isAvailable } from './time-rules.js';
 
@@ -15,6 +16,8 @@ interface Span {
 }
 
 const LABELS: Readonly<Record<State, string>> = { busy: 'Busy', tentative: 'Tentative', free: 'Free', unavailable: 'Unavailable' };
+/** The name of a state, from `messages['free-busy-…']` or in English. */
+const getLabel = (host: CalendarRuleGuardHost, state: State): string => formatText(host.options().messages, `free-busy-${state}`, LABELS[state]);
 /** Where two states share a time the later one wins. */
 const RANK: readonly State[] = ['free', 'tentative', 'busy', 'unavailable'];
 const PATTERNS: Readonly<Record<State, string>> = {
@@ -110,11 +113,11 @@ function createStrip(host: CalendarRuleGuardHost, doc: Document, resource: Calen
   const { spans, isKnown } = getSpans(host, resource, day);
   const who = resource ? `${resource.title ?? resource.id}, ` : '';
   const segments = isKnown ? getSegments(spans, host.options().freeBusy?.privacy !== 'busy-only') : [];
-  if (!isKnown) strip.textContent = 'No information';
+  if (!isKnown) strip.textContent = formatText(host.options().messages, 'free-busy-no-information', 'No information');
   for (const { from, to, state, title } of segments) {
     const block = createElement(doc, 'span', `-block war-calendar__freebusy-block--${state}`, title);
     block.setAttribute('role', 'img');
-    block.setAttribute('aria-label', `${who}${dayName}, ${LABELS[state]} ${formatMinutes(from)}–${formatMinutes(to)}${title ? `: ${title}` : ''}`);
+    block.setAttribute('aria-label', `${who}${dayName}, ${getLabel(host, state)} ${formatMinutes(from)}–${formatMinutes(to)}${title ? `: ${title}` : ''}`);
     block.style.cssText = `${PATTERNS[state]};flex:${to - from} 0 0;min-inline-size:4px;overflow:hidden;white-space:nowrap;font-size:0.75rem`;
     strip.append(block);
   }
@@ -122,17 +125,17 @@ function createStrip(host: CalendarRuleGuardHost, doc: Document, resource: Calen
   return row;
 }
 
-function createLegend(doc: Document): HTMLElement {
+function createLegend(host: CalendarRuleGuardHost, doc: Document): HTMLElement {
   const legend = createElement(doc, 'ul', '-legend');
   legend.id = `war-calendar-freebusy-${++count}`;
-  legend.setAttribute('aria-label', 'Legend');
+  legend.setAttribute('aria-label', formatText(host.options().messages, 'free-busy-legend', 'Legend'));
   legend.style.cssText = 'display:flex;gap:1rem;list-style:none;padding:0';
   for (const state of RANK) {
     const item = createElement(doc, 'li', '-key');
     const swatch = createElement(doc, 'span', `-swatch war-calendar__freebusy-block--${state}`);
     swatch.setAttribute('aria-hidden', 'true');
     swatch.style.cssText = `${PATTERNS[state]};display:inline-block;inline-size:1.5rem;block-size:0.75rem;margin-inline-end:0.25rem`;
-    item.append(swatch, LABELS[state]);
+    item.append(swatch, getLabel(host, state));
     legend.append(item);
   }
   return legend;
@@ -153,14 +156,14 @@ export function renderFreeBusy(host: CalendarRuleGuardHost): void {
   const doc = root.ownerDocument;
   const panel = createElement(doc, 'div', '');
   panel.style.cssText = 'overflow:auto;flex:1;min-block-size:0';
-  const legend = createLegend(doc);
+  const legend = createLegend(host, doc);
   panel.append(legend);
   const format = new Intl.DateTimeFormat(o.locale ? resolveLocale(o.locale) : undefined, { weekday: 'short', day: 'numeric', month: 'short' });
   const resources = host.resources();
   for (const resource of resources.length ? resources : [null]) {
     const group = createElement(doc, 'section', '-resource');
     group.setAttribute('role', 'group');
-    group.setAttribute('aria-label', resource?.title ?? resource?.id ?? 'Calendar');
+    group.setAttribute('aria-label', resource?.title ?? resource?.id ?? formatText(o.messages, 'free-busy-calendar', 'Calendar'));
     group.setAttribute('aria-describedby', legend.id);
     if (resource) group.append(createElement(doc, 'strong', '-name', resource.title ?? resource.id));
     for (const day of days) group.append(createStrip(host, doc, resource, day, format.format(day)));

@@ -5,6 +5,7 @@
 import type { CalendarRuleGuard } from './rule-guard.js';
 import type { CalendarRuleGuardHost } from './rule-types.js';
 import type { ExtraOptions } from './extra-options.js';
+import type { EventInput } from './events.js';
 
 /** The fields that say when or where an event is. */
 const PLACING = ['start', 'end', 'allDay', 'duration', 'recurrence', 'rrule', 'exdates', 'resourceId', 'resourceIds'];
@@ -38,6 +39,18 @@ export class CalendarRuleConnection {
       this.guard ??= new Guard(this.host);
     }
     return this.guard;
+  }
+
+  /**
+   * Whether an add or an update by code gives a load that is not a positive number; then the refusal
+   * is reported as every other one. An event without a load, or one that keeps its old value, passes.
+   */
+  isLoadRefused(input: Partial<EventInput>, id: string | null): boolean {
+    const { loadField } = this.host.options();
+    const load = input.extendedProps?.[loadField] ?? (input as Record<string, unknown>)[loadField];
+    if (load === undefined || load === null || Number(load) > 0 || (id !== null && load === this.host.getEvent(id)?.extendedProps[loadField])) return false;
+    void this.getGuard().then((guard) => guard.handleInvalidLoad(input, id));
+    return true;
   }
 
   /** Whether `lockMode` holds this event. */

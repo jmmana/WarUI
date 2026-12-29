@@ -28,14 +28,19 @@ export class CalendarRuleNotice {
   private note: HTMLElement | undefined;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private speech: ReturnType<typeof setTimeout> | undefined;
+  private said = '';
+  /** Grows with every message and with Escape; a search started for an older one is dropped. */
+  version = 0;
   private readonly handleEscape = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape') this.closeNote();
+    if (e.key !== 'Escape') return;
+    this.version++;
+    this.closeNote();
   };
 
   constructor(private readonly host: CalendarRuleGuardHost) {}
 
-  /** Announces `text`, and shows it unless the mode is `none`. With choices it is always shown, and stays. */
-  render(text: string, eventId: string | undefined, choices: readonly { label: string; press: () => void }[] = [], isFocused = false): void {
+  /** Announces `text`, and shows it unless the mode is `none`. With choices or `isShown` it is always shown; with choices it stays. */
+  render(text: string, eventId: string | undefined, choices: readonly { label: string; press: () => void }[] = [], isFocused = false, isShown = false): void {
     const root = this.host.root();
     if (!root) return;
     if (!this.alert?.isConnected) {
@@ -45,22 +50,29 @@ export class CalendarRuleNotice {
       this.alert.style.cssText = 'position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
       root.append(this.alert);
     }
-    const alert = this.alert;
+    this.version++;
+    // The buttons that arrive under a message already read do not read it again.
+    if (!choices.length || text !== this.said) this.renderSpeech(text);
+    this.renderNote(root, text, eventId, choices, isShown || !!choices.length);
+    if (isFocused) this.note?.querySelector('button')?.focus();
+  }
+
+  private renderSpeech(text: string): void {
+    const alert = this.alert!;
+    this.said = text;
     // Emptied first so the same message is read again; many refusals in a row end in one.
     alert.textContent = '';
     clearTimeout(this.speech);
     this.speech = setTimeout(() => {
       alert.textContent = text;
     }, 50);
-    this.renderNote(root, text, eventId, choices);
-    if (isFocused) this.note?.querySelector('button')?.focus();
   }
 
-  private renderNote(root: HTMLElement, text: string, eventId: string | undefined, choices: readonly { label: string; press: () => void }[]): void {
+  private renderNote(root: HTMLElement, text: string, eventId: string | undefined, choices: readonly { label: string; press: () => void }[], isShown: boolean): void {
     this.closeNote();
     const o = this.host.options();
     const asked = o.rejectionFeedback?.mode ?? (o.rejectionFeedback ? 'toast' : 'none');
-    const mode = asked === 'none' && choices.length ? 'toast' : asked;
+    const mode = asked === 'none' && isShown ? 'toast' : asked;
     if (mode === 'none') return;
     const note = root.ownerDocument.createElement('div');
     note.className = `war-calendar__rejection war-calendar__rejection--${mode}`;
@@ -92,6 +104,7 @@ export class CalendarRuleNotice {
 
   /** Removes the message and what was still going to be announced. */
   destroy(): void {
+    this.version++;
     clearTimeout(this.speech);
     this.closeNote();
   }

@@ -2091,11 +2091,11 @@ export class WarCalendar {
     return this.store.getEventById(String(id));
   }
   addEvent(input: EventInput): EventApi | null {
-    return this.store.addEvent(input);
+    return this.rules.isLoadRefused(input, null) ? null : this.store.addEvent(input);
   }
   /** A locked event is left as it is unless `force` is given. */
   updateEvent(id: string | number, patch: Partial<EventInput>, { force = false } = {}): EventApi | null {
-    return !force && this.rules.isProtected(String(id), patch) ? null : this.store.updateEvent(String(id), patch);
+    return (!force && this.rules.isProtected(String(id), patch)) || this.rules.isLoadRefused(patch, String(id)) ? null : this.store.updateEvent(String(id), patch);
   }
   removeEvent(id: string | number, { force = false } = {}): boolean {
     return !force && this.rules.isProtected(String(id), null) ? false : this.store.removeEvent(String(id));

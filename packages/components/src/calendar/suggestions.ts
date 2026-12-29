@@ -2,8 +2,10 @@
 import type { EventApi } from './events.js';
 import { resolveLocale } from './month.js';
 import type { CalendarRuleNotice } from './rule-notice.js';
+import { formatText } from './rule-text.js';
 import type { CalendarAttemptedChange, CalendarRefusedChange, CalendarRejection, CalendarRuleGuardHost, CalendarSlot } from './rule-types.js';
 import { isDateDisabled } from './selection.js';
+import { createTurns } from './slice-turn.js';
 
 /** Days searched on each side of the refused time. */
 const SEARCH_DAYS = 7;
@@ -36,10 +38,43 @@ export class CalendarRuleSuggestions {
     this.renderOffer(text, event, change);
   }
 
+  /** The message at once; the other times follow, found in slices so the page stays usable. */
   private renderOffer(text: string, event: EventApi, change: CalendarAttemptedChange): void {
-    const found = this.getSuggestions(event, change);
+    const search = this.getSuggestions(event, change);
+    const first = search.next();
+    if (first.done) return this.renderChoices(text, event, change, first.value);
+    this.notice.render(text, event.id, [], false, true);
+    void this.resolveSearch(search, first.value, { text, event, change });
+  }
+
+  /** Ends a long search; its result is dropped when another message or change came meanwhile. */
+  private async resolveSearch(
+    search: Generator<Promise<void>, CalendarSlot[]>,
+    turn: Promise<void>,
+    { text, event, change }: { text: string; event: EventApi; change: CalendarAttemptedChange },
+  ): Promise<void> {
+    const { version } = this.notice;
+    const data = this.getDataKey();
+    let next: Promise<void> = turn;
+    for (;;) {
+      await next;
+      if (version !== this.notice.version) return;
+      const step = search.next();
+      if (step.done) {
+        if (data === this.getDataKey()) this.renderChoices(text, event, change, step.value);
+        return;
+      }
+      next = step.value;
+    }
+  }
+
+  private getDataKey(): string {
+    return this.host.getEvents(null).map((e) => `${e.id} ${e.start.getTime()} ${e.renderEnd.getTime()} ${e.resourceIds.join()}`).join('|');
+  }
+
+  private renderChoices(text: string, event: EventApi, change: CalendarAttemptedChange, found: readonly CalendarSlot[]): void {
     const message = found.length ? text : `${text} ${this.createReason('no-suggestions').message}`;
-    this.notice.render(message, event.id, found.map((slot) => ({ label: this.formatSlot(slot), press: () => this.handleAccept(event.id, change, slot) })), this.isKeyboard);
+    this.notice.render(message, event.id, found.map((slot) => ({ label: this.formatSlot(slot), press: () => this.handleAccept(event.id, change, slot) })), this.isKeyboard, true);
   }
 
   /** The resources tried for each time: the attempted ones first, then each other one if the strategy allows. */
@@ -49,8 +84,9 @@ export class CalendarRuleSuggestions {
     return [own, ...all.filter((id) => !own.includes(id)).map((id) => [id])];
   }
 
-  /** The nearest times the event could move to, closest first. */
-  private getSuggestions(event: EventApi, change: CalendarAttemptedChange): CalendarSlot[] {
+  /** The nearest times the event could move to, closest first; yields when the page needs a turn. */
+  private *getSuggestions(event: EventApi, change: CalendarAttemptedChange): Generator<Promise<void>, CalendarSlot[]> {
+    const pause = createTurns();
     const o = this.host.options();
     const count = Math.min(5, Math.max(1, o.suggestions?.count ?? 3));
     const isOnePerTime = o.suggestions?.strategy === 'nearest-time';
@@ -62,7 +98,12 @@ export class CalendarRuleSuggestions {
       for (const offset of n ? [-n * step, n * step] : [0]) {
         const start = new Date(change.start.getTime() + offset);
         const end = new Date(start.getTime() + length);
-        const free = targets.filter((resourceIds) => this.isValid(event, { ...change, start, end, resourceIds }));
+        const free: (readonly string[])[] = [];
+        for (const resourceIds of targets) {
+          if (this.isValid(event, { ...change, start, end, resourceIds })) free.push(resourceIds);
+          const turn = pause();
+          if (turn) yield turn;
+        }
         out.push(...(isOnePerTime ? free.slice(0, 1) : free).map((ids) => ({ start, end, resourceId: ids[0] ?? null })));
       }
     }
@@ -87,7 +128,7 @@ export class CalendarRuleSuggestions {
       if (!isAllowed || !this.isValid(event, change)) return this.renderOffer(this.createReason('taken').message, event, refused);
       const updated = this.host.updateEvent(id, { start: change.start, end: change.end, resourceIds });
       if (!updated) return;
-      this.notice.render(`${updated.title} moved to ${this.formatSlot(slot)}.`, id);
+      this.notice.render(formatText(this.host.options().messages, 'moved', '{title} moved to {time}.', { title: updated.title, time: this.formatSlot(slot) }), id);
       this.host.emit('suggestionAccepted', { event: updated, suggestion: slot } as never);
     };
     const answer = this.host.options().eventAllow?.({ id, start: change.start, end: change.end, previousStart: event.start, previousEnd: event.end, kind: 'move', copy: false }) ?? true;

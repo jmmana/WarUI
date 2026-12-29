@@ -1,4 +1,6 @@
 /** Shows slots of a query on the grid (CALE-A15-F19). Downloaded on first use. */
+import { resolveLocale } from './month.js';
+import { formatText } from './rule-text.js';
 import type { CalendarRuleGuardHost, CalendarSlot } from './rule-types.js';
 import { getWall } from './time-rules.js';
 
@@ -20,10 +22,14 @@ function renderNote(host: CalendarRuleGuardHost, root: HTMLElement, slot: Calend
   note.setAttribute('role', 'status');
   note.style.cssText = 'position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
   root.append(note);
+  const { locale, messages } = host.options();
+  const format = (options: Intl.DateTimeFormatOptions, date: Date): string => new Intl.DateTimeFormat(locale ? resolveLocale(locale) : undefined, options).format(date);
+  const clock: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
   const start = getWall(host, slot.start);
-  const time = (date: Date): string => date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const who = host.resources().find((r) => r.id === slot.resourceId);
-  note.textContent = `Free slot ${start.toDateString()} ${time(start)}–${time(getWall(host, slot.end))}${who ? `, ${who.title ?? who.id}` : ''}`;
+  const day = format({ weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }, start);
+  const when = `${day} ${format(clock, start)}–${format(clock, getWall(host, slot.end))}${who ? `, ${who.title ?? who.id}` : ''}`;
+  note.textContent = formatText(messages, 'free-slot', 'Free slot {when}', { when });
 }
 
 /** Outlines the slots; the focused one is named and takes the focus. */

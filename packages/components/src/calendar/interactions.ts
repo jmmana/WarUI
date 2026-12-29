@@ -1,9 +1,11 @@
 import { applyDrag, validateRange, type Rejection } from './edit-math.js';
 import type { EventApi, EventInput } from './events.js';
 import type { EditChange, ExtraOptions, SelectionRange } from './extra-options.js';
+import type { CellInfo, DragState, SelectState } from './interaction-state.js';
 import { moveTimeGrid, type Cursor } from './keyboard.js';
 import { dateFromIso, isDateDisabled, orderedRange } from './selection.js';
 import { formatTime } from './time-grid.js';
+import type { CalendarTouchHold } from './touch-hold.js';
 
 /**
  * Pointer and keyboard interaction layer: date clicks, range selection,
@@ -54,36 +56,6 @@ const MONTH_CELL = 'td.war-calendar__day[data-date]';
 const SLOT_CELL = '.war-calendar__slot[data-date][data-time]';
 const ANY_CELL = `${MONTH_CELL}, ${SLOT_CELL}`;
 const HIGHLIGHT = 'color-mix(in srgb, var(--war-color-primary, Highlight) 25%, transparent)';
-
-interface CellInfo {
-  readonly element: HTMLElement;
-  readonly date: string;
-  readonly minutes: number | null;
-}
-
-interface DragState {
-  readonly pointerId: number;
-  readonly element: HTMLElement;
-  readonly event: EventApi;
-  readonly kind: EditChange['kind'];
-  readonly startX: number;
-  readonly startY: number;
-  readonly downDate: string;
-  dragging: boolean;
-  days: number;
-  minutes: number;
-  target: HTMLElement | null;
-  ghost: HTMLElement | null;
-  copy: boolean;
-}
-
-interface SelectState {
-  readonly anchor: CellInfo;
-  readonly startX: number;
-  readonly startY: number;
-  moved: boolean;
-  current: CellInfo;
-}
 
 const pad = (n: number): string => String(n).padStart(2, '0');
 const isoOf = (d: Date): string => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -136,6 +108,13 @@ export class Interactions {
     }
   };
   private tracking: (() => void) | undefined;
+  private touch: CalendarTouchHold | undefined;
+
+  /** Long press is downloaded only where there is a touch screen. */
+  private async loadTouch(): Promise<void> {
+    const { CalendarTouchHold: Hold } = await import('./touch-hold.js');
+    (this.touch ??= new Hold()).apply(this.host.root);
+  }
 
   /** Listens on the document only while a pointer gesture is in progress. */
   private openTracking(): void {
@@ -170,6 +149,7 @@ export class Interactions {
 
   private closeTracking(): void {
     this.tracking?.();
+    this.touch?.close();
   }
 
   detach(): void {
@@ -227,6 +207,7 @@ export class Interactions {
     this.paintSelection();
     this.applyRoving();
     this.applyHandles();
+    if (this.host.root?.ownerDocument.defaultView?.navigator.maxTouchPoints) void this.loadTouch();
   }
 
   // ------------------------------------------------------------- selection
@@ -296,8 +277,13 @@ export class Interactions {
     const handle = target.closest<HTMLElement>('.war-calendar__resize-handle');
     const eventEl = target.closest<HTMLElement>('.war-calendar__event[data-event-id]');
     if (eventEl) {
-      this.beginEventDrag(e, eventEl, handle);
-      if (this.drag) this.openTracking();
+      const lift = (): void => {
+        this.beginEventDrag(e, eventEl, handle);
+        if (this.drag) this.openTracking();
+      };
+      // A resize handle already keeps the page still under a finger.
+      if (this.touch && !handle) this.touch.open(e as PointerEvent, eventEl, lift);
+      else lift();
       return;
     }
     if (target.closest('button, a, input, select, textarea, .war-calendar__popover')) return;

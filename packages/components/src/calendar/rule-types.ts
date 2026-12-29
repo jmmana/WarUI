@@ -154,7 +154,7 @@ export interface CalendarRefusedChange {
 
 export interface CalendarRuleGuardHost {
   root(): HTMLElement | undefined;
-  options(): ExtraOptions & { locale?: string | null };
+  options(): ExtraOptions & { locale?: string | null; timeZone?: string };
   resources(): readonly CalendarResource[];
   getEvents(range?: EventRange | null): EventApi[];
   getEvent(id: string): EventApi | null;
