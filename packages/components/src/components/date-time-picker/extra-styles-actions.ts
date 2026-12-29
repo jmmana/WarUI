@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { rangeBandStyles } from './range-band-styles.js';
 
 /** Styles for the extra action group of the picker. */
 export const extraActionStyles = css`
@@ -91,15 +92,7 @@ export const extraActionStyles = css`
     cursor: not-allowed;
   }
 
-  .cell[data-range='middle'],
-  .cell[data-preview] {
-    background: color-mix(
-      in srgb,
-      var(--war-color-on-surface) 14%,
-      transparent
-    );
-    border-radius: 0;
-  }
+  ${rangeBandStyles}
 
   :host([data-bidi-isolation]) input[part='input'] {
     unicode-bidi: isolate;
@@ -130,16 +123,6 @@ export const extraActionStyles = css`
 
   .cell[data-comparison][data-range] {
     outline: 1px dashed var(--war-color-on-surface);
-  }
-
-  .cell[data-range='start'] {
-    border-start-end-radius: 0;
-    border-end-end-radius: 0;
-  }
-
-  .cell[data-range='end'] {
-    border-start-start-radius: 0;
-    border-end-start-radius: 0;
   }
 
   .actions {
@@ -195,12 +178,5 @@ export const extraActionStyles = css`
 
   .slots [part='slot-duration'] {
     opacity: 0.7;
-  }
-
-  @media (forced-colors: active) {
-    .cell[data-range],
-    .cell[data-preview] {
-      outline: 1px solid var(--war-color-primary);
-    }
   }
 `;

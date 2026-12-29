@@ -3,6 +3,15 @@ import { isoDay } from './day-rules.js';
 import { EMPTY_RANGE } from './range-selection.js';
 import { handlePeriodOfDay } from './date-time-picker-periods.js';
 
+/** Which caps of a drawn end differ: one day has both, a backward preview swaps them. */
+export function getRangeCap(host: DateTimePickerHost): 'single' | 'backward' | undefined {
+  const { start, end } = host.rangeValue ?? EMPTY_RANGE;
+  const other = end || (host.hoverWall === undefined ? undefined : isoDay(host.hoverWall));
+  if (!start || !other) return undefined;
+  if (other === start) return 'single';
+  return other < start ? 'backward' : undefined;
+}
+
 /** Executes rangePosition for WarDateTimePicker. */
 export function handleRangePosition(host: DateTimePickerHost, wall: number): { part?: 'start' | 'middle' | 'end'; preview: boolean; } {
   const { start, end } = host.rangeValue ?? EMPTY_RANGE;
