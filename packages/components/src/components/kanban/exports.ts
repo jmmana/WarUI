@@ -1,6 +1,7 @@
 export {
   WarKanban,
   type KanbanMoveMenuOptions,
+  type KanbanCustomCommand,
   type KanbanMenuItem,
   type KanbanCardPlacement,
   type BoardTemplate,
@@ -52,3 +53,8 @@ export {
 } from './war-kanban.js';
 export { KANBAN_DEFAULT_KEYS } from './keymap-defaults.js';
 export { withKanbanFocusReturn } from './focus-return.js';
+export {
+  auditKanbanParity,
+  getKanbanParity,
+  type KanbanParityRow,
+} from './kanban-parity.js';

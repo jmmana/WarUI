@@ -23,11 +23,11 @@ import {
   emitDragStart,
   setDropTarget,
 } from './interact-target.js';
-import { clearMoveView, renderMoveView } from './interact-move-view.js';
+import { handleMoveViewEnd, renderMoveView } from './interact-move-view.js';
 import {
   applyLiveStep,
   getLiftOrigins,
-  restoreLiftOrigins,
+  applyLiftOrigins,
 } from './interact-live.js';
 
 /** Returns the cards that stay in a cell while others are being moved. */
@@ -45,6 +45,27 @@ function getRemaining(
   return (model.cells.get(key) ?? []).filter(
     (card) => !dragIds.includes(card.id),
   );
+}
+
+/** Says where the lifted cards are, and first why a column refuses them. */
+function setMoveMessage(
+  host: KanbanHost,
+  isFirst: boolean,
+  skipped: string | undefined,
+  place: { column: string; position: number; total: number },
+): void {
+  const ui = getBoardUi(host);
+  const card = host.viewCards.find((item) => item.id === ui.dragIds[0]);
+  const note =
+    skipped ??
+    (ui.target?.isBlocked
+      ? getMoveBlock(host, ui.dragIds, ui.target)?.message
+      : undefined);
+  const said = getBoardText(host)(isFirst ? 'kanbanLifted' : 'kanbanOver', {
+    title: card?.title ?? '',
+    ...place,
+  });
+  setAnnouncement(host, note ? `${note} ${said}` : said);
 }
 
 /** Draws the drop marker of the current position and says where it is. */
@@ -66,23 +87,11 @@ async function renderPosition(
   };
   if (isFirst) ui.target = target;
   else setDropTarget(host, target);
-  const card = host.viewCards.find((item) => item.id === ui.dragIds[0]);
-  const values = {
-    title: card?.title ?? '',
+  setMoveMessage(host, isFirst, skipped, {
     column: column.title,
     position: position.at + 1,
     total: cards.length + 1,
-  };
-  const note =
-    skipped ??
-    (ui.target?.isBlocked
-      ? getMoveBlock(host, ui.dragIds, ui.target)?.message
-      : undefined);
-  const said = getBoardText(host)(
-    isFirst ? 'kanbanLifted' : 'kanbanOver',
-    values,
-  );
-  setAnnouncement(host, note ? `${note} ${said}` : said);
+  });
   const key = getCellKey(column.id, laneId ?? '');
   const cell = Array.from(
     host.renderRoot.querySelectorAll<HTMLElement>('[data-cell]'),
@@ -152,9 +161,9 @@ export function handleLiftEnd(
   session.lifted = false;
   ui.dragIds = [];
   ui.target = undefined;
-  clearMoveView(host);
+  handleMoveViewEnd(host);
   emitDragEnd(host, ids, target, drop);
-  if (!drop) restoreLiftOrigins(host);
+  if (!drop) applyLiftOrigins(host);
   if (!drop) setAnnouncement(host, getBoardText(host)('kanbanCancelled'));
   else if (target) applyCardMove(host, ids, target);
   if (!isRefocused) host.requestUpdate();

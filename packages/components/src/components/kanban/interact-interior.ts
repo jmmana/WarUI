@@ -23,9 +23,7 @@ const own = new WeakMap<HTMLElement, number>();
 
 /** Returns the entered card or column a control belongs to. */
 function getOwner(target: HTMLElement): HTMLElement | null {
-  return target.closest<HTMLElement>(
-    '.war-kanban-card, .war-kanban-column',
-  );
+  return target.closest<HTMLElement>('.war-kanban-card, .war-kanban-column');
 }
 
 /** Makes the controls of a card tab stops and focuses the first. */

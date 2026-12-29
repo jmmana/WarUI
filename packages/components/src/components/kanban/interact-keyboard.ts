@@ -29,6 +29,19 @@ function handleLiftedKey(host: KanbanHost, event: KeyboardEvent): void {
   else handleLiftStep(host, getInlineStep(host, key), 0);
 }
 
+/** Runs the command of the app that has this key; false when none has. */
+function applyCustomCommand(
+  host: KanbanHost,
+  binding: string,
+  cardId: string,
+): boolean {
+  const command = host.keyboard?.commands?.find((item) =>
+    [item.keys].flat().includes(binding),
+  );
+  command?.run(cardId);
+  return command !== undefined;
+}
+
 /** Runs the command bound to a key of a focused card, or jumps by typing. */
 function handleCardKey(
   host: KanbanHost,
@@ -39,7 +52,8 @@ function handleCardKey(
   const command = getKeymap(host).commands.get(getEventBinding(event, key));
   const isDone = command
     ? applyCommand(host, command, cardId, 'keyboard')
-    : handleTypeahead(host, event, cardId);
+    : applyCustomCommand(host, getEventBinding(event, key), cardId) ||
+      handleTypeahead(host, event, cardId);
   if (isDone) event.preventDefault();
 }
 

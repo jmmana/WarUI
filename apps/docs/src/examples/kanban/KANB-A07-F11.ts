@@ -1,4 +1,8 @@
-import { createLog, createWorkBoard, workSources } from '../../lib/kanban-demo.js';
+import {
+  createLog,
+  createWorkBoard,
+  workSources,
+} from '../../lib/kanban-demo.js';
 import { check } from '../../lib/element-example.js';
 import type { Example } from '../../lib/examples.js';
 

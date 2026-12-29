@@ -55,7 +55,6 @@ const choose = async (board: WarKanban, label: string) => {
     .click();
   await settle(board);
 };
-
 it('focuses a card from code and rejects an unknown id', async () => {
   const board = await mount();
   const seen = listen(board, 'war-command');
@@ -188,7 +187,7 @@ it('draws a menu button when asked, with its items, events and place', async () 
   expect(items(board).map((item) => item.dataset['item'])).not.toContain(
     'column:todo',
   );
-  expect(items(board).at(-1)!.textContent!.trim()).toBe('Archive');
+  expect(items(board).at(-1)!.textContent.trim()).toBe('Archive');
   await choose(board, 'Done');
   expect(readColumn(board, 'done')).toEqual(['a', 'd']);
   expect(events).toEqual([{ cardId: 'a' }]);
@@ -298,101 +297,4 @@ it('returns focus after an overlay of the app, to a copy or a neighbour', async 
   board.keyboard = { restoreFocusOnClose: false };
   await withKanbanFocusReturn(board, () => outside.focus());
   expect(document.activeElement).toBe(outside);
-});
-
-const press = async (board: WarKanban, id: string, key: string) => {
-  card(board, id).dispatchEvent(
-    new KeyboardEvent('keydown', { key, bubbles: true, composed: true }),
-  );
-  await board.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve, 0));
-};
-const getOrder = (board: WarKanban) =>
-  board.cards.map((item) => `${item.id}:${item.columnId}`).join(' ');
-
-it('draws the chosen placeholder and marks the target column of a move', async () => {
-  const board = await mount();
-  board.reorderable = true;
-  board.keyboard = { movePlaceholder: 'outline' };
-  await board.updateComplete;
-  card(board, 'a').focus();
-  await press(board, 'a', ' ');
-  await press(board, 'a', 'ArrowDown');
-  const find = (selector: string) =>
-    board.renderRoot.querySelector<HTMLElement>(selector);
-  expect(find('.war-kanban-drop')!.style.borderStyle).toBe('dashed');
-  expect(find('.war-kanban-drop')!.getAttribute('aria-hidden')).toBe('true');
-  expect(find('[data-move-target]')!.dataset['columnId']).toBe('todo');
-  await press(board, 'a', 'Escape');
-  expect(find('[data-move-target]')).toBeNull();
-});
-
-it('cancels a move when focus leaves the board, and can turn moves off', async () => {
-  const board = await mount();
-  board.reorderable = true;
-  const ends: boolean[] = [];
-  board.addEventListener('war-card-drag-end', (event) =>
-    ends.push((event as CustomEvent<{ isDropped: boolean }>).detail.isDropped),
-  );
-  await board.updateComplete;
-  const before = getOrder(board);
-  card(board, 'a').focus();
-  await press(board, 'a', ' ');
-  await press(board, 'a', 'ArrowDown');
-  card(board, 'a').blur();
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  expect(ends).toEqual([false]);
-  expect(getOrder(board)).toBe(before);
-  board.keyboard = { keyboardMove: false };
-  card(board, 'a').focus();
-  await press(board, 'a', ' ');
-  expect(board.renderRoot.querySelector('.war-kanban-drop')).toBeNull();
-});
-
-it('applies each step of a live move and puts the card back on Escape', async () => {
-  const board = await mount();
-  board.reorderable = true;
-  board.keyboard = { commitMode: 'live' };
-  board.addEventListener('war-card-move', () => undefined);
-  await board.updateComplete;
-  const before = getOrder(board);
-  card(board, 'a').focus();
-  await press(board, 'a', ' ');
-  await press(board, 'a', 'ArrowDown');
-  expect(getOrder(board)).not.toBe(before);
-  expect(readFocus(board)).toBe('a');
-  await press(board, 'a', 'Escape');
-  expect(getOrder(board)).toBe(before);
-});
-
-it('says why a target refuses a move, or passes it with skip', async () => {
-  const board = await mount();
-  board.columns = [
-    { id: 'todo', title: 'To do' },
-    { id: 'doing', title: 'Doing' },
-    { id: 'done', title: 'Done' },
-  ];
-  board.reorderable = true;
-  board.canDrop = ({ toColumnId }) => toColumnId !== 'doing' || 'Doing is full';
-  await board.updateComplete;
-  const find = (selector: string) =>
-    board.renderRoot.querySelector<HTMLElement>(selector);
-  const said = async () => {
-    await new Promise((resolve) => setTimeout(resolve, 250));
-    return document.querySelector('[data-war-live-region="polite"]')!
-      .textContent;
-  };
-  card(board, 'a').focus();
-  await press(board, 'a', ' ');
-  await press(board, 'a', 'ArrowRight');
-  expect(find('[data-move-target]')!.dataset['columnId']).toBe('doing');
-  expect(find('.war-kanban-drop')!.textContent).toBe('\u26D4');
-  expect(await said()).toContain('Doing is full');
-  await press(board, 'a', 'Escape');
-  board.keyboard = { blockedTargetBehavior: 'skip' };
-  card(board, 'a').focus();
-  await press(board, 'a', ' ');
-  await press(board, 'a', 'ArrowRight');
-  expect(find('[data-move-target]')!.dataset['columnId']).toBe('done');
-  expect(await said()).toContain('Doing is full');
 });

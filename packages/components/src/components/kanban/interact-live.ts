@@ -51,7 +51,7 @@ export async function applyLiveStep(host: KanbanHost): Promise<void> {
 }
 
 /** Puts back the cards a live move had already placed. */
-export function restoreLiftOrigins(host: KanbanHost): void {
+export function applyLiftOrigins(host: KanbanHost): void {
   if (host.keyboard?.commitMode !== 'live') return;
   for (const { id, target } of getSession(host).origins)
     applyCardMove(host, [id], target);

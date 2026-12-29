@@ -72,7 +72,7 @@ function renderPlaceholder(host: KanbanHost): void {
 }
 
 /** Removes the highlight of the column a keyboard move points at. */
-export function clearMoveView(host: KanbanHost): void {
+export function handleMoveViewEnd(host: KanbanHost): void {
   const column = marked.get(host);
   column?.removeAttribute('data-move-target');
   column?.style.removeProperty('background-color');
@@ -82,7 +82,7 @@ export function clearMoveView(host: KanbanHost): void {
 /** Draws the placeholder and the target column, and scrolls to the placeholder. */
 export function renderMoveView(host: KanbanHost, isFirst: boolean): void {
   renderPlaceholder(host);
-  clearMoveView(host);
+  handleMoveViewEnd(host);
   const columnId = getBoardUi(host).target?.columnId;
   const column = Array.from(
     host.renderRoot.querySelectorAll<HTMLElement>('.war-kanban-column'),

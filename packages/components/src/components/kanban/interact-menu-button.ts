@@ -52,7 +52,5 @@ export function setExpanded(
     '.war-kanban-cards > [data-card-id]',
   ))
     if (card.dataset['cardId'] === cardId)
-      card
-        .querySelector(BUTTON)
-        ?.setAttribute('aria-expanded', String(isOpen));
+      card.querySelector(BUTTON)?.setAttribute('aria-expanded', String(isOpen));
 }

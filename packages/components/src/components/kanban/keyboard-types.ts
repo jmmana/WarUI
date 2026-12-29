@@ -25,6 +25,8 @@ export interface KanbanKeyboardOptions {
   readonly autoScrollOnMove?: boolean;
   /** False leaves the target column of a keyboard move without a highlight. */
   readonly targetColumnHighlight?: boolean;
+  /** Your own card commands: each pointer action of yours with its keys. */
+  readonly commands?: readonly KanbanCustomCommand[];
   /** The menu that moves a card. */
   readonly moveMenu?: KanbanMoveMenuOptions;
   /** Typing on a card jumps to the next match; `false` turns it off. */
@@ -51,6 +53,17 @@ export interface KanbanKeyboardOptions {
   readonly semantics?: 'list' | 'grid';
   /** Changes that can be undone; 100. */
   readonly historyLimit?: number;
+}
+
+/** A command of yours on the focused card. */
+export interface KanbanCustomCommand {
+  readonly id: string;
+  readonly label: string;
+  /** Keys such as `a` or `Mod+Delete`; built-in keys keep their command. */
+  readonly keys: string | readonly string[];
+  /** The pointer event it stands for, such as `dblclick`. */
+  readonly pointer?: string;
+  readonly run: (cardId: string) => void;
 }
 
 /** What the move menu of a card offers. */

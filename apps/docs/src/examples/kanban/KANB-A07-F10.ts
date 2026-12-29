@@ -1,10 +1,24 @@
-import { createLog, createWorkBoard, workSources } from '../../lib/kanban-demo.js';
+import {
+  createLog,
+  createWorkBoard,
+  workSources,
+} from '../../lib/kanban-demo.js';
 import { check, choice } from '../../lib/element-example.js';
 import type { Example } from '../../lib/examples.js';
 
 const titles = [
-  'Backlog', 'Ready', 'Design', 'To Do', 'In Progress', 'Review',
-  'Testing', 'Staging', 'Release', 'Docs', 'Blocked', 'Done',
+  'Backlog',
+  'Ready',
+  'Design',
+  'To Do',
+  'In Progress',
+  'Review',
+  'Testing',
+  'Staging',
+  'Release',
+  'Docs',
+  'Blocked',
+  'Done',
 ];
 const columns = titles.map((title, at) => ({ id: `c${at}`, title }));
 const cards = ['Fix login bug', 'Draft the notes', 'Plan the flow'].map(
@@ -36,7 +50,11 @@ export default {
     "Object.assign(board, { reorderable: true, keyboard: { moveMenu: { button: true, insertPosition: 'top' } } });",
   ),
   render(target, values) {
-    const board = createWorkBoard(target, { columns, cards, reorderable: true });
+    const board = createWorkBoard(target, {
+      columns,
+      cards,
+      reorderable: true,
+    });
     const log = createLog(target);
     board.keyboard = {
       moveMenu: {
@@ -46,7 +64,11 @@ export default {
         ...(values.custom && {
           items: (card, items) => [
             ...items,
-            { id: 'copy', label: 'Copy the title', action: () => log(card.title) },
+            {
+              id: 'copy',
+              label: 'Copy the title',
+              action: () => log(card.title),
+            },
           ],
         }),
       },

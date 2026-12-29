@@ -149,8 +149,7 @@ export function applyCommand(
   place?: KanbanCardPlacement,
 ): boolean {
   if (commands[commandId]?.(host, cardId, place) === false) return false;
-  if (!commands[commandId])
-    return false;
+  if (!commands[commandId]) return false;
   host.emit('command', { commandId, cardId, source });
   return true;
 }
