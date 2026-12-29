@@ -4,12 +4,12 @@ import { itemPixelRect } from '@warlockcode/warui-core/dashboard/grid-geometry';
 import { createShadowSheet } from './dashboard-editing-sheet.js';
 import { styles } from './dashboard-editing-overlay-styles.js';
 import type { DashboardOverlay } from './dashboard-editing-types.js';
-import type { View } from './dashboard-layout-types.js';
+import type { DashboardItem, Drag, View } from './dashboard-layout-types.js';
 import type { WarDashboardLayout } from './war-dashboard-layout.js';
 
 interface OverlayHost {
   view?: View;
-  drag: unknown;
+  drag: Drag | null;
 }
 
 class GridOverlay implements ReactiveController {
@@ -37,7 +37,8 @@ class GridOverlay implements ReactiveController {
     if (layer.parentElement !== grid) grid.prepend(layer);
     layer.toggleAttribute('data-drag-only', !!this.overlay.showDuringDragOnly);
     layer.toggleAttribute('data-dragging', !!drag);
-    this.syncCells(layer, view);
+    // The preview while dragging: the cells reach the rows it opens.
+    this.syncCells(layer, view, drag?.preview ?? view.items);
   }
 
   close(): void {
@@ -55,11 +56,15 @@ class GridOverlay implements ReactiveController {
     return layer;
   }
 
-  private syncCells(layer: HTMLElement, view: View): void {
+  private syncCells(
+    layer: HTMLElement,
+    view: View,
+    panels: DashboardItem[],
+  ): void {
     const { geometry, columns } = view;
     const rows = Math.max(
       1,
-      ...this.host.getLayout().map((panel) => panel.y + panel.h),
+      ...panels.map((panel) => panel.y + panel.h),
     );
     while (layer.children.length > columns) layer.lastElementChild!.remove();
     while (layer.children.length < columns)

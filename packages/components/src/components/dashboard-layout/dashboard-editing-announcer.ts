@@ -12,7 +12,22 @@ import type {
 } from './dashboard-editing-types.js';
 import type { WarDashboardLayout } from './war-dashboard-layout.js';
 
-const TEXT_KEYS: Record<DashboardMessageKey, string> = {
+type OwnKey = 'editOn' | 'editOff' | 'lock' | 'unlock' | 'denied' | 'deniedPanel';
+
+/** The element's own texts a page may replace too. */
+const ELEMENT_KEYS: Record<string, DashboardMessageKey> = {
+  dashDirty: 'dirty',
+  dashClean: 'clean',
+  dashGrab: 'grab',
+  dashMoved: 'move',
+  dashResized: 'resize',
+  dashDropped: 'drop',
+  dashCancelled: 'cancel',
+  dashRejected: 'rejected',
+  dashLocked: 'blocked',
+};
+
+const TEXT_KEYS: Record<OwnKey, string> = {
   editOn: 'dashEditOnCount',
   editOff: 'dashEditOffCount',
   lock: 'dashLocked',
@@ -26,6 +41,11 @@ export interface DashboardVoice {
   close(): void;
 }
 
+const fill = (text: string, values: Record<string, unknown>) =>
+  text.replace(/\{(\w+)\}/g, (all, name: string) =>
+    String(values[name] ?? all),
+  );
+
 /** Creates the announcer of one dashboard. */
 export function createDashboardAnnouncer(
   host: WarDashboardLayout,
@@ -36,10 +56,28 @@ export function createDashboardAnnouncer(
   const urgent = new LiveRegionController(host, { politeness: 'assertive' });
   const announce: DashboardVoice['announce'] = (message, how) => {
     if (announcer.enabled === false || !host.announce) return;
-    if (how?.assertive) urgent.announce(message);
-    else getSpeaker(host).speak(message);
+    if (!how?.assertive) return getSpeaker(host).speak(message);
+    urgent.announce(message);
+    // As the element's own messages do, for a page that shows a transcript.
+    host.dispatchEvent(
+      new CustomEvent('war-announce', {
+        detail: { message, assertive: true },
+        bubbles: true,
+        composed: true,
+      }),
+    );
   };
-  const format = (key: DashboardMessageKey, id?: string) => {
+  const speaker = getSpeaker(host);
+  const base = speaker.text;
+  const own = Object.prototype.hasOwnProperty.call(speaker, 'text');
+  speaker.text = (key, values) => {
+    const name = ELEMENT_KEYS[key];
+    const text = name && announcer.messages?.[name];
+    return text === undefined
+      ? base.call(host, key, values)
+      : fill(text, values ?? {});
+  };
+  const format = (key: OwnKey, id?: string) => {
     const panels = host.getLayout();
     const defaults = options.defaults ?? {};
     const panel = id ? host.getPanel(id) : null;
@@ -48,11 +86,11 @@ export function createDashboardAnnouncer(
       locked: panels.filter((p) => getLockKinds(p, defaults).length).length,
       title: panel?.title ?? id ?? '',
     };
-    const own = announcer.messages?.[key];
-    if (own === undefined) return getSpeaker(host).text(TEXT_KEYS[key], values);
-    return own.replace(/\{(\w+)\}/g, (all, name: string) =>
-      String(values[name as keyof typeof values] ?? all),
-    );
+    const text = announcer.messages?.[key];
+    // `base`: the lock text is not the one of a refused move.
+    return text === undefined
+      ? base.call(host, TEXT_KEYS[key], values)
+      : fill(text, values);
   };
   const on = (
     type: string,
@@ -67,18 +105,28 @@ export function createDashboardAnnouncer(
     announce(format(id ? 'deniedPanel' : 'denied', id as string | undefined), {
       assertive: true,
     });
+  // Later than the element's own "Edit mode on", which the counts replace.
   on('war-mode-change', ({ mode }) =>
-    announce(format(mode === 'edit' ? 'editOn' : 'editOff')),
+    queueMicrotask(() =>
+      announce(format(mode === 'edit' ? 'editOn' : 'editOff')),
+    ),
   );
-  on('war-panel-lock-change', ({ id, locked }) =>
-    announce(format(locked ? 'lock' : 'unlock', id as string)),
-  );
+  on('war-panel-lock-change', ({ id, locked }) => {
+    const panel = host.getPanel(id as string);
+    // A position or size lock is not `locked`, and is no unlock either.
+    const isLocked = panel
+      ? getLockKinds(panel, options.defaults ?? {}).length > 0
+      : !!locked;
+    announce(format(isLocked ? 'lock' : 'unlock', id as string));
+  });
   on('war-permission-denied', deny);
   on('war-action-rejected', deny);
   return {
     announce,
     close() {
       abort.abort();
+      if (own) speaker.text = base;
+      else delete (speaker as Partial<typeof speaker>).text;
       urgent.hostDisconnected();
       host.removeController(urgent);
     },

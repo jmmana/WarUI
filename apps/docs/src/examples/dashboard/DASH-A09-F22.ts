@@ -8,7 +8,9 @@ export default liveDashboard(
   {
     code: "import { createDashboardEditing } from '@warlockcode/warui/components/dashboard-layout/dashboard-editing';\n\ncreateDashboardEditing(el, {\n  announcer: { messages: { editOn: 'Arranging {count} panels' } },\n});",
     async setup({ s, log, button, select, toggle, doc, watch }) {
-      const messages: { editOn?: string } = {};
+      const messages: { editOn?: string; grab?: string } = {
+        grab: '{title}: holding, column {x}, row {y}',
+      };
       const announcer = { enabled: true, messages };
       const options = {
         announcer,

@@ -113,11 +113,11 @@ With `session`, entering edit mode notes the layout. `editing.isDirty` compares 
 
 ### Announcements
 
-With `announcer`, a mode change is read with the panel and lock counts, and a refused action interrupts. `messages` replaces `editOn`, `editOff`, `lock`, `unlock`, `denied` and `deniedPanel`, with `{count}`, `{locked}` and `{title}`. `editing.announce(message, { assertive })` says your own. `enabled: false`, or `announce = false` on the element, silences them. Polite messages of one dashboard replace each other when they come within 150 ms; the live region is the one of the page.
+With `announcer`, a mode change is read with the panel and lock counts, and a refused action interrupts. `messages` replaces `editOn`, `editOff`, `lock`, `unlock`, `denied` and `deniedPanel`, with `{count}`, `{locked}` and `{title}`. It also replaces the texts of the element: `dirty`, `clean`, `grab`, `move`, `resize`, `drop`, `cancel`, `rejected` and `blocked` (a locked panel), with `{title}`, `{x}`, `{y}`, `{w}` and `{h}`. `editing.announce(message, { assertive })` says your own. `enabled: false`, or `announce = false` on the element, silences them. Polite messages of one dashboard replace each other when they come within 150 ms; the live region is the one of the page.
 
 ### Content in edit mode
 
-Panel content is never removed by a mode change: what is typed and its focus stay. Read the mode with `editing.getMode()` or `war-mode-change`. `renderEditContent(panel)`, or `renderEditContent` on a panel, adds settings inside that panel, made once on entering edit mode and removed in view mode.
+Panel content is never removed by a mode change: what is typed and its focus stay. Read the mode with `editing.getMode()` or `war-mode-change`. Content inside a panel reads it with `useDashboardMode(node, onChange)`: `{ mode, close() }`, `view` outside a dashboard. `renderEditContent(panel)`, or `renderEditContent` on a panel, adds settings inside that panel, made once on entering edit mode and removed in view mode.
 
 ### Grid overlay
 

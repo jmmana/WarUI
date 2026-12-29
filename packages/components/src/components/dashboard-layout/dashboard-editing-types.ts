@@ -48,12 +48,30 @@ export interface DashboardOverlay {
 }
 
 export type DashboardMessageKey =
-  'editOn' | 'editOff' | 'lock' | 'unlock' | 'denied' | 'deniedPanel';
+  | 'editOn'
+  | 'editOff'
+  | 'lock'
+  | 'unlock'
+  | 'denied'
+  | 'deniedPanel'
+  | 'dirty'
+  | 'clean'
+  | 'grab'
+  | 'move'
+  | 'resize'
+  | 'drop'
+  | 'cancel'
+  | 'rejected'
+  | 'blocked';
 
 export interface DashboardAnnouncer {
   /** @default true */
   enabled?: boolean;
-  /** Your own texts, with `{count}`, `{locked}` and `{title}`. */
+  /**
+   * Your own texts. Mode, lock and refusal take `{count}`, `{locked}` and
+   * `{title}`; `grab` to `blocked` (keyboard and pointer) take `{title}`,
+   * `{x}`, `{y}`, `{w}` and `{h}`.
+   */
   messages?: Partial<Record<DashboardMessageKey, string>>;
 }
 

@@ -4,6 +4,7 @@ export {
   type WarDashboardBreakpoint,
   type WarDashboardReflowStrategy,
   type DashboardItem,
+  type DashboardResizeHandle,
   type DashboardChange,
   type DashboardDragOptions,
 } from './war-dashboard-layout.js';

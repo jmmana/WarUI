@@ -1,4 +1,7 @@
-import { createDashboardEditing } from '@warlockcode/warui/components/dashboard-layout/dashboard-editing';
+import {
+  createDashboardEditing,
+  useDashboardMode,
+} from '@warlockcode/warui/components/dashboard-layout/dashboard-editing';
 import { liveDashboard } from '../../lib/dashboard-live.js';
 
 export default liveDashboard(
@@ -7,7 +10,7 @@ export default liveDashboard(
   'Content stays mounted when the mode changes; renderEditContent adds settings only in edit mode.',
   {
     code: "import { createDashboardEditing } from '@warlockcode/warui/components/dashboard-layout/dashboard-editing';\n\ncreateDashboardEditing(el, { renderEditContent: (panel) => `Settings of ${panel.title}` });",
-    async setup({ s, doc, toggle }) {
+    async setup({ s, doc, toggle, log }) {
       const content = doc.createElement('div');
       content.slot = 'slot-revenue';
       const input = doc.createElement('input');
@@ -21,6 +24,7 @@ export default liveDashboard(
       });
       content.append(input, counter);
       s.append(content);
+      useDashboardMode(content, (mode) => log(`content reads ${mode}`));
       let isShown = true;
       const renderEditContent = (panel: { title?: string }) =>
         isShown ? `Settings of ${panel.title}` : null;

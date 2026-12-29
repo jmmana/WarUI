@@ -28,6 +28,9 @@ interface LayoutHost {
 
 const PLACE = ['x', 'y', 'w', 'h'] as const;
 
+/** Top-level fields of the last document read, which this dashboard does not know. */
+const EXTRAS = new WeakMap<WarDashboardLayout, Record<string, unknown>>();
+
 /** The current layout as a document. */
 export function getDashboardDocument(
   host: WarDashboardLayout,
@@ -40,6 +43,7 @@ export function getDashboardDocument(
     return copy as unknown as DashboardItem;
   });
   return {
+    ...EXTRAS.get(host),
     schemaVersion: DASHBOARD_SCHEMA_VERSION,
     ...(includeMode ? { mode: host.mode } : {}),
     layout,
@@ -112,6 +116,7 @@ export function applyDashboardDocument(
     );
     return { ...Object.fromEntries(own), ...panel };
   });
-  const { mode } = parsed.document;
+  const { mode, layout, schemaVersion, ...extras } = parsed.document;
+  EXTRAS.set(host, extras);
   return { ok: true, ...(mode ? { mode } : {}) };
 }

@@ -1,5 +1,5 @@
 import type { DashboardItem, Drag } from './dashboard-layout-types.js';
-import { createDrag, closeDrag, updateDrag, type DragHost } from './drag-session.js';
+import { canStretch, createDrag, closeDrag, updateDrag, type DragHost } from './drag-session.js';
 
 /** Picks up a panel with the keyboard and says where it is. */
 export function handleFocusedGrab(host: DragHost, item: DashboardItem): void {
@@ -43,7 +43,7 @@ function applyGrabbedMove(
   const name = item.title ?? item.id;
   event.preventDefault();
   if (event.shiftKey) {
-    if (!host.canResize(drag.origin)) {
+    if (!canStretch(host, drag.origin)) {
       host.speak(host.text('dashLocked', { title: name }));
       return;
     }

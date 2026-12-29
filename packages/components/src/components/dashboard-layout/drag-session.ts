@@ -36,14 +36,7 @@ export function createDrag(
   x = 0,
   y = 0,
 ): boolean {
-  // No handle at all reads as `resizable: false`, for the keyboard too.
-  const isBare =
-    mode === 'resize' &&
-    (item.resizeHandles ?? host.resizeHandles)?.length === 0;
-  if (
-    isBare ||
-    !(mode === 'move' ? host.canDrag(item) : host.canResize(item))
-  ) {
+  if (!(mode === 'move' ? host.canDrag(item) : canStretch(host, item))) {
     if (host.editable && !host.view.stacked)
       host.speak(host.text('dashLocked', { title: item.title ?? item.id }));
     return false;
@@ -85,6 +78,12 @@ function getMoveResult(
   if (!result.rejected || !host.nearestFree) return result;
   const free = nearestPosition(items, drag.id, rect, cfg);
   return free ? moveLayoutItem(items, cfg, drag.id, free.x, free.y) : result;
+}
+
+/** `canResize`, and no handle at all reads as `resizable: false`, keys too. */
+export function canStretch(host: DragHost, item: DashboardItem): boolean {
+  const handles = item.resizeHandles ?? host.resizeHandles;
+  return handles?.length !== 0 && host.canResize(item);
 }
 
 /** Where a resized side ends up: `at` other than `from` means that start side moves. */

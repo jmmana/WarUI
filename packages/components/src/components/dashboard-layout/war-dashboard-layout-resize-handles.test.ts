@@ -59,7 +59,9 @@ describe('war-dashboard-layout resize handles', () => {
 
   it('pushes a neighbour it grows over, in right-to-left too', async () => {
     const el = await makeDashboard({ editable: true, resizeHandles: ['w'] });
-    el.dir = 'rtl';
+    // jsdom does not turn `dir` into a computed direction.
+    el.style.direction = 'rtl';
+    el.requestUpdate();
     await settleDashboard(el);
     // The start edge is on the right: pulling it right takes columns from `a`.
     const [x, w] = await pull(el, 200);
