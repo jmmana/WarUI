@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { WarLineChart } from '@warlockcode/warui';
 import f01 from '../examples/line-chart/LINE-A06-F01.js';
 import f02 from '../examples/line-chart/LINE-A06-F02.js';
@@ -62,6 +62,12 @@ async function open(example: typeof f03) {
       .join(' ');
   return { chart, set, press, text, x, y };
 }
+
+// The first render imports the whole package: slow when cold on a loaded machine,
+// so it is paid here and not inside the first test's timeout.
+beforeAll(async () => {
+  await import('@warlockcode/warui');
+}, 120_000);
 
 afterEach(() => document.body.replaceChildren());
 
