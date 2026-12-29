@@ -91,4 +91,33 @@ describe('war-workflow-designer manipulation', () => {
       expect(document.body.textContent).toContain('is locked'),
     );
   });
+
+  it.each([
+    ['the step is locked', (d: Designer) => d.lock('a')],
+    [
+      'resizing is switched off',
+      (d: Designer) => void (d.options = { resizable: false }),
+    ],
+  ])('leaves the resize mode when %s', async (_, take) => {
+    const designer = await createDesigner({ resizable: true });
+    await designer.select('a');
+    await designer.updateComplete;
+    const main = designer.shadowRoot!.querySelector<HTMLElement>('.main')!;
+    handlePress(main, 'r');
+    await take(designer);
+    await designer.updateComplete;
+    handlePress(main, 'ArrowRight');
+    await designer.updateComplete;
+    expect(step(designer, 'a').size).toBeUndefined();
+  });
+
+  it.each([
+    { x: Number.NaN, y: 2 },
+    { x: 1, y: Number.POSITIVE_INFINITY },
+  ])('ignores the bend point %o', async (point) => {
+    const designer = await createDesigner();
+    const before = designer.value;
+    await designer.addWaypoint(before.connections[0]!.id, point);
+    expect(designer.value).toBe(before);
+  });
 });

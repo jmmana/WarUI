@@ -52,7 +52,11 @@ export function handleResizeKey(
     host.ui.resizing = isMode ? null : id!;
     editing.say(isMode ? 'workflowResizeEnd' : 'workflowResizeStart');
   } else if (!isMode) return false;
-  else if (event.key === 'Escape' || event.key === 'Enter') {
+  // The step may have been locked, or resizing switched off, during the mode.
+  else if (!isResizable(host, id!)) {
+    host.ui.resizing = null;
+    editing.say('workflowResizeEnd');
+  } else if (event.key === 'Escape' || event.key === 'Enter') {
     host.ui.resizing = null;
     editing.say('workflowResizeEnd');
   } else if (ARROWS[event.key]) applyStep(host, editing, id!, event);

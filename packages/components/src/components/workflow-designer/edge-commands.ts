@@ -72,6 +72,8 @@ export function applyNewWaypoint(
   point: WorkflowPoint,
   index?: number,
 ): boolean {
+  // A point that is not finite would be saved as null.
+  if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return false;
   const points = [...(getConnection(host, id)?.waypoints ?? [])];
   points.splice(index ?? points.length, 0, computeOnGrid(point, getGrid(host)));
   return applyWaypoints(editing, host, id, points);
