@@ -5,7 +5,8 @@ export const panelStyles = css`
   .help-frame {
     display: flex;
     flex-direction: column;
-    flex: none;
+    flex: 0 1 auto;
+    min-block-size: 0;
     min-inline-size: 0;
   }
   .split > .help-frame {
@@ -14,7 +15,10 @@ export const panelStyles = css`
     align-self: stretch;
   }
   .help-body {
+    display: flex;
+    flex-direction: column;
     flex: 1;
+    min-block-size: 0;
     min-inline-size: 0;
   }
   .help-frame [part='description'] {

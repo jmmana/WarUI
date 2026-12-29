@@ -252,3 +252,9 @@ export interface WarPropertyDiagnosticsOptions {
 export type WarPropertyProposedChange = ProposedChange;
 /** `ChangeDecision`, under the prefix the framework wrappers import. */
 export type WarPropertyChangeDecision = ChangeDecision;
+
+/** How the search matches. */
+export interface WarPropertySearchOptions {
+  readonly caseSensitive?: boolean;
+  readonly descriptions?: boolean;
+}

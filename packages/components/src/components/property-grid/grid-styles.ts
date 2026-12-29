@@ -82,7 +82,9 @@ const layoutStyles = css`
     background: var(--war-color-primary);
   }
   [part='description'] {
-    flex: none;
+    /* Gives up height when the grid is shorter than what it holds. */
+    flex: 0 1 auto;
+    min-block-size: 0;
     block-size: 4.75rem;
     overflow: auto;
     padding: var(--war-space-2, 0.5rem) var(--war-space-3, 0.75rem);

@@ -119,8 +119,12 @@ function applyExpanded(context: GridContext, expanded: unknown): void {
     else if (known.has(name)) closed.add(`category:${name}`);
 }
 
-/** Takes a saved state; false when it is not one. */
-export function applySortState(context: GridContext, saved: unknown): boolean {
+/** Takes a saved state; `read` is what `war-state-restored` carries. */
+export function applySortState(
+  context: GridContext,
+  saved: unknown,
+  read: (context: GridContext) => WarPropertySortState = getSortState,
+): boolean {
   const { host } = context;
   if (typeof saved !== 'object' || !saved || Array.isArray(saved)) return false;
   const state = saved as Partial<WarPropertySortState>;
@@ -129,7 +133,7 @@ export function applySortState(context: GridContext, saved: unknown): boolean {
   host.sorting = getSavedSorting(context, state);
   applyExpanded(context, state.categoryExpanded);
   host.requestUpdate();
-  const restored = { state: getSortState(context) };
+  const restored = { state: read(context) };
   queueMicrotask(() => context.emit('state-restored', restored));
   return true;
 }

@@ -27,6 +27,7 @@ import type {
   WarPropertyHistoryState,
   WarPropertyInferenceRules,
   WarPropertyParseError,
+  WarPropertySearchOptions,
 } from './property-grid-types.js';
 
 /** Reactive options that only the lazy code reads. */
@@ -74,6 +75,8 @@ export abstract class PropertyGridOptions extends PropertyGridHelpOptions {
    * @ignore
    */
   declare onPropertyChange: ((record: ChangeRecord) => void) | undefined;
+  /** How the search matches: `caseSensitive` off and `descriptions` on. */
+  declare searchOptions: WarPropertySearchOptions | undefined;
   /**
    * The host owns `value`: the grid only proposes changes, in
    * `war-value-change`, and shows what `value` holds.

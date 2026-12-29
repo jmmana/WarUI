@@ -52,6 +52,7 @@ import type {
   WarPropertyResetAll,
   WarPropertyResolvedDescriptor,
   WarPropertySchemaOptions,
+  WarPropertySearchOptions,
   WarPropertySortMode,
   WarPropertySortModeName,
   WarPropertySortState,
@@ -79,6 +80,7 @@ type NativeElement = HTMLElement & {
   readOnly?: boolean;
   value?: object | undefined;
   defaultValue?: object | undefined;
+  searchOptions?: WarPropertySearchOptions | undefined;
   controlled?: boolean;
   bindingMode?: WarPropertyBindingMode;
   pathSyntax?: 'dot' | 'jsonPointer';
@@ -294,6 +296,7 @@ export class WarPropertyGrid {
   readonly readOnly = input<boolean>();
   readonly value = input<object | undefined>();
   readonly defaultValue = input<object | undefined>();
+  readonly searchOptions = input<WarPropertySearchOptions | undefined>();
   readonly controlled = input<boolean>();
   readonly bindingMode = input<WarPropertyBindingMode>();
   readonly pathSyntax = input<'dot' | 'jsonPointer'>();
@@ -597,6 +600,7 @@ export class WarPropertyGrid {
       syncProp(control, 'readOnly', this.readOnly());
       syncProp(control, 'value', this.value());
       syncProp(control, 'defaultValue', this.defaultValue());
+      syncProp(control, 'searchOptions', this.searchOptions());
       syncProp(control, 'controlled', this.controlled());
       syncProp(control, 'bindingMode', this.bindingMode());
       syncProp(control, 'pathSyntax', this.pathSyntax());
