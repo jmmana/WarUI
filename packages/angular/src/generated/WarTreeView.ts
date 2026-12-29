@@ -15,6 +15,7 @@ import {
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarTreeActivateDetail,
+  WarTreeAnimation,
   WarTreeAnnouncements,
   WarTreeBlurAction,
   WarTreeCheckDetail,
@@ -32,12 +33,15 @@ import type {
   WarTreeEditableRule,
   WarTreeEditorTemplate,
   WarTreeErrorContext,
+  WarTreeExpandTrigger,
   WarTreeExpandedDetail,
   WarTreeItem,
   WarTreeLoader,
   WarTreeMove,
   WarTreeMoveTargetPicker,
+  WarTreeNodeExpandDetail,
   WarTreeNormalizeStep,
+  WarTreePersist,
   WarTreeRenderer,
   WarTreeSelectionDetail,
   WarTreeSelectionMode,
@@ -105,6 +109,31 @@ type NativeElement = HTMLElement & {
   newNodeCancelAction?: 'remove' | 'keep';
   announcements?: WarTreeAnnouncements;
   announcementMaxLength?: number;
+  showToggle?: boolean | undefined;
+  toggleSize?: 'small' | 'medium' | 'large' | undefined;
+  indent?: number | undefined;
+  onToggleClick?: ((key: string, event: MouseEvent) => void) | undefined;
+  expandSiblingsOnAsterisk?: boolean | undefined;
+  emitPerNodeEvents?: boolean | undefined;
+  expandTrigger?: WarTreeExpandTrigger | undefined;
+  collapseOnTriggerWhenExpanded?: boolean | undefined;
+  selectOnExpandClick?: boolean | undefined;
+  doubleTapInterval?: number | undefined;
+  showExpandAllButtons?: boolean | undefined;
+  animation?: boolean | WarTreeAnimation | undefined;
+  respectReducedMotion?: boolean | undefined;
+  abortOnCollapse?: boolean | undefined;
+  autoExpandOnSelect?: 'none' | 'ancestors' | 'ancestorsAndSelf' | undefined;
+  collapsePreviousOnSelect?: boolean | undefined;
+  resolvePath?: ((key: string) => Promise<readonly string[]>) | undefined;
+  searchQuery?: string | undefined;
+  filterPredicate?: ((item: WarTreeItem, query: string) => boolean) | undefined;
+  autoExpandOnSearch?: boolean | undefined;
+  restoreExpansionOnClear?: boolean | undefined;
+  expandMatchesSelf?: boolean | undefined;
+  searchDebounce?: number | undefined;
+  persistExpansion?: WarTreePersist | undefined;
+  staleKeyPolicy?: 'prune' | 'retain' | undefined;
   items?: readonly WarTreeItem[];
   keyField?: string;
   labelField?: string;
@@ -116,7 +145,7 @@ type NativeElement = HTMLElement & {
   selectionMode?: WarTreeSelectionMode;
   selectedKeys?: readonly string[] | undefined;
   defaultSelectedKeys?: readonly string[] | undefined;
-  expandedKeys?: readonly string[] | undefined;
+  expandedKeys?: readonly string[] | ReadonlySet<string> | undefined;
   defaultExpandedKeys?: readonly string[] | undefined;
   defaultExpandDepth?: number;
   expandOnClick?: boolean;
@@ -170,6 +199,14 @@ type NativeElement = HTMLElement & {
     <war-tree-view
       #control
       (war-expanded-change)="handleonExpandedChange($event)"
+      (war-before-expand)="handleonBeforeExpand($event)"
+      (war-expand)="handleonExpand($event)"
+      (war-before-collapse)="handleonBeforeCollapse($event)"
+      (war-collapse)="handleonCollapse($event)"
+      (war-stale-keys)="handleonStaleKeys($event)"
+      (war-expand-transition-end)="handleonExpandTransitionEnd($event)"
+      (war-search-expand)="handleonSearchExpand($event)"
+      (war-restore)="handleonRestore($event)"
       (war-selection-change)="handleonSelectionChange($event)"
       (war-check-change)="handleonCheckChange($event)"
       (war-activate)="handleonActivate($event)"
@@ -252,6 +289,39 @@ export class WarTreeView implements ControlValueAccessor {
   readonly newNodeCancelAction = input<'remove' | 'keep'>();
   readonly announcements = input<WarTreeAnnouncements>();
   readonly announcementMaxLength = input<number>();
+  readonly showToggle = input<boolean | undefined>();
+  readonly toggleSize = input<'small' | 'medium' | 'large' | undefined>();
+  readonly indent = input<number | undefined>();
+  readonly onToggleClick = input<
+    ((key: string, event: MouseEvent) => void) | undefined
+  >();
+  readonly expandSiblingsOnAsterisk = input<boolean | undefined>();
+  readonly emitPerNodeEvents = input<boolean | undefined>();
+  readonly expandTrigger = input<WarTreeExpandTrigger | undefined>();
+  readonly collapseOnTriggerWhenExpanded = input<boolean | undefined>();
+  readonly selectOnExpandClick = input<boolean | undefined>();
+  readonly doubleTapInterval = input<number | undefined>();
+  readonly showExpandAllButtons = input<boolean | undefined>();
+  readonly animation = input<boolean | WarTreeAnimation | undefined>();
+  readonly respectReducedMotion = input<boolean | undefined>();
+  readonly abortOnCollapse = input<boolean | undefined>();
+  readonly autoExpandOnSelect = input<
+    'none' | 'ancestors' | 'ancestorsAndSelf' | undefined
+  >();
+  readonly collapsePreviousOnSelect = input<boolean | undefined>();
+  readonly resolvePath = input<
+    ((key: string) => Promise<readonly string[]>) | undefined
+  >();
+  readonly searchQuery = input<string | undefined>();
+  readonly filterPredicate = input<
+    ((item: WarTreeItem, query: string) => boolean) | undefined
+  >();
+  readonly autoExpandOnSearch = input<boolean | undefined>();
+  readonly restoreExpansionOnClear = input<boolean | undefined>();
+  readonly expandMatchesSelf = input<boolean | undefined>();
+  readonly searchDebounce = input<number | undefined>();
+  readonly persistExpansion = input<WarTreePersist | undefined>();
+  readonly staleKeyPolicy = input<'prune' | 'retain' | undefined>();
   readonly items = input<readonly WarTreeItem[]>();
   readonly keyField = input<string>();
   readonly labelField = input<string>();
@@ -263,7 +333,9 @@ export class WarTreeView implements ControlValueAccessor {
   readonly selectionMode = input<WarTreeSelectionMode>();
   readonly selectedKeys = input<readonly string[] | undefined>();
   readonly defaultSelectedKeys = input<readonly string[] | undefined>();
-  readonly expandedKeys = input<readonly string[] | undefined>();
+  readonly expandedKeys = input<
+    readonly string[] | ReadonlySet<string> | undefined
+  >();
   readonly defaultExpandedKeys = input<readonly string[] | undefined>();
   readonly defaultExpandDepth = input<number>();
   readonly expandOnClick = input<boolean>();
@@ -304,6 +376,14 @@ export class WarTreeView implements ControlValueAccessor {
   });
   readonly value = input<string[]>();
   readonly expandedChange = output<CustomEvent<WarTreeExpandedDetail>>();
+  readonly beforeExpand = output<CustomEvent<WarTreeNodeExpandDetail>>();
+  readonly expand = output<CustomEvent<WarTreeNodeExpandDetail>>();
+  readonly beforeCollapse = output<CustomEvent<WarTreeNodeExpandDetail>>();
+  readonly collapse = output<CustomEvent<WarTreeNodeExpandDetail>>();
+  readonly staleKeys = output<CustomEvent<object>>();
+  readonly expandTransitionEnd = output<CustomEvent<object>>();
+  readonly searchExpand = output<CustomEvent<object>>();
+  readonly restore = output<CustomEvent<object>>();
   readonly selectionChange = output<CustomEvent<WarTreeSelectionDetail>>();
   readonly checkChange = output<CustomEvent<WarTreeCheckDetail>>();
   readonly activate = output<CustomEvent<WarTreeActivateDetail>>();
@@ -364,6 +444,47 @@ export class WarTreeView implements ControlValueAccessor {
       syncProp(control, 'newNodeCancelAction', this.newNodeCancelAction());
       syncProp(control, 'announcements', this.announcements());
       syncProp(control, 'announcementMaxLength', this.announcementMaxLength());
+      syncProp(control, 'showToggle', this.showToggle());
+      syncProp(control, 'toggleSize', this.toggleSize());
+      syncProp(control, 'indent', this.indent());
+      syncProp(control, 'onToggleClick', this.onToggleClick());
+      syncProp(
+        control,
+        'expandSiblingsOnAsterisk',
+        this.expandSiblingsOnAsterisk(),
+      );
+      syncProp(control, 'emitPerNodeEvents', this.emitPerNodeEvents());
+      syncProp(control, 'expandTrigger', this.expandTrigger());
+      syncProp(
+        control,
+        'collapseOnTriggerWhenExpanded',
+        this.collapseOnTriggerWhenExpanded(),
+      );
+      syncProp(control, 'selectOnExpandClick', this.selectOnExpandClick());
+      syncProp(control, 'doubleTapInterval', this.doubleTapInterval());
+      syncProp(control, 'showExpandAllButtons', this.showExpandAllButtons());
+      syncProp(control, 'animation', this.animation());
+      syncProp(control, 'respectReducedMotion', this.respectReducedMotion());
+      syncProp(control, 'abortOnCollapse', this.abortOnCollapse());
+      syncProp(control, 'autoExpandOnSelect', this.autoExpandOnSelect());
+      syncProp(
+        control,
+        'collapsePreviousOnSelect',
+        this.collapsePreviousOnSelect(),
+      );
+      syncProp(control, 'resolvePath', this.resolvePath());
+      syncProp(control, 'searchQuery', this.searchQuery());
+      syncProp(control, 'filterPredicate', this.filterPredicate());
+      syncProp(control, 'autoExpandOnSearch', this.autoExpandOnSearch());
+      syncProp(
+        control,
+        'restoreExpansionOnClear',
+        this.restoreExpansionOnClear(),
+      );
+      syncProp(control, 'expandMatchesSelf', this.expandMatchesSelf());
+      syncProp(control, 'searchDebounce', this.searchDebounce());
+      syncProp(control, 'persistExpansion', this.persistExpansion());
+      syncProp(control, 'staleKeyPolicy', this.staleKeyPolicy());
       syncProp(control, 'items', this.items());
       syncProp(control, 'keyField', this.keyField());
       syncProp(control, 'labelField', this.labelField());
@@ -456,6 +577,54 @@ export class WarTreeView implements ControlValueAccessor {
     const customEvent = event as CustomEvent<WarTreeExpandedDetail>;
 
     this.expandedChange.emit(customEvent);
+  }
+
+  protected handleonBeforeExpand(event: Event): void {
+    const customEvent = event as CustomEvent<WarTreeNodeExpandDetail>;
+
+    this.beforeExpand.emit(customEvent);
+  }
+
+  protected handleonExpand(event: Event): void {
+    const customEvent = event as CustomEvent<WarTreeNodeExpandDetail>;
+
+    this.expand.emit(customEvent);
+  }
+
+  protected handleonBeforeCollapse(event: Event): void {
+    const customEvent = event as CustomEvent<WarTreeNodeExpandDetail>;
+
+    this.beforeCollapse.emit(customEvent);
+  }
+
+  protected handleonCollapse(event: Event): void {
+    const customEvent = event as CustomEvent<WarTreeNodeExpandDetail>;
+
+    this.collapse.emit(customEvent);
+  }
+
+  protected handleonStaleKeys(event: Event): void {
+    const customEvent = event as CustomEvent<object>;
+
+    this.staleKeys.emit(customEvent);
+  }
+
+  protected handleonExpandTransitionEnd(event: Event): void {
+    const customEvent = event as CustomEvent<object>;
+
+    this.expandTransitionEnd.emit(customEvent);
+  }
+
+  protected handleonSearchExpand(event: Event): void {
+    const customEvent = event as CustomEvent<object>;
+
+    this.searchExpand.emit(customEvent);
+  }
+
+  protected handleonRestore(event: Event): void {
+    const customEvent = event as CustomEvent<object>;
+
+    this.restore.emit(customEvent);
   }
 
   protected handleonSelectionChange(event: Event): void {

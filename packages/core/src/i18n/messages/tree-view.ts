@@ -6,6 +6,7 @@ export const en = {
   'treeView.loadError': 'Could not load.',
   'treeView.retry': 'Retry',
   'treeView.matches': '{count} matches',
+  'treeView.leaf': 'Empty',
   'treeView.moved': '{label} moved to {parent}, position {position} of {size}',
   'treeView.topLevel': 'the top level',
   'treeView.move': 'Move',
@@ -37,6 +38,7 @@ export const es: typeof en = {
   'treeView.loadError': 'No se pudo cargar.',
   'treeView.retry': 'Reintentar',
   'treeView.matches': '{count} coincidencias',
+  'treeView.leaf': 'Vacío',
   'treeView.moved':
     '{label} se movió a {parent}, posición {position} de {size}',
   'treeView.topLevel': 'el primer nivel',

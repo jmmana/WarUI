@@ -4,6 +4,7 @@ import {
   normalizeText,
 } from '@warlockcode/warui-core/listbox/text-normalizer';
 import type { TreeNode, TreeViewRow } from '../tree-view-data.js';
+import { treeViewMatchStyles } from '../tree-view-match-styles.js';
 import type { FilterFeature, TreeViewHost } from '../tree-view-host.js';
 
 /** A cheap form of a text to search in: no accents, no case. */
@@ -13,6 +14,8 @@ const getPlainText = (text: string) =>
 /** The same with the offsets back to the original, for the highlight. */
 const getFoldedText = (text: string) =>
   normalizeText(text, { ignoreDiacritics: true, trim: false });
+
+export const styles = treeViewMatchStyles;
 
 class Filter implements FilterFeature {
   /** Nodes the user opened or closed while filtering. */

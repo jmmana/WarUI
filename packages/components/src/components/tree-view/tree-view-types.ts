@@ -1,3 +1,4 @@
+import type { WarTreeExpandReason } from './tree-view-expand-types.js';
 import type { TemplateResult } from 'lit';
 
 /** One node of the data. Other field names are chosen with `key-field` and its siblings. */
@@ -79,8 +80,11 @@ export interface WarTreeMove {
 }
 
 export interface WarTreeExpandedDetail {
+  /** The node; with many at once, `rootKey` or an empty text. */
   key: string;
-  item: WarTreeItem;
+  /** Absent when many nodes change at once. */
+  item?: WarTreeItem;
+  reason: WarTreeExpandReason;
   expanded: boolean;
   /** The keys as they are after the change. */
   expandedKeys: string[];

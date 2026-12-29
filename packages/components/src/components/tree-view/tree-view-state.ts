@@ -1,4 +1,5 @@
 import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
+import { isDevMode } from '../../base/dev-warn.js';
 import { getFeatureController, loadFeature } from '../../base/features.js';
 import { closestAttribute } from '../../base/locale-watch.js';
 import { lookupMessage } from '../../base/messages.js';
@@ -9,6 +10,11 @@ import type { ChecksFeature, FilterFeature } from './tree-view-host.js';
 import { TreeViewEditProperties } from './tree-view-edit-properties.js';
 import { getNextSelection, type SelectGesture } from './tree-view-selection.js';
 import type { WarTreeItem } from './tree-view-types.js';
+import type {
+  WarTreeDepthOptions,
+  WarTreeRevealOptions,
+  WarTreeRevealResult,
+} from './tree-view-expand-types.js';
 
 /** Expansion, selection and the methods an application calls. */
 export class TreeViewState extends TreeViewEditProperties {
@@ -16,6 +22,9 @@ export class TreeViewState extends TreeViewEditProperties {
   readonly data = new TreeViewData({
     isNodeDisabled: (item) => this.isNodeDisabled?.(item) === true,
     changed: () => this.requestUpdate(),
+    bound: () => {
+      if (isDevMode()) this.handleWithExpansion((e) => e.handleCheck());
+    },
     loaded: (key, count) => this.childrenArrived(key, count),
     failed: (key, error) => {
       this.emit('load-error', { key, error });
@@ -24,7 +33,6 @@ export class TreeViewState extends TreeViewEditProperties {
   });
 
   protected ownSelection = new Set<string>();
-  protected focusedKey: string | undefined;
   protected anchorKey: string | undefined;
   protected wantsFocus = false;
   protected hasFeatureFailed = false;
@@ -63,7 +71,8 @@ export class TreeViewState extends TreeViewEditProperties {
   /** @internal The rows on show: the open ones, or the matches of the filter. */
   visibleRows(): readonly TreeViewRow[] {
     const filter = getFeatureController<FilterFeature>(this, 'filter');
-    return filter?.rows() ?? this.data.rows();
+    const rows = filter?.rows() ?? this.data.rows();
+    return this.getExpansion()?.getRows(rows) ?? rows;
   }
 
   protected childrenArrived(key: string, count: number): void {
@@ -80,27 +89,6 @@ export class TreeViewState extends TreeViewEditProperties {
     this.hasFeatureFailed = true;
     this.requestUpdate();
     return false;
-  }
-
-  /** Opens or closes a node as the user would: with the event, honouring control. */
-  protected setOpen(key: string, open: boolean): void {
-    const filter = getFeatureController<FilterFeature>(this, 'filter');
-    if (filter?.rows()) return filter.toggle(key, open);
-    const model = this.model;
-    const node = model.getNode(key);
-    if (!node || model.expanded.has(node.id) === open) return;
-    if (open && model.isLeafNode(node)) return;
-    const next = new Set(model.expanded);
-    if (open) next.add(node.id);
-    else next.delete(node.id);
-    const detail = {
-      key: node.id,
-      item: this.data.item(node),
-      expanded: open,
-      expandedKeys: [...next],
-    };
-    if (!this.emit('expanded-change', detail, { cancelable: true })) return;
-    if (this.expandedKeys === undefined) void model.setExpanded(node.id, open);
   }
 
   /** Selects with a gesture of the user. */
@@ -139,13 +127,54 @@ export class TreeViewState extends TreeViewEditProperties {
     return this.data.model;
   }
 
+  /** Opens the levels above `depth` and, unless `additive`, closes the rest. */
+  expandToDepth(depth: number, options: WarTreeDepthOptions = {}): void {
+    this.handleWithExpansion((e) => e.applyDepth(depth, options));
+  }
+
+  /** Opens the ancestors of a node, loading them if need be, and shows it. */
+  async revealNode(
+    key: string,
+    options: WarTreeRevealOptions = {},
+  ): Promise<WarTreeRevealResult> {
+    await this.need('expansion');
+    return this.getExpansion()!.openPath(key, options);
+  }
+
+  /** The keys of the ancestors of a node, from the root. */
+  getAncestorKeys(key: string): string[] {
+    return this.model.getAncestors(key).map((node) => node.id);
+  }
+
+  /** Forgets the state saved by `persistExpansion`. */
+  clearPersistedExpansion(): void {
+    this.handleWithExpansion((e) => e.handleClear());
+  }
+
+  /** The keys of the nodes whose children are loading. */
+  get loadingKeys(): string[] {
+    return [...this.model.nodes.values()]
+      .filter((node) => node.loadState === 'loading')
+      .map((node) => node.id);
+  }
+
+  /** Loads again the children of a node that failed. */
+  retryLoad(key: string): void {
+    void this.model.retryNodeLoad(key);
+  }
+
+  /** The same as `reload`. */
+  reloadChildren(key: string): Promise<void> {
+    return this.reload(key);
+  }
+
   /** The data object with this key. */
   getItem(key: string): WarTreeItem | undefined {
     const node = this.model.getNode(key);
     return node && this.data.item(node);
   }
 
-  /** The keys of the open nodes. */
+  /** The keys of the open nodes; `items` given just before already count. */
   getExpandedKeys(): string[] {
     return [...this.model.expanded];
   }
@@ -155,42 +184,9 @@ export class TreeViewState extends TreeViewEditProperties {
     return [...this.selection];
   }
 
-  /** Opens a node. */
-  expand(key: string): void {
-    if (this.model.getNode(key)) this.setOpen(key, true);
-  }
-
-  /** Closes a node. */
-  collapse(key: string): void {
-    this.setOpen(key, false);
-  }
-
-  /** Opens every node that has its children, or only those above `depth` levels. */
-  expandAll(depth = Infinity): void {
-    const model = this.model;
-    model.forEachNode((node) => {
-      if (node.level >= depth || model.isLeafNode(node) || model.isLazy(node))
-        return;
-      this.setOpen(node.id, true);
-    });
-  }
-
-  /** Closes every node. */
-  collapseAll(): void {
-    for (const key of [...this.model.expanded]) this.setOpen(key, false);
-  }
-
   /** Opens the ancestors of a node, scrolls to it and gives it the focus. */
   async reveal(key: string): Promise<boolean> {
-    const node = this.model.getNode(key);
-    if (!node) return false;
-    for (const ancestor of this.model.getAncestors(key))
-      this.setOpen(ancestor.id, true);
-    await this.updateComplete;
-    if (!this.visibleRows().some((row) => row.key === node.id)) return false;
-    this.focusKey(node.id);
-    await this.updateComplete;
-    return true;
+    return (await this.revealNode(key, { focus: true })).found;
   }
 
   /** @internal Moves the roving focus to a row. */

@@ -1,5 +1,4 @@
 import { html, nothing } from 'lit';
-import { repeat } from 'lit/directives/repeat.js';
 import { en } from '@warlockcode/warui-core/i18n/messages/tree-view';
 import {
   featureModule,
@@ -10,21 +9,18 @@ import { watchLocale } from '../../base/locale-watch.js';
 import { registerMessages } from '../../base/messages.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
-import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
-import type { TreeViewRow } from './tree-view-data.js';
-import type { MoveFeature, VirtualModule } from './tree-view-host.js';
+import type { MoveFeature } from './tree-view-host.js';
 import { TreeViewEditing } from './tree-view-editing.js';
-import { getCurrentKey, renderNodeRow } from './tree-view-rows.js';
-import { treeViewFeatures } from './tree-view-features.js';
+import { getCurrentKey, PLAIN_ROWS, renderRowList } from './tree-view-rows.js';
+import { hasExpansionOption, treeViewFeatures } from './tree-view-features.js';
+import { syncTreeForm } from './tree-view-form.js';
 import { treeViewStyles } from './tree-view-styles.js';
 
 registerMessages('treeView', 'en', en);
 
 export type * from './tree-view-types.js';
 export type * from './tree-view-edit-types.js';
-
-const PLAIN_ROWS = 500; // Drawn while the virtual renderer is on its way.
+export type * from './tree-view-expand-types.js';
 
 /**
  * A WAI-ARIA tree with selection, checkboxes, lazy loading, filtering, virtual
@@ -64,7 +60,15 @@ const PLAIN_ROWS = 500; // Drawn while the virtual renderer is on its way.
  * @cssprop --war-tree-view-selected - Background of a selected row.
  * @cssprop --war-tree-view-match - Background of matched text.
  * @cssprop --war-tree-view-mixed-mark - Mark of a mixed box.
- * @fires {CustomEvent<WarTreeExpandedDetail>} war-expanded-change - Cancelable; a node is about to open or close.
+ * @fires {CustomEvent<WarTreeExpandedDetail>} war-expanded-change - Cancelable; nodes are about to open or close.
+ * @fires {CustomEvent<WarTreeNodeExpandDetail>} war-before-expand - Cancelable; handlers are not awaited.
+ * @fires {CustomEvent<WarTreeNodeExpandDetail>} war-expand - A node was opened.
+ * @fires {CustomEvent<WarTreeNodeExpandDetail>} war-before-collapse - Cancelable.
+ * @fires {CustomEvent<WarTreeNodeExpandDetail>} war-collapse - A node was closed.
+ * @fires {CustomEvent<object>} war-stale-keys - New data dropped open keys.
+ * @fires {CustomEvent<object>} war-expand-transition-end - An animation finished.
+ * @fires {CustomEvent<object>} war-search-expand - A search opened nodes.
+ * @fires {CustomEvent<object>} war-restore - Saved open nodes were restored.
  * @fires {CustomEvent<WarTreeSelectionDetail>} war-selection-change - The user changed the selection.
  * @fires {CustomEvent<WarTreeCheckDetail>} war-check-change - The user changed the checks.
  * @fires {CustomEvent<WarTreeActivateDetail>} war-activate - Cancelable; Enter or a click on a node. Canceling follows no link.
@@ -124,12 +128,23 @@ export class WarTreeView extends TreeViewEditing {
 
   override willUpdate(changed: Map<string, unknown>): void {
     this.data.formatter = this.labelFormatter;
+    const rows =
+      this.hasUpdated && changed.has('items') ? this.visibleRows() : undefined;
+    const open = rows && [...this.data.model.expanded];
     const dataChanged = this.data.sync(this);
     if (this.expandedKeys && (changed.has('expandedKeys') || dataChanged))
       this.data.setExpandedKeys(this.expandedKeys);
+    if (rows) {
+      const focused = this.focusedKey;
+      this.handleWithExpansion((e) =>
+        e.applyData({ open: open!, rows, focused }),
+      );
+    }
+    this.syncControlled(changed);
     if (!this.hasUpdated && this.defaultSelectedKeys)
       this.ownSelection = new Set(this.defaultSelectedKeys.map(String));
     this.#hasKeptFocus = this.#hasRowFocus();
+    super.willUpdate(changed);
   }
 
   override updated(changed: Map<string, unknown>): void {
@@ -186,51 +201,16 @@ export class WarTreeView extends TreeViewEditing {
     // Reading every key costs time: only for a tree in a form.
     if (!this.name && !this.required && !this.#hasFormValue) return;
     this.#hasFormValue = !!this.name || this.required;
-    const checks = this.getChecks();
-    const keys = this.checkboxes
-      ? (checks?.checkedKeys() ?? [])
-      : [...this.selection];
-    let value: FormData | null = null;
-    if (this.name && !this.disabled && typeof FormData !== 'undefined') {
-      value = new FormData();
-      for (const key of keys) value.append(this.name, key);
-    }
-    setInternalsFormValue(this.#internals, value);
-    const missing = this.required && !keys.length && !this.disabled;
-    const anchor = this.renderRoot.querySelector<HTMLElement>('[part="tree"]');
-    setInternalsValidity(
-      this.#internals,
-      missing ? { valueMissing: true } : {},
-      missing ? this.message('treeView.required') : '',
-      anchor ?? undefined,
-    );
-  }
-
-  #renderRows(rows: readonly TreeViewRow[]) {
-    const current = getCurrentKey(this, rows, this.focusedKey, this.selection);
-    const context = {
-      host: this,
-      selection: this.selection,
-      current,
-      isFormDisabled: this.#isFormDisabled,
-    };
-    const draw = (row: TreeViewRow) => renderNodeRow(context, row);
-    const virtual =
-      rows.length > PLAIN_ROWS || this.virtual
-        ? featureModule<VirtualModule>(this, 'virtual')
-        : undefined;
-    if (virtual)
-      return virtual.renderRows(
-        this,
-        rows,
-        rows.findIndex((row) => row.key === current),
-        draw,
-      );
-    const shown = rows.slice(0, PLAIN_ROWS);
-    return (
-      (this.checkboxes && this.getChecks()?.renderGroups(shown, draw)) ||
-      repeat(shown, (row) => row.key, draw)
-    );
+    syncTreeForm(this.#internals, {
+      name: this.name,
+      disabled: this.disabled,
+      required: this.required,
+      keys: this.checkboxes
+        ? (this.getChecks()?.checkedKeys() ?? [])
+        : this.selection,
+      missing: this.message('treeView.required'),
+      anchor: this.renderRoot.querySelector<HTMLElement>('[part="tree"]'),
+    });
   }
 
   #handleRetry(): void {
@@ -242,6 +222,7 @@ export class WarTreeView extends TreeViewEditing {
       reorder: this.reorderable,
       move: this.moveMode,
       editing: this.editable,
+      expansion: hasExpansionOption(this),
     };
     for (const [name, isWanted] of Object.entries(wanted))
       if (isWanted)
@@ -265,6 +246,7 @@ export class WarTreeView extends TreeViewEditing {
             </div>`
           : nothing
       }
+      ${this.getExpansion()?.renderBar() ?? nothing}
       ${getFeatureController<MoveFeature>(this, 'move')?.renderBar() ?? nothing}
       <div
         part="tree"
@@ -284,7 +266,16 @@ export class WarTreeView extends TreeViewEditing {
         @keydown=${this.handleKeydown}
         @focusin=${this.handleFocus}
       >
-        ${this.#renderRows(rows)}
+        ${
+          // Saved state is restored before the first row is drawn.
+          this.persistExpansion && !this.getExpansion()
+            ? nothing
+            : renderRowList(this, rows, {
+                selection: this.selection,
+                focused: this.focusedKey,
+                isFormDisabled: this.#isFormDisabled,
+              })
+        }
       </div>
       <slot hidden @slotchange=${this.#handleMarkup}></slot>
       ${rows.length ? nothing : html`<div part="empty">${this.message(empty)}</div>`}`;

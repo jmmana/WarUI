@@ -55,6 +55,31 @@ public partial class WarTreeView : IAsyncDisposable
     [Parameter] public string? NewNodeCancelAction { get; set; }
     [Parameter] public JsonElement? Announcements { get; set; }
     [Parameter] public double? AnnouncementMaxLength { get; set; }
+    [Parameter] public JsonElement? ShowToggle { get; set; }
+    [Parameter] public string? ToggleSize { get; set; }
+    [Parameter] public JsonElement? Indent { get; set; }
+    [Parameter] public JsonElement? OnToggleClick { get; set; }
+    [Parameter] public JsonElement? ExpandSiblingsOnAsterisk { get; set; }
+    [Parameter] public JsonElement? EmitPerNodeEvents { get; set; }
+    [Parameter] public JsonElement? ExpandTrigger { get; set; }
+    [Parameter] public JsonElement? CollapseOnTriggerWhenExpanded { get; set; }
+    [Parameter] public JsonElement? SelectOnExpandClick { get; set; }
+    [Parameter] public JsonElement? DoubleTapInterval { get; set; }
+    [Parameter] public JsonElement? ShowExpandAllButtons { get; set; }
+    [Parameter] public JsonElement? Animation { get; set; }
+    [Parameter] public JsonElement? RespectReducedMotion { get; set; }
+    [Parameter] public JsonElement? AbortOnCollapse { get; set; }
+    [Parameter] public string? AutoExpandOnSelect { get; set; }
+    [Parameter] public JsonElement? CollapsePreviousOnSelect { get; set; }
+    [Parameter] public JsonElement? ResolvePath { get; set; }
+    [Parameter] public string? SearchQuery { get; set; }
+    [Parameter] public JsonElement? FilterPredicate { get; set; }
+    [Parameter] public JsonElement? AutoExpandOnSearch { get; set; }
+    [Parameter] public JsonElement? RestoreExpansionOnClear { get; set; }
+    [Parameter] public JsonElement? ExpandMatchesSelf { get; set; }
+    [Parameter] public JsonElement? SearchDebounce { get; set; }
+    [Parameter] public JsonElement? PersistExpansion { get; set; }
+    [Parameter] public string? StaleKeyPolicy { get; set; }
     [Parameter] public JsonElement? Items { get; set; }
     [Parameter] public string? KeyField { get; set; }
     [Parameter] public string? LabelField { get; set; }
@@ -99,6 +124,14 @@ public partial class WarTreeView : IAsyncDisposable
     [Parameter] public bool? Required { get; set; }
     [Parameter] public JsonElement? Value { get; set; }
     [Parameter] public EventCallback<JsonElement> OnExpandedChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBeforeExpand { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnExpand { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBeforeCollapse { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCollapse { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnStaleKeys { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnExpandTransitionEnd { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSearchExpand { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRestore { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelectionChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCheckChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnActivate { get; set; }
@@ -178,6 +211,14 @@ public partial class WarTreeView : IAsyncDisposable
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
                 ["war-expanded-change"] = nameof(ReceiveOnExpandedChange),
+                ["war-before-expand"] = nameof(ReceiveOnBeforeExpand),
+                ["war-expand"] = nameof(ReceiveOnExpand),
+                ["war-before-collapse"] = nameof(ReceiveOnBeforeCollapse),
+                ["war-collapse"] = nameof(ReceiveOnCollapse),
+                ["war-stale-keys"] = nameof(ReceiveOnStaleKeys),
+                ["war-expand-transition-end"] = nameof(ReceiveOnExpandTransitionEnd),
+                ["war-search-expand"] = nameof(ReceiveOnSearchExpand),
+                ["war-restore"] = nameof(ReceiveOnRestore),
                 ["war-selection-change"] = nameof(ReceiveOnSelectionChange),
                 ["war-check-change"] = nameof(ReceiveOnCheckChange),
                 ["war-activate"] = nameof(ReceiveOnActivate),
@@ -236,6 +277,31 @@ public partial class WarTreeView : IAsyncDisposable
             ["newNodeCancelAction"] = NewNodeCancelAction,
             ["announcements"] = Announcements,
             ["announcementMaxLength"] = AnnouncementMaxLength,
+            ["showToggle"] = ShowToggle,
+            ["toggleSize"] = ToggleSize,
+            ["indent"] = Indent,
+            ["onToggleClick"] = OnToggleClick,
+            ["expandSiblingsOnAsterisk"] = ExpandSiblingsOnAsterisk,
+            ["emitPerNodeEvents"] = EmitPerNodeEvents,
+            ["expandTrigger"] = ExpandTrigger,
+            ["collapseOnTriggerWhenExpanded"] = CollapseOnTriggerWhenExpanded,
+            ["selectOnExpandClick"] = SelectOnExpandClick,
+            ["doubleTapInterval"] = DoubleTapInterval,
+            ["showExpandAllButtons"] = ShowExpandAllButtons,
+            ["animation"] = Animation,
+            ["respectReducedMotion"] = RespectReducedMotion,
+            ["abortOnCollapse"] = AbortOnCollapse,
+            ["autoExpandOnSelect"] = AutoExpandOnSelect,
+            ["collapsePreviousOnSelect"] = CollapsePreviousOnSelect,
+            ["resolvePath"] = ResolvePath,
+            ["searchQuery"] = SearchQuery,
+            ["filterPredicate"] = FilterPredicate,
+            ["autoExpandOnSearch"] = AutoExpandOnSearch,
+            ["restoreExpansionOnClear"] = RestoreExpansionOnClear,
+            ["expandMatchesSelf"] = ExpandMatchesSelf,
+            ["searchDebounce"] = SearchDebounce,
+            ["persistExpansion"] = PersistExpansion,
+            ["staleKeyPolicy"] = StaleKeyPolicy,
             ["items"] = Items,
             ["keyField"] = KeyField,
             ["labelField"] = LabelField,
@@ -286,6 +352,54 @@ public partial class WarTreeView : IAsyncDisposable
     public async Task ReceiveOnExpandedChange(JsonElement detail)
     {
         await OnExpandedChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBeforeExpand(JsonElement detail)
+    {
+        await OnBeforeExpand.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnExpand(JsonElement detail)
+    {
+        await OnExpand.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBeforeCollapse(JsonElement detail)
+    {
+        await OnBeforeCollapse.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCollapse(JsonElement detail)
+    {
+        await OnCollapse.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnStaleKeys(JsonElement detail)
+    {
+        await OnStaleKeys.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnExpandTransitionEnd(JsonElement detail)
+    {
+        await OnExpandTransitionEnd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSearchExpand(JsonElement detail)
+    {
+        await OnSearchExpand.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRestore(JsonElement detail)
+    {
+        await OnRestore.InvokeAsync(detail);
     }
 
     [JSInvokable]

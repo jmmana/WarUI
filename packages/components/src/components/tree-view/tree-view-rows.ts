@@ -1,9 +1,13 @@
-import { getFeatureController } from '../../base/features.js';
+import { repeat } from 'lit/directives/repeat.js';
+import { featureModule, getFeatureController } from '../../base/features.js';
 import type { TreeViewRow } from './tree-view-data.js';
 import type {
   ChecksFeature,
   EditingFeature,
+  ExpansionFeature,
   FilterFeature,
+  TreeViewHost,
+  VirtualModule,
 } from './tree-view-host.js';
 import { renderRow } from './tree-view-row.js';
 import type { WarTreeView } from './war-tree-view.js';
@@ -23,13 +27,49 @@ export function getCurrentKey(
   focused: string | undefined,
   selection: ReadonlySet<string>,
 ): string | undefined {
-  const rows = all.filter((row) => host.canFocus(row));
-  const has = (key: string) => rows.some((row) => row.key === key);
+  // Stops at the first match: a long tree is not walked for every draw.
+  const find = (test: (key: string) => boolean) =>
+    all.find((row) => test(row.key) && host.canFocus(row));
   let node =
     focused === undefined ? undefined : host.data.model.getNode(focused);
-  while (node && !has(node.id)) node = node.parent;
+  while (node && !find((key) => key === node!.id)) node = node.parent;
+  if (node) return node.id;
+  const chosen = selection.size && find((key) => selection.has(key));
+  return (chosen || find(() => true))?.key;
+}
+
+/** Rows drawn while the virtual renderer is on its way. */
+export const PLAIN_ROWS = 500;
+
+/** The rows of the tree: plain, grouped by the checks, or virtual. */
+export function renderRowList(
+  host: WarTreeView,
+  rows: readonly TreeViewRow[],
+  state: {
+    selection: ReadonlySet<string>;
+    focused: string | undefined;
+    isFormDisabled: boolean;
+  },
+) {
+  const current = getCurrentKey(host, rows, state.focused, state.selection);
+  const context = { host, current, ...state };
+  const draw = (row: TreeViewRow) => renderNodeRow(context, row);
+  const virtual =
+    rows.length > PLAIN_ROWS || host.virtual
+      ? featureModule<VirtualModule>(host, 'virtual')
+      : undefined;
+  if (virtual)
+    return virtual.renderRows(
+      host as TreeViewHost,
+      rows,
+      rows.findIndex((row) => row.key === current),
+      draw,
+    );
+  const shown = rows.slice(0, PLAIN_ROWS);
+  const checks = getFeatureController<ChecksFeature>(host, 'checkboxes');
   return (
-    node?.id ?? rows.find((row) => selection.has(row.key))?.key ?? rows[0]?.key
+    (host.checkboxes && checks?.renderGroups(shown, draw)) ||
+    repeat(shown, (row) => row.key, draw)
   );
 }
 
@@ -52,7 +92,11 @@ export function renderNodeRow(context: RowContext, row: TreeViewRow) {
     row,
     label,
     item: host.data.item(row.node),
-    match: filter?.range(label),
+    match:
+      filter?.range(label) ??
+      getFeatureController<ExpansionFeature>(host, 'expansion')?.getRange(
+        label,
+      ),
     tabbable: row.key === current,
     selected: selectable || isSelected ? isSelected : undefined,
     // Until the code of the checks arrives every box is empty.
