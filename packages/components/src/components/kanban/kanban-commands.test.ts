@@ -1,0 +1,160 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import {
+  findAll,
+  mountBoard,
+  readColumn,
+  settle,
+} from './__fixtures__/kanban-adapter.js';
+import type { WarKanban } from './full.js';
+
+afterEach(() => document.body.replaceChildren());
+
+const columns = [
+  { id: 'todo', title: 'To Do' },
+  { id: 'done', title: 'Done' },
+];
+const cards = [
+  { id: 'a', title: 'Alpha', columnId: 'todo' },
+  { id: 'b', title: 'Beta', columnId: 'todo' },
+  { id: 'c', title: 'Gamma', columnId: 'todo' },
+];
+const mount = (options: Partial<WarKanban> = {}) =>
+  mountBoard({ columns, cards, reorderable: true, ...options });
+const card = (board: WarKanban, id: string) =>
+  findAll(board, `[data-card-id="${id}"]`)[0]!;
+const readFocus = (board: WarKanban): string | undefined =>
+  (board.shadowRoot!.activeElement as HTMLElement | null)?.dataset['cardId'];
+async function key(
+  board: WarKanban,
+  name: string,
+  init: KeyboardEventInit = {},
+) {
+  board.shadowRoot!.activeElement!.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: name,
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+      ...init,
+    }),
+  );
+  await settle(board);
+}
+const listen = (board: WarKanban, name: string): unknown[] => {
+  const seen: unknown[] = [];
+  board.addEventListener(name, (event) =>
+    seen.push((event as CustomEvent).detail),
+  );
+  return seen;
+};
+const items = (board: WarKanban) =>
+  findAll(board, '[role="menuitem"]');
+const choose = async (board: WarKanban, label: string) => {
+  items(board)
+    .find((item) => item.textContent!.trim() === label)!
+    .click();
+  await settle(board);
+};
+
+it('focuses a card from code and rejects an unknown id', async () => {
+  const board = await mount();
+  const seen = listen(board, 'war-command');
+  await board.focusCard('b');
+  expect(readFocus(board)).toBe('b');
+  expect(seen).toEqual([
+    { commandId: 'focus.card', cardId: 'b', source: 'api' },
+  ]);
+  await expect(board.focusCard('nope')).rejects.toMatchObject({
+    code: 'CARD_NOT_FOUND',
+  });
+});
+
+it('tells the same command from a key and from code apart by its source', async () => {
+  const board = await mount();
+  const seen = listen(board, 'war-command');
+  card(board, 'a').focus();
+  await key(board, 'ArrowDown');
+  await board.executeCommand('focus.down', 'a');
+  expect(seen).toEqual([
+    { commandId: 'focus.down', cardId: 'a', source: 'keyboard' },
+    { commandId: 'focus.down', cardId: 'a', source: 'api' },
+  ]);
+});
+
+it('rebinds keys, reports a taken one and lets the author take it', async () => {
+  const board = await mount({
+    keyboard: { keymap: { 'focus.down': 'j', 'focus.up': 'Enter' } },
+  });
+  const conflicts = listen(board, 'war-keymap-conflict');
+  card(board, 'a').focus();
+  await key(board, 'j');
+  expect(readFocus(board)).toBe('b');
+  await key(board, 'ArrowDown');
+  expect(readFocus(board)).toBe('b');
+  await key(board, 'Enter');
+  expect(readFocus(board)).toBe('b');
+  board.keyboard = {
+    keymap: { 'focus.up': 'Enter' },
+    keymapOverride: true,
+  };
+  await settle(board);
+  await key(board, 'Enter');
+  expect(readFocus(board)).toBe('a');
+  expect(conflicts.at(-1)).toEqual({
+    binding: 'Enter',
+    commandIds: ['card.open', 'focus.up'],
+  });
+});
+
+it('moves a card from the menu and gives focus back on Escape', async () => {
+  const board = await mount();
+  const moves = listen(board, 'war-card-move');
+  card(board, 'a').focus();
+  await key(board, 'F10', { shiftKey: true });
+  expect(items(board)[0]!.getAttribute('aria-disabled')).toBe('true');
+  await key(board, 'Escape');
+  expect(items(board)).toHaveLength(0);
+  expect(readFocus(board)).toBe('a');
+  await key(board, 'ContextMenu');
+  await choose(board, 'Done');
+  expect(readColumn(board, 'done')).toEqual(['a']);
+  expect(moves).toMatchObject([{ toColumnId: 'done', reason: 'menu' }]);
+});
+
+it('moves to a position, and refuses a number outside the column', async () => {
+  const board = await mount();
+  card(board, 'c').focus();
+  await board.executeCommand('card.moveToTop', 'c');
+  await settle(board);
+  expect(readColumn(board, 'todo')).toEqual(['c', 'a', 'b']);
+  const moves = listen(board, 'war-card-move');
+  await board.executeCommand('card.moveUp', 'c');
+  expect(moves).toHaveLength(0);
+  await board.executeCommand('card.moveMenu', 'c');
+  await choose(board, 'Move to position…');
+  const input = findAll(board, 'input[type="number"]')[0] as HTMLInputElement;
+  const form = input.closest('form')!;
+  input.value = '9';
+  form.dispatchEvent(new Event('submit', { cancelable: true }));
+  expect(form.querySelector('[role="alert"]')!.textContent).toContain('1 to 3');
+  input.value = '2';
+  form.dispatchEvent(new Event('submit', { cancelable: true }));
+  await settle(board);
+  expect(readColumn(board, 'todo')).toEqual(['a', 'c', 'b']);
+});
+
+it('jumps by typing, wrapping around, with the app matcher', async () => {
+  const board = await mount();
+  card(board, 'b').focus();
+  await key(board, 'a');
+  expect(readFocus(board)).toBe('a');
+  const matcher = vi.fn(
+    (item: { id: string }, query: string) => item.id === query,
+  );
+  board.keyboard = { typeahead: { matcher, timeout: 0 } };
+  await settle(board);
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  await key(board, 'c');
+  expect(readFocus(board)).toBe('c');
+  expect(matcher).toHaveBeenCalled();
+});

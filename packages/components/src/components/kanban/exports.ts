@@ -44,4 +44,6 @@ export {
   type KanbanFieldMap,
   type KanbanDrop,
   type KanbanKeyboardOptions,
+  type KanbanCommandId,
+  type KanbanTypeaheadOptions,
 } from './war-kanban.js';

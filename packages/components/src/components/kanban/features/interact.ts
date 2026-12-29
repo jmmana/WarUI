@@ -8,7 +8,12 @@ import {
   handleInput,
 } from '../interact-actions.js';
 import { applyHistoryStep } from '../interact-commit.js';
-import { syncTabStop } from '../interact-focus.js';
+import { getCardElement, syncTabStop } from '../interact-focus.js';
+import { applyCommand } from '../interact-commands.js';
+import { getKeymap } from '../interact-keymap.js';
+import { closeMenu } from '../interact-menu.js';
+import { getBoardUi } from '../board-state.js';
+import type { KanbanCommandId } from '../kanban-types.js';
 import { handleKeydown } from '../interact-keyboard.js';
 import {
   getFocusMemory,
@@ -23,6 +28,32 @@ import { createSession, setAnnouncement } from '../interact-session.js';
 /** Says a message of the board's own `announce`. */
 export function handleAnnounce(element: WarKanban, message: string): void {
   setAnnouncement(getKanbanHost(element), message);
+}
+
+/** Runs a command for a board's `executeCommand` and `focusCard`. */
+export async function handleCommand(
+  element: WarKanban,
+  commandId: KanbanCommandId,
+  cardId?: string,
+): Promise<boolean> {
+  const host = getKanbanHost(element);
+  await host.updateComplete;
+  const id = cardId ?? getBoardUi(host).activeId ?? '';
+  const isKnown = host.viewCards.some((card) => card.id === id);
+  if (cardId !== undefined && !isKnown)
+    throw Object.assign(new Error(`WarKanban: no card "${cardId}"`), {
+      name: 'KanbanCommandError',
+      code: 'CARD_NOT_FOUND',
+      cardId,
+    });
+  const isDone = applyCommand(host, commandId, id, 'api');
+  if (commandId !== 'focus.card') return isDone;
+  await host.updateComplete;
+  const card = getCardElement(host, id);
+  // A board without keyboard controls has no tab stops yet.
+  if (card && !card.hasAttribute('tabindex')) card.tabIndex = -1;
+  card?.focus();
+  return Boolean(card);
 }
 
 /** Undoes or redoes one change of a board, for its `undo` and `redo` methods. */
@@ -75,11 +106,13 @@ export function createController(host: KanbanHost): WarFeatureController {
     },
     hostDisconnected() {
       handleLiftEnd(host, false);
+      closeMenu(host);
       for (const [type, listener] of listeners)
         host.renderRoot.removeEventListener(type, listener);
       unlisten?.();
     },
     updated() {
+      getKeymap(host);
       handleFocusRestore(host, memory);
       memory = undefined;
       syncTabStop(host);

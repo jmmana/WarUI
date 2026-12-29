@@ -152,6 +152,7 @@ export function applyCardMove(
   host: KanbanHost,
   ids: readonly string[],
   target: DropTarget,
+  reason?: 'menu',
 ): boolean {
   const { pending } = getBoardUi(host);
   const moving = host.viewCards.filter(
@@ -179,6 +180,7 @@ export function applyCardMove(
     ...(host.swimlaneField && { fromLaneId: getCardLane(host, moving[0]!) }),
     toLaneId: target.laneId,
     index,
+    ...(reason && { reason }),
   };
   const change = { cards: createChangeEntries(host.viewCards, next, movedIds) };
   if (!applyOfferedChange(host, 'card-move', detail, () => change))

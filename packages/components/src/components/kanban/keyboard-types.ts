@@ -1,0 +1,54 @@
+import type { KanbanCard } from './kanban-types.js';
+
+/** How the board answers the keyboard. */
+export interface KanbanKeyboardOptions {
+  /** Other keys per command, such as `Mod+Shift+m`; `false` removes its keys. */
+  readonly keymap?: Partial<
+    Record<KanbanCommandId, string | readonly string[] | false>
+  >;
+  /** Lets `keymap` take a key another command has; else that one keeps it. */
+  readonly keymapOverride?: boolean;
+  /** Typing on a card jumps to the next match; `false` turns it off. */
+  readonly typeahead?: boolean | KanbanTypeaheadOptions;
+  /** False leaves arrows and Tab to the browser: every card is a tab stop. */
+  readonly navigation?: boolean;
+  /** Up on the first card goes to the last, and the other way round. */
+  readonly verticalWrap?: boolean;
+  /** Which card Left and Right focus in the next column; `same-index`. */
+  readonly horizontalTargetStrategy?:
+    'same-index' | 'nearest-visual' | 'remembered';
+  /** False stops on an empty column instead of passing it. */
+  readonly skipEmptyColumns?: boolean;
+  /** Cards Page Up and Page Down move by; `auto` counts the visible ones. */
+  readonly pageSize?: number | 'auto';
+  /** The key that enters a card, giving its controls their own tab stops. */
+  readonly interiorFocusKey?: 'F2' | 'Enter';
+  /** Where focus goes when the focused card disappears; `same-index`. */
+  readonly focusRestoreStrategy?:
+    'same-index' | 'next' | 'previous' | 'column-header';
+  /** Lets ArrowUp from the first card reach the column, and arrows move along columns. */
+  readonly headerFocusable?: boolean;
+  /** `grid` draws each column as a grid of rows, with `aria-selected` on them; `list`. */
+  readonly semantics?: 'list' | 'grid';
+  /** Changes that can be undone; 100. */
+  readonly historyLimit?: number;
+}
+
+/** How typing finds a card. */
+export interface KanbanTypeaheadOptions {
+  /** Milliseconds between letters of one query; 500. */
+  readonly timeout?: number;
+  /** True when a card matches the lower-case query; titles that start with it. */
+  readonly matcher?: (card: KanbanCard, query: string) => boolean;
+}
+
+/** The commands of the board, for `keymap` and `executeCommand`. */
+export type KanbanCommandId =
+  | `card.${'open' | 'edit' | 'delete' | 'enter' | 'lift'}`
+  | `card.${'select' | 'selectRange' | 'selectColumn' | 'moveMenu'}`
+  | `card.${'moveToTop' | 'moveToBottom' | 'moveUp' | 'moveDown'}`
+  | `selection.${'clear' | 'up' | 'down'}`
+  | `focus.${'card' | 'up' | 'down' | 'left' | 'right' | 'first' | 'last'}`
+  | `focus.${'pageUp' | 'pageDown' | 'boardStart' | 'boardEnd'}`
+  | `focus.${'laneUp' | 'laneDown'}`
+  | `history.${'undo' | 'redo'}`;
