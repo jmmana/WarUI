@@ -157,3 +157,46 @@ describe('DATE-A05-F14 year window', () => {
     warn.mockRestore();
   });
 });
+
+const getNames = (el: Picker) =>
+  getCells(el).map((cell) => cell.getAttribute('aria-label'));
+
+describe('accessible names of the period cells', () => {
+  it('spells the range of a decade after its label, whatever the format', async () => {
+    const el = await create({ startView: 'decade' });
+    expect(getNames(el)[3]).toBe('2020s, 2020 to 2029');
+    el.decadeLabelFormat = 'range';
+    await el.updateComplete;
+    expect(getNames(el)[3]).toBe('2020-2029, 2020 to 2029');
+    el.decadeLabelFormatter = (year) => `the ${year}s`;
+    await el.updateComplete;
+    expect(getNames(el)[3]).toBe('the 2020s, 2020 to 2029');
+  });
+
+  it('names the months and year of a quarter', async () => {
+    const el = await create({ mode: 'quarter' });
+    expect(getNames(el)[2]).toBe('Q3, July to September 2024');
+    const fiscal = await create({ mode: 'quarter', fiscalYearStartMonth: 11 });
+    expect(getNames(fiscal)[0]).toBe('Q1, November 2023 to January 2024');
+  });
+
+  it('says which decade or century a neighbour belongs to', async () => {
+    const years = await create({ startView: 'year' });
+    const described = getCells(years).map((c) => c.getAttribute('aria-description'));
+    expect([described[0], described[1], described[11]]).toEqual(['previous decade', null, 'next decade']);
+    const decades = await create({ startView: 'decade' });
+    expect(getCells(decades)[0]!.getAttribute('aria-description')).toBe('previous century');
+  });
+
+  it('writes the months of a quarter once', async () => {
+    const el = await create({ mode: 'quarter', quarterLabelFormat: 'months', showQuarterMonths: true });
+    expect(getCells(el)[2]!.textContent.trim()).toBe('Jul – Sep');
+  });
+
+  it('words the quarter in Spanish from the catalogue', async () => {
+    await import('./locales/es.js');
+    const el = await create({ mode: 'quarter', quarterLabelFormat: 'long', lang: 'es', locale: 'es', localizedUi: true });
+    expect(getCells(el)[0]!.textContent.trim()).toBe('1.º trimestre');
+    expect(getNames(el)[0]).toBe('1.º trimestre, enero a marzo 2024');
+  });
+});

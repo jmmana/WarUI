@@ -1,3 +1,4 @@
+import { getOutsideText, getPeriodName } from './date-time-picker-period-names.js';
 import { getMaxText } from './date-time-picker-day-selection.js';
 import { formatTokens } from '@warlockcode/warui-core/datetime/format';
 import { periodBounds, startOfDay } from '@warlockcode/warui-core/datetime/period';
@@ -142,7 +143,7 @@ export function computeCellName(host: DateTimePickerHost, view: ViewName, wall: 
       ? getDayLabel(host, wall, status)
       : view === 'month' && host.monthFormat === 'narrow'
         ? formatTokens(wall, 'MMMM', getFormatOptions(host))
-        : label;
+        : getPeriodName(host, view, wall, label);
   const part = status.ranged?.part;
   const rangeName =
     part === 'start'
@@ -190,6 +191,7 @@ export function computeCellDescription(host: DateTimePickerHost, view: ViewName,
       ? handlePreviewLengthText(host, dayIso)
       : '',
     ...(ann.marks?.words ?? []),
+    outside ? getOutsideText(host, view, wall) : '',
   ]
     .filter(Boolean)
     .join(', ');

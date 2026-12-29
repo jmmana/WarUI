@@ -74,7 +74,6 @@ export const dateTimePickerPanelStyles = css`
       }
       .cell small {
         display: block;
-        opacity: 0.75;
       }
       .cells[data-columns] .cell {
         overflow: hidden;
