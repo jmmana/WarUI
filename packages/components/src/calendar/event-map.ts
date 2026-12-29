@@ -50,6 +50,10 @@ export interface WarCalendarEventMap extends InteractionEventMap, EditorEventMap
   viewrequest: { view: string; from: string };
   /** After a date change, once its transition (if any) has finished. */
   navigated: { from: Date; to: Date };
+  themechange: { requested: string; resolved: string };
+  densitychange: { density: string };
+  transitionstart: { type: 'view' };
+  transitionend: { type: 'view' };
   viewchange: { view: 'month' | 'week' | 'day'; date: Date };
   /** Fires once per change of the visible range; `end` is exclusive. */
   datesset: { start: Date; end: Date; month: Date };

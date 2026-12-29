@@ -118,3 +118,9 @@ await Promise.all([
     writeFile(new URL(`themes/${theme}.css`, dist), css),
   ),
 ]);
+
+const { getCalendarStylesheet } = await import('./dist/calendar-css.js');
+await mkdir(new URL('calendar/', dist), { recursive: true });
+for (const [file, name] of [['war-calendar', 'all'], ['war-calendar-light', 'light'], ['war-calendar-dark', 'dark'], ['war-calendar-structure', 'structure']]) {
+  await writeFile(new URL(`calendar/${file}.css`, dist), getCalendarStylesheet(name));
+}

@@ -12,7 +12,12 @@
     "./tokens.css": "./dist/tokens.css",
     "./bridge.css": "./dist/bridge.css",
     "./motion.css": "./dist/motion.css",
-    "./themes/*.css": "./dist/themes/*.css"
+    "./themes/*.css": "./dist/themes/*.css",
+    "./calendar/*.css": "./dist/calendar/*.css",
+    "./calendar-tailwind": {
+      "types": "./dist/calendar-tailwind.d.ts",
+      "import": "./dist/calendar-tailwind.js"
+    }
   },
   "sideEffects": [
     "**/*.css"

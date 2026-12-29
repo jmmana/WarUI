@@ -1,3 +1,6 @@
+import { CALENDAR_THEMES } from './theme-registry.js';
+import { THEME_DEFAULTS } from './theme-connection.js';
+import type { CalendarThemingOptions } from './theme/theme-options.js';
 import { parseTime } from './time-grid.js';
 import { getRuleChecks, RULE_DEFAULTS, type RuleOptions } from './rule-options.js';
 
@@ -69,7 +72,7 @@ export interface EditorContext {
   close(): void;
 }
 
-export interface ExtraOptions extends RuleOptions {
+export interface ExtraOptions extends RuleOptions, CalendarThemingOptions {
   /** Columns of the week view: `null` is a calendar week, any other count starts at the focused date. */
   dayCount: number | null;
   /** Days a navigation step moves: `'view'` moves by the visible span. */
@@ -138,7 +141,8 @@ export interface ExtraOptions extends RuleOptions {
   /** Per-event style hook. */
   eventClassNames: ((event: import('./events.js').EventApi) => string | string[] | null | undefined) | null;
   eventStyle: ((event: import('./events.js').EventApi) => Record<string, string> | null | undefined) | null;
-  theme: 'auto' | 'light' | 'dark';
+  /** `'high-contrast'` or a name given to `registerCalendarTheme()` too. */
+  theme: 'auto' | 'light' | 'dark' | (string & {});
   /** Tokens set as `--war-cal-*` custom properties on the root. */
   tokens: Record<string, string>;
 }
@@ -193,6 +197,7 @@ export const EXTRA_DEFAULTS: ExtraOptions = {
   eventStyle: null,
   theme: 'auto',
   tokens: {},
+  ...(THEME_DEFAULTS as unknown as CalendarThemingOptions),
 };
 
 export type Check = (value: unknown) => { value: unknown } | string;
@@ -278,7 +283,8 @@ export const EXTRA_CHECKS: Readonly<Record<string, Check>> = {
   confirmDiscard: bool,
   eventClassNames: fnOrNull,
   eventStyle: fnOrNull,
-  theme: oneOf('auto', 'light', 'dark'),
+  theme: (v) => (CALENDAR_THEMES.has(v as string) ? ok(v) : 'is not a registered theme'),
+  ...Object.fromEntries(Object.keys(THEME_DEFAULTS).map((key) => [key, ok])),
   tokens: (v) => (typeof v === 'object' && v !== null ? ok({ ...v }) : 'must be an object'),
 };
 
