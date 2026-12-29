@@ -93,6 +93,7 @@ export type {
   WarPropertyDocTarget,
   WarPropertyHelp,
   WarPropertyHelpLinks,
+  WarPropertyInfoTooltip,
   WarPropertyMarkdownFeature,
 } from './help-types.js';
 export type {

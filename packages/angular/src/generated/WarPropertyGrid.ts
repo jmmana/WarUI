@@ -41,6 +41,7 @@ import type {
   WarPropertyIndicator,
   WarPropertyIndicatorRenderer,
   WarPropertyInferenceRules,
+  WarPropertyInfoTooltip,
   WarPropertyInlineDiff,
   WarPropertyMergeStrategy,
   WarPropertyModifiedFilter,
@@ -167,6 +168,7 @@ type NativeElement = HTMLElement & {
   showDescriptionTooltips?: boolean | undefined;
   descriptionPanel?: WarPropertyDescriptionPanel | undefined;
   help?: WarPropertyHelp | undefined;
+  infoTooltip?: WarPropertyInfoTooltip | undefined;
   a11y?: WarPropertyDescriptionA11y | undefined;
   showResetButton?: 'hover' | 'always' | 'never' | undefined;
   showRevertButton?: boolean | undefined;
@@ -209,6 +211,8 @@ type NativeElement = HTMLElement & {
       (war-pin-change)="handleonPinChange($event)"
       (war-help-link-click)="handleonHelpLinkClick($event)"
       (war-content-sanitized)="handleonContentSanitized($event)"
+      (war-tooltip-open)="handleonTooltipOpen($event)"
+      (war-tooltip-close)="handleonTooltipClose($event)"
       (war-state-restored)="handleonStateRestored($event)"
       (war-change)="handleonChange($event)"
       (war-value-change)="handleonValueChange($event)"
@@ -393,6 +397,7 @@ export class WarPropertyGrid {
   readonly showDescriptionTooltips = input<boolean | undefined>();
   readonly descriptionPanel = input<WarPropertyDescriptionPanel | undefined>();
   readonly help = input<WarPropertyHelp | undefined>();
+  readonly infoTooltip = input<WarPropertyInfoTooltip | undefined>();
   readonly a11y = input<WarPropertyDescriptionA11y | undefined>();
   readonly showResetButton = input<'hover' | 'always' | 'never' | undefined>();
   readonly showRevertButton = input<boolean | undefined>();
@@ -435,6 +440,8 @@ export class WarPropertyGrid {
   readonly helpLinkClick = output<CustomEvent<{ url: string; path: string }>>();
   readonly contentSanitized =
     output<CustomEvent<{ path: string; removed: string[] }>>();
+  readonly tooltipOpen = output<CustomEvent<{ path: string }>>();
+  readonly tooltipClose = output<CustomEvent<{ path: string }>>();
   readonly stateRestored =
     output<CustomEvent<{ state: WarPropertySortState }>>();
   readonly change = output<CustomEvent<WarPropertyChangeDetail>>();
@@ -676,6 +683,7 @@ export class WarPropertyGrid {
       );
       syncProp(control, 'descriptionPanel', this.descriptionPanel());
       syncProp(control, 'help', this.help());
+      syncProp(control, 'infoTooltip', this.infoTooltip());
       syncProp(control, 'a11y', this.a11y());
       syncProp(control, 'showResetButton', this.showResetButton());
       syncProp(control, 'showRevertButton', this.showRevertButton());
@@ -730,6 +738,18 @@ export class WarPropertyGrid {
     }>;
 
     this.contentSanitized.emit(customEvent);
+  }
+
+  protected handleonTooltipOpen(event: Event): void {
+    const customEvent = event as CustomEvent<{ path: string }>;
+
+    this.tooltipOpen.emit(customEvent);
+  }
+
+  protected handleonTooltipClose(event: Event): void {
+    const customEvent = event as CustomEvent<{ path: string }>;
+
+    this.tooltipClose.emit(customEvent);
   }
 
   protected handleonStateRestored(event: Event): void {

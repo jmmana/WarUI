@@ -5,7 +5,10 @@ import type {
   WarPropertyDescriptionA11y,
   WarPropertyDescriptionPanel,
 } from './description-types.js';
-import type { WarPropertyHelp } from './help-types.js';
+import type {
+  WarPropertyHelp,
+  WarPropertyInfoTooltip,
+} from './help-types.js';
 
 export abstract class PropertyGridHelpOptions extends PropertyGridRestoreOptions {
   /** `false` takes the description panel away; so does `hideDescription`. */
@@ -21,6 +24,8 @@ export abstract class PropertyGridHelpOptions extends PropertyGridRestoreOptions
   declare descriptionPanel: WarPropertyDescriptionPanel | undefined;
   /** Formats, sanitizing and links of the help texts. */
   declare help: WarPropertyHelp | undefined;
+  /** An info button on the rows that have something to say. */
+  declare infoTooltip: WarPropertyInfoTooltip | undefined;
   /** How descriptions reach screen readers. */
   declare a11y: WarPropertyDescriptionA11y | undefined;
 }

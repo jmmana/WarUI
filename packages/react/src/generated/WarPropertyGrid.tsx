@@ -34,6 +34,7 @@ import type {
   WarPropertyIndicator,
   WarPropertyIndicatorRenderer,
   WarPropertyInferenceRules,
+  WarPropertyInfoTooltip,
   WarPropertyInlineDiff,
   WarPropertyMergeStrategy,
   WarPropertyModifiedFilter,
@@ -169,6 +170,7 @@ type NativeElement = HTMLElement & {
   showDescriptionTooltips?: boolean | undefined;
   descriptionPanel?: WarPropertyDescriptionPanel | undefined;
   help?: WarPropertyHelp | undefined;
+  infoTooltip?: WarPropertyInfoTooltip | undefined;
   a11y?: WarPropertyDescriptionA11y | undefined;
   showResetButton?: 'hover' | 'always' | 'never' | undefined;
   showRevertButton?: boolean | undefined;
@@ -294,6 +296,7 @@ export interface WarPropertyGridProps extends Omit<
   | 'showDescriptionTooltips'
   | 'descriptionPanel'
   | 'help'
+  | 'infoTooltip'
   | 'a11y'
   | 'showResetButton'
   | 'showRevertButton'
@@ -325,6 +328,8 @@ export interface WarPropertyGridProps extends Omit<
   | 'onPinChange'
   | 'onHelpLinkClick'
   | 'onContentSanitized'
+  | 'onTooltipOpen'
+  | 'onTooltipClose'
   | 'onStateRestored'
   | 'onChange'
   | 'onValueChange'
@@ -480,6 +485,7 @@ export interface WarPropertyGridProps extends Omit<
   showDescriptionTooltips?: boolean | undefined;
   descriptionPanel?: WarPropertyDescriptionPanel | undefined;
   help?: WarPropertyHelp | undefined;
+  infoTooltip?: WarPropertyInfoTooltip | undefined;
   a11y?: WarPropertyDescriptionA11y | undefined;
   showResetButton?: 'hover' | 'always' | 'never' | undefined;
   showRevertButton?: boolean | undefined;
@@ -514,6 +520,8 @@ export interface WarPropertyGridProps extends Omit<
   onContentSanitized?: (
     event: CustomEvent<{ path: string; removed: string[] }>,
   ) => void;
+  onTooltipOpen?: (event: CustomEvent<{ path: string }>) => void;
+  onTooltipClose?: (event: CustomEvent<{ path: string }>) => void;
   onStateRestored?: (
     event: CustomEvent<{ state: WarPropertySortState }>,
   ) => void;
@@ -749,6 +757,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       showDescriptionTooltips,
       descriptionPanel,
       help,
+      infoTooltip,
       a11y,
       showResetButton,
       showRevertButton,
@@ -780,6 +789,8 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       onPinChange,
       onHelpLinkClick,
       onContentSanitized,
+      onTooltipOpen,
+      onTooltipClose,
       onStateRestored,
       onChange,
       onValueChange,
@@ -930,6 +941,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'showDescriptionTooltips', showDescriptionTooltips);
       syncProp(node, 'descriptionPanel', descriptionPanel);
       syncProp(node, 'help', help);
+      syncProp(node, 'infoTooltip', infoTooltip);
       syncProp(node, 'a11y', a11y);
       syncProp(node, 'showResetButton', showResetButton);
       syncProp(node, 'showRevertButton', showRevertButton);
@@ -972,6 +984,14 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         );
       };
       node.addEventListener('war-content-sanitized', handleonContentSanitized);
+      const handleonTooltipOpen = (event: Event) => {
+        onTooltipOpen?.(event as CustomEvent<{ path: string }>);
+      };
+      node.addEventListener('war-tooltip-open', handleonTooltipOpen);
+      const handleonTooltipClose = (event: Event) => {
+        onTooltipClose?.(event as CustomEvent<{ path: string }>);
+      };
+      node.addEventListener('war-tooltip-close', handleonTooltipClose);
       const handleonStateRestored = (event: Event) => {
         onStateRestored?.(
           event as CustomEvent<{ state: WarPropertySortState }>,
@@ -1290,6 +1310,8 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
           'war-content-sanitized',
           handleonContentSanitized,
         );
+        node.removeEventListener('war-tooltip-open', handleonTooltipOpen);
+        node.removeEventListener('war-tooltip-close', handleonTooltipClose);
         node.removeEventListener('war-state-restored', handleonStateRestored);
         node.removeEventListener('war-change', handleonChange);
         node.removeEventListener('war-value-change', handleonValueChange);

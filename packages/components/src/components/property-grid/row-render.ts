@@ -12,6 +12,7 @@ import { getFailures } from './multi-validation.js';
 import { getErrorId, renderEditor } from './editor-render.js';
 import { getLabelId, getReasonId, getStateId } from './row-ids.js';
 import { renderRowDescription } from './help-text.js';
+import { renderInfoButton } from './info-tip.js';
 import {
   loadOptional,
   setCategory,
@@ -107,6 +108,7 @@ function renderName(context: GridContext, row: PropertyRow): TemplateResult {
           >`
     }
     ${renderBadges(context, row)}${renderRowDescription(context, row)}
+    ${renderInfoButton(context, row, row.id === getState(context.host).active)}
     ${
       required
         ? html`<span class="required" aria-hidden="true">*</span

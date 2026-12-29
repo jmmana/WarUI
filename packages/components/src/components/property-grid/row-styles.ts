@@ -141,7 +141,8 @@ export const rowStyles = css`
   [part~='hidden'] {
     opacity: 0.6;
   }
-  .tip {
+  .tip,
+  .bubble {
     display: none;
     position: fixed;
     inset: auto;
@@ -154,7 +155,8 @@ export const rowStyles = css`
     color: var(--war-color-on-surface);
     white-space: normal;
   }
-  .tip[data-open] {
+  .tip[data-open],
+  .bubble[data-open] {
     display: block;
   }
   .split {

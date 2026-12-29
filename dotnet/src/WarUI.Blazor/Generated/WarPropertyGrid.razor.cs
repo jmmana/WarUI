@@ -10,6 +10,8 @@ namespace WarUI.Blazor.Generated;
 
 public sealed record WarPropertyGridPinChangeDetail([property: JsonPropertyName("key")] string Key, [property: JsonPropertyName("pinned")] bool Pinned);
 public sealed record WarPropertyGridHelpLinkClickDetail([property: JsonPropertyName("url")] string Url, [property: JsonPropertyName("path")] string Path);
+public sealed record WarPropertyGridTooltipOpenDetail([property: JsonPropertyName("path")] string Path);
+public sealed record WarPropertyGridTooltipCloseDetail([property: JsonPropertyName("path")] string Path);
 public sealed record WarPropertyGridCategoryExpandedDetail([property: JsonPropertyName("category")] string Category);
 public sealed record WarPropertyGridCategoryCollapsedDetail([property: JsonPropertyName("category")] string Category);
 public sealed record WarPropertyGridRowExpandedDetail([property: JsonPropertyName("key")] string Key);
@@ -124,6 +126,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public JsonElement? ShowDescriptionTooltips { get; set; }
     [Parameter] public JsonElement? DescriptionPanel { get; set; }
     [Parameter] public JsonElement? Help { get; set; }
+    [Parameter] public JsonElement? InfoTooltip { get; set; }
     [Parameter] public JsonElement? A11y { get; set; }
     [Parameter] public string? ShowResetButton { get; set; }
     [Parameter] public JsonElement? ShowRevertButton { get; set; }
@@ -155,6 +158,8 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public EventCallback<WarPropertyGridPinChangeDetail> OnPinChange { get; set; }
     [Parameter] public EventCallback<WarPropertyGridHelpLinkClickDetail> OnHelpLinkClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnContentSanitized { get; set; }
+    [Parameter] public EventCallback<WarPropertyGridTooltipOpenDetail> OnTooltipOpen { get; set; }
+    [Parameter] public EventCallback<WarPropertyGridTooltipCloseDetail> OnTooltipClose { get; set; }
     [Parameter] public EventCallback<JsonElement> OnStateRestored { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueChange { get; set; }
@@ -238,6 +243,8 @@ public partial class WarPropertyGrid : IAsyncDisposable
                 ["war-pin-change"] = nameof(ReceiveOnPinChange),
                 ["war-help-link-click"] = nameof(ReceiveOnHelpLinkClick),
                 ["war-content-sanitized"] = nameof(ReceiveOnContentSanitized),
+                ["war-tooltip-open"] = nameof(ReceiveOnTooltipOpen),
+                ["war-tooltip-close"] = nameof(ReceiveOnTooltipClose),
                 ["war-state-restored"] = nameof(ReceiveOnStateRestored),
                 ["war-change"] = nameof(ReceiveOnChange),
                 ["war-value-change"] = nameof(ReceiveOnValueChange),
@@ -382,6 +389,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
             ["showDescriptionTooltips"] = ShowDescriptionTooltips,
             ["descriptionPanel"] = DescriptionPanel,
             ["help"] = Help,
+            ["infoTooltip"] = InfoTooltip,
             ["a11y"] = A11y,
             ["showResetButton"] = ShowResetButton,
             ["showRevertButton"] = ShowRevertButton,
@@ -429,6 +437,18 @@ public partial class WarPropertyGrid : IAsyncDisposable
     public async Task ReceiveOnContentSanitized(JsonElement detail)
     {
         await OnContentSanitized.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTooltipOpen(WarPropertyGridTooltipOpenDetail detail)
+    {
+        await OnTooltipOpen.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTooltipClose(WarPropertyGridTooltipCloseDetail detail)
+    {
+        await OnTooltipClose.InvokeAsync(detail);
     }
 
     [JSInvokable]

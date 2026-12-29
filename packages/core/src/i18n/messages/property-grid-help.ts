@@ -2,11 +2,13 @@
 export const en = {
   propertyGridDescriptionPanel: 'Property description',
   propertyGridLearnMore: 'Learn more',
+  propertyGridMoreInfo: 'More info about {name}',
   propertyGridNewTab: '(opens in new tab)',
 };
 
 export const es = {
   propertyGridDescriptionPanel: 'Descripción de la propiedad',
   propertyGridLearnMore: 'Más información',
+  propertyGridMoreInfo: 'Más información sobre {name}',
   propertyGridNewTab: '(se abre en una pestaña nueva)',
 };
