@@ -4,6 +4,7 @@ import { getLabelTexts, getMessage } from './markdown-editor-messages.js';
 import { getMarkdownEditorInternals } from './markdown-editor-internals.js';
 import { renderHelp } from './markdown-editor-keyboard.js';
 import { html, nothing } from 'lit';
+import { isTabbedMode } from './markdown-editor-view-mode.js';
 import { featureModule } from '../../base/features.js';
 import { renderToolbarSlot } from './markdown-editor-toolbar-slot.js';
 import { loadViews } from './markdown-editor-view-loading.js';
@@ -20,7 +21,7 @@ function renderFooter(
 ) {
   return html`
     ${
-      editor.showStatus
+      editor.showStatus && editor.showStatusBar === undefined
         ? html`<div part="status-bar" class="status" role="status">
             ${editor.text.length}
             ${getMessage(editor, editor.text.length === 1 ? 'character' : 'characters')}
@@ -86,7 +87,8 @@ export function render(editor: MarkdownEditorHost) {
     ?data-virtualized=${editor.virtualization}
     aria-disabled=${editor.disabled ? 'true' : nothing}
   >
-    ${editor.showModeSwitcher ? renderModeSwitcher(editor, mode, labels, modes) : nothing}
+    ${editor.showModeSwitcher && !isTabbedMode(editor) ? renderModeSwitcher(editor, mode, labels, modes) : nothing}
+    ${editor.renderFeature('frame', 'head')}
     ${renderToolbarSlot(editor)} ${editor.renderFeature('find')}
     ${editor.renderFeature('navigate')}
     ${mode === 'split' && editor.layout === 'tabs' ? editor.renderFeature('views', 'tabs', empty) : nothing}
@@ -103,7 +105,7 @@ export function render(editor: MarkdownEditorHost) {
       ${split && editor.resizable !== undefined ? renderDividerSpace(editor, empty) : nothing}
       ${showPreview ? renderViewPane(editor, 'preview', empty) : nothing}
     </div>
-    ${renderFooter(editor, internals)}
+    ${renderFooter(editor, internals)} ${editor.renderFeature('frame', 'foot')}
     ${editor.helpOpen ? renderHelp(editor) : nothing}
   </div>`;
 }

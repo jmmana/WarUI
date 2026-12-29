@@ -3,6 +3,7 @@ import type { MarkdownEditorHost } from './markdown-editor-host.js';
 import type {
   WarMarkdownEditorLayout,
   WarMarkdownEditorMode,
+  WarMarkdownEditorViewMode,
   WarMarkdownEditorScrollState,
 } from './markdown-editor-types.js';
 import {
@@ -16,6 +17,11 @@ import { emitViewStateChange } from './markdown-editor-value.js';
 import { getAllowedModes } from './markdown-editor-dialect.js';
 import { getMarkdownEditorInternals } from './markdown-editor-internals.js';
 import { mdClamp } from './md-commands.js';
+import {
+  getCoreMode,
+  getViewLayout,
+  isTabbedMode,
+} from './markdown-editor-view-mode.js';
 import {
   isCoarsePointer,
   loadTypingFeature,
@@ -48,13 +54,15 @@ export function focusPane(
 /** Request mode for the markdown editor. */
 export function applyModeRequest(
   editor: MarkdownEditorHost,
-  next: WarMarkdownEditorMode,
+  next: WarMarkdownEditorViewMode,
   source: string,
 ): boolean {
   const internals = getMarkdownEditorInternals(editor);
   const previous = editor.currentMode;
-  if (!getAllowedModes(editor).includes(next)) return false;
-  if (next === previous) return true;
+  const core = getCoreMode(next);
+  if (!getAllowedModes(editor).includes(core)) return false;
+  const isSameView = isTabbedMode(editor) === (next === 'tabbed');
+  if (core === previous && isSameView) return true;
   const proceed = editor.emit(
     'beforemodechange',
     { mode: next, previous, source },
@@ -65,12 +73,14 @@ export function applyModeRequest(
   getViewCapture(editor);
   if (editor.mode === undefined) {
     internals.modeInternal = next;
-    if (next !== 'source') loadViews(editor);
+    if (core !== 'source') loadViews(editor);
     internals.restore = true;
+    updateLayout(editor);
     editor.requestUpdate();
   }
   const reason = source === 'api' ? 'api' : 'user';
   editor.emit('modechange', { mode: next, previous, source, reason });
+  editor.emit('mode-change', { mode: next });
   emitViewStateChange(editor);
   return true;
 }
@@ -133,7 +143,9 @@ export function updateLayout(
   let next: WarMarkdownEditorLayout = 'side';
   const narrow =
     internals.width > 0 && internals.width < editor.narrowBreakpoint;
-  if (editor.splitOrientation === 'vertical') next = 'stacked';
+  const asked = getViewLayout(editor, internals.width);
+  if (asked) next = asked;
+  else if (editor.splitOrientation === 'vertical') next = 'stacked';
   else if (editor.splitOrientation === 'horizontal') next = 'side';
   else if (narrow) next = editor.narrowFallback === 'tabs' ? 'tabs' : 'stacked';
   // A tablet held upright stacks the panes, so both stay wide enough to read.

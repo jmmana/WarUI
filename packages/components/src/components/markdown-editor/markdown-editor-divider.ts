@@ -13,18 +13,27 @@ export function getMinimumRatio(editor: MarkdownEditorHost): number {
   return size > 0 ? mdClamp(editor.minPaneSize / size, 0.1, 0.45) : 0.1;
 }
 
+/** The lowest and highest ratio the divider can take now. */
+export function getRatioBounds(editor: MarkdownEditorHost): [number, number] {
+  const min = getMinimumRatio(editor);
+  if (!editor.resizableSplit) return [min, 1 - min];
+  const low = Math.max(min, editor.minSplitRatio ?? 0.2);
+  return [low, Math.max(low, Math.min(1 - min, editor.maxSplitRatio ?? 0.8))];
+}
+
 /** Set ratio for the markdown editor. */
 export function setRatio(
   editor: MarkdownEditorHost,
   value: number,
   commit: boolean,
 ): void {
-  const min = getMinimumRatio(editor);
-  const ratio = Math.round(mdClamp(value, min, 1 - min) * 1000) / 1000;
+  const [min, max] = getRatioBounds(editor);
+  const ratio = Math.round(mdClamp(value, min, max) * 1000) / 1000;
   if (editor.splitRatio === undefined)
     getMarkdownEditorInternals(editor).splitInternal = ratio;
   editor.requestUpdate();
   editor.emit('splitratioinput', { ratio });
+  if (editor.resizableSplit) editor.emit('split-resize', { ratio, commit });
   if (commit) {
     editor.emit('splitratiochange', { ratio });
     emitViewStateChange(editor);

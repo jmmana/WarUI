@@ -1,7 +1,7 @@
 import { type MdExtensionName, mdNormalizeEol } from './md-parse.js';
 import { mdAstSchemaVersion } from './md-ast.js';
 import type { PropertyValues } from 'lit';
-import { MarkdownEditorNavigateBase } from './markdown-editor-base-navigate.js';
+import { MarkdownEditorFrameBase } from './markdown-editor-base-frame-properties.js';
 import { WarElement } from '../../base/war-element.js';
 import type { WarMarkdownEditorDialectPreset } from './markdown-editor-types.js';
 import { updateForm } from './markdown-editor-form.js';
@@ -106,7 +106,7 @@ const looks = {
  * @csspart preview - The rendered preview.
  * @csspart divider - The split divider.
  */
-export class WarMarkdownEditor extends MarkdownEditorNavigateBase {
+export class WarMarkdownEditor extends MarkdownEditorFrameBase {
   static formAssociated = true;
   static override properties = {
     ...MarkdownEditorNavigateBase.properties,
@@ -165,6 +165,25 @@ export class WarMarkdownEditor extends MarkdownEditorNavigateBase {
     toolbar: {
       props: ['toolbar'],
       load: () => import('./features/toolbar.js'),
+    },
+    frame: {
+      props: [
+        'viewButtons',
+        'layoutShortcuts',
+        'resizableSplit',
+        'autoResize',
+        'height',
+        'minHeight',
+        'maxHeight',
+        'resizableHeight',
+        'fullscreen',
+        'stickyToolbar',
+        'maxContentWidth',
+        'outlinePosition',
+        'showStatusBar',
+        'mobileToolbar',
+      ],
+      load: () => import('./features/frame.js'),
     },
     export: {
       props: {},
@@ -302,7 +321,9 @@ export class WarMarkdownEditor extends MarkdownEditorNavigateBase {
       changed.has('splitOrientation') ||
       changed.has('narrowFallback') ||
       changed.has('narrowBreakpoint') ||
-      changed.has('mode')
+      changed.has('mode') ||
+      changed.has('responsiveMode') ||
+      changed.has('mobileBreakpoint')
     )
       updateLayout(getMarkdownEditorHost(this));
     updateForm(getMarkdownEditorHost(this));
