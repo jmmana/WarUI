@@ -42,6 +42,7 @@ import type {
   WarPropertyResetAll,
   WarPropertyResolvedDescriptor,
   WarPropertySchemaOptions,
+  WarPropertySearchOptions,
   WarPropertySortMode,
   WarPropertySortModeName,
   WarPropertySortState,
@@ -77,6 +78,7 @@ type NativeElement = HTMLElement & {
   readOnly?: boolean;
   value?: object | undefined;
   defaultValue?: object | undefined;
+  searchOptions?: WarPropertySearchOptions | undefined;
   controlled?: boolean;
   bindingMode?: WarPropertyBindingMode;
   pathSyntax?: 'dot' | 'jsonPointer';
@@ -234,6 +236,9 @@ export const WarPropertyGrid = defineComponent({
     readOnly: { type: Boolean, default: undefined },
     value: { type: null as unknown as PropType<object | undefined> },
     defaultValue: { type: null as unknown as PropType<object | undefined> },
+    searchOptions: {
+      type: null as unknown as PropType<WarPropertySearchOptions | undefined>,
+    },
     controlled: { type: Boolean, default: undefined },
     bindingMode: { type: null as unknown as PropType<WarPropertyBindingMode> },
     pathSyntax: { type: null as unknown as PropType<'dot' | 'jsonPointer'> },
@@ -751,6 +756,7 @@ export const WarPropertyGrid = defineComponent({
         syncProp(node, 'readOnly', props.readOnly);
         syncProp(node, 'value', props.value);
         syncProp(node, 'defaultValue', props.defaultValue);
+        syncProp(node, 'searchOptions', props.searchOptions);
         syncProp(node, 'controlled', props.controlled);
         syncProp(node, 'bindingMode', props.bindingMode);
         syncProp(node, 'pathSyntax', props.pathSyntax);

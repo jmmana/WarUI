@@ -114,7 +114,7 @@ export function createChanges(core: Core): void {
   // Also in front of a hook the app sets later.
   const setHook = (): void => {
     if (grid.beforeChange === dispatch) return;
-    bridge.previous = grid.beforeChange as Hook | undefined;
+    bridge.previous = grid.beforeChange;
     grid.beforeChange = dispatch as Hook;
   };
   setHook();

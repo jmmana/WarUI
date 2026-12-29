@@ -53,6 +53,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public bool? ReadOnly { get; set; }
     [Parameter] public JsonElement? Value { get; set; }
     [Parameter] public JsonElement? DefaultValue { get; set; }
+    [Parameter] public JsonElement? SearchOptions { get; set; }
     [Parameter] public bool? Controlled { get; set; }
     [Parameter] public JsonElement? BindingMode { get; set; }
     [Parameter] public string? PathSyntax { get; set; }
@@ -323,6 +324,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
             ["readOnly"] = ReadOnly,
             ["value"] = Value,
             ["defaultValue"] = DefaultValue,
+            ["searchOptions"] = SearchOptions,
             ["controlled"] = Controlled,
             ["bindingMode"] = BindingMode,
             ["pathSyntax"] = PathSyntax,

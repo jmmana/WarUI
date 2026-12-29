@@ -45,6 +45,7 @@ import type {
   WarPropertyResetAll,
   WarPropertyResolvedDescriptor,
   WarPropertySchemaOptions,
+  WarPropertySearchOptions,
   WarPropertySortMode,
   WarPropertySortModeName,
   WarPropertySortState,
@@ -81,6 +82,7 @@ type NativeElement = HTMLElement & {
   readOnly?: boolean;
   value?: object | undefined;
   defaultValue?: object | undefined;
+  searchOptions?: WarPropertySearchOptions | undefined;
   controlled?: boolean;
   bindingMode?: WarPropertyBindingMode;
   pathSyntax?: 'dot' | 'jsonPointer';
@@ -222,6 +224,7 @@ export interface WarPropertyGridProps extends Omit<
   | 'readOnly'
   | 'value'
   | 'defaultValue'
+  | 'searchOptions'
   | 'controlled'
   | 'bindingMode'
   | 'pathSyntax'
@@ -401,6 +404,7 @@ export interface WarPropertyGridProps extends Omit<
   readOnly?: boolean;
   value?: object | undefined;
   defaultValue?: object | undefined;
+  searchOptions?: WarPropertySearchOptions | undefined;
   controlled?: boolean;
   bindingMode?: WarPropertyBindingMode;
   pathSyntax?: 'dot' | 'jsonPointer';
@@ -693,6 +697,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       readOnly,
       value,
       defaultValue,
+      searchOptions,
       controlled,
       bindingMode,
       pathSyntax,
@@ -881,6 +886,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'readOnly', readOnly);
       syncProp(node, 'value', value);
       syncProp(node, 'defaultValue', defaultValue);
+      syncProp(node, 'searchOptions', searchOptions);
       syncProp(node, 'controlled', controlled);
       syncProp(node, 'bindingMode', bindingMode);
       syncProp(node, 'pathSyntax', pathSyntax);
