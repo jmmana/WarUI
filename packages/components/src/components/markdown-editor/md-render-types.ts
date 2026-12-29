@@ -13,6 +13,10 @@ export type MdHtmlPolicy =
 export type MdHeading = Extract<MdBlock, { t: 'heading' }>;
 
 export interface MdOutlineEntry {
+  /** The GitHub-style anchor of the heading, also when the preview carries no ids. */
+  slug: string;
+  /** Where the heading's line starts in the markdown. */
+  offset: number;
   level: number;
   text: string;
   id: string;

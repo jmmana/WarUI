@@ -66,6 +66,8 @@ export function getMarkdownOutline(
           text,
           id: ids.enabled ? ids.next(text, b) : '',
           line: b.line + 1,
+          slug: '',
+          offset: 0,
           children: [],
         });
       } else if (b.t === 'quote' || b.t === 'container') walk(b.children);

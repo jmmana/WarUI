@@ -17,6 +17,7 @@ public partial class WarMarkdownEditor : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public bool? ShowOutline { get; set; }
     [Parameter] public JsonElement? Toolbar { get; set; }
     [Parameter] public string? Value { get; set; }
     [Parameter] public double? AnswerWait { get; set; }
@@ -135,6 +136,7 @@ public partial class WarMarkdownEditor : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["show-outline"] = ShowOutline,
         ["default-value"] = DefaultValue,
         ["show-mode-switcher"] = ShowModeSwitcher,
         ["placeholder"] = Placeholder,
@@ -240,6 +242,7 @@ public partial class WarMarkdownEditor : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["showOutline"] = ShowOutline,
             ["toolbar"] = Toolbar,
             ["value"] = Value,
             ["answerWait"] = AnswerWait,

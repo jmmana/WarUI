@@ -27,6 +27,7 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  showOutline?: boolean;
   toolbar?: WarMarkdownEditorToolbar | undefined;
   value?: string | undefined;
   answerWait?: number;
@@ -97,6 +98,7 @@ type NativeElement = HTMLElement & {
 
 export interface WarMarkdownEditorProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'showOutline'
   | 'toolbar'
   | 'value'
   | 'answerWait'
@@ -204,6 +206,7 @@ export interface WarMarkdownEditorProps extends Omit<
   | 'onFindChange'
   | 'onReplace'
 > {
+  showOutline?: boolean;
   toolbar?: WarMarkdownEditorToolbar | undefined;
   value?: string | undefined;
   answerWait?: number;
@@ -319,6 +322,7 @@ export const WarMarkdownEditor = forwardRef<
   WarMarkdownEditorProps
 >(function WarMarkdownEditor(
   {
+    showOutline,
     toolbar,
     value,
     answerWait,
@@ -436,6 +440,7 @@ export const WarMarkdownEditor = forwardRef<
   useLayoutEffect(() => {
     const node = element.current;
     if (!node) return;
+    syncProp(node, 'showOutline', showOutline);
     syncProp(node, 'toolbar', toolbar);
     ownWrites.current.apply(node, 'value', value);
     syncProp(node, 'value', value);

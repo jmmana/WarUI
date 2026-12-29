@@ -57,6 +57,24 @@ function getWordOffset(
   return found && found.index + (at - word.index);
 }
 
+/** Where the source line of a table row starts; the delimiter line under the header has no row. */
+function getRowOffset(
+  editor: MarkdownEditorHost,
+  range: WarMarkdownEditorSourceRange,
+  target: Element,
+): number | undefined {
+  const row = target.closest?.('tr');
+  if (!row) return undefined;
+  const lines = editor.text
+    .slice(range.start.offset, range.end.offset)
+    .split('\n');
+  const before = row.rowIndex ? row.rowIndex + 1 : 0;
+  return (
+    range.start.offset +
+    lines.slice(0, before).reduce((sum, line) => sum + line.length + 1, 0)
+  );
+}
+
 /** The offset in the source for a place in a block, its start when unsure. */
 function getSourceOffset(
   editor: MarkdownEditorHost,
@@ -67,9 +85,12 @@ function getSourceOffset(
   const { offset } = range.start;
   if (!(event instanceof MouseEvent)) return offset;
   const at = getTextOffset(block, event.clientX, event.clientY);
-  if (at === undefined) return offset;
   const source = editor.text.slice(offset, range.end.offset);
-  return offset + (getWordOffset(block.textContent, at, source) ?? 0);
+  const word =
+    at === undefined ? undefined : getWordOffset(block.textContent, at, source);
+  if (word !== undefined) return offset + word;
+  // Beside the text of a table cell there is no word: its row still tells the line.
+  return getRowOffset(editor, range, event.target as Element) ?? offset;
 }
 
 /** The mapped block holding an element, or for the gaps the one nearest to the pointer. */
@@ -93,7 +114,7 @@ function getBlock(
 }
 
 /** Puts the caret at an offset of the source, shows it and says where it went. */
-function applyCaret(editor: MarkdownEditorHost, offset: number): void {
+export function applyCaret(editor: MarkdownEditorHost, offset: number): void {
   // Without a source pane the selection is kept for when there is one.
   setSelection(editor, offset);
   focusPane(editor, 'source');

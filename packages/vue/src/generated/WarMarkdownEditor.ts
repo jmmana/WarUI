@@ -23,6 +23,7 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  showOutline?: boolean;
   toolbar?: WarMarkdownEditorToolbar | undefined;
   value?: string | undefined;
   answerWait?: number;
@@ -95,6 +96,7 @@ export const WarMarkdownEditor = defineComponent({
   name: 'WarMarkdownEditor',
   inheritAttrs: false,
   props: {
+    showOutline: { type: Boolean, default: undefined },
     toolbar: {
       type: null as unknown as PropType<WarMarkdownEditorToolbar | undefined>,
     },
@@ -270,6 +272,7 @@ export const WarMarkdownEditor = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        syncProp(node, 'showOutline', props.showOutline);
         syncProp(node, 'toolbar', props.toolbar);
         syncProp(node, 'value', props.modelValue);
         syncProp(node, 'answerWait', props.answerWait ?? 100);

@@ -110,7 +110,7 @@ export function handleKeyDown(
   for (const [action, binding] of Object.entries(getKeyBindings(editor))) {
     if (!binding || !isShortcutMatch(editor, binding, event)) continue;
     if (
-      (action === 'undo' || action === 'redo') &&
+      /^(undo|redo|footnote)/.test(action) &&
       !target?.matches('textarea, .rich')
     )
       continue;
@@ -136,6 +136,8 @@ export function handleAction(editor: MarkdownEditorHost, action: string): void {
   else if (action === 'redo') applyRedo(editor);
   else if (action === 'find') void editor.openFind();
   else if (action === 'replace') void editor.openReplace();
+  else if (action === 'goToLine') void editor.openGoToLine();
+  else if (action.startsWith('footnote')) void editor.jumpFootnote();
   else if (action === 'help') {
     if (editor.helpOpen) closeShortcutHelp(editor);
     else openShortcutHelp(editor);

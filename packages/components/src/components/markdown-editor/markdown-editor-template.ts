@@ -87,6 +87,7 @@ export function render(editor: MarkdownEditorHost) {
   >
     ${editor.showModeSwitcher ? renderModeSwitcher(editor, mode, labels, modes) : nothing}
     ${renderToolbarSlot(editor)} ${editor.renderFeature('find')}
+    ${editor.renderFeature('navigate')}
     ${mode === 'split' && editor.layout === 'tabs' ? renderPaneTabs(editor, labels) : nothing}
     <div
       class="panes"
