@@ -2,7 +2,7 @@ import { type GridGeometry, itemPixelRect, snapToCell } from './grid-geometry.js
 
 /** Selector that never starts a drag (form controls and links). */
 export const dashboardDefaultCancelSelector =
-  'button, input, select, textarea, a[href], [contenteditable="true"], [data-no-drag]';
+  'button, input, select, textarea, a[href], [contenteditable]:not([contenteditable="false"]), [data-no-drag]';
 
 
 interface Closest {

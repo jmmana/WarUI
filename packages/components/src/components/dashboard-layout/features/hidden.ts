@@ -1,4 +1,4 @@
-import { html, nothing } from 'lit';
+import { css, html, nothing } from 'lit';
 import type {
   DashboardItem,
   WarDashboardLayout,
@@ -8,6 +8,12 @@ interface Internals {
   hiddenPanelAccess: boolean;
   text(key: string): string;
 }
+
+export const styles = css`
+  .hidden-menu {
+    margin-block-start: 0.5rem;
+  }
+`;
 
 /** The hidden panels menu and the opened hidden panel. */
 export function render(

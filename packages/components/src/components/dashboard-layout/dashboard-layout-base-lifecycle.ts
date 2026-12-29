@@ -4,7 +4,6 @@ import {
   containerHeight,
   computeGeometry,
 } from '@warlockcode/warui-core/dashboard/grid-geometry';
-import type { LayoutItem } from '@warlockcode/warui-core/dashboard/collision-modes';
 import type { DashboardItem, View } from './dashboard-layout-types.js';
 import { getDashboardLayoutHost } from './dashboard-layout-host.js';
 import { devWarn } from '../../base/dev-warn.js';
@@ -140,13 +139,6 @@ export abstract class DashboardLayoutBaseLifecycle extends DashboardLayoutBaseKe
     const list = drag?.preview ?? view.items;
     this.applyHostTokens(view);
     this.updateTiles(view, list);
-    const holder = this.renderRoot.querySelector<HTMLElement>('.placeholder');
-    if (holder && drag)
-      host.place(
-        holder,
-        drag.target as LayoutItem & { id: string },
-        view.geometry,
-      );
     const grid = this.renderRoot.querySelector<HTMLElement>('.grid');
     grid?.style.setProperty(
       'block-size',
@@ -210,8 +202,6 @@ export abstract class DashboardLayoutBaseLifecycle extends DashboardLayoutBaseKe
   /** Moves focus back to the panel that had it before a breakpoint change. */
   private focusRestoredTile(): void {
     const host = getDashboardLayoutHost(this);
-    // A keyboard move that changes the reading order moves the node, which drops its focus.
-    if (host.drag?.keyboard) host.tileFor(host.drag.id)?.focus();
     if (!host.restoreFocus) return;
     const id = host.restoreFocus;
     host.restoreFocus = '';

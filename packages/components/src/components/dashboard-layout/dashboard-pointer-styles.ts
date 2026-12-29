@@ -8,6 +8,10 @@ export const styles = css`
     z-index: 3;
     opacity: var(--war-dash-drag-opacity, 0.9);
   }
+  .tile[data-selected]:not(:focus-within) {
+    outline: var(--war-dash-border-width, 1px) solid
+      var(--war-dash-focus-color);
+  }
   .grip:hover {
     color: var(--war-dash-handle-color-hover);
   }
