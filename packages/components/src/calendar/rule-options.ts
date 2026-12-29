@@ -2,6 +2,12 @@
 import type { Check, CheckHelpers } from './extra-options.js';
 
 export interface RuleOptions {
+  /** Offers other times in the message of a refused move. */
+  suggestions: import('./rule-guard.js').CalendarSuggestions | null;
+  /** Shows a free/busy strip for each resource instead of the events. */
+  freeBusy: import('./rule-guard.js').CalendarFreeBusy | null;
+  /** Precomputed blocks for the strips; they replace what the events would give. */
+  freeBusyData: readonly import('./rule-guard.js').CalendarFreeBusyBlock[] | null;
   /** Order between events: a change that breaks a link is refused. */
   dependencies: readonly import('./rule-guard.js').CalendarDependency[] | null;
   /** Draws the links as arrows. */
@@ -47,6 +53,9 @@ export interface RuleOptions {
 }
 
 export const RULE_DEFAULTS: RuleOptions = {
+  suggestions: null,
+  freeBusy: null,
+  freeBusyData: null,
   dependencies: null,
   showDependencies: false,
   dragFeedback: null,
@@ -77,6 +86,9 @@ export function getRuleChecks({ ok, fnOrNull, oneOf }: CheckHelpers): Readonly<R
   const minutes: Check = (v) => (v === null || (typeof v === 'number' && v >= 0) ? ok(v) : 'must be a number of minutes or null');
   const flag: Check = (v) => ok(Boolean(v));
   return {
+    suggestions: isObject,
+    freeBusy: isObject,
+    freeBusyData: (v) => (v === null || Array.isArray(v) ? ok(v) : 'must be an array'),
     dependencies: (v) => (v === null || Array.isArray(v) ? ok(v) : 'must be an array'),
     showDependencies: flag,
     dragFeedback: isObject,

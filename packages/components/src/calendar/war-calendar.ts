@@ -305,7 +305,7 @@ export class WarCalendar {
   private readonly rules = new CalendarRuleConnection({
     root: () => this.root, options: () => this.resolved, getEvent: (id) => this.getEventById(id), getEvents: (range) => this.store.getEvents(range),
     resources: () => [...(this.resolved.resources ?? []), ...this.fetchedResources], getShown: (event) => this.getShownEvent(event),
-    emit: (type, detail) => !this.emitter.emit(type, detail).cancelled, pixelsPerMinute: () => this.geometry.slotHeight / this.geometry.slotMinutes,
+    emit: (type, detail) => !this.emitter.emit(type, detail).cancelled, pixelsPerMinute: () => this.geometry.slotHeight / this.geometry.slotMinutes, updateEvent: (id, patch) => this.updateEvent(id, patch),
   });
   private pickerPending: string[] = [];
   private pickerCommitted: string[] = [];
@@ -2071,6 +2071,14 @@ export class WarCalendar {
   }
   removeConstraint(id: string): void {
     this.setOptions({ constraints: (this.resolved.constraints ?? []).filter((c) => c.id !== id) });
+  }
+  /** Free slots that pass every rule; download the query on first use (CALE-A15-F19). */
+  async getAvailableSlots(query: import('./rule-types.js').CalendarSlotQuery): Promise<import('./rule-types.js').CalendarSlot[]> {
+    return (await import('./slot-query.js')).getFreeSlots(this.rules, query);
+  }
+  /** Highlights slots on the grid and focuses one of them. */
+  async showSlots(slots: readonly import('./rule-types.js').CalendarSlot[], focused?: import('./rule-types.js').CalendarSlot): Promise<void> {
+    (await import('./slot-marks.js')).renderSlots(this.rules.host, slots, focused);
   }
   private getShownEvent(event: EventApi): EventApi {
     return this.projectEvents([event])[0] ?? event;

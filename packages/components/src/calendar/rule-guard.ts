@@ -5,6 +5,8 @@
 import { getHeldEvents, getResourceLoad } from './conflict-layer.js';
 import { emitBrokenLinks, emitLinkProblems, getBrokenLinks, renderDependencies } from './dependency-rules.js';
 import { CalendarDragFeedback } from './drag-feedback.js';
+import { renderFreeBusy } from './free-busy.js';
+import { CalendarRuleSuggestions } from './suggestions.js';
 import { validateRange } from './edit-math.js';
 import type { EventApi } from './events.js';
 import type { EditChange, ExtraOptions } from './extra-options.js';
@@ -35,6 +37,8 @@ const MESSAGES: Readonly<Record<string, string>> = {
   'not-allowed': 'That change is not allowed.',
   dependency: '{successor} cannot {mine} until {wait}{predecessor} {theirs}.',
   checking: 'Checking…',
+  'no-suggestions': 'No other time is free.',
+  taken: 'That time was just taken.',
   custom: 'The change breaks the rule "{rule}".',
 };
 /** Reasons that `eventrejected` already had; a constraint keeps `not-allowed` there. */
@@ -47,12 +51,14 @@ export class CalendarRuleGuard {
   private readonly listened = new WeakSet<HTMLElement>();
   private readonly notice: CalendarRuleNotice;
   private readonly feedback: CalendarDragFeedback;
+  private readonly suggestions: CalendarRuleSuggestions;
   private linkKey = '';
   private linkTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(private readonly host: CalendarRuleGuardHost) {
     this.notice = new CalendarRuleNotice(host);
     this.feedback = new CalendarDragFeedback(host, (change, source) => this.getReasons(change, source), (rule) => this.createReason(rule, {}));
+    this.suggestions = new CalendarRuleSuggestions(host, this.notice, (change, source) => this.getReasons(change, source), (rule) => this.createReason(rule, {}));
   }
 
   /** The interaction options with the built-in rules moved here, so every broken rule is listed. */
@@ -137,6 +143,8 @@ export class CalendarRuleGuard {
     this.linkKey = emitLinkProblems(this.host, this.linkKey);
     const root = this.host.root();
     this.feedback.refresh();
+    this.suggestions.refresh();
+    renderFreeBusy(this.host);
     if (root && !this.listened.has(root)) {
       this.listened.add(root);
       root.addEventListener('keydown', (e) => {
@@ -287,6 +295,6 @@ export class CalendarRuleGuard {
     this.host.emit('eventchangerejected', refused as never);
     clearTimeout(this.linkTimer);
     this.linkTimer = emitBrokenLinks(this.host, refused.change);
-    this.notice.render(refused.reasons.map((reason) => reason.message).join(' '), refused.event?.id);
+    this.suggestions.renderRefusal(refused);
   }
 }
