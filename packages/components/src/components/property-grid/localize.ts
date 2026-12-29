@@ -259,7 +259,8 @@ function handleLocale(host: WarPropertyGrid): void {
     });
   getRegion(host).announce(
     getText(host, 'propertyGridLocaleChanged', next, {
-      language: new Intl.DisplayNames(next, { type: 'language' }).of(next),
+      language:
+        new Intl.DisplayNames(next, { type: 'language' }).of(next) ?? next,
     }),
   );
 }
