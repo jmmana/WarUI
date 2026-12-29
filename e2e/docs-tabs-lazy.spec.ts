@@ -3,8 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 test.use({ baseURL: 'http://127.0.0.1:4321' });
 const url = '/components/grid/GRID-A01-F01/';
-/** The script of this example: the source file in development, its chunk in a build. */
-const MODULE = /\/GRID-A01-F01[^/]*\.(ts|js)(\?|$)/i;
+/** The script of this example: its source file in development, the chunk of its grid area in a build. */
+const MODULE = /\/(GRID-A01-F01\.ts|examples-grid-A01\.[^/]*\.js)(\?|$)/;
 
 async function countRequests(page: Page) {
   const requests: string[] = [];
