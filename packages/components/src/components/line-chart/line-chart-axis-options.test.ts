@@ -3,6 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import './war-line-chart.js';
 import type { WarLineChart } from './war-line-chart.js';
 import { setDevMode } from '../../base/dev-warn.js';
+import type { LineChartHost } from './line-chart-host.js';
+import { getIndexAt } from './parts/pointer-handlers.js';
+import { getAxisStateNotes } from './parts/value-axis-notes.js';
 
 // The layout is held in the browser only; this run loads lit's server build.
 vi.mock('lit', async (original) => ({
@@ -150,5 +153,59 @@ describe('reversed axes (LINE-A06-F17)', () => {
     const chart = await mount({ xAxis: { reverse: true } });
     expect(await spoken(chart, 'ArrowRight', 'ArrowUp')).toBe('value, a: 10');
     expect(await spoken(chart, 'ArrowRight')).toContain('a');
+  });
+});
+
+describe('the cost and the guards of the new options', () => {
+  it('does not read the points of an axis without overflow', () => {
+    let reads = 0;
+    const series = {
+      visible: true,
+      axis: 'y',
+      name: 's',
+      get points() {
+        reads++;
+        return [];
+      },
+    };
+    const chart = {
+      yAxis: { reverse: true },
+      y2Axis: { overflow: 'clamp', max: 1 },
+      resolved: { series: [series] },
+      localize: { message: (key: string) => key },
+    } as unknown as LineChartHost;
+    expect(getAxisStateNotes(chart)).toHaveLength(1);
+    expect(reads).toBe(0);
+  });
+
+  const pick = (bandPadding: number, count: number, x: number) =>
+    getIndexAt(
+      {
+        resolved: { categories: Array.from({ length: count }, String) },
+        chartWidth: 100,
+        plotBox: { left: 0, width: 100 },
+        xAxis: { bandPadding },
+      } as unknown as LineChartHost,
+      x,
+      { getBoundingClientRect: () => ({ left: 0, width: 100 }) } as SVGSVGElement,
+    );
+
+  it('reads a padding that is not a number or negative as none', () => {
+    for (const bad of [Number.NaN, -2, Number.POSITIVE_INFINITY]) {
+      expect(pick(bad, 3, 0)).toBe(0);
+      expect(pick(bad, 3, 50)).toBe(1);
+      expect(pick(bad, 3, 100)).toBe(2);
+    }
+  });
+
+  it('points at the only category wherever the pointer is', () => {
+    for (const padding of [0, 0.5, Number.NaN])
+      for (const x of [0, 50, 100]) expect(pick(padding, 1, x)).toBe(0);
+  });
+
+  it('draws a chart with a bad padding as one without any', async () => {
+    const none = labelAt(await mount({ xAxis: { bandPadding: 0 } }));
+    for (const bandPadding of [Number.NaN, -1])
+      expect(labelAt(await mount({ xAxis: { bandPadding } }))).toEqual(none);
   });
 });

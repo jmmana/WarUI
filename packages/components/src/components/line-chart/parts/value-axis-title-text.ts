@@ -60,11 +60,12 @@ export function getTitleLines(
 /** The id of the text that describes the axes; undefined with nothing to say. */
 export function getAxisDescriptionId(chart: LineChartHost): string | undefined {
   const axes = [chart.yAxis, chart.y2Axis, chart.xAxis];
+  // Only the options are looked at: the notes themselves are written once.
   const isSaid =
-    axes.some((axis) => getTitle(axis?.title)) ||
-    chart.yAxis?.type === 'log' ||
-    chart.y2Axis?.type === 'log' ||
-    getAxisStateNotes(chart).length > 0;
+    axes.some((axis) => getTitle(axis?.title) || axis?.reverse) ||
+    [chart.yAxis, chart.y2Axis].some(
+      (axis) => axis?.type === 'log' || axis?.overflow !== undefined,
+    );
   return isSaid ? `${chart.uid}-axes` : undefined;
 }
 

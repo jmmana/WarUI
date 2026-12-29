@@ -40,8 +40,12 @@ export function getClampNote(
 
 /** The values beyond their axis, the first ones by name. */
 function getBeyondNotes(chart: LineChartHost): string[] {
+  // Points are only walked on an axis that hides or moves values: large data.
   const all = chart.resolved.series
-    .filter((series) => series.visible)
+    .filter((series) => {
+      const axis = series.axis === 'y2' ? chart.y2Axis : chart.yAxis;
+      return series.visible && axis?.overflow !== undefined;
+    })
     .flatMap((series) =>
       series.points.flatMap((point) => {
         const note = point && getClampNote(chart, series, point.value);
@@ -75,8 +79,11 @@ export function getAxisStateNotes(chart: LineChartHost): string[] {
   ] as const;
   const reversed = axes.flatMap(([axis, name]) => {
     if (!axis?.reverse) return [];
-    // Registers the texts before the chart's own names are asked for.
-    const text = getAxisText(chart, name as 'lineChartAxisX');
+    // The value axes are named by the chart's own texts, the category axis by these.
+    const text =
+      name === 'lineChartAxisX'
+        ? getAxisText(chart, name)
+        : chart.localize.message(name);
     return [getAxisText(chart, 'lineChartReversed', { axis: text })];
   });
   return [...reversed, ...getBeyondNotes(chart)];

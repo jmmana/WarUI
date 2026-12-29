@@ -1,4 +1,5 @@
 import { getTimePart, lineParts } from '../line-chart-parts.js';
+import { getBandPadding } from './band-padding.js';
 import type { LineChartHost } from '../line-chart-host.js';
 import type { LineMarkerPos } from '../line-chart-marker-core.js';
 import {
@@ -133,10 +134,10 @@ export function getIndexAt(
     lineParts.zoom?.getNearestIndex(chart, x) ??
     getTimePart(chart)?.getNearestIndex(chart, x);
   if (near !== undefined) return near;
-  const padding = chart.xAxis?.bandPadding;
+  const padding = getBandPadding(chart.xAxis?.bandPadding);
   if (padding !== undefined) {
-    const at = (x / chart.plotBox.width) * (n - 1 + 2 * Math.max(0, padding));
-    return Math.max(0, Math.min(n - 1, Math.round(at - Math.max(0, padding))));
+    const at = (x / chart.plotBox.width) * (n - 1 + 2 * padding);
+    return Math.max(0, Math.min(n - 1, Math.round(at - padding)));
   }
   const edge = chart.xAxis?.placement === 'edge';
   const i =
