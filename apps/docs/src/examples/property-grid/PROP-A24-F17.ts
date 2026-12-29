@@ -13,7 +13,7 @@ export default createLanguageExample({
     check('custom', 'Custom caret', false),
   ],
   grid: (values) => ({
-    value: { font: { size: { value: 2 } } },
+    value: { font: { size: { value: 2 } }, width: 120 },
     indentSize: Number(values['indent']),
     ...(values['custom'] === true && {
       caretIcon: (open: boolean) => (open ? '▾' : '▸'),

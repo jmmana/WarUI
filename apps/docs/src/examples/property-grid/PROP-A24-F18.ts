@@ -10,7 +10,7 @@ export default createLanguageExample({
   locales: ['fa-IR', 'en-US'],
   controls: [choice('mode', 'navigationMode', 'row', ['row', 'cell'])],
   grid: (values) => ({
-    value: { font: { size: { value: 2 } } },
+    value: { font: { size: { value: 2 } }, width: 120 },
     navigationMode: values['mode'] as 'row' | 'cell',
     keyboardMap: { '+': 'expand', '-': 'collapse' },
   }),

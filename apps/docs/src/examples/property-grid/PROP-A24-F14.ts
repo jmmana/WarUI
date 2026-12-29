@@ -17,9 +17,10 @@ export default createLanguageExample({
     ]),
   ],
   grid: (values) => ({
-    value: { echelle: 1, resume: 'x', item: 'I' },
+    value: { echelle: 1, largest: 10, resume: 'x', item: 'I' },
     descriptors: {
       echelle: { label: 'Échelle' },
+      largest: { label: 'Échelle maximale' },
       resume: { label: 'Résumé' },
     },
     search: String(values['search']),

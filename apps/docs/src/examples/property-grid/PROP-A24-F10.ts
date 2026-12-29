@@ -9,8 +9,11 @@ export default createLanguageExample({
   locales: ['ar-EG', 'fa-IR', 'hi-IN-u-nu-deva', 'de-DE', 'en-US'],
   controls: [check('latin', 'Also accept Latin digits', true)],
   grid: (values) => ({
-    value: { margin: 12.5 },
-    descriptors: { margin: { numberFormat: {} } },
+    value: { margin: 12.5, padding: 4 },
+    descriptors: {
+      margin: { numberFormat: {} },
+      padding: { numberFormat: {} },
+    },
     acceptLatinDigits: values['latin'] === true,
   }),
 });

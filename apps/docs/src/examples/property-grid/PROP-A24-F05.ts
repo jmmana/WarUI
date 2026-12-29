@@ -1,3 +1,4 @@
+import { check } from '../../lib/element-example.js';
 import { createLanguageExample } from '../../lib/property-grid-language-example.js';
 
 export default createLanguageExample({
@@ -12,11 +13,12 @@ export default createLanguageExample({
       type: 'text',
       default: '<img src=x onerror=alert(1)>',
     },
+    check('filter', 'Search the grid for it', false),
   ],
   grid: (values) => ({
     value: { width: 1234.5, opacity: 0.75, offset: -42 },
     messages: { query: 'No properties match "{query}"' },
-    search: String(values['query']),
+    search: values['filter'] ? String(values['query']) : '',
   }),
   run: (_grid, api, log, values) =>
     log(api.formatMessage('query', { query: String(values['query']) })),
