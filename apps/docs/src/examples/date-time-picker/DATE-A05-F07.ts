@@ -2,7 +2,6 @@ import {
   check,
   pickerExample,
   select,
-  text,
 } from '../../lib/datetime-example.js';
 
 export default pickerExample({
@@ -14,6 +13,7 @@ export default pickerExample({
     'The month view is the last view. The value is the first or last instant of the month.',
   controls: [
     select('monthValueAnchor', 'monthValueAnchor', 'start', ['start', 'end']),
+    check('closeOnSelect', 'closeOnSelect', true),
   ],
   api: [
     {
@@ -23,10 +23,10 @@ export default pickerExample({
       description: 'Boundary stored for a month.',
     },
   ],
-  attributes: [['variant', 'inline']],
+  attributes: [],
   props: (v) => ({
     valueType: 'date',
-    ...{ mode: 'month', monthValueAnchor: v.monthValueAnchor },
+    ...{ mode: 'month', monthValueAnchor: v.monthValueAnchor, closeOnSelect: v.closeOnSelect },
   }),
   setup(h, v) {
     void v;

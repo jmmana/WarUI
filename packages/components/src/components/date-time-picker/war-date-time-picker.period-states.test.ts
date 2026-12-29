@@ -1,0 +1,52 @@
+// @vitest-environment happy-dom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import './war-date-time-picker.js';
+import type { WarDateTimePicker } from './war-date-time-picker.js';
+
+async function mount(props: Partial<WarDateTimePicker> = {}) {
+  const el = document.createElement('war-date-time-picker') as WarDateTimePicker;
+  Object.assign(el, { mode: 'month', variant: 'inline', valueType: 'date' }, props);
+  document.body.append(el);
+  el.show();
+  await el.updateComplete;
+  await vi.waitFor(() => expect(el.shadowRoot!.querySelector('[data-cell]')).not.toBeNull());
+  return el;
+}
+
+const cells = (el: WarDateTimePicker) =>
+  [...el.shadowRoot!.querySelectorAll<HTMLButtonElement>('[data-cell]')];
+
+async function pick(el: WarDateTimePicker, at: number) {
+  cells(el)[at]!.click();
+  await el.updateComplete;
+}
+
+const getDay = (el: WarDateTimePicker) => {
+  const value = el.getValue() as Date;
+  return [value.getFullYear(), value.getMonth() + 1, value.getDate()];
+};
+
+const march = () => new Date(2024, 2, 15);
+
+describe('war-date-time-picker terminal views and period states', () => {
+  afterEach(() => {
+    document.body.textContent = '';
+    vi.restoreAllMocks();
+  });
+
+  it('F07: month mode ends at months and commits the anchored day', async () => {
+    const el = await mount({ monthValueAnchor: 'end', viewDate: march() });
+    expect(el.setView('day')).toBe(false);
+    await pick(el, 1);
+    expect(getDay(el)).toEqual([2024, 2, 29]);
+    expect(cells(el)[1]!.getAttribute('aria-selected')).toBe('true');
+    const input = el.shadowRoot!.querySelector<HTMLInputElement>('[part=input]');
+    if (input) expect(input.value).toBe('02/2024');
+  });
+
+  it('F07: date mode with minView month uses the anchor it was given', async () => {
+    const el = await mount({ mode: 'date', minView: 'month', monthValueAnchor: 'end', viewDate: march() });
+    await pick(el, 1);
+    expect(getDay(el)).toEqual([2024, 2, 29]);
+  });
+});

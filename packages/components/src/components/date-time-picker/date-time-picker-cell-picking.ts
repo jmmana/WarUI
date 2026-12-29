@@ -125,6 +125,13 @@ function getDrillTarget(host: DateTimePickerHost, view: ViewName, before: number
   return partsToWall({ ...at, day: Math.min(old.day, last) }) ?? wall;
 }
 
+/** In a date mode whose `minView` is coarse, the day its own `ValueAnchor` names. */
+function getCoarseWall(host: DateTimePickerHost, view: ViewName, wall: number): number {
+  if (host.mode !== 'date' && host.mode !== 'datetime') return wall;
+  const anchor = view === 'month' ? host.monthValueAnchor : view === 'year' ? host.yearValueAnchor : undefined;
+  return anchor ? getPeriodAnchorWall(host, view as PickerMode, wall) : wall;
+}
+
 /** Drills from a coarse cell down to the next finer view. */
 function handleDrillDownFromCell(host: DateTimePickerHost, view: ViewName, wall: number): void {
   const finer = getLadder(host)[getLadder(host).indexOf(view) - 1];
@@ -147,6 +154,7 @@ export function handlePickCell(host: DateTimePickerHost, view: ViewName, wall: n
     return handleDrillDownFromCell(host, view, wall);
   }
   if (host.locked) return;
+  if (view !== 'day') wall = getCoarseWall(host, view, wall);
   if (view === 'day' && dayProblem(wall, handleRules(host))) return;
   if (view === 'day' && handlePickGesture(host, wall, event)) return;
   const source = event && event.detail > 0 ? 'pointer' : 'keyboard';
