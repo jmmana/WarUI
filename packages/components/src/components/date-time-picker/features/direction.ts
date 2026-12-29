@@ -67,13 +67,36 @@ export function resolveDirection(host: DateTimePickerHost): Direction | undefine
   return own === 'auto' ? getSurroundingDirection(host) : undefined;
 }
 
+/** What this module wrote on a part, and what was there before. */
+const written = new WeakMap<Element, Record<string, { value: string; previous: string | null }>>();
+/** The inputs this module styled. */
+const isolatedInputs = new WeakSet<HTMLInputElement>();
+
+/** Writes an attribute of a part, or takes back the one written before; others stay. */
+function setPartAttribute(part: Element, name: string, value: string | undefined): void {
+  const record = written.get(part) ?? {};
+  const before = record[name];
+  const current = part.getAttribute(name);
+  const ours = before !== undefined && before.value === current;
+  if (value !== undefined) {
+    record[name] = { value, previous: ours ? before.previous : current };
+    written.set(part, record);
+    part.setAttribute(name, value);
+    return;
+  }
+  delete record[name];
+  if (!ours) return;
+  if (before.previous === null) part.removeAttribute(name);
+  else part.setAttribute(name, before.previous);
+}
+
 /** Writes `dir` and `lang` on the panel and field wrappers of a locale-driven picker. */
 function setPartDirection(host: DateTimePickerHost, direction: Direction): void {
   const locale = host.directionSource === 'locale';
   const lang = locale ? getFormatLocale(host) : undefined;
-  for (const part of host.renderRoot.querySelectorAll<HTMLElement>('[part=base], [part=popup]')) {
-    if (locale) part.setAttribute('dir', direction);
-    if (lang) part.setAttribute('lang', lang);
+  for (const part of host.renderRoot.querySelectorAll('[part=base], [part=popup]')) {
+    setPartAttribute(part, 'dir', locale ? direction : undefined);
+    setPartAttribute(part, 'lang', lang);
   }
 }
 
@@ -86,8 +109,9 @@ function isIsolated(host: DateTimePickerHost, input: HTMLInputElement, direction
 
 /** Isolates the typed value; a numeric one keeps left-to-right order in a right-to-left field. */
 function setInputIsolation(host: DateTimePickerHost, direction: Direction): void {
-  if (host.bidiIsolation === undefined) return;
   for (const input of host.renderRoot.querySelectorAll<HTMLInputElement>('input[part~=input]')) {
+    if (host.bidiIsolation === undefined && !isolatedInputs.has(input)) continue;
+    isolatedInputs.add(input);
     const isolated = isIsolated(host, input, direction);
     const numeric = !/\p{L}/u.test(input.value || input.placeholder);
     const ordered = isolated && numeric && direction === 'rtl' && !host.inputDir;

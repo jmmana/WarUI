@@ -89,3 +89,76 @@ describe('bidiIsolation', () => {
     }
   });
 });
+
+/** Lets the lazy part and the updates it asks for finish. */
+async function settle(el: WarDateTimePicker) {
+  for (let i = 0; i < 4; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await el.updateComplete;
+  }
+}
+
+const getPart = (el: WarDateTimePicker, selector: string) => el.shadowRoot!.querySelector<HTMLElement>(selector)!;
+
+describe('what is turned off again', () => {
+  it('a removed picker no longer hears its old ancestors', async () => {
+    const box = document.createElement('div');
+    document.body.append(box);
+    const el = await create({ observeDirection: true });
+    box.append(el);
+    await settle(el);
+    const seen = listen(el);
+    el.remove();
+    await settle(el);
+    box.setAttribute('dir', 'rtl');
+    await settle(el);
+    expect(seen).toHaveLength(0);
+    document.body.append(el);
+    await settle(el);
+    document.body.setAttribute('dir', 'rtl');
+    await settle(el);
+    document.body.removeAttribute('dir');
+    expect(seen).toHaveLength(1);
+  });
+
+  it('an explicit dir wins over the locale and gives it back', async () => {
+    const el = await create({ directionSource: 'locale', locale: 'ar' });
+    el.setAttribute('dir', 'ltr');
+    await settle(el);
+    expect([el.getResolvedDirection(), el.style.direction]).toEqual(['ltr', '']);
+    el.removeAttribute('dir');
+    await settle(el);
+    expect(el.getResolvedDirection()).toBe('rtl');
+  });
+
+  it('turning the locale source off leaves no dir or lang on the parts', async () => {
+    const el = await create({ directionSource: 'locale', locale: 'ar' });
+    await settle(el);
+    expect(getPart(el, '[part=base]').getAttribute('dir')).toBe('rtl');
+    el.directionSource = undefined;
+    await settle(el);
+    const base = getPart(el, '[part=base]');
+    expect([base.getAttribute('dir'), base.getAttribute('lang'), el.style.direction]).toEqual([null, null, '']);
+  });
+
+  it('turning bidiIsolation off takes the input styles back', async () => {
+    const el = await create({ bidiIsolation: true, locale: 'en-US' });
+    await settle(el);
+    expect(getPart(el, 'input').style.unicodeBidi).toBe('isolate');
+    el.bidiIsolation = undefined;
+    await settle(el);
+    const { unicodeBidi, direction, textAlign } = getPart(el, 'input').style;
+    expect([unicodeBidi, direction, textAlign]).toEqual(['', '', '']);
+  });
+
+  it('a malformed locale does not break the picker', async () => {
+    const el = await create({ directionSource: 'locale', locale: 'x_y_!' });
+    expect(el.shadowRoot!.querySelector('[part=base]')).not.toBeNull();
+  });
+
+  it('leaves the inline style of the page alone', async () => {
+    const el = await create({ observeDirection: true }, { style: 'direction: rtl' });
+    await settle(el);
+    expect(el.style.direction).toBe('rtl');
+  });
+});
