@@ -19,6 +19,42 @@ public partial class WarTreeView : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public bool? Editable { get; set; }
+    [Parameter] public JsonElement? EditTriggers { get; set; }
+    [Parameter] public JsonElement? DoubleClickAction { get; set; }
+    [Parameter] public JsonElement? BlurAction { get; set; }
+    [Parameter] public JsonElement? TabAction { get; set; }
+    [Parameter] public bool? CommitUnchanged { get; set; }
+    [Parameter] public JsonElement? EditSelection { get; set; }
+    [Parameter] public JsonElement? IsNodeEditable { get; set; }
+    [Parameter] public string? ReadOnlyField { get; set; }
+    [Parameter] public string? ReadOnlyIndicator { get; set; }
+    [Parameter] public JsonElement? RestoreFocus { get; set; }
+    [Parameter] public JsonElement? Validate { get; set; }
+    [Parameter] public string? ValidateOn { get; set; }
+    [Parameter] public JsonElement? EditRules { get; set; }
+    [Parameter] public JsonElement? EditNormalize { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? ValidateAsync { get; set; }
+    [Parameter] public double? AsyncValidateDebounce { get; set; }
+    [Parameter] public double? AsyncValidateTimeout { get; set; }
+    [Parameter] public string? CommitWhilePending { get; set; }
+    [Parameter] public string? ErrorDisplay { get; set; }
+    [Parameter] public JsonElement? ErrorTemplate { get; set; }
+    [Parameter] public string? InvalidCommitAction { get; set; }
+    [Parameter] public JsonElement? EditorTemplate { get; set; }
+    [Parameter] public JsonElement? EditorFor { get; set; }
+    [Parameter] public JsonElement? EditValueGetter { get; set; }
+    [Parameter] public JsonElement? EditValueParser { get; set; }
+    [Parameter] public JsonElement? EditValueSetter { get; set; }
+    [Parameter] public JsonElement? LabelFormatter { get; set; }
+    [Parameter] public JsonElement? OnEditPersist { get; set; }
+    [Parameter] public string? SaveMode { get; set; }
+    [Parameter] public double? PersistTimeout { get; set; }
+    [Parameter] public string? NewNodeDefaultLabel { get; set; }
+    [Parameter] public string? NewNodeCancelAction { get; set; }
+    [Parameter] public JsonElement? Announcements { get; set; }
+    [Parameter] public double? AnnouncementMaxLength { get; set; }
     [Parameter] public JsonElement? Items { get; set; }
     [Parameter] public string? KeyField { get; set; }
     [Parameter] public string? LabelField { get; set; }
@@ -57,6 +93,15 @@ public partial class WarTreeView : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnLoadError { get; set; }
     [Parameter] public EventCallback<WarTreeViewFilterDetail> OnFilter { get; set; }
     [Parameter] public EventCallback<JsonElement> OnNodeMove { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnEditStart { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnEditValueChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnEditCommit { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnEditCancel { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnEditEnd { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnEditRefused { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnValidationChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPersistError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnNewNodeCancel { get; set; }
 
     [Parameter] public EventCallback<JsonElement?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<JsonElement?>>? ValueExpression { get; set; }
@@ -69,6 +114,21 @@ public partial class WarTreeView : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["editable"] = Editable,
+        ["commit-unchanged"] = CommitUnchanged,
+        ["readOnlyField"] = ReadOnlyField,
+        ["readOnlyIndicator"] = ReadOnlyIndicator,
+        ["validateOn"] = ValidateOn,
+        ["async-validate-debounce"] = AsyncValidateDebounce,
+        ["async-validate-timeout"] = AsyncValidateTimeout,
+        ["commitWhilePending"] = CommitWhilePending,
+        ["errorDisplay"] = ErrorDisplay,
+        ["invalidCommitAction"] = InvalidCommitAction,
+        ["saveMode"] = SaveMode,
+        ["persist-timeout"] = PersistTimeout,
+        ["newNodeDefaultLabel"] = NewNodeDefaultLabel,
+        ["newNodeCancelAction"] = NewNodeCancelAction,
+        ["announcement-max-length"] = AnnouncementMaxLength,
         ["key-field"] = KeyField,
         ["label-field"] = LabelField,
         ["children-field"] = ChildrenField,
@@ -104,12 +164,57 @@ public partial class WarTreeView : IAsyncDisposable
                 ["war-load-error"] = nameof(ReceiveOnLoadError),
                 ["war-filter"] = nameof(ReceiveOnFilter),
                 ["war-node-move"] = nameof(ReceiveOnNodeMove),
+                ["war-edit-start"] = nameof(ReceiveOnEditStart),
+                ["war-edit-value-change"] = nameof(ReceiveOnEditValueChange),
+                ["war-edit-commit"] = nameof(ReceiveOnEditCommit),
+                ["war-edit-cancel"] = nameof(ReceiveOnEditCancel),
+                ["war-edit-end"] = nameof(ReceiveOnEditEnd),
+                ["war-edit-refused"] = nameof(ReceiveOnEditRefused),
+                ["war-validation-change"] = nameof(ReceiveOnValidationChange),
+                ["war-persist-error"] = nameof(ReceiveOnPersistError),
+                ["war-new-node-cancel"] = nameof(ReceiveOnNewNodeCancel),
             }, new Dictionary<string, string> { ["war-selection-change"] = nameof(ReceiveValue1), ["war-check-change"] = nameof(ReceiveValue2) });
         }
 
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["editable"] = Editable,
+            ["editTriggers"] = EditTriggers,
+            ["doubleClickAction"] = DoubleClickAction,
+            ["blurAction"] = BlurAction,
+            ["tabAction"] = TabAction,
+            ["commitUnchanged"] = CommitUnchanged,
+            ["editSelection"] = EditSelection,
+            ["isNodeEditable"] = IsNodeEditable,
+            ["readOnlyField"] = ReadOnlyField,
+            ["readOnlyIndicator"] = ReadOnlyIndicator,
+            ["restoreFocus"] = RestoreFocus,
+            ["validate"] = Validate,
+            ["validateOn"] = ValidateOn,
+            ["editRules"] = EditRules,
+            ["editNormalize"] = EditNormalize,
+            ["messages"] = Messages,
+            ["validateAsync"] = ValidateAsync,
+            ["asyncValidateDebounce"] = AsyncValidateDebounce,
+            ["asyncValidateTimeout"] = AsyncValidateTimeout,
+            ["commitWhilePending"] = CommitWhilePending,
+            ["errorDisplay"] = ErrorDisplay,
+            ["errorTemplate"] = ErrorTemplate,
+            ["invalidCommitAction"] = InvalidCommitAction,
+            ["editorTemplate"] = EditorTemplate,
+            ["editorFor"] = EditorFor,
+            ["editValueGetter"] = EditValueGetter,
+            ["editValueParser"] = EditValueParser,
+            ["editValueSetter"] = EditValueSetter,
+            ["labelFormatter"] = LabelFormatter,
+            ["onEditPersist"] = OnEditPersist,
+            ["saveMode"] = SaveMode,
+            ["persistTimeout"] = PersistTimeout,
+            ["newNodeDefaultLabel"] = NewNodeDefaultLabel,
+            ["newNodeCancelAction"] = NewNodeCancelAction,
+            ["announcements"] = Announcements,
+            ["announcementMaxLength"] = AnnouncementMaxLength,
             ["items"] = Items,
             ["keyField"] = KeyField,
             ["labelField"] = LabelField,
@@ -189,6 +294,60 @@ public partial class WarTreeView : IAsyncDisposable
     public async Task ReceiveOnNodeMove(JsonElement detail)
     {
         await OnNodeMove.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnEditStart(JsonElement detail)
+    {
+        await OnEditStart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnEditValueChange(JsonElement detail)
+    {
+        await OnEditValueChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnEditCommit(JsonElement detail)
+    {
+        await OnEditCommit.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnEditCancel(JsonElement detail)
+    {
+        await OnEditCancel.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnEditEnd(JsonElement detail)
+    {
+        await OnEditEnd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnEditRefused(JsonElement detail)
+    {
+        await OnEditRefused.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnValidationChange(JsonElement detail)
+    {
+        await OnValidationChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPersistError(JsonElement detail)
+    {
+        await OnPersistError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnNewNodeCancel(JsonElement detail)
+    {
+        await OnNewNodeCancel.InvokeAsync(detail);
     }
 
     [JSInvokable]

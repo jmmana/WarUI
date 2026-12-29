@@ -15,16 +15,33 @@ import {
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarTreeActivateDetail,
+  WarTreeAnnouncements,
+  WarTreeBlurAction,
   WarTreeCheckDetail,
   WarTreeCheckMode,
+  WarTreeDoubleClickAction,
+  WarTreeEditDetail,
+  WarTreeEditMessages,
+  WarTreeEditPersist,
+  WarTreeEditRules,
+  WarTreeEditSelection,
+  WarTreeEditStartDetail,
+  WarTreeEditTrigger,
+  WarTreeEditableRule,
+  WarTreeEditorTemplate,
+  WarTreeErrorContext,
   WarTreeExpandedDetail,
   WarTreeItem,
   WarTreeLoader,
   WarTreeMove,
   WarTreeMoveTargetPicker,
+  WarTreeNormalizeStep,
   WarTreeRenderer,
   WarTreeSelectionDetail,
   WarTreeSelectionMode,
+  WarTreeTabAction,
+  WarTreeValidate,
+  WarTreeValidateAsync,
 } from '@warlockcode/warui';
 import {
   NG_VALIDATORS,
@@ -37,6 +54,55 @@ import {
 } from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
+  editable?: boolean;
+  editTriggers?: readonly WarTreeEditTrigger[];
+  doubleClickAction?: WarTreeDoubleClickAction;
+  blurAction?: WarTreeBlurAction;
+  tabAction?: WarTreeTabAction;
+  commitUnchanged?: boolean;
+  editSelection?: WarTreeEditSelection;
+  isNodeEditable?: WarTreeEditableRule | undefined;
+  readOnlyField?: string;
+  readOnlyIndicator?: 'none' | 'icon' | 'dimmed';
+  restoreFocus?:
+    | 'node'
+    | 'none'
+    | ((context: {
+        nodeId: string;
+        reason: string;
+      }) => HTMLElement | string | null | undefined);
+  validate?: WarTreeValidate | undefined;
+  validateOn?: 'change' | 'commit';
+  editRules?: WarTreeEditRules | undefined;
+  editNormalize?: readonly WarTreeNormalizeStep[];
+  messages?: WarTreeEditMessages | undefined;
+  validateAsync?: WarTreeValidateAsync | undefined;
+  asyncValidateDebounce?: number;
+  asyncValidateTimeout?: number;
+  commitWhilePending?: 'wait' | 'block';
+  errorDisplay?: 'inline' | 'popover' | 'none' | 'custom';
+  errorTemplate?:
+    | ((
+        context: WarTreeErrorContext,
+      ) => ReturnType<
+        NonNullable<import('@warlockcode/warui').WarKanban['cardTemplate']>
+      >)
+    | undefined;
+  invalidCommitAction?: 'block' | 'revert' | 'allow-flagged';
+  editorTemplate?: WarTreeEditorTemplate | undefined;
+  editorFor?: ((item: WarTreeItem) => WarTreeEditorTemplate | null) | undefined;
+  editValueGetter?: ((item: WarTreeItem) => unknown) | undefined;
+  editValueParser?: ((text: string, item: WarTreeItem) => unknown) | undefined;
+  editValueSetter?:
+    ((item: WarTreeItem, value: unknown) => unknown) | undefined;
+  labelFormatter?: ((item: WarTreeItem) => string) | undefined;
+  onEditPersist?: WarTreeEditPersist | undefined;
+  saveMode?: 'optimistic' | 'pessimistic';
+  persistTimeout?: number;
+  newNodeDefaultLabel?: string;
+  newNodeCancelAction?: 'remove' | 'keep';
+  announcements?: WarTreeAnnouncements;
+  announcementMaxLength?: number;
   items?: readonly WarTreeItem[];
   keyField?: string;
   labelField?: string;
@@ -96,12 +162,81 @@ type NativeElement = HTMLElement & {
       (war-load-error)="handleonLoadError($event)"
       (war-filter)="handleonFilter($event)"
       (war-node-move)="handleonNodeMove($event)"
+      (war-edit-start)="handleonEditStart($event)"
+      (war-edit-value-change)="handleonEditValueChange($event)"
+      (war-edit-commit)="handleonEditCommit($event)"
+      (war-edit-cancel)="handleonEditCancel($event)"
+      (war-edit-end)="handleonEditEnd($event)"
+      (war-edit-refused)="handleonEditRefused($event)"
+      (war-validation-change)="handleonValidationChange($event)"
+      (war-persist-error)="handleonPersistError($event)"
+      (war-new-node-cancel)="handleonNewNodeCancel($event)"
       (focusout)="onTouched()"
     >
     </war-tree-view>
   `,
 })
 export class WarTreeView implements ControlValueAccessor {
+  readonly editable = input<boolean>();
+  readonly editTriggers = input<readonly WarTreeEditTrigger[]>();
+  readonly doubleClickAction = input<WarTreeDoubleClickAction>();
+  readonly blurAction = input<WarTreeBlurAction>();
+  readonly tabAction = input<WarTreeTabAction>();
+  readonly commitUnchanged = input<boolean>();
+  readonly editSelection = input<WarTreeEditSelection>();
+  readonly isNodeEditable = input<WarTreeEditableRule | undefined>();
+  readonly readOnlyField = input<string>();
+  readonly readOnlyIndicator = input<'none' | 'icon' | 'dimmed'>();
+  readonly restoreFocus = input<
+    | 'node'
+    | 'none'
+    | ((context: {
+        nodeId: string;
+        reason: string;
+      }) => HTMLElement | string | null | undefined)
+  >();
+  readonly validate = input<WarTreeValidate | undefined>();
+  readonly validateOn = input<'change' | 'commit'>();
+  readonly editRules = input<WarTreeEditRules | undefined>();
+  readonly editNormalize = input<readonly WarTreeNormalizeStep[]>();
+  readonly messages = input<WarTreeEditMessages | undefined>();
+  readonly validateAsync = input<WarTreeValidateAsync | undefined>();
+  readonly asyncValidateDebounce = input<number>();
+  readonly asyncValidateTimeout = input<number>();
+  readonly commitWhilePending = input<'wait' | 'block'>();
+  readonly errorDisplay = input<'inline' | 'popover' | 'none' | 'custom'>();
+  readonly errorTemplate = input<
+    | ((
+        context: WarTreeErrorContext,
+      ) => ReturnType<
+        NonNullable<import('@warlockcode/warui').WarKanban['cardTemplate']>
+      >)
+    | undefined
+  >();
+  readonly invalidCommitAction = input<'block' | 'revert' | 'allow-flagged'>();
+  readonly editorTemplate = input<WarTreeEditorTemplate | undefined>();
+  readonly editorFor = input<
+    ((item: WarTreeItem) => WarTreeEditorTemplate | null) | undefined
+  >();
+  readonly editValueGetter = input<
+    ((item: WarTreeItem) => unknown) | undefined
+  >();
+  readonly editValueParser = input<
+    ((text: string, item: WarTreeItem) => unknown) | undefined
+  >();
+  readonly editValueSetter = input<
+    ((item: WarTreeItem, value: unknown) => unknown) | undefined
+  >();
+  readonly labelFormatter = input<
+    ((item: WarTreeItem) => string) | undefined
+  >();
+  readonly onEditPersist = input<WarTreeEditPersist | undefined>();
+  readonly saveMode = input<'optimistic' | 'pessimistic'>();
+  readonly persistTimeout = input<number>();
+  readonly newNodeDefaultLabel = input<string>();
+  readonly newNodeCancelAction = input<'remove' | 'keep'>();
+  readonly announcements = input<WarTreeAnnouncements>();
+  readonly announcementMaxLength = input<number>();
   readonly items = input<readonly WarTreeItem[]>();
   readonly keyField = input<string>();
   readonly labelField = input<string>();
@@ -143,6 +278,15 @@ export class WarTreeView implements ControlValueAccessor {
   readonly filterEvent =
     output<CustomEvent<{ query: string; matches: number }>>();
   readonly nodeMove = output<CustomEvent<WarTreeMove>>();
+  readonly editStart = output<CustomEvent<WarTreeEditStartDetail>>();
+  readonly editValueChange = output<CustomEvent<WarTreeEditDetail>>();
+  readonly editCommit = output<CustomEvent<WarTreeEditDetail>>();
+  readonly editCancel = output<CustomEvent<WarTreeEditDetail>>();
+  readonly editEnd = output<CustomEvent<WarTreeEditDetail>>();
+  readonly editRefused = output<CustomEvent<object>>();
+  readonly validationChange = output<CustomEvent<object>>();
+  readonly persistError = output<CustomEvent<object>>();
+  readonly newNodeCancel = output<CustomEvent<object>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -150,6 +294,42 @@ export class WarTreeView implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      syncProp(control, 'editable', this.editable());
+      syncProp(control, 'editTriggers', this.editTriggers());
+      syncProp(control, 'doubleClickAction', this.doubleClickAction());
+      syncProp(control, 'blurAction', this.blurAction());
+      syncProp(control, 'tabAction', this.tabAction());
+      syncProp(control, 'commitUnchanged', this.commitUnchanged());
+      syncProp(control, 'editSelection', this.editSelection());
+      syncProp(control, 'isNodeEditable', this.isNodeEditable());
+      syncProp(control, 'readOnlyField', this.readOnlyField());
+      syncProp(control, 'readOnlyIndicator', this.readOnlyIndicator());
+      syncProp(control, 'restoreFocus', this.restoreFocus());
+      syncProp(control, 'validate', this.validate());
+      syncProp(control, 'validateOn', this.validateOn());
+      syncProp(control, 'editRules', this.editRules());
+      syncProp(control, 'editNormalize', this.editNormalize());
+      syncProp(control, 'messages', this.messages());
+      syncProp(control, 'validateAsync', this.validateAsync());
+      syncProp(control, 'asyncValidateDebounce', this.asyncValidateDebounce());
+      syncProp(control, 'asyncValidateTimeout', this.asyncValidateTimeout());
+      syncProp(control, 'commitWhilePending', this.commitWhilePending());
+      syncProp(control, 'errorDisplay', this.errorDisplay());
+      syncProp(control, 'errorTemplate', this.errorTemplate());
+      syncProp(control, 'invalidCommitAction', this.invalidCommitAction());
+      syncProp(control, 'editorTemplate', this.editorTemplate());
+      syncProp(control, 'editorFor', this.editorFor());
+      syncProp(control, 'editValueGetter', this.editValueGetter());
+      syncProp(control, 'editValueParser', this.editValueParser());
+      syncProp(control, 'editValueSetter', this.editValueSetter());
+      syncProp(control, 'labelFormatter', this.labelFormatter());
+      syncProp(control, 'onEditPersist', this.onEditPersist());
+      syncProp(control, 'saveMode', this.saveMode());
+      syncProp(control, 'persistTimeout', this.persistTimeout());
+      syncProp(control, 'newNodeDefaultLabel', this.newNodeDefaultLabel());
+      syncProp(control, 'newNodeCancelAction', this.newNodeCancelAction());
+      syncProp(control, 'announcements', this.announcements());
+      syncProp(control, 'announcementMaxLength', this.announcementMaxLength());
       syncProp(control, 'items', this.items());
       syncProp(control, 'keyField', this.keyField());
       syncProp(control, 'labelField', this.labelField());
@@ -302,5 +482,59 @@ export class WarTreeView implements ControlValueAccessor {
     const customEvent = event as CustomEvent<WarTreeMove>;
 
     this.nodeMove.emit(customEvent);
+  }
+
+  protected handleonEditStart(event: Event): void {
+    const customEvent = event as CustomEvent<WarTreeEditStartDetail>;
+
+    this.editStart.emit(customEvent);
+  }
+
+  protected handleonEditValueChange(event: Event): void {
+    const customEvent = event as CustomEvent<WarTreeEditDetail>;
+
+    this.editValueChange.emit(customEvent);
+  }
+
+  protected handleonEditCommit(event: Event): void {
+    const customEvent = event as CustomEvent<WarTreeEditDetail>;
+
+    this.editCommit.emit(customEvent);
+  }
+
+  protected handleonEditCancel(event: Event): void {
+    const customEvent = event as CustomEvent<WarTreeEditDetail>;
+
+    this.editCancel.emit(customEvent);
+  }
+
+  protected handleonEditEnd(event: Event): void {
+    const customEvent = event as CustomEvent<WarTreeEditDetail>;
+
+    this.editEnd.emit(customEvent);
+  }
+
+  protected handleonEditRefused(event: Event): void {
+    const customEvent = event as CustomEvent<object>;
+
+    this.editRefused.emit(customEvent);
+  }
+
+  protected handleonValidationChange(event: Event): void {
+    const customEvent = event as CustomEvent<object>;
+
+    this.validationChange.emit(customEvent);
+  }
+
+  protected handleonPersistError(event: Event): void {
+    const customEvent = event as CustomEvent<object>;
+
+    this.persistError.emit(customEvent);
+  }
+
+  protected handleonNewNodeCancel(event: Event): void {
+    const customEvent = event as CustomEvent<object>;
+
+    this.newNodeCancel.emit(customEvent);
   }
 }
