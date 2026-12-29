@@ -25,7 +25,12 @@ const PARITY: readonly (readonly [string, string])[] = [
 
 /** Every pointer action of a board with its keys, yours included. */
 export function getKanbanParity(board: WarKanban): KanbanParityRow[] {
-  const builtIn = PARITY.map(([pointer, way]) => {
+  const { moveMenu, keymap } = board.keyboard ?? {};
+  // A board without the move menu has neither the pointer action nor its keys.
+  const hasMenu = moveMenu?.button || keymap?.['card.moveMenu'];
+  const builtIn = PARITY.filter(
+    ([, way]) => way !== 'card.moveMenu' || hasMenu,
+  ).map(([pointer, way]) => {
     const id = way as KanbanCommandId;
     const keys =
       board.keyboard?.keymap?.[id] ?? KANBAN_DEFAULT_KEYS[id] ?? undefined;

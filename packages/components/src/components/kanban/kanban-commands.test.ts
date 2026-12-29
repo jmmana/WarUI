@@ -106,7 +106,7 @@ it('rebinds keys, reports a taken one and lets the author take it', async () => 
 });
 
 it('moves a card from the menu and gives focus back on Escape', async () => {
-  const board = await mount();
+  const board = await mount({ keyboard: { moveMenu: { button: true } } });
   const moves = listen(board, 'war-card-move');
   card(board, 'a').focus();
   await key(board, 'F10', { shiftKey: true });
@@ -143,7 +143,7 @@ it('moves to a position, and refuses a number outside the column', async () => {
 });
 
 it('jumps by typing, wrapping around, with the app matcher', async () => {
-  const board = await mount();
+  const board = await mount({ keyboard: { typeahead: true } });
   card(board, 'b').focus();
   await key(board, 'a');
   expect(readFocus(board)).toBe('a');
