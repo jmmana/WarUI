@@ -9,7 +9,6 @@ import { renderToolbarSlot } from './markdown-editor-toolbar-slot.js';
 import { loadViews } from './markdown-editor-view-loading.js';
 import {
   renderModeSwitcher,
-  renderPaneTabs,
   renderSourcePane,
   renderViewPane,
 } from './markdown-editor-template-panes.js';
@@ -90,7 +89,7 @@ export function render(editor: MarkdownEditorHost) {
     ${editor.showModeSwitcher ? renderModeSwitcher(editor, mode, labels, modes) : nothing}
     ${renderToolbarSlot(editor)} ${editor.renderFeature('find')}
     ${editor.renderFeature('navigate')}
-    ${mode === 'split' && editor.layout === 'tabs' ? renderPaneTabs(editor, labels) : nothing}
+    ${mode === 'split' && editor.layout === 'tabs' ? editor.renderFeature('views', 'tabs', empty) : nothing}
     <div
       part="workspace"
       class="panes"

@@ -10,7 +10,6 @@ import { applyUpdateChanges } from './markdown-editor-update.js';
 import { applyViewRestore } from './markdown-editor-scroll.js';
 import {
   defineFeatures,
-  featureModule,
   loadFeature,
 } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
@@ -30,6 +29,17 @@ export {
   warMarkdownEditorModes,
   warMarkdownEditorDefaultBindings,
 } from './markdown-editor-constants.js';
+
+/** The theming properties; setting any of them loads the theming code. */
+const looks = {
+  theme: { reflect: true },
+  variant: { reflect: true },
+  density: { reflect: true },
+  enableGitHubAlerts: { type: Boolean, attribute: 'enable-github-alerts' },
+  previewRenderers: { attribute: false },
+  previewTheme: { reflect: true, attribute: 'preview-theme' },
+  codeTheme: { reflect: true, attribute: 'code-theme' },
+};
 
 /**
  * A markdown editor with source, rich, split-preview and preview-only modes.
@@ -100,13 +110,7 @@ export class WarMarkdownEditor extends MarkdownEditorNavigateBase {
   static formAssociated = true;
   static override properties = {
     ...MarkdownEditorNavigateBase.properties,
-    theme: { reflect: true },
-    variant: { reflect: true },
-    density: { reflect: true },
-    enableGitHubAlerts: { type: Boolean, attribute: 'enable-github-alerts' },
-    previewRenderers: { attribute: false },
-    previewTheme: { reflect: true, attribute: 'preview-theme' },
-    codeTheme: { reflect: true, attribute: 'code-theme' },
+    ...looks,
   };
 
   /** The colours. Unset, the page's tokens only; `auto` also follows `data-theme`, `.dark` and the system. */
@@ -132,9 +136,10 @@ export class WarMarkdownEditor extends MarkdownEditorNavigateBase {
    * its code and returns an empty string: await updateComplete and call again.
    */
   getPreviewCSS(): string {
-    const theming = featureModule<typeof ThemingFeature>(this, 'theming');
-    if (!theming) void loadFeature(this, 'theming');
-    return theming?.getPreviewCSS(this) ?? '';
+    return (
+      this.feature<typeof ThemingFeature>('theming')?.getPreviewCSS(this) ??
+      (loadFeature(this, 'theming') && '')
+    );
   }
 
   static override styles = [WarElement.styles, ...mdStyles];
@@ -167,15 +172,7 @@ export class WarMarkdownEditor extends MarkdownEditorNavigateBase {
     },
     typing: { props: {}, load: () => import('./features/typing.js') },
     theming: {
-      props: [
-        'theme',
-        'variant',
-        'density',
-        'enableGitHubAlerts',
-        'previewRenderers',
-        'previewTheme',
-        'codeTheme',
-      ],
+      props: Object.keys(looks),
       load: () => import('./features/theming.js'),
     },
     views: {
@@ -246,8 +243,7 @@ export class WarMarkdownEditor extends MarkdownEditorNavigateBase {
     if (this.hasUpdated) this.requestUpdate();
     loadTypingFeature(this);
     // A provider's density is an option too.
-    if (this.closest('war-ui-config'))
-      void loadFeature(this, 'theming');
+    if (this.closest('war-ui-config')) void loadFeature(this, 'theming');
     this.addEventListener('focusin', internals.onFocusIn);
     this.addEventListener('focusout', internals.onFocusOut);
     if (typeof ResizeObserver !== 'undefined') {

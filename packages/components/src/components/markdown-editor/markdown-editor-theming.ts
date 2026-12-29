@@ -1,5 +1,6 @@
 /** Writes on the base the theme and density in effect around the editor, and keeps them up to date. */
 import type { ReactiveController } from 'lit';
+import { getRendererOptions } from './markdown-editor-preview-renderers.js';
 import { nearestAncestor, type ResolvedTheme } from '../../base/theme-scope.js';
 import {
   getRatingProviderValues,
@@ -105,8 +106,11 @@ export function createController(
     hostUpdate() {
       if (renderers !== editor.previewRenderers) {
         renderers = editor.previewRenderers;
-        getMarkdownEditorInternals(getMarkdownEditorHost(editor))
-          .containerVersion++;
+        const internals = getMarkdownEditorInternals(
+          getMarkdownEditorHost(editor),
+        );
+        internals.renderOptions = getRendererOptions(editor);
+        internals.containerVersion++;
       }
       const wanted = !!editor.enableGitHubAlerts;
       if (wanted === hasAlerts) return;

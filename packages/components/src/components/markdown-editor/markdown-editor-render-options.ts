@@ -1,6 +1,3 @@
-import { featureModule } from '../../base/features.js';
-import type * as ThemingFeature from './features/theming.js';
-import type { WarMarkdownEditor } from './war-markdown-editor.js';
 import type { MarkdownEditorHost } from './markdown-editor-host.js';
 import { type MdHtmlPolicy, type MdRenderOptions } from './md-render.js';
 import { type MdSanitizeReport, mdDefaultProtocols } from './md-sanitize.js';
@@ -33,10 +30,7 @@ export function getRenderOptions(
     allowlist: editor.htmlAllowlist,
     containers: getMarkdownEditorInternals(editor).containers,
     report,
-    ...featureModule<typeof ThemingFeature>(
-      editor,
-      'theming',
-    )?.getRendererOptions(editor as unknown as WarMarkdownEditor),
+    ...getMarkdownEditorInternals(editor).renderOptions,
     protocols: [...new Set([...mdDefaultProtocols, ...schemes])],
   };
 }

@@ -13,7 +13,7 @@ const cssOf = (el: Element): string =>
     .join('\n');
 
 it('adopts the --war-md-* tokens with the component tokens as fallback', async () => {
-  const el = await mdMake({ defaultValue: '# a' });
+  const el = await mdMake({ defaultValue: '# a', variant: 'default' });
   expect(cssOf(el)).toContain('--war-md-syntax-heading');
   for (const name of ['bg', 'color', 'border-color', 'radius', 'font-mono'])
     expect(mdTokenRules.cssText).toContain(

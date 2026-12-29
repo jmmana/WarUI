@@ -1,4 +1,5 @@
 import type { WarMarkdownEditor } from './war-markdown-editor.js';
+import type { MdRenderOptions } from './md-render-types.js';
 import { getMarkdownEditorHost } from './markdown-editor-host.js';
 import { handleKeyDown, handleSourceKey } from './markdown-editor-keyboard.js';
 import {
@@ -116,6 +117,8 @@ export class MarkdownEditorInternals {
   outlineKey: string | undefined;
   containers = new Map<string, MdContainerRenderer>();
   containerVersion = 0;
+  /** What the theming code adds to every render. */
+  renderOptions?: Partial<MdRenderOptions>;
   adTypes: Record<string, { label: string; icon: string }> = {};
   adVersion = 0;
   frontKey: string | undefined;

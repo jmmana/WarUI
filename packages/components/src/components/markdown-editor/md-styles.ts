@@ -1,7 +1,6 @@
 import { css } from 'lit';
 import { mdCoreStyles } from './md-styles-core.js';
 import { mdLayoutStyles } from './md-styles-layout.js';
-import { mdTokenRules } from './md-styles-md-tokens.js';
 import { forcedColors, reducedMotion } from '../../base/styles.js';
 
 export { mdThemeStyles } from './md-styles-theme.js';
@@ -69,11 +68,6 @@ export const mdStructuralStyles = css`
   .stack > * {
     grid-area: 1 / 1;
   }
-  .hl {
-    margin: 0;
-    pointer-events: none;
-    overflow: hidden;
-  }
   textarea.source {
     resize: none;
     overflow: auto;
@@ -89,8 +83,6 @@ const mdFirstStyles = css`${mdLayoutStyles}${mdCoreStyles}`;
 export const mdStyles = [
   mdStructuralStyles,
   mdFirstStyles,
-  // The `--war-md-*` tokens work with no option set, so they are here.
-  mdTokenRules,
   forcedColors,
   reducedMotion,
 ];

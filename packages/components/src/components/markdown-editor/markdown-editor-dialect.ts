@@ -160,7 +160,7 @@ export function getAllowedModes(
     if (editor.modes && !internals.warnedModes) {
       internals.warnedModes = true;
       console.error(
-        '[war-markdown-editor] modes is empty; falling back to source.',
+        '[war-markdown-editor] modes is empty; using source.',
       );
     }
     return ['source'];

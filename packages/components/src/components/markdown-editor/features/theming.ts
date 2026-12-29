@@ -4,13 +4,13 @@ import {
   mdDensityRules,
   mdPaletteRules,
   mdProseRules,
+  mdTokenRules,
   mdVariantRules,
 } from '../md-styles-theming.js';
 
 export const styles = css`
-  ${mdPaletteRules}${mdVariantRules}${mdProseRules}${mdDensityRules}
+  ${mdTokenRules}${mdPaletteRules}${mdVariantRules}${mdProseRules}${mdDensityRules}
 `;
 
 export { getPreviewCSS } from '../markdown-editor-preview-css.js';
-export { getRendererOptions } from '../markdown-editor-preview-renderers.js';
 export { createController } from '../markdown-editor-theming.js';

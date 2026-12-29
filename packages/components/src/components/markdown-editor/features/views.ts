@@ -2,7 +2,7 @@
 import { mdRenderedStyles } from '../md-styles-rendered.js';
 import type { MarkdownEditorHost } from '../markdown-editor-host.js';
 import { applyScrollSync } from '../markdown-editor-scroll-sync.js';
-import { applyPaneTabs } from '../markdown-editor-pane-tabs.js';
+import { applyPaneTabs, renderPaneTabs } from '../markdown-editor-pane-tabs.js';
 import { renderDivider, renderPreviewPane } from '../markdown-editor-view-preview-pane.js';
 import { renderRichPane } from '../markdown-editor-view-rich-pane.js';
 import { renderPreview as updatePreview } from '../markdown-editor-view-preview-update.js';
@@ -35,9 +35,10 @@ export function renderPreview(
 /** Renders one of the panes of these views. */
 export function render(
   editor: MarkdownEditorHost,
-  pane: 'preview' | 'rich' | 'divider',
+  pane: 'preview' | 'rich' | 'divider' | 'tabs',
   empty: boolean,
 ) {
+  if (pane === 'tabs') return renderPaneTabs(editor);
   if (pane === 'rich') return renderRichPane(editor, empty);
   return pane === 'preview'
     ? renderPreviewPane(editor, empty)

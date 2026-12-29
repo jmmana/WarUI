@@ -49,11 +49,12 @@ const tokenCss = (element: HTMLElement) =>
 export const markdownSpecsA22: Record<string, MarkdownSpec> = {
   'MARK-A22-F01': [
     '--war-md-* Tokens',
-    'Set `--war-md-*` custom properties on the editor or on anything above it to restyle the source, toolbar, syntax colours and preview. A token left unset keeps the global WarUI one.',
+    'Set `--war-md-*` custom properties on the editor or on anything above it to restyle the source, toolbar, syntax colours and preview. A token left unset keeps the global WarUI one. The tokens need one theming option on the editor; `variant="default"` turns them on and keeps the look.',
     {
       attributes: [
         ['mode', 'split'],
         ['source-highlighting', true],
+        ['variant', 'default'],
       ],
       controls: [
         select('radius', '6px', '0px', '12px', '20px'),
