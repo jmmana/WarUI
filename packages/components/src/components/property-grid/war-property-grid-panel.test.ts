@@ -120,6 +120,82 @@ describe('war-property-grid: description panel', () => {
     expect(said()).toBe('Width. How wide the…');
   });
 
+  const listen = async (descriptors: WarPropertyGrid['descriptors']) => {
+    const grid = await open({
+      a11y: { announceDescriptions: true },
+      descriptors,
+    });
+    vi.useFakeTimers();
+    return grid;
+  };
+  const getSaid = () =>
+    document.querySelector('[data-war-live-region="polite"]')!.textContent;
+  const BOTH = { width: { description: 'Wide.' }, color: {} };
+
+  it('PROP-A18-F20 drops what waits when the next one says nothing', async () => {
+    const grid = await listen(BOTH);
+    await focus(grid, 'width');
+    await vi.advanceTimersByTimeAsync(100);
+    await focus(grid, 'color');
+    await vi.advanceTimersByTimeAsync(500);
+    expect(getSaid()).toBe('');
+  });
+
+  it('PROP-A18-F20 says a description again after one without', async () => {
+    const grid = await listen(BOTH);
+    const region = () =>
+      document.querySelector('[data-war-live-region="polite"]')!;
+    await focus(grid, 'width');
+    await vi.advanceTimersByTimeAsync(400);
+    await focus(grid, 'color');
+    region().textContent = '';
+    await focus(grid, 'width');
+    await vi.advanceTimersByTimeAsync(400);
+    expect(getSaid()).toBe('Width. Wide.');
+  });
+
+  it('PROP-A18-F20 drops what waits on clearFocus', async () => {
+    const grid = await listen(BOTH);
+    await focus(grid, 'width');
+    await grid.clearFocus();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(getSaid()).toBe('');
+  });
+
+  it('PROP-A18-F20 flattens markdown for both readings', async () => {
+    const grid = await listen({
+      width: {
+        description: '**Wide** in `px`, see [docs](https://a.test/)',
+        descriptionFormat: 'markdown',
+      },
+    });
+    await focus(grid, 'width');
+    await vi.advanceTimersByTimeAsync(400);
+    expect(getSaid()).toBe('Width. Wide in px, see docs');
+    const id = getEditor(grid, 'width').getAttribute('aria-describedby')!;
+    const hidden = grid.renderRoot.querySelector(`[id="${id.split(' ')[0]}"]`);
+    expect(hidden!.textContent.trim()).toBe('Wide in px, see docs');
+  });
+
+  it('PROP-A18-F01 keeps the heading element between drawings', async () => {
+    const grid = await open();
+    await focus(grid, 'width');
+    const heading = getPanel(grid)!.querySelector('h3');
+    grid.requestUpdate();
+    await grid.updateComplete;
+    expect(getPanel(grid)!.querySelector('h3')).toBe(heading);
+  });
+
+  it('PROP-A18-F02 clears the panel when the focused property goes', async () => {
+    const grid = await open();
+    await focus(grid, 'width');
+    grid.descriptors = {};
+    grid.value = { color: 'ink' };
+    await grid.updateComplete;
+    await grid.updateComplete;
+    expect(getPanel(grid)!.textContent).not.toContain('How wide');
+  });
+
   it('PROP-A18-F20 cuts between words', () => {
     expect(formatShortText('one two three', 9)).toBe('one two…');
     expect(formatShortText('one two', 7)).toBe('one two');
