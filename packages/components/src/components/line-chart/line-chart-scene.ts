@@ -170,7 +170,6 @@ export function createScene(chart: LineChartHost) {
   const yAt = createValueScale(domain, top, ph);
   const { domain2, yAt2 } = resolveSecondAxis(chart, { top, ph, yAt });
   if (domain2) secondDomains.set(chart, domain2);
-  const isFirstUnused = isFirstAxisUnused(chart);
   const visible = chart.resolved.series.filter((s) => s.visible);
   const painted = (
     isScalePending(chart) ? [] : [...chart.resolved.series]
@@ -187,7 +186,7 @@ export function createScene(chart: LineChartHost) {
     showLegend,
     domain,
     domain2,
-    isFirstUnused,
+    isFirstUnused: isFirstAxisUnused(chart),
     cats,
     time,
     xAt,
@@ -199,6 +198,7 @@ export function createScene(chart: LineChartHost) {
     isCanvas: isCanvasRenderer(chart, visible),
     isLineCanvas: chart.renderer === 'canvas',
   };
+  lineParts.axis?.applyScene(scene);
   if (chart.zoom || chart.viewport || lineParts.zoom)
     applyZoomView(chart, scene);
   return scene;

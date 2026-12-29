@@ -1,6 +1,7 @@
 import { isServer } from 'lit';
 import type { ResolvedSeries } from './line-chart-core-types.js';
 import type { LineChartHost } from './line-chart-host.js';
+import type { WarLineChartYAxis } from './line-chart-types.js';
 import type { LineInput, LineShaped } from './line-chart-data-types.js';
 import type { LineDataOptions } from './line-chart-data-types.js';
 import { getDataIssues, isTyped } from './line-chart-data-issues.js';
@@ -82,6 +83,8 @@ const DECORATION_KEYS = [
   'zeroLine',
   'title',
   'colorLink',
+  'reverse',
+  'bandPadding',
 ] as const;
 
 /** True when a value axis option changes where the points go. */
@@ -112,12 +115,14 @@ function isLayoutChanged(chart: LineChartHost): boolean {
 export function isAxisStyled(chart: LineChartHost): boolean {
   return (
     isLayoutChanged(chart) ||
-    chart.xAxis?.tickStyle !== undefined ||
-    Boolean(chart.yAxis?.grid?.emphasize?.length) ||
-    Boolean(chart.y2Axis?.grid?.emphasize?.length) ||
     isScaleChanged(chart) ||
-    [chart.yAxis, chart.y2Axis].some((axis) =>
-      DECORATION_KEYS.some((key) => axis?.[key] !== undefined),
+    // The category axis shares `tickStyle`, `reverse` and `bandPadding`.
+    [chart.yAxis, chart.y2Axis, chart.xAxis].some(
+      (axis) =>
+        (axis as WarLineChartYAxis | undefined)?.grid?.emphasize?.length ||
+        DECORATION_KEYS.some(
+          (key) => (axis as Record<string, unknown>)?.[key] !== undefined,
+        ),
     )
   );
 }

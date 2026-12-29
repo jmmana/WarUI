@@ -40,8 +40,8 @@ export interface WarLineChartYAxis {
   padding?: number | WarLineChartPadding;
   /** Smallest distance between two ticks, in pixels; the step widens to keep it. */
   minTickSpacing?: number;
-  /** `clamp` draws values beyond `min` or `max` on the bound, with a mark. */
-  overflow?: 'clamp';
+  /** `clamp` draws values beyond `min` or `max` on the bound, with a mark; `clip` hides what lies beyond. */
+  overflow?: 'clamp' | 'clip';
   /** A value the domain always holds, in the place of zero. */
   baseline?: number;
   /** Labels take the colour of the first series of the axis. Give such an axis a `title`. */
@@ -192,6 +192,8 @@ export interface WarLineChartXAxis {
   categoryOrder?: 'data' | 'asc' | 'desc' | string[];
   /** `between` centres each point in its slot; `edge` puts the first point at the left edge and the last at the right. */
   placement?: 'between' | 'edge';
+  /** Slots left free at each end, in place of `placement`: 0.5 is `between`, 0 is `edge`. */
+  bandPadding?: number;
   /** Puts the last category first. */
   reverse?: boolean;
   labels?: {

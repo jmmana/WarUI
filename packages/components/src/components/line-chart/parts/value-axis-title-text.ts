@@ -2,6 +2,7 @@
 import { html, nothing } from 'lit';
 import type { LineChartHost } from '../line-chart-host.js';
 import type { WarLineChartAxisTitle } from '../line-chart-types.js';
+import { getAxisStateNotes } from './value-axis-notes.js';
 
 const CHAR_WIDTH = 6.6;
 
@@ -59,10 +60,12 @@ export function getTitleLines(
 /** The id of the text that describes the axes; undefined with nothing to say. */
 export function getAxisDescriptionId(chart: LineChartHost): string | undefined {
   const axes = [chart.yAxis, chart.y2Axis, chart.xAxis];
+  // Only the options are looked at: the notes themselves are written once.
   const isSaid =
-    axes.some((axis) => getTitle(axis?.title)) ||
-    chart.yAxis?.type === 'log' ||
-    chart.y2Axis?.type === 'log';
+    axes.some((axis) => getTitle(axis?.title) || axis?.reverse) ||
+    [chart.yAxis, chart.y2Axis].some(
+      (axis) => axis?.type === 'log' || axis?.overflow !== undefined,
+    );
   return isSaid ? `${chart.uid}-axes` : undefined;
 }
 
@@ -95,7 +98,7 @@ export function renderAxisDescription(chart: LineChartHost) {
         ? [chart.localize.message(message, { title: getTitleName(title) })]
         : [];
     })
-    .concat(getScaleNotes(chart))
+    .concat(getScaleNotes(chart), getAxisStateNotes(chart))
     .join(' ');
   return html`<div class="sr-only" id=${id}>${text}</div>`;
 }

@@ -1,4 +1,5 @@
 import { getTimePart, lineParts } from '../line-chart-parts.js';
+import { getBandPadding } from './band-padding.js';
 import type { LineChartHost } from '../line-chart-host.js';
 import type { LineMarkerPos } from '../line-chart-marker-core.js';
 import {
@@ -95,7 +96,13 @@ export function emitAnnouncement(
   const s = chart.resolved.series.find((x) => x.id === seriesId);
   const p = s?.points[index];
   if (!s || !p) return;
-  chart.announcement = `${s.name}, ${p.category}: ${p.value ?? ''}`;
+  // An axis the app calls `category` is heard by its category first.
+  const named =
+    chart.xAxis?.type === 'category'
+      ? `${p.category}, ${s.name}`
+      : `${s.name}, ${p.category}`;
+  const note = lineParts.axis?.getClampNote(chart, s, p.value);
+  chart.announcement = `${named}: ${p.value ?? ''}${note ? `, ${note}` : ''}`;
 }
 
 /** The category index under the pointer when the categories run down the side. */
@@ -127,6 +134,11 @@ export function getIndexAt(
     lineParts.zoom?.getNearestIndex(chart, x) ??
     getTimePart(chart)?.getNearestIndex(chart, x);
   if (near !== undefined) return near;
+  const padding = getBandPadding(chart.xAxis?.bandPadding);
+  if (padding !== undefined) {
+    const at = (x / chart.plotBox.width) * (n - 1 + 2 * padding);
+    return Math.max(0, Math.min(n - 1, Math.round(at - padding)));
+  }
   const edge = chart.xAxis?.placement === 'edge';
   const i =
     edge && n > 1
@@ -179,13 +191,17 @@ export function handleKey(chart: LineChartHost, event: KeyboardEvent): void {
   const isTurned = chart.orientation === 'horizontal';
   // Down the side, the arrows along the categories and across the series swap.
   const key = isTurned ? (TURNED[event.key] ?? event.key) : event.key;
-  const rtl = !isTurned && chart.direction === 'rtl';
-  const cur = chart.active ?? -1;
+  // The arrows follow the data: both a right to left chart and a reversed axis
+  // draw the categories the other way.
+  const isMirrored =
+    (!isTurned && chart.direction === 'rtl') !==
+    (chart.xAxis?.reverse === true);
   let next: number | undefined;
-  if (key === 'ArrowRight') next = Math.min(n - 1, cur + (rtl ? -1 : 1));
-  else if (key === 'ArrowLeft')
-    next = Math.max(0, (cur < 0 ? n : cur) + (rtl ? 1 : -1));
-  else if (key === 'ArrowUp' || key === 'ArrowDown') {
+  if (key === 'ArrowRight' || key === 'ArrowLeft') {
+    const step = (key === 'ArrowRight') === isMirrored ? -1 : 1;
+    const from = chart.active ?? (step > 0 ? -1 : n);
+    next = Math.max(0, Math.min(n - 1, from + step));
+  } else if (key === 'ArrowUp' || key === 'ArrowDown') {
     const vis = chart.resolved.series.filter((x) => x.visible);
     if (!vis.length) return;
     const at = vis.findIndex((x) => x.id === chart.keySeries);
