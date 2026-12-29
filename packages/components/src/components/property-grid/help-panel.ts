@@ -1,5 +1,9 @@
 /** The panel that explains the active row. */
 import { html, nothing, type TemplateResult } from 'lit';
+import {
+  handleDescriptionNews,
+  isUnfocused,
+} from './description-focus.js';
 import { formatMarkdown } from './format-description.js';
 import type { WarPropertyDescriptor } from './property-grid-types.js';
 import type { GridRow } from './property-row.js';
@@ -7,7 +11,9 @@ import type { GridContext } from './features/grid.js';
 
 /** True unless `showHelpPanel` or `hideDescription` take the panel away. */
 export const hasHelpPanel = ({ host }: GridContext): boolean =>
-  host.showHelpPanel !== false && !host.hideDescription;
+  host.showHelpPanel !== false &&
+  !host.hideDescription &&
+  host.descriptionPanel?.visible !== false;
 
 /** A description as `descriptionRenderer`, or its format, draws it. */
 export function renderDescriptionText(
@@ -26,26 +32,55 @@ export function renderDescriptionText(
     : description;
 }
 
-/** The label and description of the row that has the tab stop. */
+/** A heading of the level asked for. */
+function createHeading(text: string, level = 3): HTMLElement {
+  const heading = document.createElement(`h${level}`);
+  heading.dir = 'auto';
+  heading.textContent = text;
+  return heading;
+}
+
+/** What the panel holds: a property, or what stands for none. */
+function renderPanelBody(
+  context: GridContext,
+  row: GridRow | undefined,
+): unknown {
+  const { host, text } = context;
+  const options = host.descriptionPanel ?? {};
+  if (row?.kind !== 'property' || isUnfocused(host)) {
+    const hint = options.placeholderText ?? text('propertyGridDescriptionHint');
+    return html`<p part="description-placeholder">${hint}</p>`;
+  }
+  const { description } = row.descriptor;
+  const isTitled =
+    !!description || options.showTitleWhenEmpty !== false;
+  return html`${
+      isTitled ? createHeading(row.label, options.headingLevel) : nothing
+    }
+    <p dir="auto">
+      ${
+        description
+          ? renderDescriptionText(context, description, row.descriptor)
+          : (options.emptyDescriptionText ?? text('propertyGridNoDescription'))
+      }
+    </p>`;
+}
+
+/** The label and description of the focused row. */
 export function renderHelpPanel(
   context: GridContext,
   row: GridRow | undefined,
 ): TemplateResult | typeof nothing {
+  handleDescriptionNews(
+    context,
+    row?.kind === 'property' ? row : undefined,
+  );
   if (!hasHelpPanel(context)) return nothing;
-  const property = row?.kind === 'property' ? row : undefined;
-  if (!property)
-    return html`<div part="description" aria-live="polite">
-      <p>${context.text('propertyGridDescriptionHint')}</p>
-    </div>`;
-  const { description } = property.descriptor;
-  return html`<div part="description" aria-live="polite">
-    <strong dir="auto">${property.label}</strong>
-    <p dir="auto">
-      ${
-        description
-          ? renderDescriptionText(context, description, property.descriptor)
-          : context.text('propertyGridNoDescription')
-      }
-    </p>
+  return html`<div
+    part="description"
+    role="region"
+    aria-label=${context.text('propertyGridDescriptionPanel')}
+  >
+    ${renderPanelBody(context, row)}
   </div>`;
 }

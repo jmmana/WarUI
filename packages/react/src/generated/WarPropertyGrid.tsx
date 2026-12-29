@@ -12,6 +12,8 @@ import type {
   WarPropertyCollectionChange,
   WarPropertyCollectionOptions,
   WarPropertyComputed,
+  WarPropertyDescriptionA11y,
+  WarPropertyDescriptionPanel,
   WarPropertyDescriptor,
   WarPropertyDescriptorDiagnostic,
   WarPropertyDescriptorEntry,
@@ -127,12 +129,6 @@ type NativeElement = HTMLElement & {
   highlightNonDefault?: boolean | undefined;
   trackDirty?: boolean | undefined;
   invalidCommitPolicy?: 'block' | 'allowAndFlag' | undefined;
-  showHelpPanel?: boolean | undefined;
-  helpPanelPosition?: 'bottom' | 'right' | undefined;
-  descriptionRenderer?:
-    | ((description: string, descriptor: WarPropertyDescriptor) => unknown)
-    | undefined;
-  showDescriptionTooltips?: boolean | undefined;
   descriptorOverrides?: WarPropertyDescriptors | undefined;
   descriptorSource?: 'explicit' | 'decorators' | 'schema' | undefined;
   descriptorSources?: readonly WarPropertyDescriptorSource[] | undefined;
@@ -164,6 +160,14 @@ type NativeElement = HTMLElement & {
     | undefined;
   locale?: string | undefined;
   showMissingKeys?: boolean | undefined;
+  showHelpPanel?: boolean | undefined;
+  helpPanelPosition?: 'bottom' | 'right' | undefined;
+  descriptionRenderer?:
+    | ((description: string, descriptor: WarPropertyDescriptor) => unknown)
+    | undefined;
+  showDescriptionTooltips?: boolean | undefined;
+  descriptionPanel?: WarPropertyDescriptionPanel | undefined;
+  a11y?: WarPropertyDescriptionA11y | undefined;
   showResetButton?: 'hover' | 'always' | 'never' | undefined;
   showRevertButton?: boolean | undefined;
   resetShortcut?: string | false | undefined;
@@ -259,10 +263,6 @@ export interface WarPropertyGridProps extends Omit<
   | 'highlightNonDefault'
   | 'trackDirty'
   | 'invalidCommitPolicy'
-  | 'showHelpPanel'
-  | 'helpPanelPosition'
-  | 'descriptionRenderer'
-  | 'showDescriptionTooltips'
   | 'descriptorOverrides'
   | 'descriptorSource'
   | 'descriptorSources'
@@ -286,6 +286,12 @@ export interface WarPropertyGridProps extends Omit<
   | 'translateText'
   | 'locale'
   | 'showMissingKeys'
+  | 'showHelpPanel'
+  | 'helpPanelPosition'
+  | 'descriptionRenderer'
+  | 'showDescriptionTooltips'
+  | 'descriptionPanel'
+  | 'a11y'
   | 'showResetButton'
   | 'showRevertButton'
   | 'resetShortcut'
@@ -430,12 +436,6 @@ export interface WarPropertyGridProps extends Omit<
   highlightNonDefault?: boolean | undefined;
   trackDirty?: boolean | undefined;
   invalidCommitPolicy?: 'block' | 'allowAndFlag' | undefined;
-  showHelpPanel?: boolean | undefined;
-  helpPanelPosition?: 'bottom' | 'right' | undefined;
-  descriptionRenderer?:
-    | ((description: string, descriptor: WarPropertyDescriptor) => unknown)
-    | undefined;
-  showDescriptionTooltips?: boolean | undefined;
   descriptorOverrides?: WarPropertyDescriptors | undefined;
   descriptorSource?: 'explicit' | 'decorators' | 'schema' | undefined;
   descriptorSources?: readonly WarPropertyDescriptorSource[] | undefined;
@@ -467,6 +467,14 @@ export interface WarPropertyGridProps extends Omit<
     | undefined;
   locale?: string | undefined;
   showMissingKeys?: boolean | undefined;
+  showHelpPanel?: boolean | undefined;
+  helpPanelPosition?: 'bottom' | 'right' | undefined;
+  descriptionRenderer?:
+    | ((description: string, descriptor: WarPropertyDescriptor) => unknown)
+    | undefined;
+  showDescriptionTooltips?: boolean | undefined;
+  descriptionPanel?: WarPropertyDescriptionPanel | undefined;
+  a11y?: WarPropertyDescriptionA11y | undefined;
   showResetButton?: 'hover' | 'always' | 'never' | undefined;
   showRevertButton?: boolean | undefined;
   resetShortcut?: string | false | undefined;
@@ -702,10 +710,6 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       highlightNonDefault,
       trackDirty,
       invalidCommitPolicy,
-      showHelpPanel,
-      helpPanelPosition,
-      descriptionRenderer,
-      showDescriptionTooltips,
       descriptorOverrides,
       descriptorSource,
       descriptorSources,
@@ -729,6 +733,12 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       translateText,
       locale,
       showMissingKeys,
+      showHelpPanel,
+      helpPanelPosition,
+      descriptionRenderer,
+      showDescriptionTooltips,
+      descriptionPanel,
+      a11y,
       showResetButton,
       showRevertButton,
       resetShortcut,
@@ -878,10 +888,6 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'highlightNonDefault', highlightNonDefault);
       syncProp(node, 'trackDirty', trackDirty);
       syncProp(node, 'invalidCommitPolicy', invalidCommitPolicy);
-      syncProp(node, 'showHelpPanel', showHelpPanel);
-      syncProp(node, 'helpPanelPosition', helpPanelPosition);
-      syncProp(node, 'descriptionRenderer', descriptionRenderer);
-      syncProp(node, 'showDescriptionTooltips', showDescriptionTooltips);
       syncProp(node, 'descriptorOverrides', descriptorOverrides);
       syncProp(node, 'descriptorSource', descriptorSource);
       syncProp(node, 'descriptorSources', descriptorSources);
@@ -905,6 +911,12 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'translateText', translateText);
       syncProp(node, 'locale', locale);
       syncProp(node, 'showMissingKeys', showMissingKeys);
+      syncProp(node, 'showHelpPanel', showHelpPanel);
+      syncProp(node, 'helpPanelPosition', helpPanelPosition);
+      syncProp(node, 'descriptionRenderer', descriptionRenderer);
+      syncProp(node, 'showDescriptionTooltips', showDescriptionTooltips);
+      syncProp(node, 'descriptionPanel', descriptionPanel);
+      syncProp(node, 'a11y', a11y);
       syncProp(node, 'showResetButton', showResetButton);
       syncProp(node, 'showRevertButton', showRevertButton);
       syncProp(node, 'resetShortcut', resetShortcut);

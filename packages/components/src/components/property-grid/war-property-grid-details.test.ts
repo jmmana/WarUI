@@ -48,10 +48,11 @@ describe('war-property-grid descriptions', () => {
       },
       value: { wait: 1, plain: 2, bare: 3 },
     });
-    expect(getPanel(grid)!.getAttribute('aria-live')).toBe('polite');
+    // A11y: the panel is a region; announcing is an option of its own.
+    expect(getPanel(grid)!.getAttribute('aria-live')).toBeNull();
     await focusRow(grid, 'wait');
     const panel = getPanel(grid)!;
-    expect(panel.querySelector('strong + p strong')!.textContent).toBe('Delay');
+    expect(panel.querySelector('h3 + p strong')!.textContent).toBe('Delay');
     expect(panel.querySelector('code')!.textContent).toBe('ms');
     const links = panel.querySelectorAll('a');
     expect(links).toHaveLength(1);

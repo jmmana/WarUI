@@ -19,6 +19,8 @@ import type {
   WarPropertyCollectionChange,
   WarPropertyCollectionOptions,
   WarPropertyComputed,
+  WarPropertyDescriptionA11y,
+  WarPropertyDescriptionPanel,
   WarPropertyDescriptor,
   WarPropertyDescriptorDiagnostic,
   WarPropertyDescriptorEntry,
@@ -125,12 +127,6 @@ type NativeElement = HTMLElement & {
   highlightNonDefault?: boolean | undefined;
   trackDirty?: boolean | undefined;
   invalidCommitPolicy?: 'block' | 'allowAndFlag' | undefined;
-  showHelpPanel?: boolean | undefined;
-  helpPanelPosition?: 'bottom' | 'right' | undefined;
-  descriptionRenderer?:
-    | ((description: string, descriptor: WarPropertyDescriptor) => unknown)
-    | undefined;
-  showDescriptionTooltips?: boolean | undefined;
   descriptorOverrides?: WarPropertyDescriptors | undefined;
   descriptorSource?: 'explicit' | 'decorators' | 'schema' | undefined;
   descriptorSources?: readonly WarPropertyDescriptorSource[] | undefined;
@@ -162,6 +158,14 @@ type NativeElement = HTMLElement & {
     | undefined;
   locale?: string | undefined;
   showMissingKeys?: boolean | undefined;
+  showHelpPanel?: boolean | undefined;
+  helpPanelPosition?: 'bottom' | 'right' | undefined;
+  descriptionRenderer?:
+    | ((description: string, descriptor: WarPropertyDescriptor) => unknown)
+    | undefined;
+  showDescriptionTooltips?: boolean | undefined;
+  descriptionPanel?: WarPropertyDescriptionPanel | undefined;
+  a11y?: WarPropertyDescriptionA11y | undefined;
   showResetButton?: 'hover' | 'always' | 'never' | undefined;
   showRevertButton?: boolean | undefined;
   resetShortcut?: string | false | undefined;
@@ -327,13 +331,6 @@ export class WarPropertyGrid {
   readonly highlightNonDefault = input<boolean | undefined>();
   readonly trackDirty = input<boolean | undefined>();
   readonly invalidCommitPolicy = input<'block' | 'allowAndFlag' | undefined>();
-  readonly showHelpPanel = input<boolean | undefined>();
-  readonly helpPanelPosition = input<'bottom' | 'right' | undefined>();
-  readonly descriptionRenderer = input<
-    | ((description: string, descriptor: WarPropertyDescriptor) => unknown)
-    | undefined
-  >();
-  readonly showDescriptionTooltips = input<boolean | undefined>();
   readonly descriptorOverrides = input<WarPropertyDescriptors | undefined>();
   readonly descriptorSource = input<
     'explicit' | 'decorators' | 'schema' | undefined
@@ -383,6 +380,15 @@ export class WarPropertyGrid {
   >();
   readonly locale = input<string | undefined>();
   readonly showMissingKeys = input<boolean | undefined>();
+  readonly showHelpPanel = input<boolean | undefined>();
+  readonly helpPanelPosition = input<'bottom' | 'right' | undefined>();
+  readonly descriptionRenderer = input<
+    | ((description: string, descriptor: WarPropertyDescriptor) => unknown)
+    | undefined
+  >();
+  readonly showDescriptionTooltips = input<boolean | undefined>();
+  readonly descriptionPanel = input<WarPropertyDescriptionPanel | undefined>();
+  readonly a11y = input<WarPropertyDescriptionA11y | undefined>();
   readonly showResetButton = input<'hover' | 'always' | 'never' | undefined>();
   readonly showRevertButton = input<boolean | undefined>();
   readonly resetShortcut = input<string | false | undefined>();
@@ -609,14 +615,6 @@ export class WarPropertyGrid {
       syncProp(control, 'highlightNonDefault', this.highlightNonDefault());
       syncProp(control, 'trackDirty', this.trackDirty());
       syncProp(control, 'invalidCommitPolicy', this.invalidCommitPolicy());
-      syncProp(control, 'showHelpPanel', this.showHelpPanel());
-      syncProp(control, 'helpPanelPosition', this.helpPanelPosition());
-      syncProp(control, 'descriptionRenderer', this.descriptionRenderer());
-      syncProp(
-        control,
-        'showDescriptionTooltips',
-        this.showDescriptionTooltips(),
-      );
       syncProp(control, 'descriptorOverrides', this.descriptorOverrides());
       syncProp(control, 'descriptorSource', this.descriptorSource());
       syncProp(control, 'descriptorSources', this.descriptorSources());
@@ -660,6 +658,16 @@ export class WarPropertyGrid {
       syncProp(control, 'translateText', this.translateText());
       syncProp(control, 'locale', this.locale());
       syncProp(control, 'showMissingKeys', this.showMissingKeys());
+      syncProp(control, 'showHelpPanel', this.showHelpPanel());
+      syncProp(control, 'helpPanelPosition', this.helpPanelPosition());
+      syncProp(control, 'descriptionRenderer', this.descriptionRenderer());
+      syncProp(
+        control,
+        'showDescriptionTooltips',
+        this.showDescriptionTooltips(),
+      );
+      syncProp(control, 'descriptionPanel', this.descriptionPanel());
+      syncProp(control, 'a11y', this.a11y());
       syncProp(control, 'showResetButton', this.showResetButton());
       syncProp(control, 'showRevertButton', this.showRevertButton());
       syncProp(control, 'resetShortcut', this.resetShortcut());

@@ -21,6 +21,7 @@ import { formatSummary } from './summary.js';
 import { getEditorChoice } from './editor-choice.js';
 import {
   getDescriptionId,
+  isDescribed,
   getErrorId,
   getLabelId,
   getReasonId,
@@ -256,9 +257,7 @@ function createProps(
   const errorId = row.message ? getErrorId(row) : undefined;
   const reason = row.readOnly && row.descriptor.readOnlyReason;
   const reasonId = reason ? getReasonId(row) : undefined;
-  const aboutId = row.descriptor.description
-    ? getDescriptionId(row)
-    : undefined;
+  const aboutId = isDescribed(host, row) ? getDescriptionId(row) : undefined;
   // A row that was locked meanwhile drops what was being typed.
   const draft = locked
     ? undefined

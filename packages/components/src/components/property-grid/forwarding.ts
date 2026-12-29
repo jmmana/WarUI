@@ -65,7 +65,7 @@ export function applyForwarding(prototype: object): void {
       'setValue setProperty undo redo transaction expandToPath setSchema ' +
       'importHistory resetToDefault revertToOriginal resetAll ' +
       'resetCategory applyPatch updateSource resolveConflict ' +
-      'replaceData enableUnloadGuard',
+      'replaceData enableUnloadGuard clearFocus',
     (name) => createLater(name, () => false),
   );
   add(
@@ -91,4 +91,5 @@ export function applyForwarding(prototype: object): void {
   );
   add('getHistoryLength', (name) => createNow(name, () => 0));
   add('getSortMode', (name) => createNow(name, () => 'declaration'));
+  add('getFocusedProperty', (name) => createNow(name, () => undefined));
 }

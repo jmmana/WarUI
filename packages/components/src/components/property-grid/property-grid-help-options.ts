@@ -1,0 +1,23 @@
+/** The options of descriptions, help and their accessibility. */
+import { PropertyGridRestoreOptions } from './property-grid-restore-options.js';
+import type { WarPropertyDescriptor } from './property-descriptor-types.js';
+import type {
+  WarPropertyDescriptionA11y,
+  WarPropertyDescriptionPanel,
+} from './description-types.js';
+
+export abstract class PropertyGridHelpOptions extends PropertyGridRestoreOptions {
+  /** `false` takes the description panel away; so does `hideDescription`. */
+  declare showHelpPanel: boolean | undefined;
+  declare helpPanelPosition: 'bottom' | 'right' | undefined;
+  /** Draws a description instead of the built-in formats. */
+  declare descriptionRenderer:
+    | ((description: string, descriptor: WarPropertyDescriptor) => unknown)
+    | undefined;
+  /** Shows the description of a row in a tooltip. */
+  declare showDescriptionTooltips: boolean | undefined;
+  /** Texts, heading level and visibility of the description panel. */
+  declare descriptionPanel: WarPropertyDescriptionPanel | undefined;
+  /** How descriptions reach screen readers. */
+  declare a11y: WarPropertyDescriptionA11y | undefined;
+}

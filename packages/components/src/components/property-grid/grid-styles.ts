@@ -87,8 +87,14 @@ const layoutStyles = css`
     border-block-start: 1px solid var(--war-color-border);
     font-size: 0.875em;
   }
-  [part='description'] p {
+  [part='description'] :is(p, h1, h2, h3, h4, h5, h6) {
     margin: 0;
+  }
+  [part='description'] :is(h1, h2, h3, h4, h5, h6) {
+    font-size: inherit;
+  }
+  [part='description-placeholder'] {
+    color: var(--war-color-on-surface-subtle, inherit);
   }
   .hidden {
     position: absolute;
