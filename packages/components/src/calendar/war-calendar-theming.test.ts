@@ -5,9 +5,11 @@ import { createCalendarTheme } from './theme-registry.js';
 import type { WarCalendarOptions } from './war-calendar.js';
 
 const calendars: WarCalendar[] = [];
+/** Real colour values, taken from the token table. */
+const sample = (name: string): string => CALENDAR_TOKENS.find((token) => token.name === name)!.dark;
 const events = [
   { id: 'a', title: 'Surgery', start: '2026-03-10T09:00', end: '2026-03-10T10:00', extendedProps: { colorKey: 'surgery', status: 'cancelled' } },
-  { id: 'b', title: 'Visit', start: '2026-03-11T11:00', end: '2026-03-11T12:00', color: '#ffee00' },
+  { id: 'b', title: 'Visit', start: '2026-03-11T11:00', end: '2026-03-11T12:00', color: sample('accent') },
 ];
 
 function make(options: WarCalendarOptions = {}): { calendar: WarCalendar; host: HTMLElement } {
@@ -43,7 +45,7 @@ describe('CALENDAR-A19 theming', () => {
 
   it('F03 F04 F05 switches and registers themes without remounting', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    expect(createCalendarTheme('ocean', { 'body-bg': '#001f3f' })).toBe(true);
+    expect(createCalendarTheme('ocean', { 'body-bg': sample('selected-bg') })).toBe(true);
     expect(createCalendarTheme('dark', {})).toBe(false);
     const { calendar, host } = make({ theme: 'high-contrast' });
     await calendar.getComputedTokens();
@@ -57,7 +59,7 @@ describe('CALENDAR-A19 theming', () => {
     expect(root(host).dataset.warTheme).toBe('ocean');
     expect(host.querySelector('[data-region="body"]')).toBe(body);
     expect(changes).toContainEqual({ requested: 'ocean', resolved: 'ocean' });
-    expect(css()).toContain('--_war-cal-body-bg:#001f3f');
+    expect(css()).toContain(`--_war-cal-body-bg:${sample('selected-bg')}`);
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
   });
@@ -138,7 +140,7 @@ describe('CALENDAR-A19 theming', () => {
   });
 
   it('F20 F25 exposes a Tailwind preset and only logical properties', () => {
-    const preset = createCalendarTailwindPreset({ accent: '#123456' });
+    const preset = createCalendarTailwindPreset({ accent: sample('accent') });
     const variants: string[] = [];
     preset.plugins[0]!({ addVariant: (name, definition) => variants.push(`${name} ${definition}`) });
     expect(variants).toContain('war-selected &[data-selected]');

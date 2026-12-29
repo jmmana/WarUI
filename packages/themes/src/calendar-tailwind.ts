@@ -4,7 +4,7 @@ const STATES = ['today', 'selected', 'weekend', 'outside-month', 'disabled', 'dr
 
 /** The part of the Tailwind plugin API the plugin uses; the package never imports Tailwind. */
 export interface CalendarTailwindApi {
-  addVariant(name: string, definition: string): void;
+  readonly addVariant: (name: string, definition: string) => void;
 }
 
 /** `war-today:`, `war-selected:` and the other state variants. */

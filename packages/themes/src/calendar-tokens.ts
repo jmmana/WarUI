@@ -117,6 +117,9 @@ function createPalette(): CalendarToken[] {
   );
 }
 
+/** The two inks a computed text colour chooses between, over a background given at run time. */
+export const CALENDAR_INKS = { onDark: '#ffffff', onLight: '#000000' } as const;
+
 /** Every documented calendar token: the reference table, the stylesheets and the theme builder read it. */
 export const CALENDAR_TOKENS: readonly CalendarToken[] = [
   ...createTokens('color', COLORS),

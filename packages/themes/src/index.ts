@@ -28,6 +28,6 @@ export {
   type PaletteName,
   type TokenName,
 } from './tokens/index.js';
-export { CALENDAR_DENSITIES, CALENDAR_TOKENS, type CalendarToken } from './calendar-tokens.js';
+export { CALENDAR_DENSITIES, CALENDAR_INKS, CALENDAR_TOKENS, type CalendarToken } from './calendar-tokens.js';
 export { CALENDAR_LAYER_ORDER, getCalendarStylesheet, getCalendarThemeCss, type CalendarStylesheet } from './calendar-css.js';
 export { createCalendarTailwindPreset, createCalendarVariants, type CalendarTailwindApi } from './calendar-tailwind.js';

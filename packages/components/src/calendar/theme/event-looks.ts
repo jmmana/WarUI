@@ -1,4 +1,5 @@
 /** Palette colours and per-event overrides (F09, F14). */
+import { CALENDAR_INKS } from '@warlockcode/warui-themes';
 import type { EventApi } from '../events.js';
 
 const SLOTS = 10;
@@ -28,7 +29,7 @@ export function computeTextColor(background: string): string | null {
   if (!rgb) return null;
   const [r, g, b] = rgb.map((channel) => (channel / 255 <= 0.04045 ? channel / 255 / 12.92 : ((channel / 255 + 0.055) / 1.055) ** 2.4)) as [number, number, number];
   const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return 1.05 / (luminance + 0.05) >= (luminance + 0.05) / 0.05 ? '#ffffff' : '#000000';
+  return 1.05 / (luminance + 0.05) >= (luminance + 0.05) / 0.05 ? CALENDAR_INKS.onDark : CALENDAR_INKS.onLight;
 }
 
 /** The event's own `color`, `textColor` and `borderColor` always win over its slot. */
