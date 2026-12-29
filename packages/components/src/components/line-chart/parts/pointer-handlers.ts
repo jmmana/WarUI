@@ -113,6 +113,13 @@ function getRowAt(
 ): number {
   const n = chart.resolved.categories.length;
   const { y } = getSvgPoint(chart, 0, clientY, svgEl);
+  // Instants are not evenly spaced. The time part adds the left edge of the
+  // plot to what it is given, so that is taken off first.
+  const near = getTimePart(chart)?.getNearestIndex(
+    chart,
+    y - chart.plotBox.left,
+  );
+  if (near !== undefined) return near;
   const share = (y - chart.plotBox.top) / chart.plotBox.height;
   const isEdge = chart.xAxis?.placement === 'edge' && n > 1;
   const row = isEdge ? Math.round(share * (n - 1)) : Math.floor(share * n);

@@ -1,3 +1,9 @@
+import type {
+  WarLineChartCategoryPosition,
+  WarLineChartPadding,
+  WarLineChartValuePosition,
+} from './line-chart-position-types.js';
+export type { WarLineChartPadding };
 import type { WarLineChartBandPayload } from './line-chart-fill-types.js';
 import type {
   LabelOptions,
@@ -25,7 +31,7 @@ export interface WarLineChartGrid {
   layer?: 'below' | 'above';
 }
 
-export interface WarLineChartYAxis {
+export interface WarLineChartYAxis extends WarLineChartValuePosition {
   /** `log` and `symlog` space values by powers. */
   type?: 'linear' | 'log' | 'symlog';
   /** Base of a `log` axis (default 10). */
@@ -87,13 +93,6 @@ export interface WarLineChartYAxis {
     showMinorLabels?: boolean;
   };
   grid?: WarLineChartValueGrid;
-}
-
-export interface WarLineChartPadding {
-  start?: number;
-  end?: number;
-  /** Shares of the data span (default) or pixels. */
-  unit?: 'ratio' | 'pixel';
 }
 
 export interface WarLineChartStripes {
@@ -162,7 +161,7 @@ export type WarLineChartTimeUnit =
   | 'quarter'
   | 'year';
 
-export interface WarLineChartXAxis {
+export interface WarLineChartXAxis extends WarLineChartCategoryPosition {
   /** `time` spaces points by their instant; x values are Dates, ISO texts or epoch milliseconds. */
   type?: 'category' | 'time';
   /** Reads an x value of a time axis; `undefined` leaves the record out. */
@@ -192,8 +191,6 @@ export interface WarLineChartXAxis {
   categoryOrder?: 'data' | 'asc' | 'desc' | string[];
   /** `between` centres each point in its slot; `edge` puts the first point at the left edge and the last at the right. */
   placement?: 'between' | 'edge';
-  /** Slots left free at each end, in place of `placement`: 0.5 is `between`, 0 is `edge`. */
-  bandPadding?: number;
   /** Puts the last category first. */
   reverse?: boolean;
   labels?: {

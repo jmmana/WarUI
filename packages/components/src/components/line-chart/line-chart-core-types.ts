@@ -294,7 +294,7 @@ export interface GradientStop {
 export interface TimeScale {
   /** The position of a category index. */
   xAt: (index: number) => number;
-  /** The positions of the ticks. */
   grid: number[];
+  ticks?: readonly { x: number; text: string }[];
   render: (scene: LineScene) => unknown;
 }

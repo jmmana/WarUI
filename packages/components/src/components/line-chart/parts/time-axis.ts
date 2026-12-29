@@ -242,6 +242,7 @@ export function createTimeScale(
   const scale: TimeScale = {
     xAt: (index) => places[index]!,
     grid: ticks.map((tick) => tick.x),
+    ticks,
     render: (scene) => renderTimeAxis(scene, ticks, name),
   };
   cache.set(chart, { key, scale, places });
