@@ -198,7 +198,7 @@ function renderNavButton(host: DateTimePickerHost, direction: 'previous' | 'next
       else host.navigate(direction);
     }}
   >
-    ${isPrevious ? '‹' : '›'}
+    ${host.icons?.[direction] ?? (isPrevious ? '‹' : '›')}
   </button>`;
 }
 

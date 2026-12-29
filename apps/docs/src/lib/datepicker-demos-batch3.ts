@@ -16,13 +16,22 @@ export const batch3Demos: Record<string, Feature> = {
   'DATE-A14-F05': {
     title: 'Weekday header and first day of week in RTL',
     behaviour:
-      'In an rtl locale the week starts on Saturday and the weekday header runs right to left; week numbers sit on the start side.',
+      'With firstDayOfWeek set to locale the week starts on the day of the locale; the weekday header runs from the reading start and week numbers sit on that side.',
     props: {
       ...base,
-      locale: 'ar',
+      locale: 'fa-IR',
       directionSource: 'locale',
-      weekStartsOn: 6,
+      firstDayOfWeek: 'locale',
       showWeekNumbers: true,
+    },
+    setup: (h) => {
+      for (const locale of ['fa-IR', 'ar-EG', 'he-IL', 'en-GB'])
+        h.button(`locale = ${locale}`, () => (h.el.locale = locale));
+      for (const day of ['locale', 1, 0] as const)
+        h.button(`firstDayOfWeek = ${day}`, () => (h.el.firstDayOfWeek = day));
+      for (const format of ['narrow', 'short', 'long'] as const)
+        h.button(`weekdayFormat = ${format}`, () => (h.el.weekdayFormat = format));
+      h.button('Toggle week numbers', () => (h.el.showWeekNumbers = !h.el.showWeekNumbers));
     },
   },
   'DATE-A14-F08': {

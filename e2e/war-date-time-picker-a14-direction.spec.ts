@@ -176,3 +176,11 @@ test('F20 labels have no physical words, months are announced, overrides merge',
   await page.locator(`${PICKER} [part=next]`).click();
   await expect(page.locator(`${PICKER} [aria-live=polite]`).filter({ hasText: 'يونيو' })).toHaveCount(1);
 });
+
+test('F15 drilling from a month down to its days keeps the focus', async ({ page }) => {
+  await mount(page, { dir: 'rtl', startView: 'month' });
+  await page.locator(`${PICKER} [part=trigger]`).click();
+  await page.locator(`${PICKER} [role=grid] [tabindex="0"]`).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator(`${PICKER} [data-day]:focus`)).toBeVisible();
+});

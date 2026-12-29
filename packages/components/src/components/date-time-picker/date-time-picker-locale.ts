@@ -68,14 +68,20 @@ export function loadPack(host: DateTimePickerHost): void {
 
 /** Executes digits for WarDateTimePicker. */
 export function handleDigits(host: DateTimePickerHost, text: string): string {
-  return toDigits(text, host.numberingSystem);
+  return toDigits(text, getNumberingSystem(host));
+}
+
+/** The numbering system in use: `locale` asks the locale for its own. */
+export function getNumberingSystem(host: DateTimePickerHost): string | undefined {
+  if (host.numberingSystem !== 'locale') return host.numberingSystem;
+  return new Intl.NumberFormat(safeLocale(getFormatLocale(host) ?? 'en')).resolvedOptions().numberingSystem;
 }
 
 /** Computes firstDayOfWeekValid for WarDateTimePicker. */
 export function getFirstDayOfWeekValid(host: DateTimePickerHost): boolean {
   const v = host.firstDayOfWeek;
-  if (v === undefined || v === null) return false;
-  if (Number.isInteger(v) && v >= 0 && v <= 6) return true;
+  if (v === undefined || v === null || v === 'locale') return false;
+  if (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 6) return true;
   handleWarnOnce(host, 'firstDayOfWeek', `war-date-time-picker: firstDayOfWeek must be an integer 0-6, got ${String(v)}; the locale default is used`);
   return false;
 }
@@ -95,7 +101,8 @@ export function handleLocaleWeek(host: DateTimePickerHost): LocaleWeekInfo | und
 
 /** Executes resolvedFirstDay for WarDateTimePicker. */
 export function handleResolvedFirstDay(host: DateTimePickerHost): number | undefined {
-  if (getFirstDayOfWeekValid(host)) return host.firstDayOfWeek;
+  if (getFirstDayOfWeekValid(host)) return host.firstDayOfWeek as number;
+  if (host.firstDayOfWeek === 'locale') return handleLocaleWeek(host)?.firstDay;
   if (host.weekStartsOn !== undefined) return host.weekStartsOn;
   return host.weekNumbering === 'custom'
     ? handleLocaleWeek(host)?.firstDay

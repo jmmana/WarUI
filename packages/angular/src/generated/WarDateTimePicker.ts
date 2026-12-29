@@ -285,6 +285,7 @@ type NativeElement = HTMLElement & {
   crossOffset?: number | undefined;
   disablePortal?: boolean | undefined;
   portalTarget?: 'inline' | undefined;
+  triggerPosition?: 'start' | 'end' | undefined;
   positionStrategy?: 'fixed' | 'absolute' | undefined;
   repositionOnResize?: boolean | undefined;
   layerZIndex?: number | undefined;
@@ -426,7 +427,9 @@ type NativeElement = HTMLElement & {
   segmentNavigation?: 'visual' | 'logical' | undefined;
   selectOnFocus?: boolean | undefined;
   columnOrder?: 'match-segments' | 'mirror' | undefined;
-  icons?: { trigger?: string; clear?: string } | undefined;
+  icons?:
+    | { trigger?: string; clear?: string; previous?: string; next?: string }
+    | undefined;
   renderActionBar?:
     | ((actions: {
         accept: () => void;
@@ -745,7 +748,7 @@ type NativeElement = HTMLElement & {
   showAdjacentDays?: boolean;
   selectAdjacentDays?: boolean;
   navigateOnAdjacentSelect?: boolean;
-  firstDayOfWeek?: number | undefined;
+  firstDayOfWeek?: number | 'locale' | undefined;
   weekInfoProvider?:
     | ((
         locale: string,
@@ -910,6 +913,8 @@ type NativeElement = HTMLElement & {
       (war-active-date-change)="handleonActiveDateChange($event)"
       (focusout)="onTouched()"
     >
+      <ng-content select="[slot='start-adornment']"></ng-content>
+      <ng-content select="[slot='end-adornment']"></ng-content>
       <ng-content select="[slot='header']"></ng-content>
       <ng-content select="[slot='navigation']"></ng-content>
       <ng-content select="[slot='footer']"></ng-content>
@@ -1170,6 +1175,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly crossOffset = input<number | undefined>();
   readonly disablePortal = input<boolean | undefined>();
   readonly portalTarget = input<'inline' | undefined>();
+  readonly triggerPosition = input<'start' | 'end' | undefined>();
   readonly positionStrategy = input<'fixed' | 'absolute' | undefined>();
   readonly repositionOnResize = input<boolean | undefined>();
   readonly layerZIndex = input<number | undefined>();
@@ -1343,7 +1349,10 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly segmentNavigation = input<'visual' | 'logical' | undefined>();
   readonly selectOnFocus = input<boolean | undefined>();
   readonly columnOrder = input<'match-segments' | 'mirror' | undefined>();
-  readonly icons = input<{ trigger?: string; clear?: string } | undefined>();
+  readonly icons = input<
+    | { trigger?: string; clear?: string; previous?: string; next?: string }
+    | undefined
+  >();
   readonly renderActionBar = input<
     | ((actions: {
         accept: () => void;
@@ -1726,7 +1735,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly showAdjacentDays = input<boolean>();
   readonly selectAdjacentDays = input<boolean>();
   readonly navigateOnAdjacentSelect = input<boolean>();
-  readonly firstDayOfWeek = input<number | undefined>();
+  readonly firstDayOfWeek = input<number | 'locale' | undefined>();
   readonly weekInfoProvider = input<
     | ((
         locale: string,
@@ -2148,6 +2157,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'crossOffset', this.crossOffset());
       syncProp(control, 'disablePortal', this.disablePortal());
       syncProp(control, 'portalTarget', this.portalTarget());
+      syncProp(control, 'triggerPosition', this.triggerPosition());
       syncProp(control, 'positionStrategy', this.positionStrategy());
       syncProp(control, 'repositionOnResize', this.repositionOnResize());
       syncProp(control, 'layerZIndex', this.layerZIndex());

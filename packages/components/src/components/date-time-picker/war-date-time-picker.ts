@@ -143,6 +143,8 @@ export type { WarDateTimePickerOffsetLabelFormat, WarDateTimePickerZoneMessageKe
  * @fires {CustomEvent<{type: string}>} war-value-type-resolved - Auto type detection resolved.
  * @fires {CustomEvent<{pendingText: string, pendingValue: unknown, incoming: unknown, policy: string}>} war-external-update-conflict - The host set a value while the user was editing.
  * @fires {CustomEvent<void>} war-reset-request - A form reset asked a controlled picker to reset.
+ * @slot start-adornment - Content at the reading start of the field.
+ * @slot end-adornment - Content at the reading end of the field.
  * @csspart base - Wrapper of the input and the clear button.
  * @csspart input - The text input.
  * @csspart clear - The clear button.
@@ -176,7 +178,7 @@ export class WarDateTimePicker extends DateTimePickerAliasPropertiesBase {
 
   /** Loaded when one of their properties is set; `date-time-picker/full` loads all. */
   static override features = defineFeatures({
-    direction: { props: ['directionSource', 'observeDirection', 'bidiIsolation'], load: () => import('./features/direction.js') },
+    direction: { props: ['directionSource', 'observeDirection', 'bidiIsolation', 'icons', 'iconMirror'], load: () => import('./features/direction.js') },
     theme: {
       props: THEME_OPTIONS,
       load: () => import('./features/theme.js'),

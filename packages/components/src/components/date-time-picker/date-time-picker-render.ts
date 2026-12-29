@@ -29,6 +29,26 @@ function renderDescription(host: DateTimePickerHost, descriptionId: string) {
   </div>`;
 }
 
+/** Renders the field with its buttons and adornment slots, in reading order. */
+function renderFieldBox(
+  host: DateTimePickerHost,
+  ids: PickerIds,
+  state: { invalid: boolean; describedBy: string | undefined; errorId: string | undefined; hint: unknown },
+) {
+  const shown = host.display === 'popup' && !getNative(host) && host.showTriggerIcon !== false;
+  const trigger = shown ? renderTriggerButton(host, ids.panel) : nothing;
+  const isFirst = host.triggerPosition === 'start';
+  return html`<div part="base" ?data-invalid=${state.invalid}>
+      <slot name="start-adornment"></slot>
+      ${isFirst ? trigger : nothing}
+      ${renderField(host, state.invalid, ids.input, state.describedBy, ids.panel, state.errorId)}
+      ${canShowClear(host) ? renderClearButton(host) : nothing}
+      ${isFirst ? nothing : trigger}
+      ${host.hintPosition === 'inline-suffix' ? state.hint : nothing}
+      <slot name="end-adornment"></slot>
+    </div>`;
+}
+
 /** Renders the label, field, hint, description and status lines. */
 function renderInputBlock(host: DateTimePickerHost, ids: PickerIds) {
   const problem = handleProblem(host);
@@ -54,7 +74,6 @@ function renderInputBlock(host: DateTimePickerHost, ids: PickerIds) {
         ${handleHintText(host)}
       </div>`
     : nothing;
-  const popup = host.display === 'popup';
   return html`${host.label
       ? html`<label
           part="label"
@@ -64,12 +83,7 @@ function renderInputBlock(host: DateTimePickerHost, ids: PickerIds) {
           >${host.label}</label
         >`
       : nothing}
-    <div part="base" ?data-invalid=${invalid}>
-      ${renderField(host, invalid, ids.input, describedBy, ids.panel, showError ? ids.error : undefined)}
-      ${canShowClear(host) ? renderClearButton(host) : nothing}
-      ${popup && !getNative(host) && host.showTriggerIcon !== false ? renderTriggerButton(host, ids.panel) : nothing}
-      ${host.hintPosition === 'inline-suffix' ? hint : nothing}
-    </div>
+    ${renderFieldBox(host, ids, { invalid, describedBy, errorId: showError ? ids.error : undefined, hint })}
     ${host.description ? renderDescription(host, ids.description) : nothing}
     ${external
       ? html`<span id="${ids.description}-app" hidden>${external}</span>`
