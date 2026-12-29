@@ -51,6 +51,8 @@ function applyBlocked({ engine, path, value, errors }: Attempt): void {
       engine.blocked.add(path);
       drafts.set(id, { text: formatScalar(value), message: errors[0]!.text() });
     }
+    // Takes the place of the polite announcement of the refusal.
+    getRegion(grid).announce(errors[0]!.text(), { politeness: 'assertive' });
     engine.touched.add(path);
     applyRun(engine, [path], 'commit');
     if (behavior === 'keep-editing' && row?.dataset['row'] === id)

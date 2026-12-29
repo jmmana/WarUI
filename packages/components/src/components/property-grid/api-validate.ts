@@ -152,6 +152,20 @@ function createManual(engine: Engine): void {
   engine.core.add({ destroyed: () => void (grid.apply = apply) });
 }
 
+/** Says how a check with the server ended. */
+function emitOutcome(engine: Engine, { results }: ValidationResult): void {
+  const count = (severity: string) =>
+    results.filter((one) => one.severity === severity).length;
+  const errors = count('error');
+  const warnings = count('warning');
+  const { source } = engine.run;
+  getRegion(engine.core.grid).announce(
+    errors || warnings
+      ? getWords(source, 'Counts', { errors, warnings })
+      : getWords(source, 'NoIssues'),
+  );
+}
+
 /** `validate` shares what already runs; a failed one focuses what to fix. */
 function createSubmit({ engine, nav }: Parts) {
   let running: Promise<ValidationResult> | undefined;
@@ -161,6 +175,8 @@ function createSubmit({ engine, nav }: Parts) {
     running ??= handleSubmit(engine).finally(() => (running = undefined));
     const result = await running;
     await engine.core.draw();
+    const isServer = Boolean(engine.options.asyncObjectValidators?.length);
+    if (isServer) emitOutcome(engine, result);
     engine.emit('objectValidationComplete', {
       valid: result.valid,
       results: result.results,
@@ -169,7 +185,7 @@ function createSubmit({ engine, nav }: Parts) {
     const options = engine.options.summary;
     if (result.valid || first === undefined) return result;
     if (focusFirstInvalid) await focusError(nav, first);
-    else if (options?.focusOnSubmit) {
+    else if (options?.focusOnSubmit || (isServer && options?.enabled)) {
       const panel = options.container ?? engine.core.grid.shadowRoot!;
       panel
         .querySelector<HTMLElement>('[data-validation="summary"] h3')

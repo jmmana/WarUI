@@ -107,7 +107,9 @@ function emitNews(
     items
       .filter(
         (item) =>
-          item.severity === 'error' && ['local', 'async'].includes(item.source),
+          item.severity === 'error' &&
+          !engine.blocked.has(item.path) &&
+          ['local', 'async'].includes(item.source),
       )
       .map((item) => `${item.path} ${item.text()}`),
   );
