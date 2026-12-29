@@ -6,6 +6,7 @@ import type {
   WarPropertyConverter,
 } from './property-grid-types.js';
 import type { WarPropertyValidateOutcome } from './validation-types.js';
+import type { WarPropertyRuleFields } from './validation-options.js';
 export type * from './validation-types.js';
 
 /** The kind of a property, which picks its editor. */
@@ -103,9 +104,9 @@ export interface WarPropertyEditorContext {
 export type WarPropertyEditor = (context: WarPropertyEditorContext) => unknown;
 
 /** Optional metadata of one property. Without it the type comes from the value. */
-export interface WarPropertyDescriptor<
+export interface WarPropertyDescriptor <
   Meta = Record<string, unknown>,
-> extends WarPropertyFormatFields {
+> extends WarPropertyFormatFields, WarPropertyRuleFields {
   /**
    * Data of your own: units, icons, permission tags. It reaches editors,
    * predicates and `war-value-change`; the grid never reads it.

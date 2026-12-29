@@ -106,10 +106,12 @@ function emitChanges(bridge: Bridge, event: Event): void {
 export function createChanges(core: Core): void {
   const { grid, emitter } = core;
   const bridge: Bridge = { core, replaced: new Set() };
-  const dispatch = (change: ProposedChange) => handleProposal(bridge, change);
+  const ask = (change: ProposedChange) => handleProposal(bridge, change);
+  const dispatch = (change: ProposedChange) =>
+    core.guard ? core.guard.apply(change, ask) : ask(change);
   // While it has listeners, it is asked before the rules.
   Object.defineProperty(dispatch, 'isFirst', {
-    get: () => emitter.has('beforeChange'),
+    get: () => emitter.has('beforeChange') || Boolean(core.guard?.isFirst()),
   });
   // Also in front of a hook the app sets later.
   const setHook = (): void => {
