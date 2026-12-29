@@ -152,7 +152,7 @@ export function renderFindBar(editor: MarkdownEditorHost) {
   const isEmpty = !session.matches.length;
   return html`<div
     class="find"
-    part="find"
+    part="find find-bar"
     role="search"
     aria-label=${getFindMessage(editor, 'findLabel')}
     @keydown=${(event: KeyboardEvent) => handleBarKey(editor, event)}

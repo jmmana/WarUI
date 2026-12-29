@@ -54,3 +54,26 @@ it('reflects variant and frames each one, keeping the focus outline', async () =
     expect(mdVariantRules.cssText).toContain(`[variant='${name}']`);
   expect(mdVariantRules.cssText).toContain('.base:focus-within');
 });
+
+it('names every region as a shadow part', async () => {
+  const el = await mdMake({
+    mode: 'split',
+    showStatus: true,
+    defaultValue: 'a',
+  });
+  await settle();
+  await el.updateComplete;
+  for (const part of [
+    'base',
+    'workspace',
+    'source-pane',
+    'source',
+    'preview-pane',
+    'preview',
+    'status-bar',
+  ])
+    expect(
+      el.shadowRoot!.querySelector(`[part~="${part}"]`),
+      part,
+    ).not.toBeNull();
+});

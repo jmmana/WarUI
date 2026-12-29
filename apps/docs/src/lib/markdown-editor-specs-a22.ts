@@ -11,6 +11,17 @@ const select = (name: string, ...values: string[]) => ({
   options: choices(...values),
 });
 
+/** External rules that reach into the editor only through its parts. */
+const partSkins = `
+.war-skin-editorial::part(preview) { font-family: Georgia, serif; line-height: 1.7; }
+.war-skin-editorial::part(toolbar) { border-block-end: 2px solid; }
+.war-skin-terminal::part(base) { color-scheme: dark; background: Canvas; color: CanvasText; }
+.war-skin-terminal::part(source) { font-family: monospace; color: CanvasText; }
+.war-skin-glass::part(toolbar) { background: color-mix(in srgb, Canvas 60%, transparent); backdrop-filter: blur(8px); }
+.war-skin-glass::part(status-bar) { border-block-start: 1px dashed; }
+::part(divider):hover, ::part(divider):active { background: Highlight; }
+`;
+
 /** The CSS a page would write for the tokens the editor carries now. */
 const tokenCss = (element: HTMLElement) =>
   `war-markdown-editor { ${element.getAttribute('style') ?? ''} }`;
@@ -69,6 +80,24 @@ export const markdownSpecsA22: Record<string, MarkdownSpec> = {
         element.variant = values['variant'];
       },
       actions: { 'Focus editor': (element) => element.focus() },
+    },
+  ],
+  'MARK-A22-F04': [
+    'Shadow Parts Skins',
+    'Page CSS restyles any region with `::part()`: `base`, `toolbar`, `toolbar-button`, `workspace`, `source-pane`, `source`, `divider`, `preview-pane`, `preview`, `outline`, `status-bar` and `find-bar`. The editor has no line gutter.',
+    {
+      attributes: [
+        ['mode', 'split'],
+        ['resizable', true],
+        ['show-status', true],
+      ],
+      controls: [select('skin', 'default', 'editorial', 'terminal', 'glass')],
+      apply: (element, values) => {
+        element.className = `war-skin-${String(values['skin'])}`;
+        const style = element.ownerDocument.createElement('style');
+        style.textContent = partSkins;
+        element.ownerDocument.head.append(style);
+      },
     },
   ],
 };

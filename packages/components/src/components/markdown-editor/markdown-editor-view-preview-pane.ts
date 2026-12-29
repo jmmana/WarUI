@@ -42,7 +42,7 @@ export function renderDivider(editor: MarkdownEditorHost, ratio: number) {
 /** Renders the preview pane. */
 export function renderPreviewPane(editor: MarkdownEditorHost, empty: boolean) {
   const internals = getMarkdownEditorInternals(editor);
-  return html`<div class="pane" data-pane="preview">
+  return html`<div part="preview-pane" class="pane" data-pane="preview">
     <div
       part="preview"
       class="preview ${editor.previewClassName}"

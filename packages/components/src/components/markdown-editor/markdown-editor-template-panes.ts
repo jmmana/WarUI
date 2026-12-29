@@ -67,7 +67,7 @@ ${t === 'source' ? labels.source : labels.preview}
 /** Renders the source pane with its highlight layer and textarea. */
 export function renderSourcePane(editor: MarkdownEditorHost, highlight: unknown) {
   const internals = getMarkdownEditorInternals(editor);
-  return html`<div class="pane" data-pane="source">
+  return html`<div part="source-pane" class="pane" data-pane="source">
 <div class="stack">
 ${highlight}
 <textarea

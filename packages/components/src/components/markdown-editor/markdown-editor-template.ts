@@ -22,7 +22,7 @@ function renderFooter(
   return html`
     ${
       editor.showStatus
-        ? html`<div class="status" role="status">
+        ? html`<div part="status-bar" class="status" role="status">
             ${editor.text.length}
             ${getMessage(editor, editor.text.length === 1 ? 'character' : 'characters')}
           </div>`
@@ -92,6 +92,7 @@ export function render(editor: MarkdownEditorHost) {
     ${editor.renderFeature('navigate')}
     ${mode === 'split' && editor.layout === 'tabs' ? renderPaneTabs(editor, labels) : nothing}
     <div
+      part="workspace"
       class="panes"
       data-layout=${editor.layout}
       data-preview-position=${editor.previewPosition}

@@ -73,6 +73,11 @@ export {
  * @fires {CustomEvent} war-find-change - The search changed (detail: open, query, options, total, current, error, match).
  * @fires {CustomEvent} war-replace - Matches were replaced (detail: count, query, replacement).
  * @csspart base - The outer container.
+ * @csspart workspace - The room the panes share.
+ * @csspart source-pane - The pane of the markdown source.
+ * @csspart preview-pane - The pane of the preview.
+ * @csspart status-bar - The character count.
+ * @csspart find-bar - The find and replace bar (also `find`).
  * @csspart find - The find and replace bar.
  * @csspart outline - The outline of the headings.
  * @csspart goto - The go to line bar.
