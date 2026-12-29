@@ -145,6 +145,15 @@ html[data-docs-wrap='on'] .v2 .code-frame .line {
 :root[data-war-theme='high-contrast'] .v2 .code-frame span {
   color: var(--p-code-ink);
 }
+/* One colour there, and without author colours: bold is what marks a keyword. */
+:root[data-war-theme='high-contrast'] .v2 .code-frame span {
+  font-weight: var(--shiki-mono-font-weight, inherit);
+}
+@media (forced-colors: active) {
+  .v2 .code-frame span {
+    font-weight: var(--shiki-mono-font-weight, inherit);
+  }
+}
 .v2 .code-frame:focus-visible {
   outline: 2px solid var(--p-accent);
   outline-offset: 2px;
@@ -274,7 +283,7 @@ html:not(.js) .v2 .code-frame.folded pre.astro-code {
   color: var(--p-accent);
 }
 /* The segmented control needs room beside the tabs; a select takes its place. */
-@media (max-width: 1279px) {
+@media (max-width: 1023px) {
   .v2 .docs-framework {
     display: none;
   }

@@ -67,7 +67,22 @@ export default {
     },
   ],
   sources: {
-    html: source,
+    html: [
+      {
+        name: 'index.html',
+        lang: 'html',
+        code: `<link rel="stylesheet" href="styles.css" />
+<div id="app"></div>
+<script type="module" src="main.ts"></script>
+`,
+      },
+      { name: 'main.ts', lang: 'ts', code: source },
+      {
+        name: 'styles.css',
+        lang: 'css',
+        code: '#app {\n  block-size: 20rem;\n}\n',
+      },
+    ],
     react: source,
     angular: source,
     vue: source,

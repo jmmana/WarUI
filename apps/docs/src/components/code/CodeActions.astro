@@ -6,9 +6,10 @@ import TabAction from '../tabs/TabAction.astro';
 
 interface Props {
   example: Pick<Example, 'sources' | 'files' | 'sharedSources'>;
+  module?: string;
 }
-const { example } = Astro.props;
-const available = codeGroups(example).flatMap((group) => group.keys);
+const { example, module } = Astro.props;
+const available = codeGroups(example, module).flatMap((group) => group.keys);
 const offered = (Object.keys(frameworks) as Framework[]).filter((key) => available.includes(key));
 ---
 {offered.length === 1 && <span class="docs-framework__only">{frameworks[offered[0]!]}</span>}

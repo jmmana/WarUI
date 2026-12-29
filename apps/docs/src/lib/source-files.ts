@@ -58,6 +58,9 @@ const DEFAULT_NAMES: Record<SourceFramework, string> = {
   blazor: 'Example.razor',
 };
 
+/** Past this many lines a file is worth splitting; the build says so. */
+const LONGEST = 400;
+
 /** The language a file name asks for. */
 export function readLang(name: string): CodeLang {
   const ext = name.slice(name.lastIndexOf('.') + 1);
@@ -121,6 +124,8 @@ export function normalizeSources(
       const problem = findProblem(file, seen);
       if (problem) throw new Error(`${module} (${framework}): ${problem}`);
       seen.add(file.name);
+      if (file.code.split('\n').length > LONGEST)
+        console.warn(`${module} (${framework}): ${file.name} is very long`);
     }
     result[framework] = files;
   }

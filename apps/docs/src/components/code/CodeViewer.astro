@@ -1,7 +1,7 @@
 ---
 /** The source of an example (DOCS-A04): one block per set of identical files, with file tabs. */
-import { Code } from 'astro:components';
 import '../../styles/code.css';
+import { highlight } from '../../lib/highlight.js';
 import { getModuleUrl } from '../../lib/module-url.js';
 import { codeGroups, describeShared } from '../../lib/code-groups.js';
 import type { Example } from '../../lib/examples.js';
@@ -15,6 +15,12 @@ const groups = codeGroups(example, module);
 const shared = new Set((example.sharedSources ?? []).map((file) => file.name));
 /** Files longer than this start folded (A04-F07). */
 const LONG = 30;
+const marked = new Map(
+  await Promise.all(
+    groups.flatMap((group) => group.files).map(async (file) =>
+      [file, await highlight(file.code.replace(/\n$/, ''), file.lang)] as const),
+  ),
+);
 ---
 <div class="source" data-code-viewer>
   {groups.length === 0 && (
@@ -46,10 +52,8 @@ const LONG = 30;
           {group.files.length === 1 && (
             <div class="file-head"><span class="mono">{file.name}</span><span class="lang">{file.lang}</span></div>
           )}
-          <div class:list={['code-frame', { folded: file.code.split('\n').length > LONG }]} dir="ltr" role="region" tabindex="0" aria-label={`${file.name} source`}>
-            <Code code={file.code.replace(/\n$/, '')} lang={file.lang === 'cs' ? 'csharp' : file.lang}
-              themes={{ light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' }} defaultColor={false} wrap={false} />
-          </div>
+          <div class:list={['code-frame', { folded: file.code.split('\n').length > LONG }]} dir="ltr" role="region" tabindex="0"
+            aria-label={`${file.name} source`} set:html={marked.get(file)} />
           {file.code.split('\n').length > LONG && (
             <button type="button" class="expand" aria-expanded="false" data-expand>Show full file</button>
           )}
