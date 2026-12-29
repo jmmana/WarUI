@@ -289,6 +289,20 @@ html:not(.js) .v2 .code-frame.folded pre.astro-code {
     min-inline-size: 4.2em;
   }
 }
+/* The narrowest desktop: less padding leaves room for wider fonts. If even that is not enough, the
+   actions wrap inside the bar rather than end past it. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .v2 .tabbox .tabbar [role='tab'] {
+    padding-inline: 12px;
+  }
+  .v2 .docs-framework span {
+    padding-inline: 7px;
+  }
+  .v2 .tabbar .docs-tabs__toolbar {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
 /* The segmented control needs room beside the tabs; a select takes its place. */
 @media (max-width: 1023px) {
   .v2 .docs-framework {
