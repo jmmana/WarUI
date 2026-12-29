@@ -1,3 +1,4 @@
+import { apiHooks } from './api-hooks.js';
 import { handleBoundColumns } from './data-columns.js';
 import { createViewWatcher } from './board-view.js';
 import { setBoardBusy, setLoadingControl } from './board-loading.js';
@@ -54,6 +55,7 @@ function handleBoardClick(host: KanbanHost, event: Event): void {
   if (button?.dataset['action'] !== 'toggle-lane') return;
   const { collapsedLanes } = getBoardUi(host);
   const id = button.dataset['laneId']!;
+  if (apiHooks.get(host)?.lane(id)) return;
   if (!collapsedLanes.delete(id)) collapsedLanes.add(id);
   host.requestUpdate();
 }

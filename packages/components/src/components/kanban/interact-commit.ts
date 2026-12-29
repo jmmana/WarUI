@@ -1,12 +1,10 @@
+import { apiHooks } from './api-hooks.js';
 import { getDataText } from './data-text.js';
 import {
   DiagramHistory,
   type DiagramHistoryCommand,
 } from '@warlockcode/warui-core/diagram/history';
-import {
-  isColumnComputed,
-  isColumnSetterFailing,
-} from './data-accessors.js';
+import { isColumnComputed, isColumnSetterFailing } from './data-accessors.js';
 import { isSortLocked } from './data-query.js';
 import type { KanbanHost } from './kanban-host.js';
 import type { KanbanCard, KanbanColumn } from './kanban-types.js';
@@ -125,9 +123,15 @@ export function applyOfferedChange(
       refusal === 'kanbanColumnReadOnly'
         ? getDataText(host, refusal)
         : getBoardText(host)(refusal);
+    apiHooks.get(host)?.done(name, detail, null);
     return emitRejection(host, 'rejected', message, detail);
   }
   const waits = emitChange(host, name, detail);
+  apiHooks
+    .get(host)
+    ?.done(name, detail, waits && [...waits], () =>
+      applyOfferedChange(host, name, detail, createChange),
+    );
   if (!waits) return false;
   const change = createChange();
   const command: Command = {

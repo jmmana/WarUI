@@ -1,3 +1,4 @@
+import { apiHooks } from './api-hooks.js';
 import type { KanbanHost } from './kanban-host.js';
 import { getBoardUi } from './board-state.js';
 import { getColumnPin } from './column-actions.js';
@@ -123,6 +124,10 @@ function createDragGhost(host: KanbanHost, press: Press): Ghost | undefined {
 
 /** Starts dragging what was pressed. */
 export function createDrag(host: KanbanHost, press: Press): Drag | undefined {
+  const isVetoed =
+    press.kind === 'card' &&
+    apiHooks.get(host)?.dragStart(getActionIds(host, press.id)) === false;
+  if (isVetoed) return undefined;
   const ghost = createDragGhost(host, press);
   if (!ghost) return undefined;
   const point = { x: press.x, y: press.y };

@@ -1,3 +1,4 @@
+import { apiHooks } from './api-hooks.js';
 import type { KanbanHost } from './kanban-host.js';
 import { createBoardModel } from './board-model.js';
 import { getBoardText } from './kanban-text.js';
@@ -5,7 +6,8 @@ import { focusCard } from './interact-focus.js';
 import { setAnnouncement, getSession } from './interact-session.js';
 
 /** Stores the selection, tells the app and the screen reader. */
-export function setSelection(host: KanbanHost, ids: readonly string[]): void {
+export function setSelection(host: KanbanHost, next: readonly string[]): void {
+  const ids = apiHooks.get(host)?.select(next) ?? next;
   const current = host.selectedIds ?? [];
   if (current.length === ids.length && ids.every((id) => current.includes(id)))
     return;
