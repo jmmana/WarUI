@@ -1,5 +1,5 @@
 import { getContentLang, getFormatLocale, getTranslated, hasAppText } from './date-time-picker-locale.js';
-import { resolveViews, viewLadder } from '@warlockcode/warui-core/datetime/period';
+import { resolveViews } from '@warlockcode/warui-core/datetime/period';
 import type { ViewName } from '@warlockcode/warui-core/datetime/period';
 import { wallParts } from '@warlockcode/warui-core/datetime/zone';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
