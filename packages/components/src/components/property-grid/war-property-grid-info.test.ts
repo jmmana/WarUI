@@ -136,3 +136,71 @@ describe('war-property-grid: info buttons', () => {
     expect([isOpen(width!), isOpen(color!)]).toEqual([true, false]);
   });
 });
+
+describe('war-property-grid: info buttons that go away', () => {
+  it('PROP-A18-F06 forgets a waiting one whose row is gone', async () => {
+    const { grid, log } = await open();
+    const [button] = getButtons(grid);
+    vi.useFakeTimers();
+    const errors = vi.fn();
+    point(button!, 'enter');
+    grid.remove();
+    await vi.advanceTimersByTimeAsync(400).catch(errors);
+    expect(errors).not.toHaveBeenCalled();
+    expect(isOpen(button!)).toBe(false);
+    expect(log).toEqual([]);
+  });
+
+  it('PROP-A18-F06 closes with the grid and when turned off', async () => {
+    const first = await open();
+    getButtons(first.grid)[0]!.focus();
+    first.grid.remove();
+    expect(first.log).toEqual(['open width', 'close width']);
+    const { grid, log } = await open();
+    getButtons(grid)[0]!.click();
+    grid.infoTooltip = undefined;
+    await grid.updateComplete;
+    await Promise.resolve();
+    expect(log).toEqual(['open width', 'close width']);
+    const escape = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      cancelable: true,
+    });
+    document.dispatchEvent(escape);
+    expect(escape.defaultPrevented).toBe(false);
+  });
+
+  it('PROP-A18-F06 closes when the rows scroll or its row goes', async () => {
+    const { grid } = await open();
+    const [button] = getButtons(grid);
+    button!.click();
+    getTip(button!).dispatchEvent(new Event('scroll'));
+    expect(isOpen(button!)).toBe(true);
+    grid.renderRoot
+      .querySelector('[part="grid"]')!
+      .dispatchEvent(new Event('scroll'));
+    expect(isOpen(button!)).toBe(false);
+    button!.click();
+    grid.descriptors = {};
+    grid.value = { other: 1 };
+    await grid.updateComplete;
+    await grid.updateComplete;
+    expect(grid.renderRoot.querySelectorAll('.bubble[data-open]')).toHaveLength(
+      0,
+    );
+  });
+
+  it('PROP-A18-F06 stays while the pointer or the focus is there', async () => {
+    const { grid } = await open();
+    const [button] = getButtons(grid);
+    vi.useFakeTimers();
+    button!.focus();
+    point(getTip(button!), 'enter');
+    button!.blur();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(isOpen(button!)).toBe(true);
+    point(getTip(button!), 'leave');
+    await vi.advanceTimersByTimeAsync(200);
+    expect(isOpen(button!)).toBe(false);
+  });
+});

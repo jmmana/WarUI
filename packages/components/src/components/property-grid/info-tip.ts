@@ -11,6 +11,7 @@ import { formatPath } from './object-path.js';
 import { getDescriptionId } from './row-ids.js';
 import type { PropertyRow } from './property-rows.js';
 import type { GridContext } from './features/grid.js';
+import type { WarPropertyGrid } from './war-property-grid.js';
 
 /** A pointer must rest this long to open, and be away this long to close. */
 const OPEN_DELAY = 300;
@@ -37,6 +38,8 @@ function getTipText(context: GridContext, row: PropertyRow): string {
 }
 
 interface OpenTip {
+  readonly host: WarPropertyGrid;
+  readonly button: HTMLElement;
   readonly tip: HTMLElement;
   readonly close: () => void;
 }
@@ -44,48 +47,110 @@ interface OpenTip {
 /** One tooltip at a time on the page. */
 let open: OpenTip | undefined;
 let timer: ReturnType<typeof setTimeout> | undefined;
+/** The grid the waiting tooltip is of. */
+let waiting: WarPropertyGrid | undefined;
+let isPointerOver = false;
 
-function setOpen(
-  { emit }: GridContext,
-  path: string,
-  button: HTMLElement,
-): void {
+function handleWaitingRemoval(host: WarPropertyGrid): void {
+  if (waiting !== host) return;
   clearTimeout(timer);
-  const tip = button.nextElementSibling as HTMLElement | null;
-  if (!tip || open?.tip === tip) return;
-  open?.close();
-  const listener = new AbortController();
-  const close = (): void => {
-    listener.abort();
-    open = undefined;
-    tip.removeAttribute('data-open');
-    if (tip.isConnected) tip.hidePopover?.();
-    emit('tooltip-close', { path });
-  };
-  open = { tip, close };
-  tip.setAttribute('data-open', '');
-  tip.showPopover?.();
-  setTipPosition(button, [tip]);
+  waiting = undefined;
+}
+
+/** True while the button is on the page and still of that property. */
+const isStillThere = (button: HTMLElement, path: string): boolean =>
+  button.isConnected && button.dataset['path'] === path;
+
+const watched = new WeakSet<WarPropertyGrid>();
+
+/** Closes what is open or waiting when its row or its grid goes away. */
+function handleGrid(host: WarPropertyGrid): void {
+  if (watched.has(host)) return;
+  watched.add(host);
+  host.addController({
+    hostUpdated: () => {
+      if (open?.host !== host) return;
+      const { button, tip } = open;
+      if (!tip.isConnected || !isStillThere(button, tip.dataset['path']!))
+        open.close();
+    },
+    hostDisconnected: () => {
+      handleWaitingRemoval(host);
+      if (open?.host === host) open.close();
+    },
+  });
+}
+
+/** Escape anywhere, and a scroll that would leave the tooltip behind. */
+function handleDismissal(
+  { host }: GridContext,
+  tip: HTMLElement,
+  close: () => void,
+  signal: AbortSignal,
+): void {
+  const page = tip.ownerDocument;
   // On the document: the pointer may be here and the focus anywhere.
-  button.ownerDocument.addEventListener(
+  page.addEventListener(
     'keydown',
     (event) => {
       if (event.key !== 'Escape') return;
       if (tip.isConnected) event.preventDefault();
       close();
     },
-    { capture: true, signal: listener.signal },
+    { capture: true, signal },
   );
+  const handleScroll = (event: Event): void => {
+    if (event.target !== tip) close();
+  };
+  // A scroll inside the grid does not reach the document.
+  for (const at of [page, host.shadowRoot!])
+    at.addEventListener('scroll', handleScroll, { capture: true, signal });
+}
+
+function setOpen(
+  context: GridContext,
+  path: string,
+  button: HTMLElement,
+): void {
+  clearTimeout(timer);
+  waiting = undefined;
+  const tip = button.nextElementSibling as HTMLElement | null;
+  if (!tip || !isStillThere(button, path) || open?.tip === tip) return;
+  open?.close();
+  const { host, emit } = context;
+  const listener = new AbortController();
+  const close = (): void => {
+    listener.abort();
+    open = undefined;
+    isPointerOver = false;
+    tip.removeAttribute('data-open');
+    if (tip.isConnected) tip.hidePopover?.();
+    emit('tooltip-close', { path });
+  };
+  open = { host, button, tip, close };
+  tip.dataset['path'] = path;
+  tip.setAttribute('data-open', '');
+  tip.showPopover?.();
+  setTipPosition(button, [tip]);
+  handleDismissal(context, tip, close, listener.signal);
   emit('tooltip-open', { path });
 }
 
 /** Closes after a moment, unless the pointer or the focus comes back. */
 function setCloseTimer(button: HTMLElement): void {
   clearTimeout(timer);
+  waiting = undefined;
+  isPointerOver = false;
   const tip = button.nextElementSibling;
   timer = setTimeout(() => {
     if (open?.tip === tip && !button.matches(':focus')) open?.close();
   }, CLOSE_DELAY);
+}
+
+/** The pointer is on the button or its tooltip: nothing closes. */
+function handlePointerBack(): void {
+  isPointerOver = true;
+  clearTimeout(timer);
 }
 
 /** Opens after the pointer rested on the button. */
@@ -94,7 +159,8 @@ function setOpenTimer(
   path: string,
   button: HTMLElement,
 ): void {
-  clearTimeout(timer);
+  handlePointerBack();
+  waiting = context.host;
   timer = setTimeout(() => setOpen(context, path, button), OPEN_DELAY);
 }
 
@@ -108,7 +174,7 @@ const renderTip = (id: string, words: string) =>
     popover="manual"
     id=${id}
     dir="auto"
-    @pointerenter=${() => clearTimeout(timer)}
+    @pointerenter=${handlePointerBack}
     @pointerleave=${(event: Event) =>
       setCloseTimer(getTarget(event).previousElementSibling as HTMLElement)}
     >${words}</span
@@ -129,11 +195,14 @@ function renderButton(
       part="info"
       class="info"
       tabindex=${isActive ? 0 : -1}
+      data-path=${path}
       aria-label=${context.text('propertyGridMoreInfo', { name: row.label })}
       aria-describedby=${id}
       @click=${show}
       @focus=${show}
-      @blur=${() => open?.close()}
+      @blur=${() => {
+        if (!isPointerOver) open?.close();
+      }}
       @pointerenter=${(event: Event) =>
         setOpenTimer(context, path, getTarget(event))}
       @pointerleave=${(event: Event) => setCloseTimer(getTarget(event))}
@@ -149,7 +218,13 @@ export function renderInfoButton(
   isActive: boolean,
 ): unknown {
   const { host } = context;
-  if (!host.infoTooltip?.enabled) return nothing;
+  handleGrid(host);
+  if (!host.infoTooltip?.enabled) {
+    handleWaitingRemoval(host);
+    // Turned off while one was open: closed after this drawing.
+    if (open?.host === host) queueMicrotask(() => open?.close());
+    return nothing;
+  }
   const { description, descriptionFormat, tooltip } = row.descriptor;
   return guard(
     [
