@@ -172,6 +172,7 @@ it('converts physical layouts and handle names', async () => {
   ]);
   const { language } = await makeLanguage();
   expect(language.setLayoutDocument('{bad')).toBe(0);
+  language.setResizeHandles(['inline-end'], 'a');
   const saved = language.getLayoutDocument();
   expect(language.setLayoutDocument(saved)).toBe(1);
 });

@@ -14,9 +14,9 @@ import { DEFAULT_MESSAGES } from './dashboard-language-catalog.js';
 import { createDirection, parseLocaleTag } from './dashboard-language-dir.js';
 import { closeHeaders, syncHeaders } from './dashboard-language-header.js';
 import {
+  applyResizeHandles,
   getLayoutDocument,
   applyLayoutDocument,
-  getDashboardHandles,
 } from './dashboard-language-layout.js';
 import {
   closePanels,
