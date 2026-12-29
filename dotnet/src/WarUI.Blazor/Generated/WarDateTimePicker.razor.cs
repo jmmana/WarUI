@@ -653,6 +653,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnValueChange { get; set; }
     [Parameter] public EventCallback<WarDateTimePickerInvalidDetail> OnInvalid { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeCommit { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRangePreview { get; set; }
     [Parameter] public EventCallback<WarDateTimePickerHydrateReconcileDetail> OnHydrateReconcile { get; set; }
     [Parameter] public EventCallback<JsonElement> OnRangeViolation { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDatesChange { get; set; }
@@ -958,6 +959,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
                 ["war-value-change"] = nameof(ReceiveOnValueChange),
                 ["war-invalid"] = nameof(ReceiveOnInvalid),
                 ["war-before-commit"] = nameof(ReceiveOnBeforeCommit),
+                ["war-range-preview"] = nameof(ReceiveOnRangePreview),
                 ["war-hydrate-reconcile"] = nameof(ReceiveOnHydrateReconcile),
                 ["war-range-violation"] = nameof(ReceiveOnRangeViolation),
                 ["war-dates-change"] = nameof(ReceiveOnDatesChange),
@@ -1628,6 +1630,12 @@ public partial class WarDateTimePicker : IAsyncDisposable
     public async Task ReceiveOnBeforeCommit(JsonElement detail)
     {
         await OnBeforeCommit.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRangePreview(JsonElement detail)
+    {
+        await OnRangePreview.InvokeAsync(detail);
     }
 
     [JSInvokable]
