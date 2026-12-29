@@ -116,7 +116,7 @@ const looks = {
 export class WarMarkdownEditor extends MarkdownEditorFrameBase {
   static formAssociated = true;
   static override properties = {
-    ...MarkdownEditorNavigateBase.properties,
+    ...MarkdownEditorFrameBase.properties,
     ...looks,
   };
 
