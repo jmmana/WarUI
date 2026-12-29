@@ -2,7 +2,8 @@
 import { registerMessages } from '../../base/messages.js';
 import type { WarDashboardLayout } from './war-dashboard-layout.js';
 
-registerMessages('dashboard-layout', 'en', {
+/** The English texts of the edit rules. */
+export const editingMessages = {
   dashEditOnCount: 'Edit mode on. Panels: {count}. Locked: {locked}.',
   dashEditOffCount: 'Edit mode off. Panels: {count}. Locked: {locked}.',
   dashDenied: 'Not allowed.',
@@ -13,7 +14,10 @@ registerMessages('dashboard-layout', 'en', {
   dashLockLocked: 'Locked: cannot move or resize',
   dashLockPosition: 'Locked: cannot move',
   dashLockSize: 'Locked: cannot resize',
-});
+  dashLockButton: 'Lock {title}',
+  dashToolbar: 'Dashboard edit tools',
+};
+registerMessages('dashboard-layout', 'en', editingMessages);
 registerMessages('dashboard-layout', 'es', {
   dashEditOnCount:
     'Modo edición activado. Paneles: {count}. Bloqueados: {locked}.',
@@ -27,11 +31,14 @@ registerMessages('dashboard-layout', 'es', {
   dashLockLocked: 'Bloqueado: no se puede mover ni cambiar de tamaño',
   dashLockPosition: 'Bloqueado: no se puede mover',
   dashLockSize: 'Bloqueado: no se puede cambiar de tamaño',
+  dashLockButton: 'Bloquear {title}',
+  dashToolbar: 'Herramientas de edición del tablero',
 });
 
 /** The members of the element that speak; `level` as its own announcements. */
 export interface DashboardSpeaker {
   speak(message: string): void;
+  handleAnnouncement?(message: string): string;
   text(key: string, values?: Record<string, string | number>): string;
 }
 

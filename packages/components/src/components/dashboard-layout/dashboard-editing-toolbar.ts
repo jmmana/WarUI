@@ -1,4 +1,5 @@
 /** The page's own toolbar: there only in edit mode, walked by keys, and given back as it was. */
+import { getSpeaker } from './dashboard-editing-messages.js';
 import type { WarDashboardLayout } from './war-dashboard-layout.js';
 
 const ITEMS =
@@ -81,11 +82,15 @@ export function createDashboardToolbar(
     added.push(name);
   };
   if (!toolbar.hasAttribute('role')) add('role', 'toolbar');
-  if (!NAMES.some((name) => toolbar.hasAttribute(name)))
-    add('aria-label', 'Dashboard edit tools');
+  const isUnnamed = !NAMES.some((name) => toolbar.hasAttribute(name));
+  const getName = () => getSpeaker(host).text('dashToolbar');
+  if (isUnnamed) add('aria-label', getName());
   toolbar.addEventListener('keydown', handleToolbarKey);
   return {
     sync() {
+      // The language may have changed since the name was written.
+      if (isUnnamed && toolbar.getAttribute('aria-label') !== getName())
+        toolbar.setAttribute('aria-label', getName());
       if (host.mode === 'edit') {
         if (!toolbar.isConnected) place.after(toolbar);
         return;

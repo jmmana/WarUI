@@ -8,6 +8,7 @@ import {
   hasFocusWithin,
   type DashboardToolbar,
 } from './dashboard-editing-toolbar.js';
+import { getSpeaker } from './dashboard-editing-messages.js';
 import type { DashboardItem } from './dashboard-layout-types.js';
 import type {
   DashboardEditingOptions,
@@ -190,7 +191,10 @@ export class DashboardActions implements ReactiveController {
       this.host.append(button);
     }
     const label =
-      this.options.lockButtonLabel?.(panel) ?? `Lock ${panel.title ?? id}`;
+      this.options.lockButtonLabel?.(panel) ??
+      getSpeaker(this.host).text('dashLockButton', {
+        title: panel.title ?? id,
+      });
     const pressed = String(this.isLocked(panel));
     if (button.getAttribute('aria-label') !== label)
       button.setAttribute('aria-label', label);

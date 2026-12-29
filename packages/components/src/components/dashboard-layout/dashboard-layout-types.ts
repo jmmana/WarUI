@@ -20,6 +20,10 @@ export type DashboardResizeHandle =
 
 export interface DashboardItem extends LayoutItem, SizeConstraints {
   title?: string;
+  /** With the language rules: the direction of the title. @default 'auto' */
+  titleDir?: 'auto' | 'ltr' | 'rtl';
+  /** With the language rules: the language of the title. */
+  titleLang?: string;
   icon?: string;
   subtitle?: string;
   chrome?: DashboardChrome;

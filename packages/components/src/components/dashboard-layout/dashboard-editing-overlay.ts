@@ -78,7 +78,12 @@ class GridOverlay implements ReactiveController {
     [...layer.children].forEach((node, x) => {
       const rect = itemPixelRect(geometry, { x, y: 0, w: 1, h: rows });
       const { style } = node as HTMLElement;
-      style.setProperty('left', `${rect.left}px`);
+      const o = geometry.columnOffsets;
+      const isMirrored = o[0]! > o[o.length - 1]!;
+      style.setProperty(
+        'inset-inline-start',
+        `${isMirrored ? geometry.contentWidth - rect.left - rect.width : rect.left}px`,
+      );
       style.setProperty('top', `${rect.top}px`);
       style.setProperty('width', `${rect.width}px`);
       style.setProperty('height', `${rect.height}px`);

@@ -8,6 +8,8 @@ interface Internals {
   canResize(item: DashboardItem): boolean;
   onPointerDown(e: PointerEvent, item: DashboardItem, mode: 'resize'): void;
   text(key: string, values: Record<string, string>): string;
+  /** With the language rules: a name that says which way the handle pulls. */
+  getHandleName?(title: string, edge: string): string;
 }
 
 const EDGES = ['n', 'e', 's', 'w', 'ne', 'nw', 'sw'] as const;
@@ -54,7 +56,10 @@ class EdgeController implements WarFeatureController {
   /** The name follows the title and the language, like the corner handle. */
   private setName(button: Element, item: DashboardItem): void {
     const self = this.host as unknown as Internals;
-    const name = self.text('dashHandle', { title: item.title ?? item.id });
+    const title = item.title ?? item.id;
+    const name =
+      self.getHandleName?.(title, (button as HTMLElement).dataset['edge']!) ??
+      self.text('dashHandle', { title });
     if (button.getAttribute('aria-label') !== name)
       button.setAttribute('aria-label', name);
   }

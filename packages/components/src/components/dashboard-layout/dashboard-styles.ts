@@ -1,5 +1,12 @@
 import { css } from 'lit';
 
+/*
+ * `column-gap` and `row-gap` lay nothing out: they are read back to resolve the
+ * gap tokens to pixels. `shape-margin` only carries the outer padding, and the
+ * end of the transition says that a page changed one of the three. The rule
+ * of `handle-visibility=never` is here, not with the editable part, so that the
+ * handle does not show while that part loads.
+ */
 export const dashboardStyles = css`
   :host {
     display: block;
@@ -41,12 +48,9 @@ export const dashboardStyles = css`
     --war-dash-duration-settle: 120ms;
     --war-dash-easing: cubic-bezier(0.2, 0, 0, 1);
     --war-dash-border-width-strong: 2px;
-    /* Not laid out by this: read back to resolve the gap tokens to pixels. */
     column-gap: var(--war-dash-gap-column);
     row-gap: var(--war-dash-gap-row);
-    /* Only carries the outer padding: without a float it shapes nothing. */
     shape-margin: var(--war-dash-padding-outer);
-    /* The end of this transition says a page changed one of them. */
     transition:
       column-gap 1ms,
       row-gap 1ms,
@@ -72,8 +76,7 @@ export const dashboardStyles = css`
   .tile {
     position: absolute;
     box-sizing: border-box;
-    /* Physical on purpose: the geometry is already mirrored in right-to-left. */
-    left: var(--_x, 0);
+    inset-inline-start: var(--_x, 0);
     inset-block-start: var(--_y, 0);
     inline-size: var(--_w, 0);
     block-size: var(--_h, 0);
@@ -87,7 +90,7 @@ export const dashboardStyles = css`
     box-shadow: var(--war-dash-tile-shadow);
     transform: translate(var(--_dx, 0), var(--_dy, 0));
     transition:
-      left var(--war-dash-duration-reflow) var(--war-dash-easing),
+      inset-inline-start var(--war-dash-duration-reflow) var(--war-dash-easing),
       inset-block-start var(--war-dash-duration-reflow) var(--war-dash-easing),
       inline-size var(--war-dash-duration-reflow) var(--war-dash-easing),
       block-size var(--war-dash-duration-reflow) var(--war-dash-easing);
@@ -176,7 +179,6 @@ export const dashboardStyles = css`
   :host(:not([editable])) .grip {
     display: none;
   }
-  /* Not with the editable part: the handle must not show while that loads. */
   :host([handle-visibility='never']) .handle {
     display: none;
   }

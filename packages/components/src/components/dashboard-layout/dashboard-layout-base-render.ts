@@ -42,13 +42,14 @@ function handleHeaderSlot(event: Event): void {
 export abstract class DashboardLayoutBaseRender extends DashboardLayoutBaseLifecycle {
   private readonly tileClasses = new TileClasses();
 
-  private place(
+  private setProperties(
     el: HTMLElement,
     item: LayoutItem,
     geometry: GridGeometry,
   ): void {
     const rect = itemPixelRect(geometry, item);
-    el.style.setProperty('--_x', `${rect.left}px`);
+    // The geometry is mirrored; the style wants the distance from the start edge.
+    el.style.setProperty('--_x', `${this.direction === 'rtl' ? geometry.contentWidth - rect.width - rect.left : rect.left}px`);
     el.style.setProperty('--_y', `${rect.top}px`);
     el.style.setProperty('--_w', `${rect.width}px`);
     el.style.setProperty('--_h', `${rect.height}px`);

@@ -177,7 +177,7 @@ export abstract class DashboardLayoutBaseLifecycle extends DashboardLayoutBaseKe
     for (const tile of host.tiles()) {
       const item = list.find((p) => p.id === tile.dataset['id']);
       if (!item) continue;
-      host.place(tile, item, view.geometry);
+      host.setProperties(tile, item, view.geometry);
       this.applyTileTokens(tile, item.tokens);
       const width = itemPixelRect(view.geometry, item).width;
       const names = Object.entries(host.panelSizeClasses).sort(

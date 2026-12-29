@@ -12,7 +12,7 @@ interface Internals {
   canResize(item: DashboardItem): boolean;
   view?: View;
   declared(): DashboardItem[];
-  place(el: HTMLElement, item: Drag['target'], geometry: View['geometry']): void;
+  setProperties(el: HTMLElement, item: Drag['target'], geometry: View['geometry']): void;
   tileFor(id: string): HTMLElement | undefined;
   commitEdit(): void;
   revertEdit(): void;
@@ -88,7 +88,7 @@ class EditGuard implements WarFeatureController {
     }
     const holder =
       this.host.shadowRoot!.querySelector<HTMLElement>('.placeholder');
-    if (holder) self.place(holder, drag.target, self.view!.geometry);
+    if (holder) self.setProperties(holder, drag.target, self.view!.geometry);
     // A keyboard move that changes the reading order moves the node, which drops its focus.
     if (drag.keyboard) self.tileFor(drag.id)?.focus();
   }
