@@ -7,7 +7,8 @@ import { DateTimePickerClockPropertiesBase } from './date-time-picker-base-clock
 import { DateTimePickerPositionPropertiesBase } from './date-time-picker-base-position-properties.js';
 import { DateTimePickerComparePropertiesBase } from './date-time-picker-base-compare-properties.js';
 import { DateTimePickerSelectionPropertiesBase } from './date-time-picker-base-selection-properties.js';
-import { DateTimePickerAliasPropertiesBase } from './date-time-picker-base-alias-properties.js';
+import { DateTimePickerCatalogueBase } from './date-time-picker-base-catalogue.js';
+import { eventCatalogueFeature } from './events/triggers.js';
 import { type CSSResultGroup } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -157,8 +158,7 @@ export type { WarDateTimePickerOffsetLabelFormat, WarDateTimePickerZoneMessageKe
  * @slot footer - Content below the calendar.
  * @fires {CustomEvent<{viewDate: string, view: string}>} war-calendar-update - The state of slotted header, navigation or footer content changed.
  */
-export class WarDateTimePicker extends DateTimePickerAliasPropertiesBase {
-
+export class WarDateTimePicker extends DateTimePickerCatalogueBase {
   static readonly formAssociated = true;
 
   /** @internal */
@@ -199,6 +199,7 @@ export class WarDateTimePicker extends DateTimePickerAliasPropertiesBase {
       props: { open: false, display: 'popup', mountStrategy: undefined },
       load: () => import('./features/panel.js'),
     },
+    events: eventCatalogueFeature,
     timePanel: { props: {}, load: () => import('./features/time-panel.js') },
     rangeBand: { props: {}, load: () => import('./features/range-band.js') },
     zones: {
@@ -257,7 +258,7 @@ export class WarDateTimePicker extends DateTimePickerAliasPropertiesBase {
     ...DateTimePickerPositionPropertiesBase.properties,
     ...DateTimePickerComparePropertiesBase.properties,
     ...DateTimePickerSelectionPropertiesBase.properties,
-    ...DateTimePickerAliasPropertiesBase.properties,
+    ...DateTimePickerCatalogueBase.properties,
   };
 
   /** An open or inline picker is ready once its panel is drawn. */
