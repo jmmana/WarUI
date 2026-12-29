@@ -45,7 +45,9 @@ export class CalendarRuleConnection {
    * Whether an add or an update by code gives a load that is not a positive number; then the refusal
    * is reported as every other one. An event without a load, or one that keeps its old value, passes.
    */
-  isLoadRefused(input: Partial<EventInput>, id: string | null): boolean {
+  isLoadRefused(input: Partial<EventInput>, id: string | null, isFieldSet: boolean): boolean {
+    // Without rules and a `loadField` of the page, `load` is the app's own data, kept as before.
+    if (!isFieldSet && !this.isAsked()) return false;
     const { loadField } = this.host.options();
     const load = input.extendedProps?.[loadField] ?? (input as Record<string, unknown>)[loadField];
     if (load === undefined || load === null || Number(load) > 0 || (id !== null && load === this.host.getEvent(id)?.extendedProps[loadField])) return false;

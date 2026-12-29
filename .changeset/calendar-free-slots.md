@@ -9,5 +9,5 @@
 - `suggestions` offers the nearest valid times when a move is refused; `suggestionAccepted`.
 - Time no resource is available for is shaded on the grid.
 - The texts of free time can be replaced with `messages`; long slot searches give the page its turn back.
-- `addEvent` and `updateEvent` refuse a load that is not a positive number.
+- In a calendar that uses rules or sets `loadField`, `addEvent` and `updateEvent` refuse a load that is not a positive number.
 - On a touch screen an event is dragged after resting a finger on it for half a second; before that the page scrolls as usual.

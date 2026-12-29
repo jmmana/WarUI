@@ -108,6 +108,12 @@ describe('loads given by code', () => {
     return out;
   };
 
+  it('keeps any load where the calendar has no rules and set no loadField', async () => {
+    await make({ resources: [{ id: 'r', title: 'Room' }] });
+    expect(calendar.addEvent(event('own', at(15), at(16), 'r', { extendedProps: { load: 'high' } }))).not.toBeNull();
+    expect(calendar.updateEvent('a', { extendedProps: { load: -1 } })).not.toBeNull();
+  });
+
   it('refuses a load that is not a positive number, and leaves events without one alone', async () => {
     await make({ resources: [{ id: 'r', title: 'Lab', capacity: 3 }] });
     const reasons = refused();
