@@ -86,6 +86,12 @@ export interface WarLineChartYAxis extends WarLineChartValuePosition {
   includeZero?: boolean;
   /** `false` keeps zooming and panning off this axis. */
   zoomable?: boolean;
+  /** Fits the axis to the values inside the zoom window. */
+  autoRescale?: boolean;
+  /** Room above and below the fitted values, as a share of their span (0.05). */
+  rescalePadding?: number;
+  /** Moves to the fitted range in 250 ms; at once with reduced motion. */
+  rescaleAnimation?: boolean;
   tickCount?: number;
   labels?: LabelOptions & {
     /** Gap between the tick marks and the labels, in pixels. */

@@ -9,6 +9,7 @@ import { createCategoryScale } from './zoom-axis.js';
 import { applyReset } from './zoom-apply.js';
 import { applyGestureEnd } from './zoom-events.js';
 import { applyControls } from './zoom-controls.js';
+import { applyRescale } from './zoom-rescale.js';
 import {
   applySpan,
   getSpan,
@@ -148,6 +149,8 @@ export function applyView(
   const [from, to] = span;
   const isZoomedIn = isOtherSpan(span, [0, 1]);
   applyFollow(chart, axis);
+  const { painted, tops } = scene;
+  queueMicrotask(() => applyRescale(chart, axis, span, painted, tops));
   // The button and the clip follow what this render writes.
   queueMicrotask(() => {
     applyControls(chart);
