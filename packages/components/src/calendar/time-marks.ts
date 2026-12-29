@@ -12,7 +12,7 @@ const DRAWN = 'war-calendar__rule-mark';
 let count = 0;
 
 /** A text that is part of the description of an element, beside what already describes it. */
-function setDescription(element: HTMLElement, text: string): void {
+export function setDescription(element: HTMLElement, text: string): void {
   const note = element.ownerDocument.createElement('span');
   note.className = DRAWN;
   note.id = `war-calendar-rule-${++count}`;

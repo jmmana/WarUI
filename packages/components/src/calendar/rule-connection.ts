@@ -16,7 +16,7 @@ export class CalendarRuleConnection {
 
   private isAsked(): boolean {
     const o = this.host.options();
-    const asked = [o.rejectionFeedback, o.formatRejection, o.messages, o.constraints?.length, o.revertOnReject, o.blackouts?.length, o.lockMode, o.clampDuration, o.showBuffers];
+    const asked = [o.rejectionFeedback, o.formatRejection, o.messages, o.constraints?.length, o.revertOnReject, o.blackouts?.length, o.lockMode, o.clampDuration, o.showBuffers, o.dependencies?.length, o.dragFeedback];
     if (asked.some(Boolean) || [o.bufferBefore, o.bufferAfter, o.minNotice, o.maxHorizon].some((v) => v !== null)) return true;
     const own = ['eventOverlap', 'capacity', 'bufferBefore', 'bufferAfter', 'availability', 'rules'] as const;
     return this.host.resources().some((r) => own.some((key) => r[key] !== undefined));
@@ -53,9 +53,14 @@ export class CalendarRuleConnection {
     return { ...options, eventAllow: (change) => this.load().then(() => this.guard?.resolveVerdict(change) ?? true) };
   }
 
-  /** `false` stops a create or an update of the editor. */
+  /** `false` stops a create, an update or a delete of the editor. */
   handleFire(type: string, detail: Record<string, unknown>): boolean {
-    return !this.isAsked() || (this.guard?.handleFire(type, detail) ?? true);
+    if (!this.isAsked()) return true;
+    if (this.guard) return this.guard.handleFire(type, detail);
+    // The editor cannot wait: what arrives before the rules is held back, and the form stays open to save again.
+    if (!type.startsWith('beforeevent')) return true;
+    void this.load();
+    return false;
   }
 
   destroy(): void {

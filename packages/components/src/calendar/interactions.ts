@@ -109,12 +109,11 @@ export class Interactions {
 
   attach(root: HTMLElement): void {
     this.detach();
-    const doc = root.ownerDocument;
     const on = <T extends Event>(target: EventTarget, type: string, fn: (e: T) => void): void => {
       target.addEventListener(type, fn as EventListener);
       this.cleanup.push(() => target.removeEventListener(type, fn as EventListener));
     };
-    on<MouseEvent>(root, 'pointerdown', (e) => this.onPointerDown(e));
+    on<MouseEvent>(root, 'pointerdown', (e) => this.handlePointerDown(e));
     on<MouseEvent>(root, 'click', (e) => {
       // A drag ends with a click on the event; it must not open the event.
       if (this.dragClick) {
@@ -128,7 +127,6 @@ export class Interactions {
     this.cleanup.push(() => root.removeEventListener('click', this.captureClick, true));
     on<KeyboardEvent>(root, 'keydown', (e) => this.onKeyDown(e));
     on<FocusEvent>(root, 'focusin', (e) => this.onFocusIn(e));
-    void doc;
   }
 
   private readonly captureClick = (e: Event): void => {
@@ -137,25 +135,27 @@ export class Interactions {
       e.stopPropagation();
     }
   };
-
   private tracking: (() => void) | undefined;
 
   /** Listens on the document only while a pointer gesture is in progress. */
-  private track(): void {
+  private openTracking(): void {
     const root = this.host.root;
     if (!root || this.tracking) return;
     const doc = root.ownerDocument;
     const move = (e: Event): void => this.onPointerMove(e as MouseEvent);
     const up = (): void => {
-      this.untrack();
+      this.closeTracking();
       this.onPointerUp();
     };
+    // Escape cancels a drag; touch cancels any gesture when the browser takes over to scroll.
     const key = (e: Event): void => {
-      if ((e as KeyboardEvent).key === 'Escape' && this.drag) {
-        this.untrack();
-        this.cancelDrag();
-      }
+      if (e.type !== 'pointercancel' && ((e as KeyboardEvent).key !== 'Escape' || !this.drag)) return;
+      this.closeTracking();
+      this.select_ = undefined;
+      this.paintSelection();
+      this.cancelDrag();
     };
+    doc.addEventListener('pointercancel', key);
     doc.addEventListener('pointermove', move);
     doc.addEventListener('pointerup', up);
     doc.addEventListener('keydown', key);
@@ -163,11 +163,12 @@ export class Interactions {
       doc.removeEventListener('pointermove', move);
       doc.removeEventListener('pointerup', up);
       doc.removeEventListener('keydown', key);
+      doc.removeEventListener('pointercancel', key);
       this.tracking = undefined;
     };
   }
 
-  private untrack(): void {
+  private closeTracking(): void {
     this.tracking?.();
   }
 
@@ -175,13 +176,12 @@ export class Interactions {
     for (const fn of this.cleanup) fn();
     this.cleanup = [];
     clearTimeout(this.dragTimer);
-    this.untrack();
+    this.closeTracking();
     this.select_ = undefined;
     this.drag = undefined;
   }
 
   // ---------------------------------------------------------------- public
-
   getSelection(): SelectionRange | null {
     return this.selection ? { ...this.selection } : null;
   }
@@ -230,7 +230,6 @@ export class Interactions {
   }
 
   // ------------------------------------------------------------- selection
-
   private cellAt(e: MouseEvent): CellInfo | null {
     const doc = this.host.root?.ownerDocument;
     const hit = typeof doc?.elementFromPoint === 'function' ? doc.elementFromPoint(e.clientX, e.clientY) : null;
@@ -291,15 +290,14 @@ export class Interactions {
   }
 
   // --------------------------------------------------------------- pointer
-
-  private onPointerDown(e: MouseEvent): void {
+  private handlePointerDown(e: MouseEvent): void {
     if (e.button !== 0) return;
     const target = e.target as HTMLElement;
     const handle = target.closest<HTMLElement>('.war-calendar__resize-handle');
     const eventEl = target.closest<HTMLElement>('.war-calendar__event[data-event-id]');
     if (eventEl) {
       this.beginEventDrag(e, eventEl, handle);
-      if (this.drag) this.track();
+      if (this.drag) this.openTracking();
       return;
     }
     if (target.closest('button, a, input, select, textarea, .war-calendar__popover')) return;
@@ -308,7 +306,7 @@ export class Interactions {
     if (!cell || !o.selectable || o.readOnly) return;
     if (isDateDisabled(o, dateFromIso(cell.date))) return;
     this.select_ = { anchor: cell, current: cell, startX: e.clientX, startY: e.clientY, moved: false };
-    this.track();
+    this.openTracking();
   }
 
   private onPointerMove(e: MouseEvent): void {
