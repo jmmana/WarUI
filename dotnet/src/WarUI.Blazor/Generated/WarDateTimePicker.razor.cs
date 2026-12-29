@@ -544,6 +544,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public bool? ShowWeekNumbers { get; set; }
     [Parameter] public JsonElement? ViewDate { get; set; }
     [Parameter] public string? MonthFormat { get; set; }
+    [Parameter] public JsonElement? MonthColumns { get; set; }
     [Parameter] public string? MonthValueAnchor { get; set; }
     [Parameter] public string? YearValueAnchor { get; set; }
     [Parameter] public string? DecadeValueAnchor { get; set; }
@@ -1491,6 +1492,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["showWeekNumbers"] = ShowWeekNumbers,
             ["viewDate"] = ViewDate,
             ["monthFormat"] = MonthFormat,
+            ["monthColumns"] = MonthColumns,
             ["monthValueAnchor"] = MonthValueAnchor,
             ["yearValueAnchor"] = YearValueAnchor,
             ["decadeValueAnchor"] = DecadeValueAnchor,

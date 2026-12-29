@@ -4,7 +4,7 @@ import { wallParts } from '@warlockcode/warui-core/datetime/zone';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { handleCells, handleHeaderText, handlePeriodTitle } from './date-time-picker-render-panel.js';
+import { getCellColumns, handleCells, handleHeaderText, handlePeriodTitle } from './date-time-picker-render-panel.js';
 import { handleSystem } from './date-time-picker-api-events.js';
 import { getFormatLocale } from './date-time-picker-locale.js';
 import { handleWeekLabel, handleWeekNumber } from './date-time-picker-week-labels.js';
@@ -170,24 +170,26 @@ export function renderDaysGrid(host: DateTimePickerHost, month: number, multiple
   </div>`;
 }
 
-/** The period cells in rows of four, as `.cells` draws them. */
-function getCellRows<T>(items: readonly T[]): T[][] {
-  return Array.from({ length: Math.ceil(items.length / 4) }, (_, i) =>
-    items.slice(i * 4, i * 4 + 4),
+/** The period cells in rows, as `.cells` draws them. */
+function getCellRows<T>(items: readonly T[], columns: number): T[][] {
+  return Array.from({ length: Math.ceil(items.length / columns) }, (_, i) =>
+    items.slice(i * columns, (i + 1) * columns),
   );
 }
 
 /** Executes renderCells for WarDateTimePicker. */
 export function renderCells(host: DateTimePickerHost) {
   const items = handleCells(host);
+  const columns = getCellColumns(host);
   return html`<div
+    data-columns=${ifDefined(host.view === 'month' ? columns : undefined)}
     role="grid"
     aria-label=${handlePeriodTitle(host)}
     aria-multiselectable=${ifDefined(getMultiplePeriods(host) ? 'true' : undefined)}
     class="cells"
     @keydown=${host.onGridKey}
   >
-    ${getCellRows(items).map(
+    ${getCellRows(items, columns).map(
       (row) =>
         html`<div role="row" class="cell-row">
           ${row.map((c) => host.cell(host.view, c.wall, c.label, c.outside))}

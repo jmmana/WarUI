@@ -66,6 +66,15 @@ export const dateTimePickerPanelStyles = css`
         grid-template-columns: repeat(4, 1fr);
         gap: var(--war-space-xs);
       }
+      .cells[data-columns='3'] {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .cells[data-columns] .cell {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-inline-size: 0;
+      }
       .cell-row {
         display: contents;
       }

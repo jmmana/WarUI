@@ -12,6 +12,8 @@ import { getRangeLimits } from './range-limits.js';
 import { handleRules } from './date-time-picker-constraints.js';
 import { getModifierTarget } from './date-time-picker-pick-gestures.js';
 import { formatTodayWall } from './date-time-picker-formatting.js';
+import { handleSameUnit } from './date-time-picker-period-picking.js';
+import { getCellColumns, handleCells } from './date-time-picker-render-panel.js';
 
 // Where each key takes the focus. The moves and `toDate` of the key commands
 // both read it from here, so the two cannot drift apart.
@@ -21,8 +23,8 @@ type GridStep = [number, StepUnit, number, StepUnit, number, 'month' | 'year'];
 
 const GRID_STEPS: Record<ViewName, GridStep> = {
   day: [1, 'day', 7, 'day', 1, 'month'],
-  month: [1, 'month', 3, 'month', 1, 'year'],
-  quarter: [3, 'month', 6, 'month', 1, 'year'],
+  month: [1, 'month', 4, 'month', 1, 'year'],
+  quarter: [3, 'month', 12, 'month', 1, 'year'],
   year: [1, 'year', 4, 'year', 10, 'year'],
   decade: [10, 'year', 40, 'year', 100, 'year'],
 };
@@ -113,7 +115,9 @@ export function getShiftTarget(host: DateTimePickerHost, event: KeyboardEvent): 
 /** An arrow or paging command, in the steps of the view. */
 export function getMoveTarget(host: DateTimePickerHost, command: WarDateTimePickerCommand): number | undefined {
   const view = host.view;
-  const [h, hu, v, vu, page, pu] = GRID_STEPS[view];
+  const [h, hu, step, vu, page, pu] = GRID_STEPS[view];
+  // Up and down go one row of the grid as it is drawn.
+  const v = view === 'month' ? getCellColumns(host) : step;
   const sign = handleRtlSign(host);
   const moves: Partial<Record<WarDateTimePickerCommand, [number, StepUnit]>> = {
     previousDay: [sign * -h, hu],
@@ -129,9 +133,22 @@ export function getMoveTarget(host: DateTimePickerHost, command: WarDateTimePick
   return found && getPolicyTarget(host, handleKeyClamp(host, addUnits(host.cursor, ...found)));
 }
 
+/** Home and End in a period view: the first and last cell of the focused row. */
+function getRowEdge(host: DateTimePickerHost, command: WarDateTimePickerCommand): number | undefined {
+  if (command !== 'weekStart' && command !== 'weekEnd') return undefined;
+  const cells = handleCells(host);
+  const at = cells.findIndex((cell) => handleSameUnit(host, host.view, cell.wall, host.cursor));
+  if (at < 0) return undefined;
+  const columns = getCellColumns(host);
+  const start = at - (at % columns);
+  const edge = command === 'weekStart' ? start : Math.min(start + columns, cells.length) - 1;
+  return handleKeyClamp(host, cells[edge]!.wall);
+}
+
 /** The start or end of the week or month of the focused day. */
 export function getBoundaryTarget(host: DateTimePickerHost, command: WarDateTimePickerCommand): number | undefined {
-  if (host.view !== 'day' || !/^(week|month)(Start|End)$/.test(command)) return undefined;
+  if (host.view !== 'day') return getRowEdge(host, command);
+  if (!/^(week|month)(Start|End)$/.test(command)) return undefined;
   const bounds = periodBounds(
     command.startsWith('week') ? 'week' : 'month',
     host.cursor,

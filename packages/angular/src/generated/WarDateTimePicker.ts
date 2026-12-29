@@ -732,7 +732,8 @@ type NativeElement = HTMLElement & {
   weekNumbering?: 'iso' | 'us' | 'locale' | 'custom';
   showWeekNumbers?: boolean;
   viewDate?: Date | number | undefined;
-  monthFormat?: 'short' | 'long';
+  monthFormat?: 'short' | 'long' | 'narrow';
+  monthColumns?: 3 | 4 | undefined;
   monthValueAnchor?: 'start' | 'end' | undefined;
   yearValueAnchor?: 'start' | 'end' | undefined;
   decadeValueAnchor?: 'start' | 'end' | undefined;
@@ -1700,7 +1701,8 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly weekNumbering = input<'iso' | 'us' | 'locale' | 'custom'>();
   readonly showWeekNumbers = input<boolean>();
   readonly viewDate = input<Date | number | undefined>();
-  readonly monthFormat = input<'short' | 'long'>();
+  readonly monthFormat = input<'short' | 'long' | 'narrow'>();
+  readonly monthColumns = input<3 | 4 | undefined>();
   readonly monthValueAnchor = input<'start' | 'end' | undefined>();
   readonly yearValueAnchor = input<'start' | 'end' | undefined>();
   readonly decadeValueAnchor = input<'start' | 'end' | undefined>();
@@ -2466,6 +2468,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'showWeekNumbers', this.showWeekNumbers());
       syncProp(control, 'viewDate', this.viewDate());
       syncProp(control, 'monthFormat', this.monthFormat());
+      syncProp(control, 'monthColumns', this.monthColumns());
       syncProp(control, 'monthValueAnchor', this.monthValueAnchor());
       syncProp(control, 'yearValueAnchor', this.yearValueAnchor());
       syncProp(control, 'decadeValueAnchor', this.decadeValueAnchor());

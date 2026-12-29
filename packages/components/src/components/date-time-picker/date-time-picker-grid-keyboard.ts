@@ -172,8 +172,9 @@ function handleGridCommand(host: DateTimePickerHost, event: KeyboardEvent, comma
 /** Handles onGridKey callback for WarDateTimePicker. */
 export function handleGridKey(host: DateTimePickerHost, event: KeyboardEvent): void {
   if (handleJumpEscape(host, event) || handleLayeredEscape(host, event)) return;
-  if (handleHelpKey(host, event) || handlePatternView(host, event)) return;
+  if (handleHelpKey(host, event)) return;
   const command = getCommandFor(event, host.keyBindings, host.platform);
+  if (handlePatternView(host, event, command !== undefined)) return;
   if (command && handleKeyCommand(host, event, command)) return;
   if (handleJumpArrow(host, event)) return;
   if (handleShiftExtend(host, event)) return;

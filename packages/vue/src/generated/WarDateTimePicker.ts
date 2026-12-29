@@ -717,7 +717,8 @@ type NativeElement = HTMLElement & {
   weekNumbering?: 'iso' | 'us' | 'locale' | 'custom';
   showWeekNumbers?: boolean;
   viewDate?: Date | number | undefined;
-  monthFormat?: 'short' | 'long';
+  monthFormat?: 'short' | 'long' | 'narrow';
+  monthColumns?: 3 | 4 | undefined;
   monthValueAnchor?: 'start' | 'end' | undefined;
   yearValueAnchor?: 'start' | 'end' | undefined;
   decadeValueAnchor?: 'start' | 'end' | undefined;
@@ -2288,7 +2289,10 @@ export const WarDateTimePicker = defineComponent({
     },
     showWeekNumbers: { type: Boolean, default: undefined },
     viewDate: { type: null as unknown as PropType<Date | number | undefined> },
-    monthFormat: { type: null as unknown as PropType<'short' | 'long'> },
+    monthFormat: {
+      type: null as unknown as PropType<'short' | 'long' | 'narrow'>,
+    },
+    monthColumns: { type: null as unknown as PropType<3 | 4 | undefined> },
     monthValueAnchor: {
       type: null as unknown as PropType<'start' | 'end' | undefined>,
     },
@@ -3155,6 +3159,7 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'showWeekNumbers', props.showWeekNumbers);
         syncProp(node, 'viewDate', props.viewDate);
         syncProp(node, 'monthFormat', props.monthFormat);
+        syncProp(node, 'monthColumns', props.monthColumns);
         syncProp(node, 'monthValueAnchor', props.monthValueAnchor);
         syncProp(node, 'yearValueAnchor', props.yearValueAnchor);
         syncProp(node, 'decadeValueAnchor', props.decadeValueAnchor);

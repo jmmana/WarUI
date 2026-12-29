@@ -213,6 +213,11 @@ export function handlePeriodTitle(host: DateTimePickerHost): string {
   }
 }
 
+/** The columns of the period grid, which the arrow keys follow. */
+export function getCellColumns(host: DateTimePickerHost): number {
+  return host.view === 'month' && host.monthColumns === 3 ? 3 : 4;
+}
+
 /** Executes cells for WarDateTimePicker. */
 export function handleCells(host: DateTimePickerHost): { wall: number; label: string; outside?: boolean }[] {
   const p = wallParts(host.cursor);
