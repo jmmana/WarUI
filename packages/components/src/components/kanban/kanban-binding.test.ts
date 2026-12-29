@@ -36,7 +36,7 @@ it('KANB-A15-F01 keeps its own data from the defaults, and reset restores it', a
   expect(onItemsChange).toHaveBeenCalledTimes(1);
   expect(onItemsChange.mock.calls[0]![1]).toMatchObject({ type: 'move' });
   const copy = board.getItems();
-  copy[0]!.title = 'Changed outside';
+  (copy[0] as { title: string }).title = 'Changed outside';
   expect(board.getItems()[0]!.title).not.toBe('Changed outside');
   board.defaultItems = [];
   await settle(board);
