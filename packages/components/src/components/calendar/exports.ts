@@ -162,3 +162,16 @@ export {
   type CalendarLegendItem as WarCalendarLegendItem,
 } from '../../calendar/event-display.js';
 export * from './exports-scheduling.js';
+export { createCalendarTheme } from '../../calendar/theme-registry.js';
+export type {
+  CalendarAnimations as WarCalendarAnimations,
+  CalendarClassNames as WarCalendarClassNames,
+  CalendarPartName as WarCalendarPartName,
+  CalendarPartState as WarCalendarPartState,
+  CalendarSlotContext as WarCalendarSlotContext,
+  CalendarSlotName as WarCalendarSlotName,
+  CalendarSlotProps as WarCalendarSlotProps,
+  CalendarSlots as WarCalendarSlots,
+  CalendarThemingOptions as WarCalendarThemingOptions,
+  CalendarViewStyles as WarCalendarViewStyles,
+} from '../../calendar/theme/theme-options.js';

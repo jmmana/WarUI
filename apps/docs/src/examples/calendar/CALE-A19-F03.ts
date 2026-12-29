@@ -1,29 +1,22 @@
-import type { Example } from '../../lib/examples.js';
-import { WarCalendar } from '@warlockcode/warui';
-import { mountCalendar, sampleEvents, eventLog, toggle, choice } from '../../lib/calendar-demo.js';
+import { createThemeExample, setDemoOptions } from '../../lib/calendar-theme-demo.js';
+import { choice, toggle } from '../../lib/calendar-demo.js';
 
-const source = "new WarCalendar(host, { theme: 'auto' });";
-
-export default {
-  featureId: "CALE-A19-F03",
-  title: "Dark theme with system preference detection",
-  description: "theme auto follows prefers-color-scheme through color-scheme; light and dark force a scheme.",
-  expectedBehavior: "Auto follows the system; the select forces light or dark.",
-  status: 'experimental',
-  controls: [],
-  api: [
-    { kind: "Property", name: "theme", type: "'auto' | 'light' | 'dark'", description: "Colour scheme." },
-  ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript module for Blazor interop\n' + source,
+export default createThemeExample({
+  id: 'CALE-A19-F03',
+  title: 'Dark theme and auto',
+  description: 'The dark tokens, and an auto mode that follows prefers-color-scheme live.',
+  expected: 'In auto, the theme follows the system without reload and themechange is logged.',
+  source: 'const calendar = new WarCalendar(host, { theme: \'auto\', styling: \'layers\' });\ncalendar.on(\'themechange\', ({ requested, resolved }) => console.log(requested, resolved));',
+  api: [{ kind: 'Prop', name: 'theme', description: 'auto follows the system (light when it cannot tell); an explicit theme wins.', type: '\'auto\' | \'light\' | \'dark\' | \'high-contrast\' | string' }, { kind: 'Event', name: 'themechange', description: 'The resolved theme changed.', type: '{ requested: string; resolved: string }' }],
+  options: { styling: 'layers' },
+  controls: ({ doc, calendar, scope }) => {
+    const badge = doc.createElement('output');
+    calendar.on('themechange', ({ resolved }) => (badge.textContent = `Resolved: ${resolved}`));
+    return [
+      choice(doc, 'Theme', ['auto', 'light', 'dark'], 'auto', (theme) => setDemoOptions(calendar, { theme })),
+      // Stands for the system setting: the same token the media query selects.
+      toggle(doc, 'Simulate a dark system', false, (on) => scope.style.setProperty('color-scheme', on ? 'dark' : 'light')),
+      badge,
+    ];
   },
-  render(target) {
-    const doc = target.ownerDocument;
-    const { calendar } = mountCalendar(doc, target, (host) => new WarCalendar(host, { events: sampleEvents() }));
-    target.append(choice(doc, 'theme', ['auto', 'light', 'dark'], 'auto', (v) => calendar.setOptions({ theme: v as 'auto' | 'light' | 'dark' })));
-  },
-} satisfies Example;
+});

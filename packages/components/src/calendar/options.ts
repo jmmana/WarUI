@@ -297,7 +297,7 @@ export interface WarCalendarOptions extends Partial<ExtraOptions> {
   autoResize?: boolean;
   /** Milliseconds the size must stay stable before a layout pass (0 = once per frame). */
   resizeDebounce?: number;
-  density?: 'compact' | 'normal' | 'comfortable';
+  density?: 'compact' | 'normal' | 'standard' | 'comfortable';
   /** Extra class added to the root for theme hooks. */
   themeClass?: string | null;
   direction?: 'ltr' | 'rtl' | 'auto';
@@ -769,7 +769,7 @@ const CHECKS: Readonly<Record<string, Check>> = {
   whenReady: (v) => (v === null || typeof v === 'function' ? ok(v) : 'must be a function or null'),
   autoResize: bool,
   resizeDebounce: (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? ok(v) : 'must be a non-negative number'),
-  density: oneOf('compact', 'normal', 'comfortable'),
+  density: oneOf('compact', 'normal', 'standard', 'comfortable'),
   themeClass: (v) => (v === null || typeof v === 'string' ? ok(v) : 'must be a string or null'),
   direction: oneOf('ltr', 'rtl', 'auto'),
   deferLayoutWhenHidden: bool,

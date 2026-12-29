@@ -31,6 +31,8 @@ import {
 } from './options.js';
 import type { WarCalendarEventMap } from './event-map.js';
 import { annotateGrid } from './a11y.js';
+import { handleCalendarTransition } from './period-transition.js';
+import { CalendarThemeConnection } from './theme-connection.js';
 import { CalendarRuleConnection } from './rule-connection.js';
 import { extraInputs } from './extra-options.js';
 import { Editor, type EditorTarget } from './editor.js';
@@ -70,7 +72,7 @@ import {
   type EventSourceInput,
   type NormalizeSettings,
 } from './events.js';
-import { CalendarWheelNavigator, calendarTransitionPlan, calendarSwipeDirection, calendarSwipeThreshold } from './nav-gestures.js';
+import { CalendarWheelNavigator, calendarSwipeDirection, calendarSwipeThreshold } from './nav-gestures.js';
 import { buildCalendarJumpPicker, calendarYearOptions } from './jump-picker.js';
 import { buildToolbarContent, calendarToolbarLayoutForWidth, CALENDAR_DEFAULT_TOOLBAR } from './toolbar.js';
 import { calendarZoneWall } from './timezone-axis.js';
@@ -139,8 +141,8 @@ export interface LayoutDebugOverlay {
   dispose(): void;
 }
 
-const DENSITY_SCALE = { compact: 0.75, normal: 1, comfortable: 1.25 } as const;
-const DENSITY_PADDING = { compact: '0.25rem', normal: '0.5rem', comfortable: '0.75rem' } as const;
+const DENSITY_SCALE = { compact: 0.75, normal: 1, standard: 1, comfortable: 1.25 } as const;
+const DENSITY_PADDING = { compact: '0.25rem', normal: '0.5rem', standard: '0.5rem', comfortable: '0.75rem' } as const;
 const DESTROYED = 'WarCalendar: the instance was destroyed; method calls are ignored.';
 
 const REGIONS = ['header', 'toolbar', 'body', 'footer'] as const;
@@ -307,6 +309,7 @@ export class WarCalendar {
     resources: () => [...(this.resolved.resources ?? []), ...this.fetchedResources], getShown: (event) => this.getShownEvent(event),
     emit: (type, detail) => !this.emitter.emit(type, detail).cancelled, pixelsPerMinute: () => this.geometry.slotHeight / this.geometry.slotMinutes, updateEvent: (id, patch) => this.updateEvent(id, patch),
   });
+  private readonly theming = new CalendarThemeConnection(this);
   private pickerPending: string[] = [];
   private pickerCommitted: string[] = [];
   private pickerAnchor: string | null = null;
@@ -645,6 +648,7 @@ export class WarCalendar {
     this.teardown();
     this.rules.destroy();
     this.destroyed = true;
+    this.theming.layer?.destroy();
     this.emitter.emit('destroy', {});
     this.emitter.close();
     WarCalendar.registry.delete(this);
@@ -695,6 +699,17 @@ export class WarCalendar {
       return;
     }
     if (this.batching === 0) this.schedule();
+  }
+
+  /** Switches the theme without remounting; an unknown name warns and keeps the current one. */
+  setTheme(theme: string): void {
+    this.setOptions({ theme });
+    void this.theming.load().then((layer) => layer.handleThemeRequest());
+  }
+
+  /** Resolved value of every documented `--war-cal-*` token. */
+  getComputedTokens(): Promise<Record<string, string>> {
+    return this.theming.load().then((layer) => layer.getComputedTokens());
   }
 
   /** Applies pending option changes synchronously. */
@@ -764,7 +779,7 @@ export class WarCalendar {
     if (this.resolved.controlledView) return;
     this.setOptions({ view }, { pinned: true });
     this.flush();
-    if (changed) this.playTransition(this.viewDate, this.viewDate, true);
+    if (changed) this.handleTransition(this.viewDate, this.viewDate, true);
   }
 
   /** The date the displayed period is anchored on. */
@@ -842,7 +857,7 @@ export class WarCalendar {
     const from = this.viewDate;
     if (!this.requestDate(this.clampToValid(new Date(date.getFullYear(), date.getMonth(), date.getDate())))) return;
     this.flush();
-    this.playTransition(from, this.viewDate);
+    this.handleTransition(from, this.viewDate);
   }
 
   /** Emits `datechange`; applies the date unless the host controls it with the `date` option. */
@@ -864,38 +879,14 @@ export class WarCalendar {
   private transition: Animation | undefined;
 
   /** Slides or fades the body after a date change; `navigated` fires when it ends. */
-  private playTransition(from: Date, to: Date, viewChanged = false): void {
-    const o = this.resolved;
+  private handleTransition(from: Date, to: Date, viewChanged = false): void {
     this.transition?.cancel();
-    this.transition = undefined;
-    const reduced = this.el.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    const plan = calendarTransitionPlan(o.navigationTransition, o.transitionDuration, {
-      from,
-      to,
-      viewChanged,
-      rtl: this.direction() === 'rtl',
-      reducedMotion: reduced,
-      respectReducedMotion: o.respectReducedMotion,
+    this.transition = handleCalendarTransition({
+      options: this.resolved, from, to, viewChanged, rtl: this.direction() === 'rtl', body: this.entries.get('body')?.element,
+      view: this.el.ownerDocument.defaultView, layer: this.theming.layer, done: () => this.emitter.emit('navigated', { from, to }),
     });
-    const body = this.entries.get('body')?.element;
-    const done = (): void => {
-      this.transition = undefined;
-      this.emitter.emit('navigated', { from, to });
-    };
-    const moved = from.getTime() !== to.getTime() || viewChanged;
-    if (!moved) return;
-    if (plan.kind === 'none' || !body || typeof body.animate !== 'function') {
-      done();
-      return;
-    }
-    const frames: Keyframe[] =
-      plan.kind === 'fade'
-        ? [{ opacity: 0 }, { opacity: 1 }]
-        : [{ transform: `translateX(${plan.from * 24}px)`, opacity: 0.4 }, { transform: 'translateX(0)', opacity: 1 }];
-    const anim = body.animate(frames, { duration: plan.duration, easing: 'ease-out' });
-    this.transition = anim;
-    anim.addEventListener('finish', done, { once: true });
   }
+
 
   /** Layout of the time-grid day columns for the current options. */
   private dayLayout(): DayLayout {
@@ -1112,7 +1103,7 @@ export class WarCalendar {
     const from = this.viewDate;
     if (!this.requestDate(this.stepFrom(1))) return;
     this.flush();
-    this.playTransition(from, this.viewDate);
+    this.handleTransition(from, this.viewDate);
   }
 
   prev(): void {
@@ -1121,7 +1112,7 @@ export class WarCalendar {
     const from = this.viewDate;
     if (!this.requestDate(this.stepFrom(-1))) return;
     this.flush();
-    this.playTransition(from, this.viewDate);
+    this.handleTransition(from, this.viewDate);
   }
 
   getRegionElement(name: string): HTMLElement | null {
@@ -1256,6 +1247,7 @@ export class WarCalendar {
     }
     this.applySizing(root, width);
     this.applyTheme(root);
+    this.theming.apply();
     this.applySticky(root);
     this.applyShadow();
     this.reportSize(root);

@@ -49,10 +49,10 @@ export interface EventViewOptions {
   readonly locale: string | undefined;
   readonly nowIndicatorContent?: ((now: Date) => string | Node | null | undefined) | null;
   /** Extra class names and styles per event (CALE-A19-F14). */
-  readonly eventClassNames?: ((event: EventApi) => string | string[] | null | undefined) | null;
+  readonly eventClassNames?: ((event: EventApi, context: EventRenderContext) => string | string[] | null | undefined) | null;
   /** Comparator used inside cells and groups. */
   readonly eventOrderFn?: ((a: EventApi, b: EventApi) => number) | null;
-  readonly eventStyle?: ((event: EventApi) => Record<string, string> | null | undefined) | null;
+  readonly eventStyle?: ((event: EventApi, context: EventRenderContext) => Record<string, string> | null | undefined) | null;
   /** Intl options for the time shown inside an event. */
   readonly eventTimeFormat?: Intl.DateTimeFormatOptions | null;
   /** Leading icon (text or node). */
@@ -156,6 +156,7 @@ function setStyle(el: HTMLElement, props: Record<string, string>): void {
   for (const [key, value] of Object.entries(props)) el.style.setProperty(key, value);
 }
 
+/** Builds the button of one event. */
 export function renderEvent(
   doc: Document,
   context: EventRenderContext,
@@ -200,17 +201,14 @@ export function renderEvent(
     'background': colors.background,
     'color': colors.text,
     'border': `1px solid ${colors.border}`,
-    'border-radius': context.continuesBefore
-      ? '0 var(--war-radius-sm, 0.25rem) var(--war-radius-sm, 0.25rem) 0'
-      : context.continuesAfter
-        ? 'var(--war-radius-sm, 0.25rem) 0 0 var(--war-radius-sm, 0.25rem)'
-        : 'var(--war-radius-sm, 0.25rem)',
+    'border-radius': 'var(--war-radius-sm, 0.25rem)',
+    ...(context.continuesBefore && { 'border-start-start-radius': '0', 'border-end-start-radius': '0' }),
+    ...(context.continuesAfter && !context.continuesBefore && { 'border-start-end-radius': '0', 'border-end-end-radius': '0' }),
   });
   if (status === 'tentative') el.style.setProperty('border-style', 'dashed');
-  const extraNames = options.eventClassNames?.(event);
-  if (extraNames) for (const name of Array.isArray(extraNames) ? extraNames : [extraNames]) if (name) el.classList.add(name);
-  const extraStyle = options.eventStyle?.(event);
-  if (extraStyle) for (const [prop, value] of Object.entries(extraStyle)) el.style.setProperty(prop, value);
+  const extraNames = options.eventClassNames?.(event, context);
+  if (extraNames) for (const name of Array.isArray(extraNames) ? extraNames : [extraNames]) if (typeof name === 'string') el.classList.add(...name.split(' ').filter(Boolean)); else if (name) console.warn('WarCalendar: bad class', name);
+  for (const [prop, value] of Object.entries(options.eventStyle?.(event, context) ?? {})) el.style.setProperty(prop, value);
   const custom = options.eventContent?.(context);
   if (custom === undefined || custom === null) {
     if (!context.allDay && !context.continuesBefore) {
