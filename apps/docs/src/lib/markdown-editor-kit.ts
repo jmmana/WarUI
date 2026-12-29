@@ -1,5 +1,5 @@
 import { defineElementExample, type Attribute } from './element-example.js';
-import type { Example } from './examples.js';
+import type { Control, Example } from './examples.js';
 
 const { source, example, create } = defineElementExample({
   tag: 'war-markdown-editor',
@@ -41,6 +41,12 @@ export interface MarkdownEditorScenario {
   events?: readonly string[];
   state?: (element: MarkdownEditorElement) => string;
   form?: boolean;
+  controls?: readonly Control[];
+  /** Puts the chosen control values on the editor. */
+  apply?: (
+    element: MarkdownEditorElement,
+    values: Readonly<Record<string, string | boolean | number>>,
+  ) => void;
 }
 
 export const markdownSample = `# Release notes
@@ -94,12 +100,13 @@ export function markdownEditorDemo(
       title,
       description,
       expectedBehavior: description,
-      controls: [],
-      render(target) {
+      controls: scenario.controls ?? [],
+      render(target, values) {
         const doc = target.ownerDocument;
         const element = create(doc, '', attributes) as MarkdownEditorElement;
         element.defaultValue = scenario.value ?? markdownSample;
         Object.assign(element, scenario.props);
+        scenario.apply?.(element, values);
         const state = doc.createElement('output');
         state.dataset['role'] = 'state';
         const log = doc.createElement('output');

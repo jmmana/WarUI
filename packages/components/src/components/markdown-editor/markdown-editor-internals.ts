@@ -70,6 +70,9 @@ export class MarkdownEditorInternals {
   ready = false;
   initialised = false;
   lastSelectionKey = '';
+  /** True while the editor is taller than it is wide. */
+  portrait = false;
+
   dragging = false;
   stats: WarMarkdownEditorPreviewStats | undefined;
   docDialectKey = '';

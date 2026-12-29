@@ -10,6 +10,7 @@ import type { MdSanitizeReport } from './md-sanitize.js';
 import { getDialectKey } from './markdown-editor-misc.js';
 import { getHeadingSlugKey } from './markdown-editor-content.js';
 import { getMarkdownEditorInternals } from './markdown-editor-internals.js';
+import { setTableWatch } from './markdown-editor-table-region.js';
 import { getRenderOptions } from './markdown-editor-render-options.js';
 import type { MarkdownEditorHost } from './markdown-editor-host.js';
 
@@ -94,6 +95,7 @@ function renderPreviewBlocks(editor: MarkdownEditorHost, host: HTMLElement) {
   );
   if (editor.dir === 'auto')
     for (const c of host.children) c.setAttribute('dir', 'auto');
+  setTableWatch(host);
   return stats;
 }
 

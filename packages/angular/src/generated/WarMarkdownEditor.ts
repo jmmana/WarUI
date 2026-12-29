@@ -80,6 +80,7 @@ type NativeElement = HTMLElement & {
   defaultSplitRatio?: number;
   minPaneSize?: number;
   resizable?: boolean;
+  stickyTableFirstColumn?: boolean;
   syncScroll?: boolean;
   syncScrollDirection?:
     'both' | 'source-to-preview' | 'preview-to-source' | 'none';
@@ -221,6 +222,7 @@ export class WarMarkdownEditor implements ControlValueAccessor {
   readonly defaultSplitRatio = input<number>();
   readonly minPaneSize = input<number>();
   readonly resizable = input<boolean>();
+  readonly stickyTableFirstColumn = input<boolean>();
   readonly syncScroll = input<boolean>();
   readonly syncScrollDirection = input<
     'both' | 'source-to-preview' | 'preview-to-source' | 'none'
@@ -339,6 +341,11 @@ export class WarMarkdownEditor implements ControlValueAccessor {
       syncProp(control, 'defaultSplitRatio', this.defaultSplitRatio());
       syncProp(control, 'minPaneSize', this.minPaneSize());
       syncProp(control, 'resizable', this.resizable());
+      syncProp(
+        control,
+        'stickyTableFirstColumn',
+        this.stickyTableFirstColumn(),
+      );
       syncProp(control, 'syncScroll', this.syncScroll());
       syncProp(control, 'syncScrollDirection', this.syncScrollDirection());
       syncProp(control, 'syncScrollMode', this.syncScrollMode());

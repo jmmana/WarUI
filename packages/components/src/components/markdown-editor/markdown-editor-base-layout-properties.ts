@@ -44,6 +44,11 @@ export class MarkdownEditorLayoutPropertiesBase extends MarkdownEditorStateBase 
     defaultSplitRatio: { type: Number, attribute: 'default-split-ratio' },
     minPaneSize: { type: Number, attribute: 'min-pane-size' },
     resizable: { type: Boolean },
+    stickyTableFirstColumn: {
+      type: Boolean,
+      attribute: 'sticky-table-first-column',
+      reflect: true,
+    },
     syncScroll: { type: Boolean, attribute: 'sync-scroll' },
     syncScrollDirection: { attribute: 'sync-scroll-direction' },
     syncScrollMode: { attribute: 'sync-scroll-mode' },
@@ -105,6 +110,8 @@ export class MarkdownEditorLayoutPropertiesBase extends MarkdownEditorStateBase 
 
   declare resizable: boolean;
 
+  /** Keeps the first column of a wide table in view while it scrolls sideways. */
+  declare stickyTableFirstColumn: boolean;
   declare syncScroll: boolean;
 
   declare syncScrollDirection:
@@ -263,6 +270,7 @@ export class MarkdownEditorLayoutPropertiesBase extends MarkdownEditorStateBase 
     this.defaultSplitRatio = 0.5;
     this.minPaneSize = 120;
     this.resizable = true;
+    this.stickyTableFirstColumn = false;
     this.syncScroll = true;
     this.syncScrollDirection = 'both';
     this.syncScrollMode = 'block';

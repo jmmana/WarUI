@@ -65,6 +65,7 @@ type NativeElement = HTMLElement & {
   defaultSplitRatio?: number;
   minPaneSize?: number;
   resizable?: boolean;
+  stickyTableFirstColumn?: boolean;
   syncScroll?: boolean;
   syncScrollDirection?:
     'both' | 'source-to-preview' | 'preview-to-source' | 'none';
@@ -174,6 +175,7 @@ export const WarMarkdownEditor = defineComponent({
     defaultSplitRatio: Number,
     minPaneSize: Number,
     resizable: { type: Boolean, default: undefined },
+    stickyTableFirstColumn: { type: Boolean, default: undefined },
     syncScroll: { type: Boolean, default: undefined },
     syncScrollDirection: {
       type: null as unknown as PropType<
@@ -313,6 +315,7 @@ export const WarMarkdownEditor = defineComponent({
         syncProp(node, 'defaultSplitRatio', props.defaultSplitRatio);
         syncProp(node, 'minPaneSize', props.minPaneSize);
         syncProp(node, 'resizable', props.resizable);
+        syncProp(node, 'stickyTableFirstColumn', props.stickyTableFirstColumn);
         syncProp(node, 'syncScroll', props.syncScroll);
         syncProp(node, 'syncScrollDirection', props.syncScrollDirection);
         syncProp(node, 'syncScrollMode', props.syncScrollMode);

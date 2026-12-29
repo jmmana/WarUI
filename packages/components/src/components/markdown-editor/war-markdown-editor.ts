@@ -11,6 +11,7 @@ import { applyViewRestore } from './markdown-editor-scroll.js';
 import { defineFeatures } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { updateLayout } from './markdown-editor-layout.js';
+import { loadTypingFeature } from './markdown-editor-touch-load.js';
 import { syncSource } from './markdown-editor-source.js';
 import { getMarkdownEditorHost } from './markdown-editor-host.js';
 import { getMarkdownEditorInternals } from './markdown-editor-internals.js';
@@ -108,6 +109,7 @@ export class WarMarkdownEditor extends MarkdownEditorFindBase {
       props: {},
       load: () => import('./features/export.js'),
     },
+    typing: { props: {}, load: () => import('./features/typing.js') },
     views: {
       props: { mode: undefined, defaultMode: 'source' },
       load: () => import('./features/views.js'),
@@ -174,13 +176,16 @@ export class WarMarkdownEditor extends MarkdownEditorFindBase {
     // Moved in the page: it was ready before, and may have work left.
     internals.ready = this.hasUpdated;
     if (this.hasUpdated) this.requestUpdate();
+    loadTypingFeature(this);
     this.addEventListener('focusin', internals.onFocusIn);
     this.addEventListener('focusout', internals.onFocusOut);
     if (typeof ResizeObserver !== 'undefined') {
       internals.observer = new ResizeObserver((entries) => {
-        const w = entries[0]?.contentRect.width ?? 0;
-        if (w !== internals.width) {
+        const { width: w = 0, height: h = 0 } = entries[0]?.contentRect ?? {};
+        const portrait = h > w;
+        if (w !== internals.width || portrait !== internals.portrait) {
           internals.width = w;
+          internals.portrait = portrait;
           updateLayout(getMarkdownEditorHost(this), 'responsive');
         }
       });

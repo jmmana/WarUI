@@ -26,6 +26,15 @@ export const mdPanelStyles = css`
     overflow-x: auto;
     max-inline-size: 100%;
   }
+  /* Words stay whole in a cell, so a wide table scrolls instead of shredding them. */
+  .table-scroll :is(th, td) {
+    overflow-wrap: break-word;
+  }
+  :host([sticky-table-first-column]) .table-scroll :is(th, td):first-child {
+    position: sticky;
+    inset-inline-start: 0;
+    background: var(--_surface);
+  }
   .table-scroll:focus-visible {
     outline: 2px solid var(--_accent, currentColor);
     outline-offset: 2px;
@@ -73,6 +82,21 @@ export const mdPanelStyles = css`
   }
   .panes[data-layout='stacked'] > .divider {
     cursor: row-resize;
+  }
+  /* A finger needs 24px: a clear strip around the thin line, over the pane edges. */
+  @media (pointer: coarse) {
+    .divider {
+      position: relative;
+    }
+    .divider::after {
+      content: '';
+      position: absolute;
+      inset: 0 -9px;
+      z-index: 1;
+    }
+    .panes[data-layout='stacked'] > .divider::after {
+      inset: -9px 0;
+    }
   }
   .divider:focus-visible {
     outline: 2px solid var(--_accent);
