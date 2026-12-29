@@ -1,5 +1,5 @@
 import { codeThemes, contrastRatio } from '@warlockcode/warui-themes';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { mdMake } from './md-test-kit.js';
 import { mdTokenRules, mdVariantRules } from './md-styles-theming.js';
 
@@ -141,12 +141,11 @@ it('renders own nodes sanitized, keeps the source line and survives a throw', as
 });
 
 it('ignores a dark system and page until theme="auto" asks for it', async () => {
-  const system = window.matchMedia;
-  window.matchMedia = ((query: string) => ({
+  vi.stubGlobal('matchMedia', (query: string) => ({
     matches: query.includes('dark'),
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
-  })) as unknown as typeof window.matchMedia;
+  }));
   const el = await mdMake({ defaultValue: 'a' });
   await settle();
   expect(base(el).dataset['theme']).toBeUndefined();
@@ -156,5 +155,5 @@ it('ignores a dark system and page until theme="auto" asks for it', async () => 
   el.theme = undefined;
   await el.updateComplete;
   expect(base(el).dataset['theme']).toBeUndefined();
-  window.matchMedia = system;
+  vi.unstubAllGlobals();
 });
