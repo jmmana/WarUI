@@ -1,11 +1,12 @@
 // Component weight checks: lazy leaks, undeclared features, orphan feature files, duplicate
-// function bodies, unbalanced style braces, feature-default constants and naming of new/changed code (WARUI_BASE_REF, default origin/develop). Rules: CONTRIBUTING.md, "Component weight rules".
+// function bodies, unbalanced style braces, feature-default constants, changeset package names and naming of new/changed code (WARUI_BASE_REF, default origin/develop). Rules: CONTRIBUTING.md, "Component weight rules".
 //   node scripts/check-components.mjs                    all checks (run `tsc -b packages/components` first)
 //   node scripts/check-components.mjs --update-baseline  rewrite the duplicate baseline (see header of the JSON)
 //   node scripts/check-components.mjs --shrink-baseline  drop baseline entries that no longer duplicate
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { findUnknownPackages } from './component-checks/changeset-packages.mjs';
 import { checkDefaults } from './component-checks/defaults.mjs';
 import { compareBaseline, findDuplicates, shrink } from './component-checks/duplicates.mjs';
 import { findInternalsViolations } from './component-checks/internals.mjs';
@@ -60,6 +61,9 @@ const orp = diff(orphansNow, base.orphans);
 if (orp.added.length) fail('orphan feature files (nothing imports or loads them)', orp.added, 'load it from `load: () => import(...)`, add it to full.ts, or delete it');
 const staleLists = [...und.stale.map((x) => `undeclared ${x}`), ...orp.stale.map((x) => `orphans ${x}`)];
 if (staleLists.length) fail('baseline lists items that are fixed', staleLists, 'run `node scripts/check-components.mjs --shrink-baseline` and commit (the baseline only shrinks)');
+
+const unknown = findUnknownPackages();
+if (unknown.length) fail('changesets name packages that are not in the workspace', unknown, 'use the "name" of a packages/*/package.json (the components package is @warlockcode/warui; Blazor ships by NuGet and takes no changeset entry)');
 
 const bad = checkDefaults();
 if (bad.length) fail('feature prop defaults must be inline literals', bad.map((d) => `${d.file}:${d.line} ${d.feature}.${d.prop}: ${d.reason}`), 'write [] / {} / the literal inline; never share or freeze a default');
