@@ -138,7 +138,7 @@ export class WarMarkdownEditor extends MarkdownEditorNavigateBase {
   getPreviewCSS(): string {
     return (
       this.feature<typeof ThemingFeature>('theming')?.getPreviewCSS(this) ??
-      (loadFeature(this, 'theming') && '')
+      (void loadFeature(this, 'theming'), '')
     );
   }
 
