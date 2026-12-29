@@ -7,6 +7,7 @@ import { DAY_MS, dayProblem, dayWall, isoDay } from './day-rules.js';
 
 import { formatTodayWall } from './date-time-picker-formatting.js';
 import { handleRules } from './date-time-picker-constraints.js';
+import { handleWarnOnce } from './date-time-picker-validation.js';
 import { getMultiplePeriods, getPeriodOptions, handleChangeView, handlePeriodKey } from './date-time-picker-periods.js';
 import { handlePickDates } from './date-time-picker-day-selection.js';
 import { getMultiple, getSelectionMode } from './date-time-picker-multi-select.js';
@@ -16,7 +17,17 @@ import { getPanelCount, handleMonthStep, handleMovePanels } from './date-time-pi
 
 /** Executes yearPage for WarDateTimePicker. */
 export function handleYearPage(host: DateTimePickerHost, year: number): { start: number; count: number; padded: boolean; first: number; last: number; } {
-  const n = Math.max(1, Math.floor(host.yearsPerPage));
+  let n = Math.max(1, Math.floor(host.yearsPerPage));
+  const align = host.yearWindowAlign;
+  if (align && (n < 4 || n > 40)) {
+    handleWarnOnce(host, 'yearsPerPage', `war-date-time-picker: yearsPerPage ${n} is outside 4-40; 12 is used.`);
+    n = 12;
+  }
+  if (align === 'centered' || align === 'fixed') {
+    const from = host.yearWindowStart ?? 2000;
+    const first = align === 'centered' ? year - Math.floor((n - 1) / 2) : from + Math.floor((year - from) / n) * n;
+    return { start: first, count: n, padded: false, first, last: first + n - 1 };
+  }
   if (n === 12) {
     const d = Math.floor(year / 10) * 10;
     return { start: d - 1, count: 12, padded: true, first: d, last: d + 9 };

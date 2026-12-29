@@ -69,6 +69,13 @@ export const dateTimePickerPanelStyles = css`
       .cells[data-columns='3'] {
         grid-template-columns: repeat(3, 1fr);
       }
+      .cells[data-columns='5'] {
+        grid-template-columns: repeat(5, 1fr);
+      }
+      .cell small {
+        display: block;
+        opacity: 0.75;
+      }
       .cells[data-columns] .cell {
         overflow: hidden;
         text-overflow: ellipsis;

@@ -90,3 +90,14 @@ test('DATE-A05-F23 the page follows the picker only when told to', async () => {
   el.currentView = 'year';
   expect(el.currentView).toBe('year');
 });
+
+test.each([
+  ['DATE-A05-F02', { adjacent: false }, 10],
+  ['DATE-A05-F03', { format: 'range' }, 12],
+  ['DATE-A05-F09', { view: true }, 4],
+  ['DATE-A05-F13', {}, 12],
+  ['DATE-A05-F14', { size: '20', align: 'centered' }, 20],
+])('%s draws its grid from the controls', async (id, values, count) => {
+  const { all } = await open(id, values);
+  expect(all('[data-cell]')).toHaveLength(count);
+});

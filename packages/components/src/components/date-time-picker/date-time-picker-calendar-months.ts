@@ -1,5 +1,5 @@
 import { getFormatLocale, getTranslated, hasAppText } from './date-time-picker-locale.js';
-import { resolveViews, viewLadder } from '@warlockcode/warui-core/datetime/period';
+import { resolveViews } from '@warlockcode/warui-core/datetime/period';
 import type { ViewName } from '@warlockcode/warui-core/datetime/period';
 import { wallParts } from '@warlockcode/warui-core/datetime/zone';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
@@ -12,7 +12,7 @@ import { getPanelCount, getScrollTotal, handleFirstMonth } from './date-time-pic
 import { getViewWindow } from './date-time-picker-month-navigation.js';
 import { handleHeaderText } from './date-time-picker-render-panel.js';
 import { renderCells, renderDays } from './date-time-picker-calendar-days.js';
-import { handleViewConfig } from './date-time-picker-constraints.js';
+import { getLadder, handleViewConfig } from './date-time-picker-constraints.js';
 import { renderDropdowns, renderFastJump } from './date-time-picker-render-dropdowns.js';
 import { handleAutoNavigate } from './date-time-picker-drag-selection.js';
 import { handleChangeView } from './date-time-picker-periods.js';
@@ -232,7 +232,7 @@ function renderHeaderTitle(host: DateTimePickerHost, ladder: readonly ViewName[]
 /** Executes renderCalendar for WarDateTimePicker. */
 export function renderCalendar(host: DateTimePickerHost) {
   const views = resolveViews(host.mode, handleViewConfig(host));
-  const ladder = viewLadder(host.mode);
+  const ladder = getLadder(host);
   const canUp = ladder.indexOf(host.view) < ladder.indexOf(views.maxView);
   return html`<div
     class="calendar"

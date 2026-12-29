@@ -10,7 +10,7 @@ import { annotationText, heatLevel } from './range-annotations.js';
 import { getFormatLocale } from './date-time-picker-locale.js';
 import { styledText } from './text-formats.js';
 import { getPeriodOptions } from './date-time-picker-periods.js';
-import { handleSameUnit, handleUnitMode } from './date-time-picker-period-picking.js';
+import { handleSameUnit, handleUnitMode, isAnchorOutside } from './date-time-picker-period-picking.js';
 import { formatTodayWall, getFormatOptions, handleNowWall } from './date-time-picker-formatting.js';
 import { isEndRefused } from './range-limits.js';
 import { handleRules } from './date-time-picker-constraints.js';
@@ -59,6 +59,7 @@ export function computeCellStatus(host: DateTimePickerHost, view: ViewName, wall
     disabled:
       host.locked ||
       host.blocked(bounds.start, bounds.end) ||
+      isAnchorOutside(host, view, wall) ||
       (view === 'day' && outside && !host.selectAdjacentDays),
     full:
       view === 'day' &&

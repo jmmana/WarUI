@@ -1,10 +1,10 @@
 import { type WarDateTimePickerCollisionPadding } from './date-time-picker-popup-position.js';
 import { type WarDateTimePickerStepRounding } from './time-view.js';
 import { type PropertyDeclarations } from 'lit';
-import { DateTimePickerValuePropertiesBase } from './date-time-picker-base-value-properties.js';
+import { DateTimePickerPeriodPropertiesBase } from './date-time-picker-base-period-properties.js';
 
 /** Declares the popup, flip and now-button properties of the date-time picker. */
-export class DateTimePickerPopupPropertiesBase extends DateTimePickerValuePropertiesBase {
+export class DateTimePickerPopupPropertiesBase extends DateTimePickerPeriodPropertiesBase {
   static override properties: PropertyDeclarations = {
     flipStrategy: { attribute: 'flip-strategy' },
     shift: { attribute: false },
