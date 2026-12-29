@@ -157,7 +157,9 @@ test('no highlighter reaches the browser', async ({ page }) => {
   expect(code.length).toBeGreaterThan(0);
   // A yes or no: a failed match would print every script of the page.
   expect(
-    /createOnigurumaEngine|onig\.wasm|@shikijs|docs-index/.test(code),
+    /github-(light|dark)-high-contrast|scopeName|createOnigurumaEngine|onig\.wasm|@shikijs|docs-index/.test(
+      code,
+    ),
   ).toBe(false);
 });
 
