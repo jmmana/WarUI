@@ -72,7 +72,7 @@ Limits: the automated checks emulate forced colours in Chromium and Firefox only
 
 ## Rendering on a server
 
-The shared base of the components needs a DOM, so `war-dashboard-layout` does not render on a server yet. State attributes such as `data-locked` appear once it renders in the browser.
+Import `@warlockcode/warui/ssr` before rendering with `@lit-labs/ssr`. The server output carries the static states: `data-locked` and `aria-disabled` on locked and static panels, and with `editable`, `data-edit-mode` on the grid and `data-editing` on the panels that can be edited. `data-selected`, `data-dragging`, `data-resizing` and `data-focus-visible` only come from interaction, so they are never in it.
 
 ## Differences from the specification
 
