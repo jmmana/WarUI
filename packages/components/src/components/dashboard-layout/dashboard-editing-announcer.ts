@@ -47,15 +47,15 @@ const fill = (text: string, values: Record<string, string | number>) =>
     String(values[name] ?? all),
   );
 
-/** Creates the announcer of one dashboard. */
-export function createDashboardAnnouncer(
+type Values = { [key: string]: unknown };
+
+/** Creates the function that says a message, politely or at once. */
+function createAnnounce(
   host: WarDashboardLayout,
   announcer: DashboardAnnouncer,
-  options: DashboardEditingOptions,
-): DashboardVoice {
-  const abort = new AbortController();
-  const urgent = new LiveRegionController(host, { politeness: 'assertive' });
-  const announce: DashboardVoice['announce'] = (message, how) => {
+  urgent: LiveRegionController,
+): DashboardVoice['announce'] {
+  return (message, how) => {
     if (announcer.enabled === false || !host.announce) return;
     if (!how?.assertive) return getSpeaker(host).speak(message);
     urgent.announce(message);
@@ -68,6 +68,13 @@ export function createDashboardAnnouncer(
       }),
     );
   };
+}
+
+/** Sets the page's texts over the element's own; `handleRestore` undoes it. */
+function setSpeakerTexts(
+  host: WarDashboardLayout,
+  announcer: DashboardAnnouncer,
+) {
   const speaker = getSpeaker(host);
   const own = Object.getOwnPropertyDescriptor(speaker, 'text');
   const base = speaker.text.bind(host);
@@ -76,7 +83,21 @@ export function createDashboardAnnouncer(
     const text = name && announcer.messages?.[name];
     return text === undefined ? base(key, values) : fill(text, values ?? {});
   };
-  const format = (key: OwnKey, id?: string) => {
+  const handleRestore = () => {
+    if (own) Object.defineProperty(speaker, 'text', own);
+    else delete (speaker as Partial<typeof speaker>).text;
+  };
+  return { base, handleRestore };
+}
+
+/** Creates the function that builds one of the announcer's own messages. */
+function createFormat(
+  host: WarDashboardLayout,
+  announcer: DashboardAnnouncer,
+  options: DashboardEditingOptions,
+  base: ReturnType<typeof setSpeakerTexts>['base'],
+) {
+  return (key: OwnKey, id?: string) => {
     const panels = host.getLayout();
     const defaults = options.defaults ?? {};
     const panel = id ? host.getPanel(id) : null;
@@ -91,17 +112,23 @@ export function createDashboardAnnouncer(
       ? base(TEXT_KEYS[key], values)
       : fill(text, values);
   };
-  const on = (
-    type: string,
-    handle: (detail: { [key: string]: unknown }) => void,
-  ) =>
+}
+
+/** Handles the dashboard events that are said aloud, until `signal` aborts. */
+function handleAnnouncedEvents(
+  host: WarDashboardLayout,
+  options: DashboardEditingOptions,
+  announce: DashboardVoice['announce'],
+  format: ReturnType<typeof createFormat>,
+  signal: AbortSignal,
+): void {
+  const on = (type: string, handle: (detail: Values) => void) =>
     host.addEventListener(
       type,
-      (event) =>
-        handle((event as CustomEvent<{ [key: string]: unknown }>).detail),
-      { signal: abort.signal },
+      (event) => handle((event as CustomEvent<Values>).detail),
+      { signal },
     );
-  const deny = ({ id }: { [key: string]: unknown }) =>
+  const deny = ({ id }: Values) =>
     announce(format(id ? 'deniedPanel' : 'denied', id as string | undefined), {
       assertive: true,
     });
@@ -121,12 +148,25 @@ export function createDashboardAnnouncer(
   });
   on('war-permission-denied', deny);
   on('war-action-rejected', deny);
+}
+
+/** Creates the announcer of one dashboard. */
+export function createDashboardAnnouncer(
+  host: WarDashboardLayout,
+  announcer: DashboardAnnouncer,
+  options: DashboardEditingOptions,
+): DashboardVoice {
+  const abort = new AbortController();
+  const urgent = new LiveRegionController(host, { politeness: 'assertive' });
+  const announce = createAnnounce(host, announcer, urgent);
+  const { base, handleRestore } = setSpeakerTexts(host, announcer);
+  const format = createFormat(host, announcer, options, base);
+  handleAnnouncedEvents(host, options, announce, format, abort.signal);
   return {
     announce,
     close() {
       abort.abort();
-      if (own) Object.defineProperty(speaker, 'text', own);
-      else delete (speaker as Partial<typeof speaker>).text;
+      handleRestore();
       urgent.hostDisconnected();
       host.removeController(urgent);
     },
