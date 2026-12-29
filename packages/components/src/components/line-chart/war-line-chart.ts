@@ -48,6 +48,7 @@ registerMessages('line-chart', 'en', lineChartEnglish);
  * @fires war-viewport-change-start - A zoom or pan began; same detail.
  * @fires war-viewport-change-end - It ended; `previous` is the window before it.
  * @fires war-zoom-reset - A reset restored the window.
+ * @fires war-preset-select - A range button was pressed: `{ label }`.
  * @fires war-zoom-limit - A zoom arrived at a range limit; detail has `limit`, `min` or `max`.
  * @fires war-pan-start - A drag began to move the window; detail has `x`, `min`, `max` and `viewport`.
  * @fires war-pan - A drag moved it; same detail.

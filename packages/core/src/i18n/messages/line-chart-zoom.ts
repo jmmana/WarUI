@@ -1,4 +1,7 @@
 export const en = {
+  lineChartTimeRange: 'Time range',
+  lineChartAllData: 'All data',
+  lineChartYearToDate: 'Year to date',
   lineChartFrom: 'From',
   lineChartTo: 'To',
   lineChartRangeInvalid: 'Enter a valid value',
@@ -24,6 +27,9 @@ export const en = {
 };
 
 export const es = {
+  lineChartTimeRange: 'Intervalo de tiempo',
+  lineChartAllData: 'Todos los datos',
+  lineChartYearToDate: 'Año en curso',
   lineChartFrom: 'Desde',
   lineChartTo: 'Hasta',
   lineChartRangeInvalid: 'Escribe un valor válido',

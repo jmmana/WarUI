@@ -15,6 +15,7 @@ import { applyGestureRemoval } from './zoom-events.js';
 import { applyApi } from './zoom-api.js';
 import { applyToolbar, hasToolbarReset } from './zoom-toolbar.js';
 import { applyRangeInputs } from './zoom-inputs.js';
+import { applyPresets } from './zoom-presets.js';
 
 const styles = css`
   .zoom-reset {
@@ -185,6 +186,7 @@ export function applyControls(chart: LineChartHost): void {
   applyApi(chart);
   applyToolbar(chart);
   applyRangeInputs(chart);
+  applyPresets(chart);
 }
 
 /** Shows the button while the window differs, and while it keeps the focus. */
