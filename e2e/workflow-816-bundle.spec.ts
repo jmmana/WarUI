@@ -48,7 +48,7 @@ const contrast = (app: App) =>
     const root = card.getRootNode() as ShadowRoot;
     under = root.querySelector('war-diagram');
     let canvas = 'rgba(0, 0, 0, 0)';
-    while (under && /, 0\)$|transparent/.test(canvas)) {
+    while (under && /^rgba\(.*, 0\)$|transparent/.test(canvas)) {
       canvas = getComputedStyle(under).backgroundColor;
       under =
         under.parentElement ?? (under.getRootNode() as ShadowRoot).host ?? null;
@@ -295,13 +295,18 @@ for (const bundler of BUNDLERS) {
         await look(app, zoom, 200, 100);
         await expect.poll(() => app.zoom()).toBeCloseTo(zoom, 2);
         const box = (await app.card('a').boundingBox())!;
-        const from = { x: box.x - 10, y: box.y - 10 };
+        // Outside the diagram node, which is a little larger than its card.
+        const margin = zoom > 1 ? 40 : 10;
+        const from = { x: box.x - margin, y: box.y - margin };
         // Under the threshold, in screen pixels at any zoom, it is a click.
         await app.drag(from, { x: 3, y: 0 });
         expect(await app.events('marquee-end')).toHaveLength(0);
         await app.drag(from, { x: 6, y: 0 });
         expect(await app.events('marquee-end')).toHaveLength(1);
-        await app.drag(from, { x: box.width + 20, y: box.height + 20 });
+        await app.drag(from, {
+          x: box.width + 2 * margin,
+          y: box.height + 2 * margin,
+        });
         const chosen = await app.selection();
         expect(chosen).toContain('a');
         expect(chosen).not.toContain('b');
