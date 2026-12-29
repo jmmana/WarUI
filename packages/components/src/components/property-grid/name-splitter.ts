@@ -3,8 +3,20 @@ import { html, type TemplateResult } from 'lit';
 import { getClampedWidth } from './grid-render.js';
 import type { GridContext } from './features/grid.js';
 
+/** The width kept between both columns of at least `minColumnWidth` pixels. */
+function computeWidth({ host }: GridContext, width: number): number {
+  const box = host.renderRoot.querySelector<HTMLElement>('.content');
+  const least = box?.clientWidth
+    ? ((host.minColumnWidth ?? 0) / box.clientWidth) * 100
+    : 0;
+  const clamped = getClampedWidth(width);
+  // Too narrow for both: half each.
+  if (least > 50) return 50;
+  return Math.min(100 - least, Math.max(least, clamped));
+}
+
 function setNameWidth(context: GridContext, width: number): void {
-  context.host.nameWidth = Math.round(getClampedWidth(width));
+  context.host.nameWidth = Math.round(computeWidth(context, width));
 }
 
 const emitNameWidth = ({ host, emit }: GridContext) =>
@@ -61,6 +73,9 @@ export function renderSplitter(context: GridContext): TemplateResult {
     aria-valuemin="20"
     aria-valuemax="75"
     aria-valuenow=${getClampedWidth(context.host.nameWidth)}
+    aria-valuetext=${context.text('propertyGridSplitterText', {
+      percent: getClampedWidth(context.host.nameWidth),
+    })}
     @keydown=${(e: KeyboardEvent) => handleKey(context, e)}
     @pointerdown=${(e: PointerEvent) => handleDrag(context, e)}
     @dblclick=${() => {

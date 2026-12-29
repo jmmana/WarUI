@@ -1,5 +1,5 @@
 /** The context the lazy code gets; built here to stay out of the first load. */
-import { lookupMessage } from '../../base/messages.js';
+import { getText, resolveGridLocale } from './grid-language.js';
 import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 import type { GridContext } from './features/grid.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
@@ -18,11 +18,11 @@ export function createContext(
   internals: ElementInternals | undefined,
 ): GridContext {
   const element = host as unknown as Element;
-  const locale = element.getLocale();
+  const locale = resolveGridLocale(host, element.getLocale());
   return {
     host,
     locale,
-    text: (key, values) => lookupMessage(key, locale, values),
+    text: (key, values) => getText(host, key, locale, values),
     isRtl: () => element.direction === 'rtl',
     isDisabled: host.disabled || element.isFormDisabled,
     emit: (name, detail, options) => element.emit(name, detail, options),

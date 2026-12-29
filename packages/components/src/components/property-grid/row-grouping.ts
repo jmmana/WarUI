@@ -92,7 +92,8 @@ function getHeading(
   { path, descriptor }: PropertyRow,
 ): string {
   const { categoryKey, category } = descriptor;
-  if (!categoryKey) return getCategoryLabel(name);
+  if (host.showMessageKeys && categoryKey) return categoryKey;
+  if (!categoryKey) return descriptor.categoryText ?? getCategoryLabel(name);
   const found = getTranslation(host, categoryKey, path, descriptor);
   return found ?? category ?? formatName(categoryKey);
 }

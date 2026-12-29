@@ -20,7 +20,12 @@ import {
 export { toolbarStyles as styles } from '../toolbar-styles.js';
 
 function setSearch(context: GridContext, event: Event): void {
-  context.host.search = (event.target as HTMLInputElement).value;
+  // While an input method composes, the text is not there yet.
+  if ((event as InputEvent).isComposing) return;
+  const search = (event.target as HTMLInputElement).value;
+  if (context.host.search === search) return;
+  context.host.search = search;
+  context.emit('filter-change', { search });
 }
 
 /** Escape empties the box before it closes anything around the grid. */
@@ -223,6 +228,7 @@ export function renderToolbar(
       placeholder=${text('propertyGridSearch')}
       .value=${live(host.search)}
       @input=${(e: Event) => setSearch(context, e)}
+      @compositionend=${(e: Event) => setSearch(context, e)}
       @keydown=${(e: KeyboardEvent) => handleSearchKey(context, e)}
     />
     ${renderBar(context)}

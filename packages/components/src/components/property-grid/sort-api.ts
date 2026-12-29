@@ -3,9 +3,7 @@ import { featureModule } from '../../base/features.js';
 import type * as Grid from './features/grid.js';
 import { PropertyGridHistoryApi } from './history-api.js';
 import type { WarPropertyDescriptor } from './property-descriptor-types.js';
-import type {
-  WarPropertySortModeName,
-} from './sort-types.js';
+import type { WarPropertySortModeName } from './sort-types.js';
 import type {
   WarPropertyGridState,
   WarPropertySetStateOptions,

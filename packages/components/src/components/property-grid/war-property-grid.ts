@@ -96,7 +96,7 @@ export type * from './property-grid-types.js';
  * @fires {CustomEvent<{paths: string[]}>} war-defaults-change - Computed defaults changed.
  * @fires {CustomEvent<{scope: string, paths: string[]}>} war-before-reset - Cancelable.
  * @fires {CustomEvent<{reset: string[], skipped: string[]}>} war-reset-result - A reset ended.
- * @fires {CustomEvent<{locale: string}>} war-locale-change - `locale` changed.
+ * @fires {CustomEvent<{locale: string, oldLocale: string, newLocale: string}>} war-locale-change - `locale` changed.
  * @fires {CustomEvent<{nameWidth: number}>} war-name-width-change - The user resized the name column.
  * @fires {CustomEvent<{dirty: boolean}>} war-dirty-change - `isDirty` became true or false.
  */

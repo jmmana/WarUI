@@ -1,5 +1,6 @@
 /** The options of the reset and revert actions. */
 import { PropertyGridForwardedApi } from './forwarded-api.js';
+import type { PropertyGridLanguageOptions } from './property-grid-language-options.js';
 import type { WarPropertyGuardPrompt } from './guard-types.js';
 import type {
   WarPropertySummaryEntry,
@@ -10,6 +11,9 @@ import type {
   WarPropertyModifiedFilter,
   WarPropertyResetAll,
 } from './reset-types.js';
+
+/** The language options add no code to the class. */
+export interface PropertyGridRestoreOptions extends PropertyGridLanguageOptions {}
 
 export abstract class PropertyGridRestoreOptions extends PropertyGridForwardedApi {
   /**

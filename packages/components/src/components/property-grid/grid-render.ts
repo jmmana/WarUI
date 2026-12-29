@@ -124,6 +124,9 @@ function renderGrid(
       class="content"
       style=${styleMap({
         '--_name-width': `${getClampedWidth(host.nameWidth)}%`,
+        ...(host.indentSize !== undefined && {
+          '--war-property-grid-indent': `${host.indentSize}px`,
+        }),
       })}
     >
       <div
@@ -203,6 +206,9 @@ function renderSchemaError(context: GridContext): TemplateResult {
 /** Renders the toolbar, the rows and the description panel. */
 export function render(host: unknown, context: GridContext): TemplateResult {
   getState(context.host).context = context;
+  if (context.host.bidiIsolation === false)
+    context.host.setAttribute('data-bidi', 'off');
+  else context.host.removeAttribute('data-bidi');
   try {
     return renderContent(context);
   } catch (error) {

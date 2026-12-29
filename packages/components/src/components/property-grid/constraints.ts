@@ -15,7 +15,16 @@ export interface Choice {
 }
 
 /** A descriptor with its `constraints` moved up to where they are read. */
-export type EffectiveDescriptor = Omit<WarPropertyDescriptor, 'constraints'> & {
+export type EffectiveDescriptor = Omit<
+  WarPropertyDescriptor,
+  'constraints' | 'label' | 'description' | 'category'
+> & {
+  /** Already text of the active locale. */
+  readonly label?: string;
+  readonly description?: string;
+  /** The identifier; `categoryText` is what the heading says. */
+  readonly category?: string;
+  readonly categoryText?: string;
   readonly constraints?: WarPropertyConstraints;
 } & Pick<
     WarPropertyConstraints,

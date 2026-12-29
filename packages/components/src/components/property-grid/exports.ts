@@ -144,3 +144,4 @@ export type {
   WarPropertyResetPlan,
   WarPropertySummaryEntry,
 } from './reset-types.js';
+export type * from './language-types.js';

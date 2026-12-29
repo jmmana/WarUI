@@ -19,6 +19,8 @@ import {
   type GridContext,
 } from './features/grid.js';
 import { closeLoad } from './lazy-values.js';
+import { renderControls } from './value-direction.js';
+import { emitToggleNews, renderLabel } from './row-label.js';
 import { renderRestoreButtons } from './row-reset.js';
 import { getPreviousId, renderStruck, renderUnder } from './row-diff.js';
 import { openPinMenu, renderPinMenu } from './pinning.js';
@@ -33,10 +35,13 @@ export function toggleRow(
   context: GridContext,
   row: CategoryRow | PropertyRow,
 ): void {
-  if (row.kind === 'category')
+  if (row.kind === 'category') {
+    emitToggleNews(context, row.label, !row.expanded);
     return setCategory(context, row.name, !row.expanded);
+  }
   const { open } = getState(context.host);
   const opened = !open.delete(row.id);
+  emitToggleNews(context, row.label, opened);
   if (opened) open.add(row.id);
   else closeLoad(context.host, row.id);
   context.emit(`row-${opened ? 'expanded' : 'collapsed'}`, {
@@ -45,13 +50,18 @@ export function toggleRow(
   context.host.requestUpdate();
 }
 
-const renderChevron = (context: GridContext, row: CategoryRow | PropertyRow) =>
-  html`<span
-    class="chevron"
+function renderChevron(context: GridContext, row: CategoryRow | PropertyRow) {
+  const icon = context.host.caretIcon?.(row.expanded);
+  const isKept = row.kind === 'property' && row.descriptor.mirrorIcon === false;
+  return html`<span
+    class=${icon === undefined ? 'chevron' : 'chevron custom'}
     data-open=${row.expanded}
+    data-mirror=${isKept ? 'false' : 'true'}
     aria-hidden="true"
     @click=${() => toggleRow(context, row)}
-  ></span>`;
+    >${icon ?? nothing}</span
+  >`;
+}
 
 /** Renders a category heading row. */
 export function renderCategory(
@@ -76,7 +86,7 @@ export function renderCategory(
         class="heading"
         dir="auto"
         title=${row.label}
-        >${row.label}</span
+        >${renderLabel(context, row.label)}</span
       >
       <span class="count">${row.count}</span>
       ${renderCategoryBadge(context, row, active)}
@@ -104,7 +114,7 @@ function renderName(context: GridContext, row: PropertyRow): TemplateResult {
             id=${getLabelId(row)}
             dir="auto"
             title=${row.label}
-            >${row.label}</span
+            >${renderLabel(context, row.label)}</span
           >`
     }
     ${renderBadges(context, row)}${renderRowDescription(context, row)}
@@ -226,7 +236,7 @@ function renderValue(
     <div class="line">
       ${renderStruck(context, row)}${renderEditor(context, row, tab)}${renderActions(context, row, tab)}
     </div>
-    ${renderUnder(context, row)}
+    ${renderControls(context, row)} ${renderUnder(context, row)}
     ${row.message ? renderError(context, row) : nothing}
     ${conflict ? renderConflict(context, row) : nothing}
     ${sourceHooks.get(context.host)?.render(context, row)}

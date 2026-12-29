@@ -1,4 +1,5 @@
 /** The rows to show: which properties, in what order and with what state. */
+import { formatFolded } from './search-match.js';
 import { getResettableKeys } from './unset.js';
 import { isFiltering, isListed } from './modified-filter.js';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
@@ -159,23 +160,24 @@ function createChildRows(options: RowOptions, parent: Parent): PropertyRow[] {
 
 type SearchOptions = WarPropertyGrid['searchOptions'];
 
-const formatFolded = (text: string, caseSensitive?: boolean) => {
-  const plain = text.normalize('NFD').replace(/\p{M}/gu, '');
-  return caseSensitive ? plain : plain.toLowerCase();
-};
-
 function isMatch(
   row: PropertyRow,
   term: string,
-  { caseSensitive, descriptions = true }: SearchOptions = {},
+  options: SearchOptions = {},
+  locale = 'en',
 ): boolean {
-  const scalar = formatScalar(row.value);
-  return [
-    row.label,
-    String(resolveKey(row.path.at(-1)!)),
-    (descriptions && row.descriptor.description) || '',
-    scalar,
-  ].some((part) => formatFolded(part, caseSensitive).includes(term));
+  if (options.matcher) return options.matcher(row.path.join('.'), term);
+  const { matchFields, descriptions = true } = options;
+  const parts = {
+    label: row.label,
+    identifier: String(resolveKey(row.path.at(-1)!)),
+    description: (descriptions && row.descriptor.description) || '',
+    value: formatScalar(row.value),
+  };
+  const wanted = formatFolded(term, locale, options);
+  return (matchFields ?? (Object.keys(parts) as (keyof typeof parts)[])).some(
+    (name) => formatFolded(parts[name], locale, options).includes(wanted),
+  );
 }
 
 /** A value that is one of its own parents: it opens a level at a time. */
@@ -220,7 +222,8 @@ function createBranch(
   row: PropertyRow,
   term: string,
 ): PropertyRow[] {
-  const matched = !term || isMatch(row, term, options.host.searchOptions);
+  const matched =
+    !term || isMatch(row, term, options.host.searchOptions, options.locale);
   const found = matched && (options.all || isListed(options.host, row));
   const searching =
     Boolean(term) || (!options.all && isFiltering(options.host));
@@ -267,9 +270,7 @@ export function createRows(options: RowOptions): GridRow[] {
     readOnly: false,
     ancestors: new Map(state.targets.map((target) => [target, []])),
   };
-  const term = options.all
-    ? ''
-    : formatFolded(host.search.trim(), host.searchOptions?.caseSensitive);
+  const term = options.all ? '' : host.search.trim();
   const top = createChildRows(options, root);
   const groups = top
     .map((row) => createBranch(options, root, row, term))
@@ -280,7 +281,8 @@ export function createRows(options: RowOptions): GridRow[] {
     : getPinnedFirst(pins, groups).flat();
   const computed = createComputedRows(options).filter(
     (row) =>
-      (!term || isMatch(row, term, options.host.searchOptions)) &&
+      (!term ||
+        isMatch(row, term, options.host.searchOptions, options.locale)) &&
       (options.all || isListed(host, row)),
   );
   return [...listed, ...computed];

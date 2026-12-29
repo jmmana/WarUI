@@ -150,7 +150,9 @@ const formatResults = (
 ): readonly WarPropertyValidationResult[] =>
   [found || []]
     .flat()
-    .map((one) => (typeof one === 'string' ? { message: one } : one));
+    .map((one) => (typeof one === 'string' ? { message: one } : one))
+    // A keyed message has no text here: the row message translates it.
+    .filter((one) => 'message' in one);
 
 /** All the validator of a property says, warnings included. */
 export function getValidationResults(
@@ -178,7 +180,13 @@ export function getValueMessage(
   if (broken) return formatMessage(value, descriptor, label) ?? broken;
   if (!descriptor.validate) return '';
   try {
-    const results = formatResults(descriptor.validate(value, object));
+    const found = descriptor.validate(value, object);
+    // A `{ key, params }` is a message to translate, not a result.
+    if (found && typeof found === 'object' && 'key' in found)
+      return text(found.key, found.params);
+    if (typeof found === 'string' && found)
+      devWarn('war-property-grid', 'A validator returned a literal message.');
+    const results = formatResults(found);
     return results.find((one) => one.severity !== 'warning')?.message ?? '';
   } catch {
     return text('propertyGridInvalid');

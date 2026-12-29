@@ -9,6 +9,7 @@ import {
   type EditorProps,
 } from '../editor-render.js';
 import { getState } from '../grid-state.js';
+import { getDirection } from '../value-direction.js';
 import { closeGroup, openGroup, setStepLabel } from '../history.js';
 import { closeMerge } from '../history-merge.js';
 import type { WarPropertyEditor } from '../property-grid-types.js';
@@ -25,7 +26,8 @@ function renderMultiline(props: EditorProps): TemplateResult {
   return html`<textarea
     part="editor"
     rows="3"
-    dir="auto"
+    dir=${getDirection(row, 'auto')}
+    lang=${ifDefined(row.descriptor.valueLang)}
     tabindex=${tab}
     aria-label=${row.label}
     aria-labelledby=${props.labelId}
