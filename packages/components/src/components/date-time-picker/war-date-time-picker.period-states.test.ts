@@ -92,7 +92,7 @@ describe('war-date-time-picker terminal views and period states', () => {
     const el = await mount({
       viewDate: march(),
       isMonthDisabled: (date) => date.getUTCMonth() === 1 && { disabled: true, reason: 'Sold out' },
-    } as Partial<WarDateTimePicker>);
+    });
     const cell = cells(el)[1]!;
     expect(cell.getAttribute('aria-disabled')).toBe('true');
     expect(cell.title).toBe('Sold out');
