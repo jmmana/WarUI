@@ -1,8 +1,9 @@
 /** Controller of the Example / Demo tabs (DOCS-A03): selection, keys, deep links and stable height. */
 import {
-  TAB_STORAGE_KEY,
+  decodeHash,
   findNextIndex,
   readHashView,
+  TAB_STORAGE_KEY,
   type DocsView,
 } from './tabs-model.js';
 import { wireActions } from './tabs-toolbar.js';
@@ -72,7 +73,7 @@ function wireTabs(box: HTMLElement): void {
 
 /** Follows the hash: opens its tab under the header, rewriting the old names. */
 function followHash(box: HTMLElement, onLoad: boolean): void {
-  const id = decodeURIComponent(location.hash.slice(1));
+  const id = decodeHash(location.hash);
   const view = readHashView(id);
   if (!view) {
     const panel = id ? document.getElementById(id) : null;

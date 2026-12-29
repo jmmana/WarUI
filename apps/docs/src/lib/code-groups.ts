@@ -35,6 +35,8 @@ export function codeGroups(
     const raw = example.files?.[key] ?? [
       { name: defaultName[key], code: example.sources[key] },
     ];
+    // A framework without any code has no block: the viewer says so instead.
+    if (!raw.some((file) => file.code)) continue;
     const files = raw.map((file) => ({
       ...file,
       lang: langOf(file.name, file.code),

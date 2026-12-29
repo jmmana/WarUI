@@ -1,5 +1,6 @@
 ---
 import CodeViewer from '../../../components/CodeViewer.astro';
+import { codeGroups } from '../../../lib/code-groups.js';
 import CriteriaList from '../../../components/CriteriaList.astro';
 import DocsTabs from '../../../components/tabs/DocsTabs.astro';
 import TabAction from '../../../components/tabs/TabAction.astro';
@@ -92,7 +93,7 @@ const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : u
     <DocsTabs>
       {example && (
         <Fragment slot="actions-example">
-          <TabAction action="copy" label="Copy" name="Copy source" />
+          {codeGroups(example).length > 0 && <TabAction action="copy" label="Copy" name="Copy source" />}
         </Fragment>
       )}
       {example && (
@@ -104,7 +105,7 @@ const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : u
       )}
       <Fragment slot="example">
           {example ? (
-            <CodeViewer example={example} />
+            <CodeViewer example={example} module={example.module} />
           ) : (
             <p class="placeholder">The source appears here when this feature ships.</p>
           )}
