@@ -126,4 +126,25 @@ describe('war-date-time-picker terminal views and period states', () => {
     expect(today.shadowRoot!.querySelector('[data-today]')).toBeNull();
     expect(today.shadowRoot!.querySelector('[aria-current=date]')).not.toBeNull();
   });
+
+  it('F06: startView opens each time, clamps to minView and falls back', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    for (const startView of ['day', 'month', 'quarter', 'year', 'decade'] as const) {
+      const el = await mount({ mode: 'date', startView, showQuarterView: true });
+      expect(el.getView()).toBe(startView);
+      el.setView('month');
+      el.hide();
+      el.show();
+      await el.updateComplete;
+      expect(el.getView()).toBe(startView);
+      const grid = el.shadowRoot!.querySelector('[role=grid]')!;
+      expect(grid.getAttribute('aria-description')!.toLowerCase()).toBe(`${startView} view`);
+      expect(grid.getAttribute('aria-label')).toBeTruthy();
+    }
+    const low = await mount({ mode: 'date', minView: 'month', startView: 'day' });
+    expect(low.getView()).toBe('month');
+    const bad = await mount({ mode: 'date', startView: 'nope' } as never);
+    expect(bad.getView()).toBe('day');
+    expect(warn).toHaveBeenCalled();
+  });
 });

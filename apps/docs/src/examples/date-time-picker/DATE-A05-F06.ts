@@ -1,8 +1,6 @@
 import {
-  check,
   pickerExample,
   select,
-  text,
 } from '../../lib/datetime-example.js';
 
 export default pickerExample({
@@ -14,6 +12,7 @@ export default pickerExample({
     select('startView', 'startView', 'month', [
       'day',
       'month',
+      'quarter',
       'year',
       'decade',
     ]),
@@ -29,7 +28,7 @@ export default pickerExample({
   attributes: [['variant', 'inline']],
   props: (v) => ({
     valueType: 'date',
-    ...{ mode: 'date', startView: v.startView },
+    ...{ mode: 'date', startView: v.startView, showQuarterView: true },
   }),
   setup(h, v) {
     void v;

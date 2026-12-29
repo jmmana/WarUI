@@ -162,6 +162,7 @@ export function renderDaysGrid(host: DateTimePickerHost, month: number, multiple
   return html`<div
     role="grid"
     aria-label=${handleHeaderText(host, month)}
+    aria-description=${host.getUi('dayView', 'Day view')}
     aria-multiselectable=${ifDefined(getMultiple(host) ? 'true' : undefined)}
     aria-keyshortcuts=${ifDefined(getMultiple(host) && host.modifierSelection ? 'Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown Control+Space' : undefined)}
     @keydown=${host.onGridKey}
@@ -186,6 +187,7 @@ export function renderCells(host: DateTimePickerHost) {
     data-columns=${ifDefined(host.view === 'month' || columns !== 4 ? columns : undefined)}
     role="grid"
     aria-label=${handlePeriodTitle(host)}
+    aria-description=${host.getUi(`${host.view}View`, `${host.view[0]!.toUpperCase()}${host.view.slice(1)} view`)}
     aria-multiselectable=${ifDefined(getMultiplePeriods(host) ? 'true' : undefined)}
     class="cells"
     @keydown=${host.onGridKey}
