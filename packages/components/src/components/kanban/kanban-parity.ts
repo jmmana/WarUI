@@ -8,7 +8,8 @@ export interface KanbanParityRow {
   readonly keyboard: string;
 }
 
-const PARITY: readonly (readonly [string, KanbanCommandId | string])[] = [
+/** Each pointer action with its command, or with the keys that do it. */
+const PARITY: readonly (readonly [string, string])[] = [
   ['Click a card', 'card.open'],
   ['Double-click a title', 'card.edit'],
   ['Drag a card', 'card.lift'],
@@ -50,14 +51,13 @@ export function auditKanbanParity(board: WarKanban): () => void {
     development: boolean;
   };
   if (!development) return () => undefined;
-  const add = board.addEventListener;
-  board.addEventListener = function (
+  const listen = function (
     this: WarKanban,
     type: string,
     listener: EventListenerOrEventListenerObject,
     options?: boolean | AddEventListenerOptions,
   ): void {
-    add.call(this, type, listener, options);
+    HTMLElement.prototype.addEventListener.call(this, type, listener, options);
     queueMicrotask(() => {
       const known = board.keyboard?.commands ?? [];
       if (!POINTER_EVENT.test(type) || known.some((c) => c.pointer === type))
@@ -72,8 +72,7 @@ export function auditKanbanParity(board: WarKanban): () => void {
         }),
       );
     });
-  } as WarKanban['addEventListener'];
-  return () => {
-    board.addEventListener = add;
   };
+  Object.assign(board, { addEventListener: listen });
+  return () => void Reflect.deleteProperty(board, 'addEventListener');
 }

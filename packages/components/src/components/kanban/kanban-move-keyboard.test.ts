@@ -27,7 +27,7 @@ const press = async (board: WarKanban, id: string, key: string) => {
   await new Promise((resolve) => setTimeout(resolve, 0));
 };
 const getOrder = (board: WarKanban) =>
-  board.cards.map((item) => `${item.id}:${item.columnId}`).join(' ');
+  board.cards.map((item) => `${item.id}:${String(item.columnId)}`).join(' ');
 
 it('draws the chosen placeholder and marks the target column of a move', async () => {
   const board = await mount();
