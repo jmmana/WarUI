@@ -74,6 +74,9 @@ export abstract class PropertyGridOptions extends PropertyGridHelpOptions {
    * @ignore
    */
   declare onPropertyChange: ((record: ChangeRecord) => void) | undefined;
+  /** How the search matches: `caseSensitive` off and `descriptions` on. */
+  declare searchOptions:
+    import('./api-types.js').WarPropertyApiState['searchOptions'] | undefined;
   /**
    * The host owns `value`: the grid only proposes changes, in
    * `war-value-change`, and shows what `value` holds.

@@ -122,6 +122,9 @@ export type {
   WarPropertySortModeName,
   WarPropertySorting,
 } from './sort-types.js';
+export type * from './api-event-types.js';
+export type * from './api-types.js';
+export type { WarPropertyGridApi } from './create-property-grid-api.js';
 export type {
   WarPropertyGridState,
   WarPropertySetStateOptions,
