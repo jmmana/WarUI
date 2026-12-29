@@ -64,6 +64,9 @@ export interface ZoomDrag {
   /** Where it started, in client px. */
   x: number;
   from: Span;
+  /** The same of a drag that also moves or bands the y axis. */
+  y?: number;
+  yFrom?: [number, number];
   svg: SVGSVGElement;
   isMoved: boolean;
   /** Removes what listens while the press lasts. */

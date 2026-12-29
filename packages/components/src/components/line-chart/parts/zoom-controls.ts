@@ -18,6 +18,7 @@ import { applyRangeInputs } from './zoom-inputs.js';
 import { applyPresets } from './zoom-presets.js';
 import { applyNavigator } from './zoom-navigator.js';
 import { applyTouch } from './zoom-touch.js';
+import { applyWheelY, getWheelAxes } from './zoom-y.js';
 
 const styles = css`
   .zoom-reset {
@@ -87,6 +88,9 @@ function handleWheel(chart: LineChartHost, event: WheelEvent): void {
   // Lines and pages, as pixels.
   const unit = [1, 100 / 3, 100][event.deltaMode] ?? 1;
   const [dx, dy] = [event.deltaX * unit, event.deltaY * unit];
+  const axes = getWheelAxes(chart, event);
+  if (axes.y && applyWheelY(chart, event, unit)) event.preventDefault();
+  if (!axes.x) return;
   const box = getOrigin(event).closest('svg')!.getBoundingClientRect();
   const { left, width: pw } = chart.plotBox;
   const k = box.width ? chart.chartWidth / box.width : 1;

@@ -3,6 +3,7 @@ import type { LineChartHost } from '../line-chart-host.js';
 import type { WarLineChartBoxZoomDetail } from '../line-chart-zoom-types.js';
 import { applyUserSpan } from './zoom-apply.js';
 import { getShownWindow, type ZoomDrag } from './zoom-state.js';
+import { applyYZoom, getYRange, getYShare, isZoomAxis } from './zoom-y.js';
 
 /** The ends of a band in px of the drawing, held inside the plot, in order. */
 export function getBoxEnds(
@@ -19,6 +20,17 @@ export function getBoxEnds(
   return [from, to];
 }
 
+/** The top and bottom of a band, as shares of the plot from its bottom. */
+function getBoxHeights(
+  chart: LineChartHost,
+  drag: ZoomDrag,
+  clientY: number | undefined,
+): [number, number] | undefined {
+  if (drag.y === undefined || clientY === undefined) return undefined;
+  const [a, b] = [drag.y, clientY].map((y) => getYShare(chart, drag.svg, y));
+  return [Math.min(a!, b!), Math.max(a!, b!)];
+}
+
 /** Removes the band. */
 export function applyBoxRemoval(chart: LineChartHost): void {
   chart.renderRoot.querySelector('.zoom-box')?.remove();
@@ -29,6 +41,7 @@ export function renderBox(
   chart: LineChartHost,
   drag: ZoomDrag,
   [from, to]: [number, number],
+  clientY?: number,
 ): void {
   const frame = chart.renderRoot.querySelector<HTMLElement>('.frame');
   if (!frame) return;
@@ -46,12 +59,13 @@ export function renderBox(
   const svgBox = drag.svg.getBoundingClientRect();
   const frameBox = frame.getBoundingClientRect();
   const k = svgBox.width ? svgBox.width / chart.chartWidth : 1;
-  const { top, height } = chart.plotBox;
+  const { top, height } = chart.plotBox as { top: number; height: number };
+  const [low, high] = getBoxHeights(chart, drag, clientY) ?? [0, 1];
   Object.assign(band.style, {
     left: `${svgBox.left - frameBox.left + from * k}px`,
-    top: `${svgBox.top - frameBox.top + top * k}px`,
+    top: `${svgBox.top - frameBox.top + (top + (1 - high) * height) * k}px`,
     width: `${(to - from) * k}px`,
-    height: `${height * k}px`,
+    height: `${(high - low) * height * k}px`,
   });
 }
 
@@ -60,8 +74,22 @@ export function applyBoxZoom(
   chart: LineChartHost,
   drag: ZoomDrag,
   [from, to]: [number, number],
+  clientY?: number,
 ): void {
-  if (to - from < (chart.zoom?.box?.minSize ?? 8)) return;
+  const least = chart.zoom?.box?.minSize ?? 8;
+  const tall = getBoxHeights(chart, drag, clientY);
+  const isAcross = isZoomAxis(chart, 'x');
+  if (isAcross && to - from < least) return;
+  if (tall) {
+    const [low, high] = tall;
+    if ((high - low) * (chart.plotBox.height as number) < least) return;
+    // Around the middle of the band, as it was when the press began.
+    const [min, max] = drag.yFrom ?? getYRange(chart);
+    const [now, top] = getYRange(chart);
+    const middle = min + ((low + high) / 2) * (max - min);
+    applyYZoom(chart, high - low, (middle - now) / (top - now));
+    if (!isAcross) return;
+  }
   const { left, width } = chart.plotBox;
   const [start, end] = drag.from;
   const getShare = (x: number) => start + ((x - left) / width) * (end - start);

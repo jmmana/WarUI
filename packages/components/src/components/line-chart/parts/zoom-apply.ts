@@ -19,10 +19,12 @@ import {
   getZoomState,
   isOtherSpan,
 } from './zoom-state.js';
+import { applyYReset, isYZoomed, isZoomable } from './zoom-y.js';
 
 /** True when the window differs from the one a reset restores. */
 export function isZoomed(chart: LineChartHost): boolean {
   const { axis } = getZoomState(chart);
+  if (axis && isYZoomed(chart)) return true;
   return (
     !!axis &&
     isOtherSpan(getSpan(chart, axis, chart.viewport), getResetSpan(chart, axis))
@@ -85,6 +87,7 @@ export function applyUserSpan(
 ): boolean {
   const state = getZoomState(chart);
   const axis = state.axis!;
+  if (!isZoomable(chart, 'x')) return false;
   const limits = getSpanLimits(chart, axis, chart.viewport);
   const before = getSpan(chart, axis, chart.viewport);
   const span = getClampedSpan(next, limits, anchor);
@@ -105,7 +108,12 @@ export function applyReset(chart: LineChartHost): void {
   if (!isZoomed(chart)) return;
   const isFull = chart.zoom?.resetTarget === 'full';
   const next = isFull ? { ...chart.viewport, x: undefined } : state.initial;
-  applyViewport(chart, next, 'reset');
+  const isX = isOtherSpan(
+    getSpan(chart, state.axis!, chart.viewport),
+    getResetSpan(chart, state.axis!),
+  );
+  applyYReset(chart);
+  if (isX) applyViewport(chart, next, 'reset');
   chart.emit('zoom-reset', {});
   state.limit = undefined;
   applyZoomAnnouncement(chart);

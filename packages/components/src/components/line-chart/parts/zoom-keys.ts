@@ -5,6 +5,7 @@ import type { WarLineChartZoomAction } from '../line-chart-zoom-types.js';
 import { applyReset, applyUserSpan, isZoomed } from './zoom-apply.js';
 import { getSpan, getZoomState } from './zoom-state.js';
 import type { Span } from './zoom-window.js';
+import { applyYZoom, isZoomAxis } from './zoom-y.js';
 
 type Bindings = Record<WarLineChartZoomAction, readonly string[]>;
 
@@ -103,6 +104,24 @@ function applyActiveInView(chart: LineChartHost): void {
   if (share < from - 1e-9 || share > to + 1e-9) chart.active = undefined;
 }
 
+/** Shift with up or down zooms y; `+` and `-` do when only y is zoomed. */
+function applyYKey(chart: LineChartHost, event: KeyboardEvent): boolean {
+  if (event.ctrlKey || event.metaKey || event.altKey) return false;
+  if (!isZoomAxis(chart, 'y')) return false;
+  const { key, shiftKey } = event;
+  const isOnlyY = chart.zoom!.mode === 'y';
+  const isIn =
+    (shiftKey && key === 'ArrowUp') || (isOnlyY && '+='.includes(key));
+  const isOut =
+    (shiftKey && key === 'ArrowDown') || (isOnlyY && '-_'.includes(key));
+  if (!isIn && !isOut) return false;
+  event.preventDefault();
+  event.stopPropagation();
+  const keep = 1 - (chart.zoom!.keyboard?.zoomStep ?? 0.25);
+  applyYZoom(chart, isIn ? keep : 1 / keep);
+  return true;
+}
+
 /** Acts on a key of the zoom; other keys reach the chart. */
 export function handleZoomKey(
   chart: LineChartHost,
@@ -112,6 +131,7 @@ export function handleZoomKey(
   if (!state.axis || !isKeyboardZoom(chart)) return;
   const origin = event.composedPath()[0] as Element;
   if (origin.closest('input,textarea,select,[contenteditable]')) return;
+  if (applyYKey(chart, event)) return;
   const action = getAction(chart, event);
   // With nothing to reset, `0` and Escape keep their other meanings.
   if (!action || (action === 'reset' && !isZoomed(chart))) return;

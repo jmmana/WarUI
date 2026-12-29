@@ -37,6 +37,8 @@ export interface WarLineChartPan {
   overscroll?: number;
   /** Fingers that pan on a touch screen; touch does not pan until set. */
   touchFingers?: 1 | 2;
+  /** The axes a drag moves; `x` by default. */
+  mode?: 'x' | 'y' | 'xy';
 }
 
 /**
@@ -69,6 +71,8 @@ export interface WarLineChartWheel {
   hint?: boolean;
   /** Replaces the built-in hint text. */
   hintText?: string;
+  /** While this key is held the wheel zooms the y axis. */
+  modifierAxis?: 'shift' | 'alt';
 }
 
 /** A button of the zoom toolbar. */
@@ -159,6 +163,10 @@ export interface WarLineChartZoom {
   /** A "Reset zoom" button while the window differs from the reset target. */
   resetButton?: boolean;
   resetOnDoubleClick?: boolean;
+  /** The axes zooming changes; `x` by default. */
+  mode?: 'x' | 'y' | 'xy';
+  /** A wheel over an axis zooms only that axis. */
+  axisHoverMode?: boolean;
   /** `initial` restores the `viewport` the app set; `full` shows all data. */
   resetTarget?: 'initial' | 'full';
   keyboard?: WarLineChartZoomKeyboard;

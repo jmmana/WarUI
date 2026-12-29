@@ -84,6 +84,8 @@ export interface WarLineChartYAxis extends WarLineChartValuePosition {
   min?: number;
   max?: number;
   includeZero?: boolean;
+  /** `false` keeps zooming and panning off this axis. */
+  zoomable?: boolean;
   tickCount?: number;
   labels?: LabelOptions & {
     /** Gap between the tick marks and the labels, in pixels. */
@@ -165,6 +167,8 @@ export type WarLineChartTimeUnit =
 export interface WarLineChartXAxis extends WarLineChartCategoryPosition {
   /** `time` spaces points by their instant; x values are Dates, ISO texts or epoch milliseconds. */
   type?: 'category' | 'time';
+  /** `false` keeps zooming and panning off this axis. */
+  zoomable?: boolean;
   /** Reads an x value of a time axis; `undefined` leaves the record out. */
   parse?: (value: unknown) => Date | number | string | undefined;
   /** IANA zone, `local` or `UTC` (default) the ticks and labels are written in. */
