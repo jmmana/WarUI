@@ -1,8 +1,5 @@
 /** The metadata that describes a property, and the editor contract. */
-import type {
-  WarPropertyFormatFields,
-  WarPropertyKeyedMessage,
-} from './language-types.js';
+import type { WarPropertyFormatFields } from './language-types.js';
 import type { WarPropertyAsyncSetter } from './history-types.js';
 import type {
   WarPropertyBindingMode,
