@@ -42,7 +42,7 @@ export function setEditorError(input: HTMLInputElement, reason?: string): void {
   const error = input.ownerDocument.createElement('span');
   error.id = ERROR_ID;
   error.textContent = reason;
-  error.style.cssText = 'display:block; color:var(--war-color-danger, #b3261e)';
+  error.style.cssText = 'display:block; color:var(--war-color-danger)';
   input.after(error);
   input.setAttribute('aria-invalid', 'true');
   input.setAttribute('aria-describedby', ERROR_ID);

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getKanbanApi } from './kanban-api.js';
-import type { KanbanApiOptions } from './api-types.js';
+import type { KanbanApiHandler, KanbanApiOptions } from './api-types.js';
 import {
   columns,
   createAdapter,
@@ -80,7 +80,7 @@ describe('kanban API: what a veto leaves on screen', () => {
   });
 
   it('keeps a column with cards only when asked to', async () => {
-    const onCancel = vi.fn();
+    const onCancel = vi.fn<KanbanApiHandler>();
     const { board, api } = await setup(
       { editable: true },
       { keepNonEmptyColumns: true },
@@ -120,11 +120,12 @@ describe('kanban API: what a veto leaves on screen', () => {
   });
 
   it('says refreshFailed when the adapter cannot load', async () => {
-    const adapter = createAdapter();
+    const loadColumns = vi.fn(() => Promise.resolve(columns));
+    const adapter = createAdapter({ loadColumns });
     const { board, api } = await setup({ cards: [], dataAdapter: adapter });
     const onFail = vi.fn();
     api.on('refreshFailed', onFail);
-    adapter.loadColumns.mockRejectedValue(new Error('down'));
+    loadColumns.mockRejectedValue(new Error('down'));
     expect((await api.refresh()).status).toBe('cancelled');
     await settle(board);
     expect(onFail).toHaveBeenCalledTimes(1);
