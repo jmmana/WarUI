@@ -2,6 +2,7 @@ export const VERSION = '0.0.0';
 export { motionCss } from './motion-css.js';
 export {
   badgeTokens,
+  codeThemes,
   colorScale,
   contrastRatio,
   contrastReport,
@@ -19,6 +20,7 @@ export {
   type BadgeToken,
   type BrandInput,
   type BrandTheme,
+  type CodeThemeName,
   type ColorPalette,
   type ContrastCheck,
   type ExportOptions,

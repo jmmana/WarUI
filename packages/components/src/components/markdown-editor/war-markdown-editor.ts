@@ -8,7 +8,11 @@ import { updateForm } from './markdown-editor-form.js';
 import { applyParseSchedule } from './markdown-editor-dialect.js';
 import { applyUpdateChanges } from './markdown-editor-update.js';
 import { applyViewRestore } from './markdown-editor-scroll.js';
-import { defineFeatures, loadClassFeature } from '../../base/features.js';
+import {
+  defineFeatures,
+  featureModule,
+  loadClassFeature,
+} from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { updateLayout } from './markdown-editor-layout.js';
 import { loadTypingFeature } from './markdown-editor-touch-load.js';
@@ -16,6 +20,7 @@ import { syncSource } from './markdown-editor-source.js';
 import { getMarkdownEditorHost } from './markdown-editor-host.js';
 import { getMarkdownEditorInternals } from './markdown-editor-internals.js';
 import type * as ViewsFeature from './features/views.js';
+import type * as ThemingFeature from './features/theming.js';
 import { mdStyles } from './md-styles.js';
 import { render as renderTemplate } from './markdown-editor-template.js';
 
@@ -95,6 +100,8 @@ export class WarMarkdownEditor extends MarkdownEditorNavigateBase {
   static override properties = {
     theme: { reflect: true },
     variant: { reflect: true },
+    previewTheme: { reflect: true, attribute: 'preview-theme' },
+    codeTheme: { reflect: true, attribute: 'code-theme' },
   };
 
   /** The colours: `auto` (the default) follows the page around the editor. */
@@ -102,6 +109,20 @@ export class WarMarkdownEditor extends MarkdownEditorNavigateBase {
   /** The frame: `default`, `bordered`, `borderless` or `elevated`. */
   declare variant:
     'default' | 'bordered' | 'borderless' | 'elevated' | undefined;
+  /** The prose style of the preview and rich panes. */
+  declare previewTheme:
+    'default' | 'github' | 'editorial' | 'compact' | undefined;
+  /** The code block colours; `auto` (the default) follows the theme. */
+  declare codeTheme:
+    'auto' | 'github-light' | 'github-dark' | 'monokai' | 'nord' | undefined;
+
+  /** The style sheet of `.preview` around getHtml(); empty until the theming code arrives (await updateComplete). */
+  getPreviewCSS(): string {
+    return (
+      featureModule<typeof ThemingFeature>(this, 'theming')?.getPreviewCSS(this) ??
+      ''
+    );
+  }
 
   static override styles = [WarElement.styles, ...mdStyles];
   /** Loaded when first needed; `markdown-editor/full` loads them up front. */

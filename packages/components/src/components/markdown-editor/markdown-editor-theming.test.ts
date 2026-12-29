@@ -1,3 +1,4 @@
+import { codeThemes, contrastRatio } from '@warlockcode/warui-themes';
 import { afterEach, expect, it } from 'vitest';
 import { mdMake } from './md-test-kit.js';
 import { mdTokenRules, mdVariantRules } from './md-styles-theming.js';
@@ -76,4 +77,22 @@ it('names every region as a shadow part', async () => {
       el.shadowRoot!.querySelector(`[part~="${part}"]`),
       part,
     ).not.toBeNull();
+});
+
+it('exports the preview look as a sheet of its own', async () => {
+  const el = await mdMake({ defaultValue: 'a' });
+  el.previewTheme = 'editorial';
+  el.codeTheme = 'nord';
+  await el.updateComplete;
+  const css = el.getPreviewCSS();
+  expect(el.getAttribute('preview-theme')).toBe('editorial');
+  expect(css).toContain('.preview pre');
+  expect(css).toContain('Georgia');
+  expect(css).toContain(codeThemes.nord.background);
+  expect(css).not.toContain(':host');
+});
+
+it('keeps every code theme at 4.5:1 or more', () => {
+  for (const { background, text } of Object.values(codeThemes))
+    expect(contrastRatio(text, background)).toBeGreaterThanOrEqual(4.5);
 });

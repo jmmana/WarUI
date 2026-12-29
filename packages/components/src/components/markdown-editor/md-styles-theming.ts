@@ -1,5 +1,10 @@
-import { themes } from '@warlockcode/warui-themes';
+import { codeThemes, themes } from '@warlockcode/warui-themes';
 import { unsafeCSS } from 'lit';
+import {
+  getCodeThemeRules,
+  getPreviewThemeRules,
+  mdPreviewThemeNames,
+} from './md-styles-preview-themes.js';
 
 /**
  * The `--war-md-*` tokens. Declared on the base, so a token set on the editor or
@@ -64,12 +69,12 @@ const TOKENS: ReadonlyArray<readonly [string, string, string]> = [
   ['token-quote', 'syntax-quote', 'var(--_muted)'],
 ];
 
-const declarations = TOKENS.map(
+export const mdTokenDeclarations = TOKENS.map(
   ([own, name, fallback]) => `--_${own}: var(--war-md-${name}, ${fallback});`,
 ).join('');
 
 export const mdTokenRules = unsafeCSS(`
-  .base { ${declarations} font-family: var(--war-md-font-sans, inherit); }
+  .base { ${mdTokenDeclarations} font-family: var(--war-md-font-sans, inherit); }
   .base .source, .base .hl {
     font-size: var(--war-md-font-size, var(--war-markdown-editor-font-size, 0.875rem));
   }
@@ -122,3 +127,17 @@ export const mdVariantRules = unsafeCSS(`
     box-shadow: var(--war-shadow-md, 0 0.25rem 0.75rem color-mix(in srgb, CanvasText 18%, transparent));
   }
 `);
+
+const PANES = ':is(.preview, .rich)';
+
+/** `previewTheme` and `codeTheme`, keyed on the attributes of the editor. */
+export const mdProseRules = unsafeCSS(
+  [
+    ...mdPreviewThemeNames.map((name) =>
+      getPreviewThemeRules(`:host([preview-theme='${name}']) ${PANES}`, name),
+    ),
+    ...Object.keys(codeThemes).map((name) =>
+      getCodeThemeRules(`:host([code-theme='${name}']) ${PANES}`, name),
+    ),
+  ].join(''),
+);

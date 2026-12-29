@@ -1,3 +1,4 @@
+import type { MarkdownEditorElement } from './markdown-editor-kit.js';
 import type { MarkdownSpec } from './markdown-editor-specs.js';
 
 const choices = (...values: string[]) =>
@@ -21,6 +22,21 @@ const partSkins = `
 .war-skin-glass::part(status-bar) { border-block-start: 1px dashed; }
 ::part(divider):hover, ::part(divider):active { background: Highlight; }
 `;
+
+/** Shows getHtml() styled by getPreviewCSS() alone, in a shadow root of its own. */
+function renderStandalone(element: MarkdownEditorElement) {
+  const doc = element.ownerDocument;
+  const host = doc.createElement('div');
+  host.dataset['role'] = 'standalone';
+  const page = doc.createElement('div');
+  page.className = 'preview';
+  page.innerHTML = element.getHtml();
+  const style = doc.createElement('style');
+  style.textContent = element.getPreviewCSS();
+  host.attachShadow({ mode: 'open' }).append(style, page);
+  element.parentElement?.querySelector('[data-role="standalone"]')?.remove();
+  element.after(host);
+}
 
 /** The CSS a page would write for the tokens the editor carries now. */
 const tokenCss = (element: HTMLElement) =>
@@ -98,6 +114,29 @@ export const markdownSpecsA22: Record<string, MarkdownSpec> = {
         style.textContent = partSkins;
         element.ownerDocument.head.append(style);
       },
+    },
+  ],
+  'MARK-A22-F05': [
+    'Preview and Code Themes',
+    '`preview-theme` styles the prose (`default`, `github`, `editorial`, `compact`) and `code-theme` the code blocks (`auto`, `github-light`, `github-dark`, `monokai`, `nord`). `getPreviewCSS()` returns the same look for the HTML of `getHtml()`: the second box uses only those two.',
+    {
+      attributes: [['mode', 'preview']],
+      controls: [
+        select('preview-theme', 'default', 'github', 'editorial', 'compact'),
+        select(
+          'code-theme',
+          'auto',
+          'github-light',
+          'github-dark',
+          'monokai',
+          'nord',
+        ),
+      ],
+      apply: (element, values) => {
+        for (const name of ['preview-theme', 'code-theme'])
+          element.setAttribute(name, String(values[name]));
+      },
+      actions: { 'Render without the editor': renderStandalone },
     },
   ],
 };
