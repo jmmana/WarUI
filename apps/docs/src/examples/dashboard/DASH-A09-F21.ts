@@ -1,33 +1,37 @@
-import { liveDashboard } from '../../lib/dashboard-live.js';
+import { createDashboardEditing } from '@warlockcode/warui/components/dashboard-layout/dashboard-editing';
+import { liveDashboard, sampleItems } from '../../lib/dashboard-live.js';
 
 export default liveDashboard(
   'DASH-A09-F21',
   'Lock and mode serialization',
-  'The state of the layout, locks and mode can be saved as JSON and restored later.',
+  'serialize gives the layout with its lock flags, and the mode if asked; restore reads it back.',
   {
     attributes: { editable: '' },
-    code: 'const state = el.getResponsiveState(true);\nel.setResponsiveState(state);',
-    async setup({ s, log, button }) {
-      let saved = '';
-      button('Save', () => {
-        saved = JSON.stringify({
-          mode: s.mode,
-          state: s.getResponsiveState(true),
-          items: s
-            .getLayout()
-            .map((p) => ({ id: p.id, locked: p.locked ?? false })),
-        });
-        log(saved.slice(0, 100));
+    items: sampleItems().map((panel, i) => ({
+      ...panel,
+      ...[{ static: true }, { locked: true }][i],
+    })),
+    code: "import { createDashboardEditing } from '@warlockcode/warui/components/dashboard-layout/dashboard-editing';\n\nconst editing = createDashboardEditing(el);\nconst data = JSON.stringify(editing.serialize({ includeMode: true }));\nediting.restore(data);",
+    async setup({ s, doc, button, toggle }) {
+      const editing = createDashboardEditing(s, { lockIndicator: {} });
+      const box = doc.createElement('textarea');
+      box.setAttribute('aria-label', 'Layout JSON');
+      box.rows = 8;
+      box.cols = 60;
+      const alert = doc.createElement('p');
+      alert.setAttribute('role', 'alert');
+      s.before(box, alert);
+      let includeMode = false;
+      toggle('Include mode', false, (on) => {
+        includeMode = on;
       });
-      button('Move orders', () => {
-        s.moveItem('orders', 4, 4);
+      button('Export', () => {
+        box.value = JSON.stringify(editing.serialize({ includeMode }), null, 1);
       });
-      button('Restore', () => {
-        if (!saved) return;
-        const data = JSON.parse(saved);
-        s.setResponsiveState(data.state);
-        s.setMode(data.mode);
-        log('restored ' + s.setResponsiveState(data.state));
+      button('Move traffic', () => s.moveItem('traffic', 8, 4));
+      button('Import', () => {
+        const result = editing.restore(box.value);
+        alert.textContent = result.ok ? '' : `Not imported: ${result.error}`;
       });
     },
   },
