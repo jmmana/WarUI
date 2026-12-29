@@ -26,9 +26,13 @@ export function getFootnoteMarks(text: string): MarkdownEditorFootnoteMark[] {
   let offset = 0;
   text.split('\n').forEach((line, index) => {
     const edge = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
-    if (edge && (!fence || edge.startsWith(fence))) fence = fence ? '' : edge;
+    // A fence is closed by one at least as long, with nothing after it.
+    const isEdge = fence
+      ? edge?.startsWith(fence) && line.trim() === edge
+      : edge;
+    if (isEdge) fence = fence ? '' : edge!;
     else if (!fence) {
-      const visible = line.replace(/`[^`]*`/g, (code) =>
+      const visible = line.replace(/(`+)(?:(?!\1)[\s\S])+\1/g, (code) =>
         ' '.repeat(code.length),
       );
       for (const found of visible.matchAll(/\[\^([^\]\s]+)\](:?)/g))
@@ -51,22 +55,17 @@ export function getFootnoteProblems(
   text: string,
 ): MarkdownEditorFootnoteProblem[] {
   const marks = getFootnoteMarks(text);
-  return marks.flatMap((mark) => {
-    const hasOther = marks.some(
-      (other) =>
-        other.label === mark.label && other.isDefinition !== mark.isDefinition,
-    );
-    return hasOther
-      ? []
-      : [
-          {
-            ...mark,
-            kind: mark.isDefinition
-              ? ('unused' as const)
-              : ('missing' as const),
-          },
-        ];
-  });
+  const getKey = (label: string, isDefinition: boolean) =>
+    `${isDefinition} ${label}`;
+  const present = new Set(
+    marks.map((mark) => getKey(mark.label, mark.isDefinition)),
+  );
+  return marks
+    .filter((mark) => !present.has(getKey(mark.label, !mark.isDefinition)))
+    .map((mark) => ({
+      ...mark,
+      kind: mark.isDefinition ? ('unused' as const) : ('missing' as const),
+    }));
 }
 
 /** The mark under the caret, else the first one on the caret's line. */

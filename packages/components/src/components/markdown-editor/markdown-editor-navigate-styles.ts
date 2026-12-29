@@ -41,4 +41,7 @@ export const navigateStyles = css`
     align-items: center;
     gap: 0.5rem;
   }
+  .goto-error {
+    color: var(--war-color-danger);
+  }
 `;

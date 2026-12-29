@@ -78,12 +78,15 @@ function applyAnchorScroll(
   anchor: string,
   event: Event,
 ): void {
+  let decoded = anchor;
+  try {
+    decoded = decodeURIComponent(anchor);
+  } catch {
+    // A malformed escape is looked for as it is written.
+  }
   const target = [
     ...(editor.previewElement?.querySelectorAll<HTMLElement>('[id]') ?? []),
-  ].find(
-    (element) =>
-      element.id === anchor || element.id === decodeURIComponent(anchor),
-  );
+  ].find((element) => element.id === anchor || element.id === decoded);
   if (!target) return;
   event.preventDefault();
   if (!target.matches('a[href]')) target.tabIndex = -1;

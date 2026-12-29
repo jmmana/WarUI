@@ -8,6 +8,7 @@ const ENGLISH = {
   outlineInsert: 'Insert table of contents',
   gotoLabel: 'Go to line (1–{total})',
   gotoGo: 'Go',
+  gotoInvalid: 'Type a line from 1 to {total}, or line:column',
   gotoClose: 'Close go to line',
   footnoteProblems: 'Footnote problems',
   footnoteMissing: 'No definition for footnote {label}',

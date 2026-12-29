@@ -4,6 +4,8 @@ import type { MarkdownEditorHost } from './markdown-editor-host.js';
 export interface MarkdownEditorNavigateState {
   isGotoOpen: boolean;
   gotoValue: string;
+  /** The field holds no line of the document. */
+  isGotoInvalid: boolean;
   /** The source line, from 1, that the reader is at: the caret's or the top one. */
   line: number;
   /** Until when scrolling is the editor's own, after a jump, and says nothing about the reader. */
@@ -25,6 +27,7 @@ export function getNavigateState(
     state = {
       isGotoOpen: false,
       gotoValue: '',
+      isGotoInvalid: false,
       line: 1,
       focused: undefined,
       returnFocus: undefined,

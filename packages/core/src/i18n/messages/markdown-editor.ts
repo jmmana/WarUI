@@ -80,6 +80,7 @@ export const en = {
   markdownEditor_outlineInsert: 'Insert table of contents',
   markdownEditor_gotoLabel: 'Go to line (1–{total})',
   markdownEditor_gotoGo: 'Go',
+  markdownEditor_gotoInvalid: 'Type a line from 1 to {total}, or line:column',
   markdownEditor_gotoClose: 'Close go to line',
   markdownEditor_footnoteProblems: 'Footnote problems',
   markdownEditor_footnoteMissing: 'No definition for footnote {label}',
@@ -171,6 +172,8 @@ export const es = {
   markdownEditor_outlineInsert: 'Insertar índice',
   markdownEditor_gotoLabel: 'Ir a la línea (1–{total})',
   markdownEditor_gotoGo: 'Ir',
+  markdownEditor_gotoInvalid:
+    'Escriba una línea de 1 a {total}, o línea:columna',
   markdownEditor_gotoClose: 'Cerrar ir a la línea',
   markdownEditor_footnoteProblems: 'Problemas de notas al pie',
   markdownEditor_footnoteMissing: 'No hay definición para la nota {label}',

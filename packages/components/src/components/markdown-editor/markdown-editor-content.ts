@@ -1,5 +1,4 @@
 import type { MarkdownEditorHost } from './markdown-editor-host.js';
-import { mdSlug } from './md-parse.js';
 import {
   type MdContainerRenderer,
   mdOutline,
@@ -20,13 +19,13 @@ export function getOutline(
   editor: MarkdownEditorHost,
 ): WarMarkdownEditorOutlineEntry[] {
   const outline = mdOutline(editor.parsed, getRenderOptions(editor, false));
-  const lines = editor.text.split('\n');
+  // Where each line starts, counted once for all the headings.
+  const starts = [0];
+  for (const line of editor.text.split('\n'))
+    starts.push(starts[starts.length - 1]! + line.length + 1);
   const complete = (entries: WarMarkdownEditorOutlineEntry[]): void => {
     for (const entry of entries) {
-      entry.slug = entry.id || mdSlug(entry.text);
-      entry.offset = lines
-        .slice(0, entry.line - 1)
-        .reduce((sum, line) => sum + line.length + 1, 0);
+      entry.offset = starts[entry.line - 1]!;
       complete(entry.children);
     }
   };
