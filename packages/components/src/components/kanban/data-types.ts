@@ -105,3 +105,10 @@ export interface KanbanAdapterCallDetail {
   readonly method: keyof KanbanDataAdapter;
   readonly params: unknown;
 }
+
+/** Returns a new record with the value written; the same record changes nothing. */
+export type KanbanItemSetter<T> = (
+  record: never,
+  value: T,
+  context: { readonly field: string; readonly id: string },
+) => object;

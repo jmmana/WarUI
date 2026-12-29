@@ -8,7 +8,7 @@ import {
   handlePageShown,
   handlePagingReset,
 } from './data-paging.js';
-import { startRequest } from './data-requests.js';
+import { getColumnRequest } from './data-requests.js';
 import { getSignal, handleAbort, handleAdapterCall } from './data-save.js';
 import { getBoardText } from './kanban-text.js';
 import type { KanbanItemsQuery } from './data-types.js';
@@ -53,7 +53,7 @@ export async function loadColumnItems(
   host: KanbanHost,
   query: KanbanItemsQuery,
 ): Promise<void> {
-  const { signal, key, release } = startRequest(host, query);
+  const { signal, key, release } = getColumnRequest(host, query);
   const { columnId } = query;
   try {
     const loaded = await handleAdapterCall(

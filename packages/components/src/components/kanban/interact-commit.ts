@@ -2,6 +2,10 @@ import {
   DiagramHistory,
   type DiagramHistoryCommand,
 } from '@warlockcode/warui-core/diagram/history';
+import {
+  isColumnComputed,
+  isColumnSetterFailing,
+} from './data-accessors.js';
 import { isSortLocked } from './data-query.js';
 import type { KanbanHost } from './kanban-host.js';
 import type { KanbanCard, KanbanColumn } from './kanban-types.js';
@@ -75,6 +79,36 @@ function createHistory(host: KanbanHost): DiagramHistory {
   });
 }
 
+/** Returns why a move may not happen, as a message key. */
+function getMoveRefusal(
+  host: KanbanHost,
+  detail: object,
+):
+  | 'kanbanColumnBusy'
+  | 'kanbanColumnReadOnly'
+  | 'kanbanSortLocked'
+  | 'kanbanRejected'
+  | undefined {
+  const { fromColumnId, toColumnId = '' } = detail as {
+    fromColumnId?: string;
+    toColumnId?: string;
+  };
+  if (host.columnState?.[toColumnId] === 'loading') return 'kanbanColumnBusy';
+  if (fromColumnId !== toColumnId && isColumnComputed(host))
+    return 'kanbanColumnReadOnly';
+  const { cardId = '' } = detail as { cardId?: string };
+  if (
+    fromColumnId !== toColumnId &&
+    isColumnSetterFailing(host, cardId, toColumnId)
+  )
+    return 'kanbanRejected';
+  if (fromColumnId === toColumnId && isSortLocked(host))
+    return 'kanbanSortLocked';
+  if (host.onBeforeItemMove?.(detail as never) === false)
+    return 'kanbanRejected';
+  return undefined;
+}
+
 /** Offers a change to the app and, unless cancelled, applies it and records it for undo. */
 export function applyOfferedChange(
   host: KanbanHost,
@@ -84,36 +118,9 @@ export function applyOfferedChange(
 ): boolean {
   // A change the adapter cannot store is refused before the app hears of it.
   if (host.readOnly || !canSave(host, createChange(), 'after')) return false;
-  const target = (detail as { toColumnId?: string }).toColumnId;
-  if (name === 'card-move' && host.columnState?.[target!] === 'loading')
-    return emitRejection(
-      host,
-      'rejected',
-      getBoardText(host)('kanbanColumnBusy'),
-      detail,
-    );
-  const move = detail as { fromColumnId?: string };
-  if (
-    name === 'card-move' &&
-    move.fromColumnId === target &&
-    isSortLocked(host)
-  )
-    return emitRejection(
-      host,
-      'rejected',
-      getBoardText(host)('kanbanSortLocked'),
-      detail,
-    );
-  if (
-    name === 'card-move' &&
-    host.onBeforeItemMove?.(detail as never) === false
-  )
-    return emitRejection(
-      host,
-      'rejected',
-      getBoardText(host)('kanbanRejected'),
-      detail,
-    );
+  const refusal = name === 'card-move' && getMoveRefusal(host, detail);
+  if (refusal)
+    return emitRejection(host, 'rejected', getBoardText(host)(refusal), detail);
   const waits = emitChange(host, name, detail);
   if (!waits) return false;
   const change = createChange();

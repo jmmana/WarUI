@@ -69,3 +69,16 @@ export function setColumnLoading(
   };
   host.requestUpdate();
 }
+
+/** Gives the board its `setColumnLoading` method. */
+export function setLoadingControl(host: KanbanHost): void {
+  host.setColumnLoading = (columnId, isLoading) =>
+    setColumnLoading(host, columnId, isLoading);
+}
+
+/** Says on the board itself whether it is still loading. */
+export function setBoardBusy(host: KanbanHost): void {
+  host.renderRoot
+    .querySelector('[part="board"]')
+    ?.setAttribute('aria-busy', String(Boolean(host.loading)));
+}

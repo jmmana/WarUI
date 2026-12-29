@@ -135,6 +135,19 @@ function setPaging(host: KanbanHost): void {
   };
 }
 
+/** Returns what repeats the load that failed: the board's or one column's. */
+function createRetry(host: KanbanHost): (event: Event) => void {
+  return (event) => {
+    if (event.target !== host || !host.dataAdapter) return;
+    const { columnId, query } = (event as CustomEvent).detail as {
+      columnId?: string;
+      query?: KanbanItemsQuery;
+    };
+    if (columnId === undefined) void loadBoard(host);
+    else void loadColumnItems(host, query ?? { columnId });
+  };
+}
+
 /** Loads through the data adapter, repeats on Retry and stops with the board. */
 export function createController(host: KanbanHost): WarFeatureController {
   setRecordShape(host);
@@ -148,15 +161,7 @@ export function createController(host: KanbanHost): WarFeatureController {
     handlePageKey(host, event as KeyboardEvent);
   let adapter: KanbanDataAdapter | undefined;
   let isStopped = false;
-  const onRetry = (event: Event): void => {
-    if (event.target !== host || !host.dataAdapter) return;
-    const { columnId, query } = (event as CustomEvent).detail as {
-      columnId?: string;
-      query?: KanbanItemsQuery;
-    };
-    if (columnId === undefined) void loadBoard(host);
-    else void loadColumnItems(host, query ?? { columnId });
-  };
+  const onRetry = createRetry(host);
   return {
     hostConnected() {
       host.addEventListener('war-retry', onRetry);

@@ -2,6 +2,7 @@ import type { PropertyDeclarations } from 'lit';
 import { KanbanViewElement } from './kanban-view-element.js';
 import type { KanbanBoardChange } from './board-change.js';
 import type {
+  KanbanItemSetter,
   KanbanAbortedRequest,
   KanbanQuery,
   KanbanDataAdapter,
@@ -108,6 +109,24 @@ export class KanbanDataElement extends KanbanViewElement {
   /** Marks one column as loading, once the board code is here. */
   declare setColumnLoading: (columnId: string, isLoading: boolean) => void;
 
+  /** Read the app's records; with a setter they win over `fieldMap`, which must be set. */
+  declare getItemId: ((record: never) => string) | undefined;
+  declare getItemColumnId: ((record: never) => string) | undefined;
+  declare setItemColumnId: KanbanItemSetter<string> | undefined;
+  declare getItemOrder: ((record: never) => number | string) | undefined;
+  declare setItemOrder: KanbanItemSetter<number | string> | undefined;
+  declare getItemTitle: ((record: never) => string) | undefined;
+  /** `rank` moves only the moved card: it gets a rank between its neighbours. */
+  declare orderMode: 'index' | 'rank' | undefined;
+  declare rankGenerator:
+    | ((
+        before: number | string | undefined,
+        after: number | string | undefined,
+      ) => number | string)
+    | undefined;
+  declare onRankExhausted:
+    | ((columnId: string, ranks: { id: string; rank: number }[]) => void)
+    | undefined;
   /** `server` leaves search, labels and sort to the adapter. */
   declare queryMode: 'client' | 'server' | undefined;
   /** Set it to hold the query yourself; the board then only offers changes. */

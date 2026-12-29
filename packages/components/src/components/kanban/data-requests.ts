@@ -15,7 +15,7 @@ export interface ColumnRequest {
 }
 
 /** Starts the load of a column, aborting the one still running for it. */
-export function startRequest(
+export function getColumnRequest(
   host: KanbanHost,
   query: KanbanItemsQuery,
 ): ColumnRequest {

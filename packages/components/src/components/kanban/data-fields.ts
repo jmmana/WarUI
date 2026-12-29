@@ -1,4 +1,12 @@
 import { setOwned } from './data-access.js';
+import { getRecordValue, setRecordValue } from './data-accessors.js';
+import { getPathValue } from './data-paths.js';
+import {
+  getRankBetween,
+  getRankOrder,
+  isRankBetween,
+  type KanbanRank,
+} from './data-rank.js';
 import { isSortLocked } from './data-query.js';
 import type { KanbanHost } from './kanban-host.js';
 import { getBoardText } from './kanban-text.js';
@@ -24,12 +32,14 @@ const warned = new WeakMap<KanbanHost, Set<string>>();
 
 function getPairs(host: KanbanHost): Pair[] {
   const map = host.fieldMap!;
+  const isRank = host.orderMode === 'rank';
   const pairs: Pair[] = [
     ['id', map.id ?? 'id'],
     ['title', map.title ?? 'title'],
     [host.columnKeyField, map.columnId ?? host.columnKeyField],
   ];
-  if (map.order) pairs.push(['order', map.order]);
+  if (map.order || isRank || host.getItemOrder)
+    pairs.push(['order', map.order ?? 'rank']);
   if (map.description) pairs.push(['description', map.description]);
   if (map.tags) pairs.push([host.tagsField ?? 'labels', map.tags]);
   return pairs;
@@ -41,7 +51,7 @@ function getValue(
   record: Fields,
   [view, from]: Pair,
 ): unknown {
-  const value = record[from];
+  const value = getRecordValue(host, record, view, from);
   if (view === 'id') return String(value);
   if (view === 'title') return value ?? getBoardText(host)('kanbanUntitled');
   return value;
@@ -59,7 +69,7 @@ function handleMissing(host: KanbanHost, record: Fields): void {
   const id = String(record[host.fieldMap!.id ?? 'id']);
   for (const [field, property] of Object.entries(map)) {
     const key = `${field} ${property} ${id}`;
-    if (property in record || done.has(key)) continue;
+    if (getPathValue(record, property) !== undefined || done.has(key)) continue;
     done.add(key);
     console.warn(
       `WarKanban: fieldMap.${field} "${property}" is missing on record "${id}"`,
@@ -83,31 +93,67 @@ function parseRecord(host: KanbanHost, card: KanbanCard): KanbanCard {
   const source = view[RAW] as Fields | undefined;
   const pairs = getPairs(host);
   if (!source) {
-    const record: Fields = { ...view };
+    let record: Fields = { ...view };
     for (const [key] of pairs) delete record[key];
     for (const [key, to] of pairs)
-      if (view[key] !== undefined) record[to] = view[key];
+      if (view[key] !== undefined)
+        record = setRecordValue(
+          host,
+          record as never,
+          key,
+          to,
+          view[key],
+        ) as Fields;
     return record as unknown as KanbanCard;
   }
   const changed = pairs.filter(
     (pair) => view[pair[0]] !== getValue(host, source, pair),
   );
   if (!changed.length) return source as unknown as KanbanCard;
-  const record = { ...source };
-  for (const [key, to] of changed) record[to] = view[key];
+  let record = source as Record<string, unknown>;
+  for (const [key, to] of changed)
+    record = setRecordValue(host, record, key, to, view[key]);
   view[RAW] = record;
   return record as unknown as KanbanCard;
 }
 
-/** Cards in the order their numbers say; unchanged when any has no number. */
+/** Warns once, in development, about two cards of a column with one rank. */
+function handleRankTies(host: KanbanHost, views: KanbanCard[]): void {
+  const { development } = host.constructor as unknown as {
+    development: boolean;
+  };
+  const done = warned.get(host) ?? new Set<string>();
+  warned.set(host, done);
+  const seen = new Set<string>();
+  for (const card of views) {
+    const key = JSON.stringify([card[host.columnKeyField], card['order']]);
+    if (development && seen.has(key) && !done.has(key)) {
+      done.add(key);
+      console.warn(`WarKanban: two cards share the rank ${key}; sorted by id`);
+    }
+    seen.add(key);
+  }
+}
+
+/** Cards in the order their ranks say; unchanged when any has none. */
 function getSorted(host: KanbanHost, views: KanbanCard[]): KanbanCard[] {
+  const isRank = host.orderMode === 'rank';
   const isRanked =
     !isSortLocked(host) &&
-    host.fieldMap!.order &&
-    views.every((card) => typeof card['order'] === 'number');
-  return isRanked
-    ? [...views].sort((a, b) => Number(a['order']) - Number(b['order']))
-    : views;
+    (isRank || host.fieldMap!.order || host.getItemOrder) &&
+    views.every(
+      (card) =>
+        typeof card['order'] === 'number' ||
+        (isRank && typeof card['order'] === 'string'),
+    );
+  if (!isRanked) return views;
+  // Equal ranks are told apart by id, so every reload draws the same order.
+  if (isRank) handleRankTies(host, views);
+  return [...views].sort(
+    (a, b) =>
+      getRankOrder(a['order'], b['order']) ||
+      (isRank ? getRankOrder(a.id, b.id) : 0),
+  );
 }
 
 /** Returns the cards the board draws for the records it holds. */
@@ -136,38 +182,40 @@ export function getViews(
   );
 }
 
-/** Gives each card that changed place a number between its new neighbours. */
+/** Returns the rank of a neighbour, when it has a usable one. */
+function getRank(card: KanbanCard | undefined): KanbanRank | undefined {
+  const rank = card?.['order'];
+  return typeof rank === 'number' || typeof rank === 'string'
+    ? rank
+    : undefined;
+}
+
+/** Gives each card that changed place a rank between its new neighbours. */
 function handleOrder(host: KanbanHost, next: readonly KanbanCard[]): void {
-  if (!host.fieldMap!.order) return;
+  const isRank = host.orderMode === 'rank';
+  if (!isRank && !host.fieldMap!.order && !host.getItemOrder) return;
   const known = new Set(getViewCards(host));
   const key = host.columnKeyField;
   next.forEach((card, at) => {
-    // Undo and redo bring back cards as they were: only new ones get a number.
+    // Undo and redo bring back cards as they were: only new ones get a rank.
     if (settled.has(card) || known.has(card)) return;
     settled.add(card);
-    const isSame = (other: KanbanCard): boolean => other[key] === card[key];
-    const before = next.slice(0, at).filter(isSame).at(-1)?.['order'];
-    const after = next
-      .slice(at + 1)
-      .find((other) => isSame(other) && known.has(other))?.['order'];
-    const low = typeof before === 'number' ? before : undefined;
-    const high = typeof after === 'number' ? after : undefined;
-    const order = card['order'];
-    if (
-      typeof order === 'number' &&
-      (low === undefined || low < order) &&
-      (high === undefined || order < high)
-    )
-      return;
-    const value =
-      low === undefined
-        ? high === undefined
-          ? order
-          : high - 1
-        : high === undefined
-          ? low + 1
-          : (low + high) / 2;
+    const column = next.filter((other) => other[key] === card[key]);
+    const place = column.indexOf(card);
+    const low = getRank(column[place - 1]);
+    const high = getRank(
+      next.slice(at + 1).find((o) => o[key] === card[key] && known.has(o)),
+    );
+    const rank = getRank(card);
+    if (rank !== undefined && isRankBetween(rank, low, high)) return;
+    if (low === undefined && high === undefined && rank !== undefined) return;
+    const value = (host.rankGenerator ?? getRankBetween)(low, high);
     Object.assign(card, { order: value });
+    if (isRank && !isRankBetween(value, low, high))
+      host.onRankExhausted?.(
+        String(card[key]),
+        column.map((item, index) => ({ id: item.id, rank: index + 1 })),
+      );
   });
 }
 
@@ -178,7 +226,9 @@ export function setViewCards(
 ): void {
   handleOrder(host, views);
   const records = setOwned(views.map((card) => parseRecord(host, card)));
-  memos.set(host, { cards: records, map: host.fieldMap!, view: views });
+  // With setters the records decide what the cards look like.
+  if (host.setItemColumnId || host.getItemColumnId) memos.delete(host);
+  else memos.set(host, { cards: records, map: host.fieldMap!, view: views });
   host.cards = records;
 }
 

@@ -18,7 +18,7 @@ interface QueryState {
 const states = new WeakMap<KanbanHost, QueryState>();
 
 /** Returns the search text and the label chips as one value to compare. */
-function readTyped(host: KanbanHost): string {
+function getTyped(host: KanbanHost): string {
   return JSON.stringify([
     host.searchText ?? '',
     [...getBoardUi(host).labels].sort(),
@@ -32,7 +32,7 @@ function getState(host: KanbanHost): QueryState {
     const search = getServerQuery(host)?.search;
     if (search && host.searchText === undefined) host.searchText = search;
     state = {
-      typed: readTyped(host),
+      typed: getTyped(host),
       loaded: JSON.stringify(getServerQuery(host) ?? null),
     };
     states.set(host, state);
@@ -74,7 +74,7 @@ function applyTypedQuery(host: KanbanHost): void {
 /** Waits for the typing to stop before it asks the server. */
 export function handleTypedQuery(host: KanbanHost): void {
   const state = getState(host);
-  const typed = readTyped(host);
+  const typed = getTyped(host);
   if (typed === state.typed) return;
   state.typed = typed;
   if (!getServerQuery(host)) return;
@@ -97,7 +97,7 @@ export function setQueryControl(host: KanbanHost): void {
         const search = getServerQuery(host)?.search;
         if (name === 'query' && getServerQuery(host)) {
           host.searchText = search ?? '';
-          getState(host).typed = readTyped(host);
+          getState(host).typed = getTyped(host);
         }
         handleQueryReload(host);
         host.requestUpdate();

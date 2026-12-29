@@ -1,5 +1,5 @@
 import { createViewWatcher } from './board-view.js';
-import { setColumnLoading } from './board-loading.js';
+import { setBoardBusy, setLoadingControl } from './board-loading.js';
 import { getAxisKey } from './board-axis.js';
 import type { WarFeatureController } from '../../base/features.js';
 import { watchLocale } from '../../base/locale-watch.js';
@@ -158,6 +158,16 @@ function createBoardListeners(
   ];
 }
 
+/** Adds or removes the listeners of the board on its root. */
+function setListeners(
+  host: KanbanHost,
+  listeners: ReturnType<typeof createBoardListeners>,
+  method: 'addEventListener' | 'removeEventListener',
+): void {
+  for (const [type, listener] of listeners)
+    host.renderRoot[method](type, listener, getListenerOptions(type));
+}
+
 /** Listens on the board for what drawing it needs: column focus, scrolling, size and locale. */
 export function createBoardController(host: KanbanHost): WarFeatureController {
   const listeners = createBoardListeners(host);
@@ -170,36 +180,23 @@ export function createBoardController(host: KanbanHost): WarFeatureController {
   const reported = new WeakSet<KanbanColumnError>();
   const ranges = new Map<string, string>();
   const reporter = createReporter(host);
-  host.setColumnLoading = (columnId, isLoading) =>
-    setColumnLoading(host, columnId, isLoading);
+  setLoadingControl(host);
   return {
     willUpdate: (changes) => reporter.willUpdate(changes),
     hostConnected() {
-      for (const [type, listener] of listeners)
-        host.renderRoot.addEventListener(
-          type,
-          listener,
-          getListenerOptions(type),
-        );
+      setListeners(host, listeners, 'addEventListener');
       columnState.connect();
       unwatch = watchLocale(host, () => host.requestUpdate());
     },
     hostDisconnected() {
-      for (const [type, listener] of listeners)
-        host.renderRoot.removeEventListener(
-          type,
-          listener,
-          getListenerOptions(type),
-        );
+      setListeners(host, listeners, 'removeEventListener');
       columnState.disconnect();
       watcher.stop();
       unwatch?.();
     },
     updated(changes) {
       reporter.updated(changes);
-      host.renderRoot
-        .querySelector('[part="board"]')
-        ?.setAttribute('aria-busy', String(Boolean(host.loading)));
+      setBoardBusy(host);
       laneSignature = emitLanesBuilt(host, laneSignature);
       // A new size changes which cards the next window must mount.
       if (setMeasures(host)) queueMicrotask(() => host.requestUpdate());

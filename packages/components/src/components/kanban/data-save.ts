@@ -77,7 +77,8 @@ function getMove(
   const column = applyEntries(host.viewCards, change.cards ?? [], side).filter(
     (card) => card[key] === toColumnId,
   );
-  const rank = to.item[host.fieldMap?.order ? 'order' : 'rank'];
+  const isMapped = host.fieldMap?.order || host.orderMode === 'rank';
+  const rank = to.item[host.fieldMap && isMapped ? 'order' : 'rank'];
   return {
     id: to.item.id,
     fromColumnId: String(from.item[key]),
