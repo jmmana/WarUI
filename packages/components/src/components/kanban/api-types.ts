@@ -32,6 +32,10 @@ export interface KanbanApiOptions {
   readonly vetoTimeout?: number;
   /** Also says what API calls changed to screen readers. */
   readonly announceApiChanges?: boolean;
+  /** The delete button keeps a column with cards unless a handler sets `relocateTo`. */
+  readonly keepNonEmptyColumns?: boolean;
+  /** A dragged card opens a collapsed lane after this many ms (`true`: 600). */
+  readonly expandOnHover?: boolean | number;
 }
 
 export interface KanbanActionResult {

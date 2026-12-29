@@ -4,6 +4,11 @@ import { emitAfter, getEventInit, type ApiContext } from './api-context.js';
 import { getCardLane } from './board-model.js';
 import { getColumnId } from './interact-move.js';
 import { handleWaits } from './api-waits.js';
+import {
+  getBlankReason,
+  getOwnRefusal,
+  handleRelocation,
+} from './api-own-rules.js';
 import { setAnnouncement } from './interact-session.js';
 import { getDataText } from './data-text.js';
 import type { KanbanCard, KanbanColumn } from './kanban-types.js';
@@ -23,10 +28,30 @@ export const NAMES: Record<string, readonly [string, string, string, string?]> =
     'card-add': ['beforeCardAdd', 'cardAdded', 'cardAddCancelled'],
     'card-edit': ['beforeCardEdit', 'cardEdited', 'cardEditCancelled'],
     'card-delete': ['beforeCardDelete', 'cardDeleted', 'cardDeleteCancelled'],
-    'column-add': ['beforeColumnChange', 'columnChanged', '', 'add'],
-    'column-edit': ['beforeColumnChange', 'columnChanged', '', 'rename'],
-    'column-move': ['beforeColumnChange', 'columnChanged', '', 'move'],
-    'column-delete': ['beforeColumnChange', 'columnChanged', '', 'remove'],
+    'column-add': [
+      'beforeColumnChange',
+      'columnChanged',
+      'columnChangeCancelled',
+      'add',
+    ],
+    'column-edit': [
+      'beforeColumnChange',
+      'columnChanged',
+      'columnChangeCancelled',
+      'rename',
+    ],
+    'column-move': [
+      'beforeColumnChange',
+      'columnChanged',
+      'columnChangeCancelled',
+      'move',
+    ],
+    'column-delete': [
+      'beforeColumnChange',
+      'columnChanged',
+      'columnChangeCancelled',
+      'remove',
+    ],
   };
 
 /** Returns the fields that changed, nested ones as `a.b`. */
@@ -108,12 +133,11 @@ function emitCancelled(
 ): void {
   const [, , cancelled] = NAMES[name]!;
   context.call.reason = reason;
-  if (!cancelled) return;
   emitAfter(context, cancelled, {
     ...createPayload(context, name, detail),
     reason,
   });
-  if (name === 'card-move')
+  if (name === 'card-move' || reason === 'not-empty')
     void context.host.updateComplete.then(() =>
       setAnnouncement(
         context.host,
@@ -122,31 +146,12 @@ function emitCancelled(
     );
 }
 
-/** Returns why the board itself refuses a `before` event, if it does. */
-function getOwnRefusal(
+/** Returns what a `before` event says: a writable draft and where cards are. */
+function createQuestion(
   context: ApiContext,
   name: string,
   detail: Detail,
-): string {
-  if (getCardIds(detail).some((id) => context.waiting.has(id)))
-    return 'pending';
-  if (name !== 'card-add') return '';
-  const { id } = detail['card'] as KanbanCard;
-  return context.host.viewCards.some((card) => card.id === id)
-    ? 'duplicate-id'
-    : '';
-}
-
-/** Asks the handlers about a change; a veto cancels the board's event. */
-function handleBefore(
-  context: ApiContext,
-  name: string,
-  event: CustomEvent<Detail>,
-  memory: ChangeMemory,
-): void {
-  if (context.call.approved) return;
-  const { reasons, retries } = memory;
-  const { detail } = event;
+): Detail {
   const payload = createPayload(context, name, detail);
   if (name === 'card-add')
     payload['card'] = { ...(detail['card'] as KanbanCard) };
@@ -159,6 +164,20 @@ function handleBefore(
     }
   }
   if (name === 'column-delete') payload['relocateTo'] = detail['relocateTo'];
+  return payload;
+}
+
+/** Asks the handlers about a change; a veto cancels the board's event. */
+function handleBefore(
+  context: ApiContext,
+  name: string,
+  event: CustomEvent<Detail>,
+  memory: ChangeMemory,
+): void {
+  if (context.call.approved) return;
+  const { reasons, retries } = memory;
+  const { detail } = event;
+  const payload = createQuestion(context, name, detail);
   const asked = context.emitter.emit(
     NAMES[name]![0],
     getFrozen(name, payload),
@@ -174,6 +193,7 @@ function handleBefore(
     asked.reason ||
     getOwnRefusal(context, name, detail);
   if (refusal) {
+    context.hasApiVeto = asked.reason !== '';
     reasons.set(detail, refusal);
     event.preventDefault();
   } else if (asked.waits.length) {
@@ -182,6 +202,13 @@ function handleBefore(
     handleWaits(context, name, detail, asked.waits, () =>
       retries.get(detail)?.(),
     );
+  } else if (
+    name === 'column-delete' &&
+    detail['relocateTo'] &&
+    !detail['isRemoval']
+  ) {
+    reasons.set(detail, '');
+    handleRelocation(context, event);
   }
 }
 
@@ -224,7 +251,9 @@ export function handleDone(
 }
 
 /** Listens to the board's cancelable events and returns the `done` hook. */
-export function createChangeBridge(context: ApiContext): KanbanApiHook['done'] {
+export function createChangeBridge(
+  context: ApiContext,
+): Pick<KanbanApiHook, 'done' | 'getReason' | 'getBlankReason'> {
   const memory: ChangeMemory = {
     reasons: new WeakMap(),
     retries: new WeakMap(),
@@ -237,8 +266,16 @@ export function createChangeBridge(context: ApiContext): KanbanApiHook['done'] {
       context.board.removeEventListener(`war-${name}`, listener),
     );
   }
-  return (name, detail, waits, retry) => {
-    if (retry) memory.retries.set(detail, retry);
-    handleDone(context, name, detail as Detail, waits, memory);
+  return {
+    done: (name, detail, waits, retry) => {
+      if (retry) memory.retries.set(detail, retry);
+      handleDone(context, name, detail as Detail, waits, memory);
+    },
+    // 'vetoed' alone is a `war-*` listener of the app: 2.0.0 closes the editor.
+    getReason: (detail) => {
+      const reason = memory.reasons.get(detail);
+      return reason === 'vetoed' && !context.hasApiVeto ? undefined : reason;
+    },
+    getBlankReason: (columnId) => getBlankReason(context, columnId),
   };
 }

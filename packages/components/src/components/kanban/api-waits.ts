@@ -21,6 +21,7 @@ function setWaiting(
     if (isWaiting) pending.add(id);
     else pending.delete(id);
   }
+  context.host.requestUpdate();
   void context.host.updateComplete.then(() => {
     for (const card of context.host.renderRoot.querySelectorAll<HTMLElement>(
       '[data-card-id]',
@@ -75,6 +76,29 @@ function applyGranted(
   }
 }
 
+/** Returns what puts focus back on the button, or card, that asked to delete. */
+function createRefocus(
+  context: ApiContext,
+  name: string,
+  ids: readonly string[],
+): () => void {
+  const root = context.host.renderRoot as ShadowRoot;
+  const active = root.activeElement as HTMLElement | null;
+  const isOnCard = active?.matches('[data-card-id]') ?? false;
+  return () => {
+    if (name !== 'card-delete') return;
+    void context.host.updateComplete.then(() => {
+      const card = Array.from(
+        root.querySelectorAll<HTMLElement>('[data-card-id]'),
+      ).find((item) => item.dataset['cardId'] === ids[0]);
+      const button = card?.querySelector<HTMLElement>(
+        '[data-action="delete-card"]',
+      );
+      (isOnCard ? card : (button ?? card))?.focus();
+    });
+  };
+}
+
 /** Keeps an action pending until the handlers' promises settle. */
 export function handleWaits(
   context: ApiContext,
@@ -86,6 +110,7 @@ export function handleWaits(
   const ids = getCardIds(detail);
   const init = getEventInit(context);
   const isApi = context.call.depth > 0;
+  const refocus = createRefocus(context, name, ids);
   setWaiting(context, ids, true);
   context.call.deferred = getVerdict(waits, context.options.vetoTimeout).then(
     (reason): KanbanActionResult => {
@@ -99,6 +124,7 @@ export function handleWaits(
           { ...createPayload(context, name, detail), reason },
           init,
         );
+        if (!isApi) refocus();
         return { status: 'cancelled', reason };
       }
       if (isApi) context.call.depth += 1;

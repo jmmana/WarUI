@@ -105,13 +105,14 @@ function createBridges(context: ApiContext): {
 } {
   createInputWatcher(context);
   const gestures = createGestureBridge(context);
-  const done = createChangeBridge(context);
+  const changes = createChangeBridge(context);
   createToggleBridge(context);
   apiHooks.set(context.board, {
     ...gestures.handlers,
+    ...changes,
     done(name, detail, waits, retry) {
       if (name === 'card-move') gestures.setOutcome(waits ? 'moved' : 'vetoed');
-      done(name, detail, waits, retry);
+      changes.done(name, detail, waits, retry);
     },
   });
   const blocked = (event: Event): void => {

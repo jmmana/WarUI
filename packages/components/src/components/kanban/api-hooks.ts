@@ -18,6 +18,12 @@ export interface KanbanApiHook {
   dragEnd(ids: readonly string[], isDropped: boolean): void;
   /** True when the API took over the lane button. */
   lane(laneId: string): boolean;
+  /** Why a handler of the API refused this change, if one did. */
+  getReason(detail: object): string | undefined;
+  /** Asks about a quick-add left blank; a reason when a handler refuses it. */
+  getBlankReason(columnId: string): string | undefined;
+  /** The pointer of a card drag moved. */
+  hover(x: number, y: number): void;
 }
 
 export const apiHooks = new WeakMap<object, KanbanApiHook>();

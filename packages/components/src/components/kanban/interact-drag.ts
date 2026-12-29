@@ -61,6 +61,7 @@ function updateTarget(
     setColumnDropMark(host, press.id, getColumnIndex(host, press.id, x, y));
     return;
   }
+  apiHooks.get(host)?.hover(x, y);
   const ui = getBoardUi(host);
   const target = getDropTarget(host, x, y);
   const place = (value: typeof target): string =>

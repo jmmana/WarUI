@@ -122,6 +122,7 @@ export function handleColumnRemove(
       column,
       index,
       relocateTo: options.relocateTo,
+      isRemoval: true,
     };
     const next = host.columns.filter((item) => item !== column);
     const isAllowed = host.dispatchEvent(

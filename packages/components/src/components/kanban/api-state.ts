@@ -121,7 +121,13 @@ async function handleReload(
   const focusedColumn = focused && getColumnId(host, focused);
   try {
     if (options.source) applyData(context, await options.source());
-    else if (host.dataAdapter) await loadBoard(host);
+    else if (host.dataAdapter) {
+      await loadBoard(host);
+      // The board keeps its error on screen; the handlers hear of it too.
+      const failed = Object.values(host.columnErrors ?? {})[0];
+      const message = host.errorText ?? failed?.message;
+      if (message !== undefined) throw new Error(message);
+    }
   } catch (error) {
     emitAfter(context, 'refreshFailed', { error });
     return { status: 'cancelled', reason: 'failed' };

@@ -37,6 +37,8 @@ export interface ApiContext {
   /** Lets the board draw again before a batch ends. */
   releaseRender: (() => void) | undefined;
   input: KanbanApiOrigin;
+  /** The last refusal came from a handler of the API. */
+  hasApiVeto: boolean;
   isReady: boolean;
   isDestroyed: boolean;
   readonly ready: Promise<void>;
@@ -76,6 +78,7 @@ export function createContext(
     batch: undefined,
     releaseRender: undefined,
     input: 'pointer',
+    hasApiVeto: false,
     isReady: false,
     isDestroyed: false,
     ready,

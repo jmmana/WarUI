@@ -25,6 +25,8 @@ const DEFAULT_LABEL = 'Kanban board';
 function handleColumnFocus(host: KanbanHost, event: KeyboardEvent): void {
   const key = getAxisKey(host, event.key);
   if (key !== 'ArrowLeft' && key !== 'ArrowRight') return;
+  // Ctrl+Shift+Arrow moves the column itself.
+  if (host.reorderable && event.ctrlKey && event.shiftKey) return;
   const columns = Array.from(
     host.renderRoot.querySelectorAll<HTMLElement>('.war-kanban-column'),
   );

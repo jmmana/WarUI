@@ -4,9 +4,10 @@ import { emitAfter, getEventInit, type ApiContext } from './api-context.js';
 import { getBoardUi } from './board-state.js';
 import { getColumnId } from './interact-move.js';
 import { handleLane } from './api-lanes.js';
+import { createHoverOpen } from './api-hover.js';
 import type { KanbanDrop } from './kanban-types.js';
 
-type Handlers = Omit<KanbanApiHook, 'done'>;
+type Handlers = Omit<KanbanApiHook, 'done' | 'getReason' | 'getBlankReason'>;
 
 /** Asks before the selection changes and reports what did change. */
 function handleSelect(
@@ -157,6 +158,7 @@ export function createGestureBridge(context: ApiContext): {
     outcome: undefined,
     endWaits: [],
   };
+  const hover = createHoverOpen(context);
   const focus = (event: Event): void => {
     const { detail } = event as CustomEvent<Record<string, string | undefined>>;
     const { cardId, previousCardId } = detail;
@@ -174,7 +176,11 @@ export function createGestureBridge(context: ApiContext): {
       select: (next) => handleSelect(context, next),
       dragStart: (ids) => handleDragStart(context, drag, ids),
       drop: (drop) => handleDragOver(context, drag, drop),
-      dragEnd: (ids, isDropped) => handleDragEnd(context, drag, ids, isDropped),
+      dragEnd: (ids, isDropped) => {
+        hover.stop();
+        handleDragEnd(context, drag, ids, isDropped);
+      },
+      hover: hover.hover,
       lane: (laneId) => {
         void handleLane(context, laneId);
         return true;

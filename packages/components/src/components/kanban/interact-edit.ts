@@ -1,3 +1,9 @@
+import { apiHooks } from './api-hooks.js';
+import {
+  openRefusedEditor,
+  setEditorError,
+  type RefusedEditing,
+} from './interact-editor-error.js';
 import type { KanbanHost } from './kanban-host.js';
 import type { KanbanCard, KanbanColumn } from './kanban-types.js';
 import { getBoardUi, type EditingState } from './board-state.js';
@@ -43,7 +49,7 @@ function createCard(
   title: string,
   columnId: string,
   laneId?: string,
-): void {
+): string | undefined {
   if (isColumnFull(host, columnId, 1)) return;
   const card: Record<string, unknown> = {
     id: host.dataAdapter ? createTempId(host) : createId('card'),
@@ -65,6 +71,7 @@ function createCard(
   }));
   if (added)
     setAnnouncement(host, getBoardText(host)('kanbanAdded', { title }));
+  return added ? undefined : apiHooks.get(host)?.getReason(detail);
 }
 
 /** Adds a column at the end. */
@@ -90,7 +97,7 @@ function updateTitle(
   kind: 'card' | 'column',
   id: string,
   title: string,
-): void {
+): string | undefined {
   const list: readonly (KanbanCard | KanbanColumn)[] =
     kind === 'card' ? host.viewCards : host.columns;
   const index = list.findIndex((item) => item.id === id);
@@ -101,14 +108,40 @@ function updateTitle(
   const item = { ...previous, title };
   const next = list.map((other) => (other === previous ? item : other));
   if (kind === 'card') {
-    applyOfferedChange(host, 'card-edit', { card: item, previous }, () => ({
+    const detail = { card: item, previous };
+    const isDone = applyOfferedChange(host, 'card-edit', detail, () => ({
       cards: createChangeEntries(host.viewCards, next as KanbanCard[], [id]),
     }));
+    return isDone ? undefined : apiHooks.get(host)?.getReason(detail);
   } else {
     applyOfferedChange(host, 'column-edit', { column: item, index }, () => ({
       columns: createChangeEntries(host.columns, next as KanbanColumn[], [id]),
     }));
   }
+}
+
+/** Makes the change an editor asked for; returns why a handler refused it. */
+function applyEditor(
+  host: KanbanHost,
+  editing: EditingState,
+  title: string,
+): string | undefined {
+  if (editing.kind === 'new-card')
+    return createCard(host, title, editing.id, editing.laneId);
+  if (editing.kind !== 'new-column')
+    return updateTitle(host, editing.kind, editing.id, title);
+  createColumn(host, title);
+  return undefined;
+}
+
+/** A blank quick-add creates nothing and stays open for the title. */
+function handleBlankAdd(
+  host: KanbanHost,
+  input: HTMLInputElement,
+  columnId: string,
+): void {
+  const reason = apiHooks.get(host)?.getBlankReason(columnId);
+  if (reason !== undefined) setEditorError(input, reason);
 }
 
 /** Saves or drops the open editor; `keepOpen` leaves a quick-add ready for the next card. */
@@ -119,23 +152,39 @@ export function closeEditor(
   keepOpen = false,
 ): void {
   const ui = getBoardUi(host);
-  const editing = ui.editing;
+  const editing: RefusedEditing | undefined = ui.editing;
   if (!editing) return;
   const title = input.value.trim();
-  // A blank quick-add creates nothing and stays open for the title.
-  if (keepOpen && save && !title && editing.kind === 'new-card') return;
+  if (keepOpen && save && !title && editing.kind === 'new-card')
+    return handleBlankAdd(host, input, editing.id);
   const again = keepOpen && save && title !== '' && editing.kind === 'new-card';
+  // Leaving a refused text as it was gives it up, so focus is never trapped.
+  const isGivenUp = !keepOpen && editing.refused === input.value;
+  setEditorError(input);
   if (again) input.value = '';
   else ui.editing = undefined;
-  if (save && title) {
-    if (editing.kind === 'new-card')
-      createCard(host, title, editing.id, editing.laneId);
-    else if (editing.kind === 'new-column') createColumn(host, title);
-    else updateTitle(host, editing.kind, editing.id, title);
-  }
+  const reason =
+    save && title && !isGivenUp ? applyEditor(host, editing, title) : undefined;
   host.requestUpdate();
-  if (!again && keepOpen && editing.kind === 'card')
+  if (reason !== undefined) {
+    // The field of an edit shows the value the card still has.
+    const value =
+      editing.kind === 'card' || editing.kind === 'column'
+        ? getTitle(host, editing.kind, editing.id)
+        : title;
+    void openRefusedEditor(host, editing, value, reason);
+  } else if (!again && keepOpen && editing.kind === 'card')
     void focusCard(host, editing.id);
+}
+
+/** Returns the title a card or column has now. */
+function getTitle(
+  host: KanbanHost,
+  kind: 'card' | 'column',
+  id: string,
+): string {
+  const list = kind === 'card' ? host.viewCards : host.columns;
+  return list.find((item) => item.id === id)?.title ?? '';
 }
 
 /** Deletes cards and moves focus to the next one. */
