@@ -26,6 +26,7 @@ export interface DashboardGateRules {
   ): boolean;
   emitDenied(action: string, id?: string): void;
   handleSetMode(mode: Mode): boolean;
+  setPanelLock(id: string, flags: { locked: boolean }): boolean;
 }
 
 /** Refuses the calls a permission denies, and says so. */
@@ -35,10 +36,7 @@ function applyApiGates(
 ): void {
   const inner = host as unknown as Internals;
   const base = Object.getPrototypeOf(host) as Internals;
-  const gate = (
-    action: 'move' | 'resize' | 'lock',
-    id: string,
-  ): boolean => {
+  const gate = (action: 'move' | 'resize', id: string): boolean => {
     const panel = inner.getPanel(id);
     if (!panel || rules.isPermitted(action, panel)) return true;
     rules.emitDenied(action, id);
@@ -48,8 +46,9 @@ function applyApiGates(
     gate('move', id) && base.moveItem.call(host, id, x, y);
   inner.resizeItem = (id, w, h) =>
     gate('resize', id) && base.resizeItem.call(host, id, w, h);
+  // One path for every lock change, so the event always says what it was.
   inner.toggleLock = (id) => {
-    if (gate('lock', id)) base.toggleLock.call(host, id);
+    rules.setPanelLock(id, { locked: !inner.getPanel(id)?.locked });
   };
 }
 

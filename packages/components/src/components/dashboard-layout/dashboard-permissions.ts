@@ -3,7 +3,7 @@ import type { DashboardItem } from './dashboard-layout-types.js';
 
 /** What a permission hook is asked about. */
 export interface DashboardPermissionContext {
-  action: 'enterEdit' | 'move' | 'resize' | 'lock';
+  action: 'enterEdit' | 'move' | 'resize' | 'lock' | 'remove';
   /** The panel, for the actions on one. */
   panel?: DashboardItem;
   /** What the `context` option returns: a role, a user, anything. */
@@ -22,6 +22,7 @@ export interface DashboardPermissions {
   canMovePanel?: Hook;
   canResizePanel?: Hook;
   canLockPanel?: Hook;
+  canRemovePanel?: Hook;
 }
 
 const HOOKS = {
@@ -29,6 +30,7 @@ const HOOKS = {
   move: 'canMovePanel',
   resize: 'canResizePanel',
   lock: 'canLockPanel',
+  remove: 'canRemovePanel',
 } as const;
 
 /** Asks the hook of an action; true without one, false unless it returns true. */
