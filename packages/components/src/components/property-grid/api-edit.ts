@@ -68,7 +68,7 @@ function handleFocusOut(session: Session, next: EventTarget | null): void {
 }
 
 function setCommitted({ editing }: Session, key: string): void {
-  if (editing && JSON.parse(editing.id).join('.') === key)
+  if (editing && (JSON.parse(editing.id) as string[]).join('.') === key)
     editing.committed = true;
 }
 

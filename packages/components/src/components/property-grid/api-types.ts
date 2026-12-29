@@ -1,4 +1,5 @@
 /** Options and state of `createPropertyGridApi`. */
+import type { WarPropertySearchOptions } from './property-grid-types.js';
 import type { WarPropertyGridState } from './view-state-types.js';
 
 export type WarPropertyStatePart =
@@ -11,10 +12,7 @@ export interface WarPropertyApiState extends Omit<
   /** A sort mode of the grid, or the name of a registered comparator. */
   readonly sortMode?: string;
   readonly splitterUnit?: 'ratio' | 'px';
-  readonly searchOptions?: {
-    readonly caseSensitive?: boolean;
-    readonly descriptions?: boolean;
-  };
+  readonly searchOptions?: WarPropertySearchOptions;
   readonly scroll?: {
     readonly top: number;
     /** The first property in view, and how far above the edge it starts. */

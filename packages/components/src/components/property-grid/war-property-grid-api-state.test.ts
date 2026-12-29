@@ -114,7 +114,9 @@ describe('saved state (PROP-A27-F02 to F11)', () => {
     const { data, adapter } = createStore();
     const { grid, api } = await open({ stateStorage: adapter });
     const seen: string[] = [];
-    api.on('stateChange', (e) => seen.push(`${e.source}:${e.changedParts}`));
+    api.on('stateChange', (e) =>
+      seen.push(`${e.source}:${e.changedParts.join()}`),
+    );
     await api.setState({ version: 1, splitterWidth: 60 });
     await draw(grid);
     await api.setState({ version: 1, splitterWidth: 60 });

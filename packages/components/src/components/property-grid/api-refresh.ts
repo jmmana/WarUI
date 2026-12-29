@@ -45,7 +45,7 @@ export function createRefresh(core: Core) {
       for (const [id, node] of nodes) getState(grid).nodes.set(id, node);
     await core.draw();
     const ids = [...getValues()]
-      .filter(([id, value]) => isUnder(id, paths) && before.has(id))
+      .filter(([id]) => isUnder(id, paths) && before.has(id))
       .filter(([id, value]) => !Object.is(before.get(id), value))
       .map(([id]) => id);
     ids.forEach(renderFlash);

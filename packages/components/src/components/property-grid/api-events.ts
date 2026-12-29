@@ -56,17 +56,17 @@ function createListener(
 
 /** With the getters of the detail, so that handlers read what is current. */
 function createPayload(grid: WarPropertyGrid, type: Type, detail: object) {
-  let prevented = false;
+  let isPrevented = false;
   const event = {
     type,
     path: '',
     source: 'user',
     timestamp: Date.now(),
     grid,
-    preventDefault: () => void (prevented = true),
+    preventDefault: () => void (isPrevented = true),
   };
   Object.defineProperties(event, Object.getOwnPropertyDescriptors(detail));
-  Object.defineProperty(event, 'defaultPrevented', { get: () => prevented });
+  Object.defineProperty(event, 'defaultPrevented', { get: () => isPrevented });
   return event as unknown;
 }
 

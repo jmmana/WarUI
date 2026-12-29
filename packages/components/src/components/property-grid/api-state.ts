@@ -17,7 +17,9 @@ function createRelays(core: Core, flush: () => void): () => void {
     queueMicrotask(() => void grid.updateComplete.then(flush));
   };
   const onSort = (event: Event) => {
-    const { newMode, source } = (event as CustomEvent).detail;
+    const { newMode, source } = (
+      event as CustomEvent<{ newMode: string; source: string }>
+    ).detail;
     emitter.emit('sortChange', { sortMode: newMode, source });
   };
   const onScroll = () => grid.requestUpdate();

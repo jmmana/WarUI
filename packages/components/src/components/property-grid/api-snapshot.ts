@@ -48,7 +48,7 @@ function getSnapshot(
   filter: WarPropertyPartFilter = {},
 ): WarPropertyApiState {
   const { core } = view;
-  const { categoryExpanded, sortMode, ...rest } = getViewState(core.context());
+  const { sortMode, ...rest } = getViewState(core.context());
   const { searchOptions } = core.grid;
   return getPicked(
     {

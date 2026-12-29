@@ -54,6 +54,7 @@ export {
   type WarPropertyEditorContext,
   type WarPropertyError,
   type WarPropertyGridView,
+  type WarPropertySearchOptions,
   type WarPropertyOption,
   type WarPropertyPath,
   type WarPropertyType,

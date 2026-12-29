@@ -2,6 +2,7 @@
 import type { Core } from './api-core.js';
 import type {
   ChangeDecision,
+  ChangeRecord,
   ProposedChange,
   WarPropertyKey,
 } from './property-grid-types.js';
@@ -43,9 +44,7 @@ function resolveAnswer(
     return (answer as PromiseLike<ChangeDecision>).then((later) =>
       later === undefined || later === 'accept' ? keep! : later,
     );
-  return answer === undefined || answer === 'accept'
-    ? keep
-    : (answer as ChangeDecision);
+  return answer === undefined || answer === 'accept' ? keep : answer;
 }
 
 /** Runs the `beforeChange` listeners, then the hook of the app. */
@@ -82,7 +81,12 @@ function handleProposal(bridge: Bridge, change: ProposedChange): Answer {
 
 function emitChanges(bridge: Bridge, event: Event): void {
   const { core, replaced } = bridge;
-  const { records, source } = (event as CustomEvent).detail;
+  const { records, source } = (
+    event as CustomEvent<{
+      records: readonly ChangeRecord[];
+      source: string;
+    }>
+  ).detail;
   for (const record of records) {
     const path = formatKeys(core, record.path);
     const transformed = replaced.delete(path);
@@ -109,9 +113,9 @@ export function createChanges(core: Core): void {
   });
   // Also in front of a hook the app sets later.
   const setHook = (): void => {
-    if (grid.beforeChange === (dispatch as unknown)) return;
+    if (grid.beforeChange === dispatch) return;
     bridge.previous = grid.beforeChange as Hook | undefined;
-    grid.beforeChange = dispatch as never;
+    grid.beforeChange = dispatch as Hook;
   };
   setHook();
   grid.addEventListener('war-value-change', (event) =>
@@ -120,7 +124,7 @@ export function createChanges(core: Core): void {
   core.add({
     drawn: setHook,
     destroyed: () => {
-      if (!grid.isConnected) grid.beforeChange = bridge.previous as never;
+      if (!grid.isConnected) grid.beforeChange = bridge.previous;
     },
   });
 }

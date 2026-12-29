@@ -248,7 +248,6 @@ export function applyValue(
   typed?: string,
   unrecorded = false,
 ): Outcome {
-  const state = getState(context.host);
   if (!applyLoaded(context.host, path)) return false;
   const made = createEdit(context, path, value);
   const edit = unrecorded ? { ...made, unrecorded } : made;

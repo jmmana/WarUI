@@ -16,7 +16,7 @@ afterEach(() => {
 const wait = () => new Promise((done) => setTimeout(done, 30));
 
 const open = async (options: WarPropertyGridApiOptions = {}) => {
-  const value = { width: 1, color: 'RED', font: { size: 2 } };
+  const value = { width: 1, color: 'ABC', font: { size: 2 } };
   const grid = await createGrid({ value });
   const api = createPropertyGridApi(grid, options);
   await wait();
@@ -41,11 +41,11 @@ describe('events (PROP-A27-F19 to F25)', () => {
     );
     const input = getEditor(grid, 'color');
     input.focus();
-    await setEditorValue(grid, input, 'BLUE');
+    await setEditorValue(grid, input, 'XYZ');
     input.blur();
     await grid.updateComplete;
     expect(seen).toEqual(types.map((type) => `${type}:color`));
-    expect(api.getValue('color')).toBe('blue');
+    expect(api.getValue('color')).toBe('xyz');
     expect(api.getSelection()).toBe('color');
   });
 
@@ -118,7 +118,7 @@ describe('events (PROP-A27-F19 to F25)', () => {
   it('validates with slow checks and warnings', async () => {
     const { grid, api } = await open({
       validators: {
-        width: async () => 'too small',
+        width: () => Promise.resolve('too small'),
         color: () => ({ message: 'dark', severity: 'warning' }),
       },
     });
