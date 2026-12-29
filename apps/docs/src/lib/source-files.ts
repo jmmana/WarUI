@@ -131,3 +131,10 @@ export function normalizeSources(
   }
   return result;
 }
+
+/** The script of a source, for places that show one text: the string, or its first script file. */
+export function readScript(source: string | readonly SourceFile[]): string {
+  if (typeof source === 'string') return source;
+  const script = source.find((file) => /\.[jt]sx?$/.test(file.name));
+  return (script ?? source[0])?.code ?? '';
+}
