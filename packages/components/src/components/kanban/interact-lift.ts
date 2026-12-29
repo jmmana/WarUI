@@ -13,7 +13,11 @@ import { getCardElement, focusCard } from './interact-focus.js';
 import { getColumnId, applyCardMove } from './interact-move.js';
 import { getActionIds } from './interact-selection.js';
 import { setAnnouncement, getSession } from './interact-session.js';
-import { handleAllBlocked, isMoveBlocked } from './interact-block.js';
+import {
+  getMoveBlock,
+  handleAllBlocked,
+  isMoveBlocked,
+} from './interact-block.js';
 import {
   emitDragEnd,
   emitDragStart,
@@ -48,6 +52,7 @@ async function renderPosition(
   host: KanbanHost,
   model: BoardModel,
   isFirst: boolean,
+  skipped?: string,
 ): Promise<void> {
   const ui = getBoardUi(host);
   const { position } = getSession(host);
@@ -68,10 +73,16 @@ async function renderPosition(
     position: position.at + 1,
     total: cards.length + 1,
   };
-  setAnnouncement(
-    host,
-    getBoardText(host)(isFirst ? 'kanbanLifted' : 'kanbanOver', values),
+  const note =
+    skipped ??
+    (ui.target?.isBlocked
+      ? getMoveBlock(host, ui.dragIds, ui.target)?.message
+      : undefined);
+  const said = getBoardText(host)(
+    isFirst ? 'kanbanLifted' : 'kanbanOver',
+    values,
   );
+  setAnnouncement(host, note ? `${note} ${said}` : said);
   const key = getCellKey(column.id, laneId ?? '');
   const cell = Array.from(
     host.renderRoot.querySelectorAll<HTMLElement>('[data-cell]'),
@@ -150,6 +161,32 @@ export function handleLiftEnd(
   else if (ids[0]) void focusCard(host, ids[0]);
 }
 
+/** Returns the column a step leads to, passing those that refuse with `skip`. */
+function getStepColumn(
+  host: KanbanHost,
+  model: BoardModel,
+  step: number,
+): { column: number; skipped?: string } {
+  const { position } = getSession(host);
+  const last = model.columns.length - 1;
+  let column = Math.max(0, Math.min(last, position.column + step));
+  if (!step || host.keyboard?.blockedTargetBehavior !== 'skip')
+    return { column };
+  let skipped: string | undefined;
+  for (;;) {
+    const block = getMoveBlock(host, getBoardUi(host).dragIds, {
+      columnId: model.columns[column]!.id,
+      laneId: model.lanes?.[position.lane]?.id,
+      beforeId: null,
+    });
+    if (!block) return { column, skipped };
+    skipped ??= block.message;
+    if (column + step < 0 || column + step > last)
+      return { column: position.column, skipped };
+    column += step;
+  }
+}
+
 /** Moves the drop position one step; up and down cross lanes at the ends of a cell. */
 export function handleLiftStep(
   host: KanbanHost,
@@ -159,10 +196,7 @@ export function handleLiftStep(
   const model = createBoardModel(host);
   const session = getSession(host);
   const { position } = session;
-  const column = Math.max(
-    0,
-    Math.min(model.columns.length - 1, position.column + columns),
-  );
+  const { column, skipped } = getStepColumn(host, model, columns);
   let { lane, at } = position;
   at += rows;
   const count = getRemaining(host, model, column, lane).length;
@@ -178,5 +212,7 @@ export function handleLiftStep(
     Math.min(getRemaining(host, model, column, lane).length, at),
   );
   session.position = { column, lane, at };
-  void renderPosition(host, model, false).then(() => applyLiveStep(host));
+  void renderPosition(host, model, false, skipped).then(() =>
+    applyLiveStep(host),
+  );
 }

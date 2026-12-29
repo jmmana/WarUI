@@ -364,3 +364,35 @@ it('applies each step of a live move and puts the card back on Escape', async ()
   await press(board, 'a', 'Escape');
   expect(getOrder(board)).toBe(before);
 });
+
+it('says why a target refuses a move, or passes it with skip', async () => {
+  const board = await mount();
+  board.columns = [
+    { id: 'todo', title: 'To do' },
+    { id: 'doing', title: 'Doing' },
+    { id: 'done', title: 'Done' },
+  ];
+  board.reorderable = true;
+  board.canDrop = ({ toColumnId }) => toColumnId !== 'doing' || 'Doing is full';
+  await board.updateComplete;
+  const find = (selector: string) =>
+    board.renderRoot.querySelector<HTMLElement>(selector);
+  const said = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    return document.querySelector('[data-war-live-region="polite"]')!
+      .textContent;
+  };
+  card(board, 'a').focus();
+  await press(board, 'a', ' ');
+  await press(board, 'a', 'ArrowRight');
+  expect(find('[data-move-target]')!.dataset['columnId']).toBe('doing');
+  expect(find('.war-kanban-drop')!.textContent).toBe('\u26D4');
+  expect(await said()).toContain('Doing is full');
+  await press(board, 'a', 'Escape');
+  board.keyboard = { blockedTargetBehavior: 'skip' };
+  card(board, 'a').focus();
+  await press(board, 'a', ' ');
+  await press(board, 'a', 'ArrowRight');
+  expect(find('[data-move-target]')!.dataset['columnId']).toBe('done');
+  expect(await said()).toContain('Doing is full');
+});

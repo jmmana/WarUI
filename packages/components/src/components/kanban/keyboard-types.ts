@@ -19,6 +19,8 @@ export interface KanbanKeyboardOptions {
   /** How the place of a keyboard move looks, or your own content for it; `line`. */
   readonly movePlaceholder?:
     'line' | 'outline' | 'ghost-card' | ((card: KanbanCard) => Node);
+  /** A column that refuses the cards is stopped on, or passed with `skip`. */
+  readonly blockedTargetBehavior?: 'skip' | 'stop-and-announce';
   /** False leaves the board where it is while a keyboard move goes on. */
   readonly autoScrollOnMove?: boolean;
   /** False leaves the target column of a keyboard move without a highlight. */

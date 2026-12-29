@@ -30,6 +30,20 @@ function renderContent(
   marker.replaceChildren(copy);
 }
 
+/** Marks a refused place with a sign and a dashed frame, not by colour alone. */
+function renderBlocked(marker: HTMLElement): void {
+  Object.assign(marker.style, {
+    blockSize: 'auto',
+    background: 'transparent',
+    borderWidth: '2px',
+    borderStyle: 'dashed',
+    borderColor: 'var(--war-color-danger)',
+    textAlign: 'center',
+    listStyle: 'none',
+  });
+  marker.replaceChildren('\u26D4');
+}
+
 /** Gives the drop marker of a keyboard move the look the app chose. */
 function renderPlaceholder(host: KanbanHost): void {
   const marker = host.renderRoot.querySelector<HTMLElement>('.war-kanban-drop');
@@ -38,7 +52,10 @@ function renderPlaceholder(host: KanbanHost): void {
   const style = host.keyboard?.movePlaceholder ?? 'line';
   if (!marker || !card) return;
   marker.setAttribute('aria-hidden', 'true');
-  if (style === 'line') return marker.removeAttribute('style');
+  const { target } = getBoardUi(host);
+  marker.removeAttribute('style');
+  if (target?.isBlocked) return renderBlocked(marker);
+  if (style === 'line') return marker.replaceChildren();
   const height = getCardElement(host, id)?.getBoundingClientRect().height;
   Object.assign(marker.style, {
     blockSize: 'auto',
