@@ -76,6 +76,8 @@ export type KanbanCommandId =
   | `card.${'moveToTop' | 'moveToBottom' | 'moveUp' | 'moveDown'}`
   | 'card.move'
   | 'card.positionDialog'
+  | 'focus.column'
+  | `move.${'start' | 'cancel'}`
   | `selection.${'clear' | 'up' | 'down'}`
   | `focus.${'card' | 'up' | 'down' | 'left' | 'right' | 'first' | 'last'}`
   | `focus.${'pageUp' | 'pageDown' | 'boardStart' | 'boardEnd'}`
@@ -86,4 +88,6 @@ export type KanbanCommandId =
 export interface KanbanCardPlacement {
   readonly columnId?: string;
   readonly index?: number;
+  /** Leaves the page where it is when `focus.card` moves focus. */
+  readonly preventScroll?: boolean;
 }

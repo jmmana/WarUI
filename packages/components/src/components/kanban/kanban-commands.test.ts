@@ -47,8 +47,7 @@ const listen = (board: WarKanban, name: string): unknown[] => {
   );
   return seen;
 };
-const items = (board: WarKanban) =>
-  findAll(board, '[role="menuitem"]');
+const items = (board: WarKanban) => findAll(board, '[role="menuitem"]');
 const choose = async (board: WarKanban, label: string) => {
   items(board)
     .find((item) => item.textContent.trim() === label)!
@@ -176,7 +175,10 @@ it('draws a menu button when asked, with its items, events and place', async () 
   });
   const events = listen(board, 'war-move-menu-open');
   const closed = listen(board, 'war-move-menu-close');
-  const button = findAll(board, '[data-card-id="a"] [data-action="move-menu"]')[0]!;
+  const button = findAll(
+    board,
+    '[data-card-id="a"] [data-action="move-menu"]',
+  )[0]!;
   expect(button.getAttribute('aria-label')).toBe('Move Alpha');
   expect(button.getAttribute('aria-haspopup')).toBe('menu');
   button.click();
@@ -221,7 +223,9 @@ it('moves to a column and a place from the dialog and from code', async () => {
   await board.executeCommand('card.move', 'b', { columnId: 'done', index: 0 });
   await settle(board);
   expect(readColumn(board, 'done')).toEqual(['b', 'a']);
-  expect(await board.executeCommand('card.move', 'b', { index: 0 })).toBe(false);
+  expect(await board.executeCommand('card.move', 'b', { index: 0 })).toBe(
+    false,
+  );
 });
 
 it('keeps Tab and Escape, honours the platform and turns a command off', async () => {
@@ -247,4 +251,26 @@ it('keeps Tab and Escape, honours the platform and turns a command off', async (
   expect(readColumn(board, 'todo')).toEqual(['a', 'b', 'c']);
   await key(board, 'm', { metaKey: true });
   expect(readColumn(board, 'todo')).toEqual(['c', 'a', 'b']);
+});
+
+it('drives the column, the active item and a keyboard move from code', async () => {
+  const board = await mount({
+    collapsible: true,
+    collapsedColumnIds: ['done'],
+    cards: [...cards, { id: 'd', title: 'Delta', columnId: 'done' }],
+  });
+  await board.focusCard('d');
+  expect(board.collapsedColumnIds).not.toContain('done');
+  expect(readFocus(board)).toBe('d');
+  expect(board.activeItem).toBe('d');
+  expect(
+    await board.executeCommand('focus.column', undefined, { columnId: 'todo' }),
+  ).toBe(true);
+  expect(
+    (board.shadowRoot!.activeElement as HTMLElement).dataset['columnId'],
+  ).toBe('todo');
+  expect(await board.executeCommand('move.start', 'a')).toBe(true);
+  expect(await board.executeCommand('move.cancel')).toBe(true);
+  expect(await board.executeCommand('move.cancel')).toBe(false);
+  expect(readColumn(board, 'todo')).toEqual(['a', 'b', 'c']);
 });

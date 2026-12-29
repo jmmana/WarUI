@@ -38,6 +38,9 @@ export class KanbanKeyboardElement extends KanbanDataElement {
   /** Asked for each target of a move; `false` or a reason refuses it. */
   declare canDrop: ((drop: KanbanDrop) => boolean | string) | undefined;
 
+  /** The id of the card that has, or last had, the board's focus. */
+  declare readonly activeItem: string | undefined;
+
   /** Focuses a card, drawing it first if needed; rejects when there is none. */
   focusCard(cardId: string): Promise<void> {
     return this.executeCommand('focus.card', cardId) as Promise<unknown> as Promise<void>;

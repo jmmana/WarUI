@@ -13,6 +13,8 @@ import { syncColumnStops } from '../interact-column-stops.js';
 import { applyCommand } from '../interact-commands.js';
 import { getKeymap } from '../interact-keymap.js';
 import { closeMenu, syncMenu } from '../interact-menu.js';
+import { setColumnCollapsed } from '../column-actions.js';
+import { getColumnId } from '../interact-move.js';
 import { syncMenuButtons } from '../interact-menu-button.js';
 import { getBoardUi } from '../board-state.js';
 import type {
@@ -52,14 +54,26 @@ export async function handleCommand(
       code: 'CARD_NOT_FOUND',
       cardId,
     });
+  if (commandId === 'focus.card') await prepareFocus(host, id);
   const isDone = applyCommand(host, commandId, id, 'api', place);
   if (commandId !== 'focus.card') return isDone;
   await host.updateComplete;
   const card = getCardElement(host, id);
   // A board without keyboard controls has no tab stops yet.
   if (card && !card.hasAttribute('tabindex')) card.tabIndex = -1;
-  card?.focus();
+  card?.focus({ preventScroll: place?.preventScroll ?? false });
   return Boolean(card);
+}
+
+/** Ends a move and opens the column of a card that is about to take focus. */
+async function prepareFocus(host: KanbanHost, cardId: string): Promise<void> {
+  handleLiftEnd(host, false, false);
+  const card = host.viewCards.find((item) => item.id === cardId);
+  if (!card) return;
+  const columnId = getColumnId(host, card);
+  if (!host.collapsedColumnIds?.includes(columnId)) return;
+  setColumnCollapsed(host, columnId, false);
+  await host.updateComplete;
 }
 
 /** Undoes or redoes one change of a board, for its `undo` and `redo` methods. */
@@ -76,6 +90,7 @@ function handleFocusIn(host: KanbanHost, event: Event): void {
   const id = target.dataset?.['cardId'];
   if (id === undefined) return;
   handleCardFocus(host, id);
+  (host as { activeItem?: string }).activeItem = id;
   if (host.keyboard?.navigation === false) return;
   for (const card of host.renderRoot.querySelectorAll<HTMLElement>(
     '[data-card-id][tabindex="0"]',

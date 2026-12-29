@@ -6,9 +6,14 @@ import { getBoardUi } from './board-state.js';
 import { openCard } from './interact-actions.js';
 import { applyHistoryStep } from './interact-commit.js';
 import { applyCardDelete, openEditor } from './interact-edit.js';
-import { focusCard, getCardElement } from './interact-focus.js';
+import {
+  focusCard,
+  getCardElement,
+  getColumnElement,
+} from './interact-focus.js';
+import { getSession } from './interact-session.js';
 import { handleEnterCard } from './interact-interior.js';
-import { handleLift } from './interact-lift.js';
+import { handleLift, handleLiftEnd } from './interact-lift.js';
 import { openMoveMenu } from './interact-menu.js';
 import { handleNavigationKey } from './interact-navigation.js';
 import {
@@ -94,6 +99,20 @@ const commands: Readonly<Record<KanbanCommandId, Command>> = {
       undefined,
       place?.columnId,
     ),
+  'focus.column': (host, _, place) => {
+    const column = getColumnElement(host, place?.columnId ?? '');
+    if (!column) return false;
+    column.focus();
+  },
+  'move.start': (host, id) => {
+    if (!canMoveCards(host)) return false;
+    handleLift(host, id);
+    return getSession(host).lifted;
+  },
+  'move.cancel': (host) => {
+    if (!getSession(host).lifted) return false;
+    handleLiftEnd(host, false);
+  },
   'card.positionDialog': (host, id) => {
     if (!canMoveCards(host)) return false;
     openPositionDialog(host, id);
