@@ -20,6 +20,9 @@ const names: Record<string, string> = {
   help: 'Show shortcuts',
   find: 'Find',
   replace: 'Replace',
+  goToLine: 'Go to line',
+  footnote: 'Footnote: reference or definition',
+  footnoteAlternate: 'Footnote: reference or definition',
 };
 
 export const styles = mdHelpStyles;

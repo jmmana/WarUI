@@ -38,6 +38,7 @@ import {
 } from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
+  showOutline?: boolean;
   toolbar?: WarMarkdownEditorToolbar | undefined;
   value?: string | undefined;
   answerWait?: number;
@@ -173,6 +174,7 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarMarkdownEditor implements ControlValueAccessor {
+  readonly showOutline = input<boolean>();
   readonly toolbar = input<WarMarkdownEditorToolbar | undefined>();
   readonly value = input<string | undefined>();
   readonly answerWait = input<number>();
@@ -296,6 +298,7 @@ export class WarMarkdownEditor implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      syncProp(control, 'showOutline', this.showOutline());
       syncProp(control, 'toolbar', this.toolbar());
       syncProp(control, 'value', this.value() ?? this.formValue());
       syncProp(control, 'answerWait', this.answerWait() ?? 100);

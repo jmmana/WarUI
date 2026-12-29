@@ -1,7 +1,7 @@
 import { type MdExtensionName, mdNormalizeEol } from './md-parse.js';
 import { mdAstSchemaVersion } from './md-ast.js';
 import type { PropertyValues } from 'lit';
-import { MarkdownEditorFindBase } from './markdown-editor-base-find.js';
+import { MarkdownEditorNavigateBase } from './markdown-editor-base-navigate.js';
 import { WarElement } from '../../base/war-element.js';
 import type { WarMarkdownEditorDialectPreset } from './markdown-editor-types.js';
 import { updateForm } from './markdown-editor-form.js';
@@ -74,6 +74,8 @@ export {
  * @fires {CustomEvent} war-replace - Matches were replaced (detail: count, query, replacement).
  * @csspart base - The outer container.
  * @csspart find - The find and replace bar.
+ * @csspart outline - The outline of the headings.
+ * @csspart goto - The go to line bar.
  * @csspart toolbar - The formatting toolbar.
  * @csspart toolbar-button - One toolbar button.
  * @csspart modes - The mode switcher.
@@ -83,12 +85,16 @@ export {
  * @csspart preview - The rendered preview.
  * @csspart divider - The split divider.
  */
-export class WarMarkdownEditor extends MarkdownEditorFindBase {
+export class WarMarkdownEditor extends MarkdownEditorNavigateBase {
   static formAssociated = true;
   static override styles = [WarElement.styles, ...mdStyles];
   /** Loaded when first needed; `markdown-editor/full` loads them up front. */
   static override features = defineFeatures({
     find: { props: {}, load: () => import('./features/find.js') },
+    navigate: {
+      props: { showOutline: false },
+      load: () => import('./features/navigate.js'),
+    },
     commands: {
       props: {},
       load: () => import('./features/commands.js'),

@@ -61,11 +61,15 @@ export function getMarkdownOutline(
     for (const b of list) {
       if (b.t === 'heading') {
         const text = plainOf(b.c);
+        // Numbered even without ids, so repeated titles stay apart.
+        const slug = ids.next(text, b);
         flat.push({
           level: b.level,
           text,
-          id: ids.enabled ? ids.next(text, b) : '',
+          id: ids.enabled ? slug : '',
           line: b.line + 1,
+          slug,
+          offset: 0,
           children: [],
         });
       } else if (b.t === 'quote' || b.t === 'container') walk(b.children);

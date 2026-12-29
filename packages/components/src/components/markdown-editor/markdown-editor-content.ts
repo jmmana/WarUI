@@ -18,7 +18,19 @@ export function getHTML(editor: MarkdownEditorHost): string {
 export function getOutline(
   editor: MarkdownEditorHost,
 ): WarMarkdownEditorOutlineEntry[] {
-  return mdOutline(editor.parsed, getRenderOptions(editor, false));
+  const outline = mdOutline(editor.parsed, getRenderOptions(editor, false));
+  // Where each line starts, counted once for all the headings.
+  const starts = [0];
+  for (const line of editor.text.split('\n'))
+    starts.push(starts[starts.length - 1]! + line.length + 1);
+  const complete = (entries: WarMarkdownEditorOutlineEntry[]): void => {
+    for (const entry of entries) {
+      entry.offset = starts[entry.line - 1]!;
+      complete(entry.children);
+    }
+  };
+  complete(outline);
+  return outline;
 }
 
 /** Slug key for the markdown editor. */

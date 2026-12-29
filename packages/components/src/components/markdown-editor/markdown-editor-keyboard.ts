@@ -7,6 +7,7 @@ import type {
   WarMarkdownEditorKeyBindings,
   WarMarkdownEditorMode,
 } from './markdown-editor-types.js';
+import type * as Navigate from './features/navigate.js';
 import { applyModeRequest, focusPane } from './markdown-editor-layout.js';
 import { applyRedo, applyUndo } from './markdown-editor-history.js';
 import { applyState } from './markdown-editor-source.js';
@@ -110,8 +111,14 @@ export function handleKeyDown(
   for (const [action, binding] of Object.entries(getKeyBindings(editor))) {
     if (!binding || !isShortcutMatch(editor, binding, event)) continue;
     if (
-      (action === 'undo' || action === 'redo') &&
+      /^(undo|redo|footnote)/.test(action) &&
       !target?.matches('textarea, .rich')
+    )
+      continue;
+    // Away from a footnote, F12 and Alt+Enter stay with the browser.
+    if (
+      action.startsWith('footnote') &&
+      !editor.feature<typeof Navigate>('navigate')?.isCaretOnFootnote(editor)
     )
       continue;
     const mode = ACTION_MODE[action];
@@ -136,6 +143,8 @@ export function handleAction(editor: MarkdownEditorHost, action: string): void {
   else if (action === 'redo') applyRedo(editor);
   else if (action === 'find') void editor.openFind();
   else if (action === 'replace') void editor.openReplace();
+  else if (action === 'goToLine') void editor.openGoToLine();
+  else if (action.startsWith('footnote')) void editor.jumpFootnote();
   else if (action === 'help') {
     if (editor.helpOpen) closeShortcutHelp(editor);
     else openShortcutHelp(editor);

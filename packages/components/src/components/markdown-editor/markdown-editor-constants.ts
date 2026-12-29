@@ -17,6 +17,9 @@ export const warMarkdownEditorDefaultBindings: WarMarkdownEditorKeyBindings = {
   help: 'Mod+Alt+H',
   find: 'Mod+F',
   replace: 'Mod+H',
+  goToLine: 'Mod+G',
+  footnote: 'F12',
+  footnoteAlternate: 'Alt+Enter',
 };
 
 export const ACTION_MODE: Record<string, WarMarkdownEditorMode> = {
