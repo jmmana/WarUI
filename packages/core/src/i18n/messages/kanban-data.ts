@@ -1,0 +1,15 @@
+// Texts of the kanban that only its lazy code reads, so that they stay out
+// of the first download.
+export const en = {
+  kanbanCreateFailed: "Couldn't add card {title}",
+  kanbanColumnShown: 'Column {column} added.',
+  kanbanColumnHidden: 'Column {column} removed.',
+  kanbanColumnReadOnly: 'This column is computed, so cards cannot be moved into it.',
+};
+
+export const es: typeof en = {
+  kanbanCreateFailed: 'No se pudo añadir la tarjeta {title}',
+  kanbanColumnShown: 'Columna {column} añadida.',
+  kanbanColumnHidden: 'Columna {column} quitada.',
+  kanbanColumnReadOnly: 'Esta columna es calculada: no se pueden mover tarjetas a ella.',
+};

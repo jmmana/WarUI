@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/require-await, @typescript-eslint/unbound-method */
+/* eslint-disable @typescript-eslint/require-await */
 import { afterEach, expect, it, vi } from 'vitest';
 import {
   columns,

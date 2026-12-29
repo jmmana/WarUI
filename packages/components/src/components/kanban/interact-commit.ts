@@ -1,3 +1,4 @@
+import { getDataText } from './data-text.js';
 import {
   DiagramHistory,
   type DiagramHistoryCommand,
@@ -119,8 +120,13 @@ export function applyOfferedChange(
   // A change the adapter cannot store is refused before the app hears of it.
   if (host.readOnly || !canSave(host, createChange(), 'after')) return false;
   const refusal = name === 'card-move' && getMoveRefusal(host, detail);
-  if (refusal)
-    return emitRejection(host, 'rejected', getBoardText(host)(refusal), detail);
+  if (refusal) {
+    const message =
+      refusal === 'kanbanColumnReadOnly'
+        ? getDataText(host, refusal)
+        : getBoardText(host)(refusal);
+    return emitRejection(host, 'rejected', message, detail);
+  }
   const waits = emitChange(host, name, detail);
   if (!waits) return false;
   const change = createChange();

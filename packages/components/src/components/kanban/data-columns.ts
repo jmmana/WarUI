@@ -2,6 +2,7 @@
  * Columns bound from the app's own records (`columnFieldMap`) or derived from the
  * values the cards hold (`deriveColumns`). Reached only through the board feature.
  */
+import { getDataText } from './data-text.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { setOwned } from './data-access.js';
 import { getPathValue } from './data-paths.js';
@@ -165,7 +166,6 @@ function handleAnnouncement(
   before: readonly KanbanColumn[],
   after: readonly KanbanColumn[],
 ): void {
-  const text = getBoardText(host);
   const find = (
     list: readonly KanbanColumn[],
     other: readonly KanbanColumn[],
@@ -173,10 +173,10 @@ function handleAnnouncement(
     list.filter((column) => !other.some((item) => item.id === column.id));
   const messages = [
     ...find(after, before).map((column) =>
-      text('kanbanColumnShown', { column: column.title }),
+      getDataText(host, 'kanbanColumnShown', { column: column.title }),
     ),
     ...find(before, after).map((column) =>
-      text('kanbanColumnHidden', { column: column.title }),
+      getDataText(host, 'kanbanColumnHidden', { column: column.title }),
     ),
   ];
   if (messages.length) state.live!.announce(messages.join(' '));

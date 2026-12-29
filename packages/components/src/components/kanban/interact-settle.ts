@@ -1,3 +1,4 @@
+import { getDataText } from './data-text.js';
 import { getLeafColumns } from './board-groups.js';
 import type { KanbanHost } from './kanban-host.js';
 import type { KanbanCard } from './kanban-types.js';
@@ -81,7 +82,9 @@ function getRefusalMessage(host: KanbanHost, change: Change): string {
     });
   const [first] = change.cards ?? [];
   return first && !first.before
-    ? text('kanbanCreateFailed', { title: first.after!.item.title })
+    ? getDataText(host, 'kanbanCreateFailed', {
+        title: first.after!.item.title,
+      })
     : text('kanbanRejected');
 }
 

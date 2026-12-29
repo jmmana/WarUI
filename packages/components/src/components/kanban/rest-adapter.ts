@@ -67,7 +67,8 @@ const httpMethods: Record<keyof KanbanDataAdapter, string> = {
 function formatParam(value: unknown): string {
   return typeof value === 'object'
     ? JSON.stringify(value)
-    : String(value as string | number | boolean);
+    : // eslint-disable-next-line @typescript-eslint/no-base-to-string
+      String(value);
 }
 
 /** Fills the `:name` parts of a template; for a read, what is left becomes the query. */
