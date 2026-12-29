@@ -57,7 +57,7 @@ it('enters fullscreen, locks the page and leaves on Escape', async () => {
   await settle(el);
   expect(document.documentElement.style.overflow).toBe('hidden');
   expect(mdPart(el, '.base')!.style.blockSize).toBe('');
-  expect(mdPart(el, '[data-view="fullscreen"]').textContent!.trim()).toBe(
+  expect(mdPart(el, '[data-view="fullscreen"]')!.textContent.trim()).toBe(
     'Exit fullscreen',
   );
   await mdKey(el, mdPart(el, 'textarea.source'), { key: 'Escape' });
