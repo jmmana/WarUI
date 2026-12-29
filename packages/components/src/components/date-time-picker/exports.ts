@@ -156,3 +156,11 @@ export * from './time-grid.js';
 export * from './time-perf.js';
 export * from './time-platform.js';
 export * from './time-devx.js';
+
+export * from './events/types.js';
+export { WarDateTimePickerError, type WarDateTimeMethodErrorCode } from './events/errors.js';
+export { createDateTimePicker, type WarDateTimePickerHandle, type WarDateTimePickerInstance } from './events/create.js';
+export type { WarDateTimeInputRef } from './date-time-picker-base-catalogue.js';
+export type { WarDateTimeOpenOptions, WarDateTimeCloseOptions } from './events/methods-popup.js';
+export type { WarDateTimeClearOptions, WarDateTimeNavigateOptions, WarDateTimeFocusOptions, WarDateTimeFocusPartName } from './events/methods.js';
+export type { WarDateTimeResolveOptions, WarDateTimeValidationReport } from './events/validate.js';
