@@ -5,6 +5,11 @@ export const en = {
   kanbanColumnShown: 'Column {column} added.',
   kanbanColumnHidden: 'Column {column} removed.',
   kanbanColumnReadOnly: 'This column is computed, so cards cannot be moved into it.',
+  kanbanMoveRefused: 'Move not allowed: {reason}',
+  kanbanChangeRefused: 'Not allowed: {reason}',
+  kanbanReverted: 'Changes reverted: {cause}',
+  kanbanBoardUpdated: 'Board updated: {summary}',
+  kanbanUpdatedRemotely: 'Updated remotely',
 };
 
 export const es: typeof en = {
@@ -12,4 +17,9 @@ export const es: typeof en = {
   kanbanColumnShown: 'Columna {column} añadida.',
   kanbanColumnHidden: 'Columna {column} quitada.',
   kanbanColumnReadOnly: 'Esta columna es calculada: no se pueden mover tarjetas a ella.',
+  kanbanMoveRefused: 'Movimiento no permitido: {reason}',
+  kanbanChangeRefused: 'No permitido: {reason}',
+  kanbanReverted: 'Cambios revertidos: {cause}',
+  kanbanBoardUpdated: 'Tablero actualizado: {summary}',
+  kanbanUpdatedRemotely: 'Actualizado desde otro lugar',
 };

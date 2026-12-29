@@ -95,6 +95,19 @@ function handleColumnPlace(
   });
 }
 
+/** Moves a column one place with Ctrl+Shift+Arrow and keeps it focused. */
+export function handleColumnShift(
+  host: KanbanHost,
+  columnId: string,
+  step: number,
+): void {
+  const from = host.columns.findIndex((column) => column.id === columnId);
+  if (from < 0 || !applyColumnMove(host, columnId, from + step)) return;
+  void host.updateComplete.then(() =>
+    getColumnElement(host, columnId)?.focus(),
+  );
+}
+
 /** Handles the keys of a column handle: arrows move the column, Escape puts it back. */
 export function handleHandleKey(
   host: KanbanHost,

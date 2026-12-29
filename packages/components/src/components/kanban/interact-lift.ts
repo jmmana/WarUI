@@ -1,3 +1,4 @@
+import { apiHooks } from './api-hooks.js';
 import { isCardLocked } from './interact-lock.js';
 import type { KanbanHost } from './kanban-host.js';
 import type { KanbanCard } from './kanban-types.js';
@@ -133,6 +134,10 @@ export function handleLift(host: KanbanHost, cardId: string): void {
       getCellKey(model.columns[column]!.id, model.lanes?.[lane]?.id ?? ''),
     ) ?? [];
   ui.dragIds = getActionIds(host, cardId);
+  if (apiHooks.get(host)?.dragStart(ui.dragIds) === false) {
+    ui.dragIds = [];
+    return;
+  }
   getSession(host).position = {
     column,
     lane,

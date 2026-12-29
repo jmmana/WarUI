@@ -1,3 +1,4 @@
+import { apiHooks } from './api-hooks.js';
 import { isColumnComputed } from './data-accessors.js';
 import { getLeafColumns } from './board-groups.js';
 import type { KanbanHost } from './kanban-host.js';
@@ -26,6 +27,8 @@ function getDropAnswer(
   const { development } = host.constructor as unknown as {
     development: boolean;
   };
+  const reason = apiHooks.get(host)?.drop(drop);
+  if (reason) return reason;
   try {
     const answer: unknown = host.canDrop?.(drop);
     if (!(answer instanceof Promise))

@@ -1,3 +1,4 @@
+import { apiHooks } from './api-hooks.js';
 import type { KanbanHost } from './kanban-host.js';
 import { getCardLane } from './board-model.js';
 import { getBoardUi, type DropTarget } from './board-state.js';
@@ -63,6 +64,7 @@ export function emitDragEnd(
   target: DropTarget | undefined,
   isDropped: boolean,
 ): void {
+  apiHooks.get(host)?.dragEnd(ids, isDropped);
   host.emit('card-drag-end', {
     ...createDragDetail(host, ids, target),
     isDropped,

@@ -62,6 +62,8 @@ export {
 export type { KanbanBoardChange } from './board-change.js';
 export { KANBAN_DEFAULT_KEYS } from './keymap-defaults.js';
 export { handleKanbanFocusReturn } from './focus-return.js';
+export { getKanbanApi } from './kanban-api.js';
+export type * from './api-types.js';
 export {
   createKanbanParityAudit,
   getKanbanParity,

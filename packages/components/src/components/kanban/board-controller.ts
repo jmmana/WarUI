@@ -1,3 +1,4 @@
+import { apiHooks } from './api-hooks.js';
 import { handleBoundColumns } from './data-columns.js';
 import { createViewWatcher } from './board-view.js';
 import { setBoardBusy, setLoadingControl } from './board-loading.js';
@@ -24,6 +25,8 @@ const DEFAULT_LABEL = 'Kanban board';
 function handleColumnFocus(host: KanbanHost, event: KeyboardEvent): void {
   const key = getAxisKey(host, event.key);
   if (key !== 'ArrowLeft' && key !== 'ArrowRight') return;
+  // Ctrl+Shift+Arrow moves the column itself.
+  if (host.reorderable && event.ctrlKey && event.shiftKey) return;
   const columns = Array.from(
     host.renderRoot.querySelectorAll<HTMLElement>('.war-kanban-column'),
   );
@@ -54,6 +57,7 @@ function handleBoardClick(host: KanbanHost, event: Event): void {
   if (button?.dataset['action'] !== 'toggle-lane') return;
   const { collapsedLanes } = getBoardUi(host);
   const id = button.dataset['laneId']!;
+  if (apiHooks.get(host)?.lane(id)) return;
   if (!collapsedLanes.delete(id)) collapsedLanes.add(id);
   host.requestUpdate();
 }

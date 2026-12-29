@@ -107,12 +107,17 @@ function renderLane(
         data-action="toggle-lane"
         data-lane-id=${lane.id}
         aria-expanded=${String(!collapsed)}
+        aria-controls=${`war-kanban-lane-${index}`}
       >
         <span class="war-kanban-chevron" aria-hidden="true">▾</span
         >${lane.title}<span class="war-kanban-count">${count}</span>
       </button>
     </h3>
-    <div class="war-kanban-row" ?hidden=${collapsed && index > 0}>
+    <div
+      class="war-kanban-row"
+      id=${`war-kanban-lane-${index}`}
+      ?hidden=${collapsed && index > 0}
+    >
       ${repeat(
         model.columns,
         (column) => column.id,

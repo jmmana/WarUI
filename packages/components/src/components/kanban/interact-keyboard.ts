@@ -4,7 +4,11 @@ import { getBoardUi } from './board-state.js';
 import { setSearch } from './interact-actions.js';
 import { applyCommand } from './interact-commands.js';
 import { closeEditor } from './interact-edit.js';
-import { handleColumnKey, handleHandleKey } from './interact-header.js';
+import {
+  handleColumnKey,
+  handleColumnShift,
+  handleHandleKey,
+} from './interact-header.js';
 import { handleInteriorKey } from './interact-interior.js';
 import { getEventBinding, getKeymap } from './interact-keymap.js';
 import { handleLiftEnd, handleLiftStep } from './interact-lift.js';
@@ -96,6 +100,16 @@ export function handleKeydown(host: KanbanHost, event: KeyboardEvent): void {
   const column =
     target.closest<HTMLElement>('.war-kanban-column')?.dataset['columnId'];
   const step = getInlineStep(host, getAxisKey(host, event.key));
+  const isColumnChord = event.ctrlKey && event.shiftKey && step !== 0;
+  if (
+    isColumnChord &&
+    column !== undefined &&
+    host.reorderable &&
+    target.matches('.war-kanban-column, [data-handle]')
+  ) {
+    event.preventDefault();
+    return handleColumnShift(host, column, step);
+  }
   if (target.matches('[data-handle]') && column !== undefined)
     return handleHandleKey(host, event, column, step);
   const cardId = target.dataset['cardId'];
