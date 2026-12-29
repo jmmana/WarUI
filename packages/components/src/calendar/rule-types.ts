@@ -31,7 +31,7 @@ export interface CalendarConstraintContext {
 export interface CalendarConstraint {
   id: string;
   /** `true` or nothing passes; `false` or an object refuses. */
-  validate(context: CalendarConstraintContext): boolean | void | { message?: string; params?: Record<string, string | number> };
+  validate(context: CalendarConstraintContext): boolean | null | void | { message?: string; params?: Record<string, string | number> };
   message?: string;
 }
 

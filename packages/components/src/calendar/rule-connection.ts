@@ -36,6 +36,10 @@ export class CalendarRuleConnection {
     return !this.isAsked() || (this.guard?.handleFire(type, detail) ?? true);
   }
 
+  destroy(): void {
+    this.guard?.destroy();
+  }
+
   isMuting(): boolean {
     return this.guard?.isMuting() ?? false;
   }

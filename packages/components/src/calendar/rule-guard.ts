@@ -176,7 +176,7 @@ export class CalendarRuleGuard {
         answer = false;
       }
       if (performance.now() - began > SLOW_RULE_MS) console.warn(`WarCalendar: constraint "${constraint.id}" is slow.`);
-      if (answer !== false && typeof answer !== 'object') return [];
+      if (answer !== false && (typeof answer !== 'object' || answer === null)) return [];
       const found = answer === false ? {} : answer;
       return [this.createReason(constraint.id, found.params ?? {}, found.message ?? constraint.message)];
     });
@@ -185,11 +185,29 @@ export class CalendarRuleGuard {
   /** The reason with its text: `messages`, then the rule's own, then English; `formatRejection` has the last word. */
   private createReason(rule: string, params: Record<string, string | number>, own?: string): CalendarRejection {
     const o = this.host.options();
-    const template = o.messages?.[rule] ?? own ?? MESSAGES[rule] ?? MESSAGES['custom']!;
+    const given: unknown = o.messages?.[rule];
+    if (given !== undefined && typeof given !== 'string') console.error(`WarCalendar: messages["${rule}"] is not a string.`);
+    const template = [given, own, MESSAGES[rule]].find((text) => typeof text === 'string') ?? MESSAGES['custom']!;
     const values: Record<string, string | number> = { rule, ...params };
     const message = template.replace(/\{(\w+)\}/g, (all, key: string) => String(values[key] ?? all));
     const reason = { rule, message, params };
-    return { ...reason, message: o.formatRejection?.(reason) ?? message };
+    return { ...reason, message: this.formatReason(reason) ?? message };
+  }
+
+  /** The text of `formatRejection`; one that fails leaves the built-in message and the change refused. */
+  private formatReason(reason: CalendarRejection): string | null {
+    try {
+      const text: unknown = this.host.options().formatRejection?.(reason);
+      return typeof text === 'string' ? text : null;
+    } catch (error) {
+      console.error('WarCalendar: formatRejection threw.', error);
+      return null;
+    }
+  }
+
+  /** Takes away the message, its listener and its timers. */
+  destroy(): void {
+    this.notice.destroy();
   }
 
   private formatTime(date: Date): string {

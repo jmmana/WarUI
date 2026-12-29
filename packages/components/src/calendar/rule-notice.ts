@@ -80,6 +80,12 @@ export class CalendarRuleNotice {
     this.timer = setTimeout(() => this.closeNote(), o.rejectionFeedback?.duration ?? 4000);
   }
 
+  /** Removes the message and what was still going to be announced. */
+  destroy(): void {
+    clearTimeout(this.speech);
+    this.closeNote();
+  }
+
   /** Removes the visible message. */
   closeNote(): void {
     clearTimeout(this.timer);

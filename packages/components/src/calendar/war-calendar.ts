@@ -643,6 +643,7 @@ export class WarCalendar {
     if (this.destroyed) return;
     this.emitter.emit('beforedestroy', {});
     this.teardown();
+    this.rules.destroy();
     this.destroyed = true;
     this.emitter.emit('destroy', {});
     this.emitter.close();

@@ -200,3 +200,39 @@ describe('where a refusal is shown', () => {
     delete (HTMLElement.prototype as { animate?: unknown }).animate;
   });
 });
+
+describe('a rule or a text function that misbehaves', () => {
+  it('passes a rule that answers null', async () => {
+    const heard = await make({ constraints: [{ id: 'none', validate: () => null }] });
+    expect(drag('a1', 30)).toBe(true);
+    expect(heard.refused).toEqual([]);
+  });
+
+  it('refuses with the built-in text when formatRejection throws or messages holds no string', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const heard = await make({ messages: { overlap: 5 } as unknown as Record<string, string>, formatRejection: () => { throw new Error('broken'); } });
+    expect(drag('a2', -90)).toBe(false);
+    expect(startOf('a2')).toBe(at(11).getTime());
+    expect(heard.refused[0]!.reasons[0]!.message).toMatch(/^Room A is already booked/);
+    expect(error).toHaveBeenCalled();
+  });
+
+  it('marks with the built-in text when conflictTooltip throws', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await make({ conflictDetection: { enabled: true }, conflictTooltip: () => { throw new Error('broken'); }, events: [event('x', at(9), at(10), 'a'), event('y', at(9), at(10), 'a')] });
+    await vi.waitFor(() => expect(host.querySelector('.war-calendar__conflict-text')?.textContent).toMatch(/^Conflicts with 1 event/));
+    expect(error).toHaveBeenCalled();
+  });
+
+  it('leaves no message, listener or timer behind when destroyed', async () => {
+    await make({ rejectionFeedback: { duration: 100_000 } });
+    const added = vi.spyOn(document, 'addEventListener');
+    const removed = vi.spyOn(document, 'removeEventListener');
+    drag('a2', -90);
+    const listener = added.mock.calls.find((call) => call[0] === 'keydown')![1];
+    const timers = vi.spyOn(globalThis, 'clearTimeout');
+    calendar.destroy();
+    expect(removed.mock.calls.some((call) => call[0] === 'keydown' && call[1] === listener)).toBe(true);
+    expect(timers.mock.calls.length).toBeGreaterThanOrEqual(2);
+  });
+});

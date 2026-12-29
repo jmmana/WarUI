@@ -118,6 +118,19 @@ function formatOthers(others: readonly EventApi[], { locale, shown }: MarkLook):
   return `Conflicts with ${others.length} ${others.length === 1 ? 'event' : 'events'}: ${named.join('; ')}`;
 }
 
+/** The text of a mark; a `conflictTooltip` that fails leaves the built-in one. */
+function getMarkText(others: EventApi[], look: MarkLook): string {
+  if (look.describe) {
+    try {
+      const text: unknown = look.describe(others);
+      if (typeof text === 'string') return text;
+    } catch (error) {
+      console.error('WarCalendar: conflictTooltip threw.', error);
+    }
+  }
+  return formatOthers(others, look);
+}
+
 /** Takes our marks, and only our part of the description, off an event element. */
 function handleMarkReset(element: HTMLElement): void {
   if (!element.hasAttribute('data-conflict')) return;
@@ -205,7 +218,7 @@ function applyMarks(root: HTMLElement): void {
     const others = new Set(conflicts.flatMap((c) => (c.a === id ? [c.b] : c.b === id ? [c.a] : [])));
     if (!others.size) continue;
     const named = events.filter((event) => others.has(event.id));
-    setMark(element, look, look.describe ? look.describe(named) : formatOthers(named, look));
+    setMark(element, look, getMarkText(named, look));
   }
 }
 
