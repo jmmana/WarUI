@@ -1,5 +1,5 @@
 ---
-'@warlockcode/warui-components': patch
+'@warlockcode/warui': patch
 '@warlockcode/warui-core': patch
 ---
 

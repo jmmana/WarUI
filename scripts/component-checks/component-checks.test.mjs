@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
+import { findUnknownPackages } from './changeset-packages.mjs';
 import { findBadDefaults } from './defaults.mjs';
 import { compareBaseline, findDuplicates, shrink } from './duplicates.mjs';
 import { findDirectCalls, findInternalsViolations } from './internals.mjs';
@@ -121,4 +122,17 @@ test('internals: current source has no direct call outside the helpers and the a
 test('a file of re-exports only is a kept import path, not a feature', () => {
   assert.ok(isCompatibilityPath("// old\nexport { a as b } from './c.js';\nexport type {\n  D,\n} from './e.js';\n"));
   assert.ok(!isCompatibilityPath("export { a } from './c.js';\nexport const b = 1;\n"));
+});
+
+test('changesets: a package name outside the workspace fails, workspace names pass', () => {
+  const root = dirname(
+    fixture({
+      '../packages/ui/package.json': '{ "name": "@scope/ui" }',
+      '../.changeset/good.md': "---\n'@scope/ui': patch\n---\n\ntext: with a colon\n",
+      '../.changeset/bad.md': '---\n"@scope/ui-components": minor\n---\n\ntext\n',
+      '../.changeset/empty.md': '---\n---\n\ntext\n',
+      '../.changeset/README.md': '# notes\n',
+    }),
+  );
+  assert.deepEqual(findUnknownPackages(root), ['.changeset/bad.md: @scope/ui-components']);
 });
