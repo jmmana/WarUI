@@ -1,4 +1,6 @@
+import { html } from 'lit';
 import type { MarkdownEditorHost } from './markdown-editor-host.js';
+import { getLabelTexts, getMessage } from './markdown-editor-messages.js';
 
 const panes = ['source', 'preview'] as const;
 
@@ -48,4 +50,31 @@ export function applyPaneTabs(editor: MarkdownEditorHost): void {
     setOrRemove(pane, 'role', selected ? 'tabpanel' : null);
     setOrRemove(pane, 'aria-labelledby', selected ? `pane-tab-${name}` : null);
   }
+}
+
+/** Renders the source and preview tabs of the split layout in tabs mode. */
+export function renderPaneTabs(editor: MarkdownEditorHost) {
+  const labels = getLabelTexts(editor);
+  return html`<div
+class="modes"
+role="tablist"
+aria-label=${getMessage(editor, 'panes', 'Editor panes')}
+data-role="pane-tabs"
+>
+${(['source', 'preview'] as const).map(
+              (t) =>
+                html`<button
+class="mode"
+type="button"
+role="tab"
+data-tab=${t}
+aria-selected=${editor.activeTab === t ? 'true' : 'false'}
+@click=${() => {
+                    editor.activeTab = t;
+                  }}
+>
+${t === 'source' ? labels.source : labels.preview}
+</button>`,
+            )}
+</div>`;
 }

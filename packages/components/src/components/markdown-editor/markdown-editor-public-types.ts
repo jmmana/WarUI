@@ -1,5 +1,10 @@
 /** The types the editor's entry point publishes. */
 export type {
+  WarMarkdownEditorPreviewNode,
+  WarMarkdownEditorPreviewRenderer,
+  WarMarkdownEditorPreviewRenderers,
+} from './markdown-editor-preview-renderers.js';
+export type {
   WarMarkdownEditorMode,
   WarMarkdownEditorChangeOrigin,
   WarMarkdownEditorPreviewUpdate,

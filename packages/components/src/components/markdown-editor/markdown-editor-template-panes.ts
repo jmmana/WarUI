@@ -38,36 +38,10 @@ ${labels[m]}
 </div>`;
 }
 
-/** Renders the source and preview tabs of the split layout in tabs mode. */
-export function renderPaneTabs(editor: MarkdownEditorHost, labels: Labels) {
-  return html`<div
-class="modes"
-role="tablist"
-aria-label=${getMessage(editor, 'panes')}
-data-role="pane-tabs"
->
-${(['source', 'preview'] as const).map(
-              (t) =>
-                html`<button
-class="mode"
-type="button"
-role="tab"
-data-tab=${t}
-aria-selected=${editor.activeTab === t ? 'true' : 'false'}
-@click=${() => {
-                    editor.activeTab = t;
-                  }}
->
-${t === 'source' ? labels.source : labels.preview}
-</button>`,
-            )}
-</div>`;
-}
-
 /** Renders the source pane with its highlight layer and textarea. */
 export function renderSourcePane(editor: MarkdownEditorHost, highlight: unknown) {
   const internals = getMarkdownEditorInternals(editor);
-  return html`<div class="pane" data-pane="source">
+  return html`<div part="source-pane" class="pane" data-pane="source">
 <div class="stack">
 ${highlight}
 <textarea

@@ -48,6 +48,11 @@ export {
   type WarMarkdownEditorToolbarGroup,
   type WarMarkdownEditorToolbarOptions,
 } from './war-markdown-editor.js';
+export type {
+  WarMarkdownEditorPreviewNode,
+  WarMarkdownEditorPreviewRenderer,
+  WarMarkdownEditorPreviewRenderers,
+} from './markdown-editor-preview-renderers.js';
 export {
   mdAstSchemaVersion as warMarkdownEditorAstSchemaVersion,
   mdWalk as warMarkdownEditorWalk,

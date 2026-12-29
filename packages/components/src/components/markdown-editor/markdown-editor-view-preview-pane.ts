@@ -28,7 +28,7 @@ export function renderDivider(editor: MarkdownEditorHost, ratio: number) {
     aria-valuenow=${Math.round(ratio * 100)}
     aria-valuemin=${Math.round(getMinimumRatio(editor) * 100)}
     aria-valuemax=${Math.round((1 - getMinimumRatio(editor)) * 100)}
-    aria-label=${getMessage(editor, 'divider')}
+    aria-label=${getMessage(editor, 'divider', 'Resize editor and preview')}
     aria-disabled=${editor.disabled || !editor.resizable ? 'true' : nothing}
     @keydown=${(e: KeyboardEvent) => handleDividerKey(editor, e)}
     @pointerdown=${(e: PointerEvent) => handleDividerDown(editor, e)}
@@ -42,13 +42,13 @@ export function renderDivider(editor: MarkdownEditorHost, ratio: number) {
 /** Renders the preview pane. */
 export function renderPreviewPane(editor: MarkdownEditorHost, empty: boolean) {
   const internals = getMarkdownEditorInternals(editor);
-  return html`<div class="pane" data-pane="preview">
+  return html`<div part="preview-pane" class="pane" data-pane="preview">
     <div
       part="preview"
       class="preview ${editor.previewClassName}"
       role="document"
       tabindex="0"
-      aria-label=${getMessage(editor, 'preview')}
+      aria-label=${getMessage(editor, 'preview', 'Preview')}
       dir=${editor.dir || nothing}
       @click=${(e: MouseEvent) => {
         handlePreviewClick(editor, e);
@@ -65,7 +65,7 @@ export function renderPreviewPane(editor: MarkdownEditorHost, empty: boolean) {
           </p>`
         : nothing
     }
-    ${editor.isStale ? html`<span class="stale" role="status">${getMessage(editor, 'stale')}</span>` : nothing}
+    ${editor.isStale ? html`<span class="stale" role="status">${getMessage(editor, 'stale', 'Updating preview')}</span>` : nothing}
   </div>`;
 }
 

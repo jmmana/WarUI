@@ -8,6 +8,7 @@ import type {
   WarMarkdownEditorHtmlPolicy,
   WarMarkdownEditorKeyBindings,
   WarMarkdownEditorMode,
+  WarMarkdownEditorPreviewRenderers,
   WarMarkdownEditorPreviewUpdate,
   WarMarkdownEditorSplitOrientation,
   WarMarkdownEditorToolbar,
@@ -23,6 +24,14 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
+  variant?: 'default' | 'bordered' | 'borderless' | 'elevated' | undefined;
+  density?: 'compact' | 'comfortable' | undefined;
+  enableGitHubAlerts?: boolean | undefined;
+  previewRenderers?: WarMarkdownEditorPreviewRenderers | undefined;
+  previewTheme?: 'default' | 'github' | 'editorial' | 'compact' | undefined;
+  codeTheme?:
+    'auto' | 'github-light' | 'github-dark' | 'monokai' | 'nord' | undefined;
   showOutline?: boolean;
   toolbar?: WarMarkdownEditorToolbar | undefined;
   value?: string | undefined;
@@ -96,6 +105,37 @@ export const WarMarkdownEditor = defineComponent({
   name: 'WarMarkdownEditor',
   inheritAttrs: false,
   props: {
+    theme: {
+      type: null as unknown as PropType<
+        'auto' | 'light' | 'dark' | 'high-contrast' | undefined
+      >,
+    },
+    variant: {
+      type: null as unknown as PropType<
+        'default' | 'bordered' | 'borderless' | 'elevated' | undefined
+      >,
+    },
+    density: {
+      type: null as unknown as PropType<'compact' | 'comfortable' | undefined>,
+    },
+    enableGitHubAlerts: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    previewRenderers: {
+      type: null as unknown as PropType<
+        WarMarkdownEditorPreviewRenderers | undefined
+      >,
+    },
+    previewTheme: {
+      type: null as unknown as PropType<
+        'default' | 'github' | 'editorial' | 'compact' | undefined
+      >,
+    },
+    codeTheme: {
+      type: null as unknown as PropType<
+        'auto' | 'github-light' | 'github-dark' | 'monokai' | 'nord' | undefined
+      >,
+    },
     showOutline: { type: Boolean, default: undefined },
     toolbar: {
       type: null as unknown as PropType<WarMarkdownEditorToolbar | undefined>,
@@ -272,6 +312,13 @@ export const WarMarkdownEditor = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        syncProp(node, 'theme', props.theme);
+        syncProp(node, 'variant', props.variant);
+        syncProp(node, 'density', props.density);
+        syncProp(node, 'enableGitHubAlerts', props.enableGitHubAlerts);
+        syncProp(node, 'previewRenderers', props.previewRenderers);
+        syncProp(node, 'previewTheme', props.previewTheme);
+        syncProp(node, 'codeTheme', props.codeTheme);
         syncProp(node, 'showOutline', props.showOutline);
         syncProp(node, 'toolbar', props.toolbar);
         syncProp(node, 'value', props.modelValue);

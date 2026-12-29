@@ -10,6 +10,7 @@ import * as find from './features/find.js';
 import * as help from './features/help.js';
 import * as highlighting from './features/highlighting.js';
 import * as navigate from './features/navigate.js';
+import * as theming from './features/theming.js';
 import * as toolbar from './features/toolbar.js';
 import * as typing from './features/typing.js';
 import * as views from './features/views.js';
@@ -21,6 +22,7 @@ provideFeatures(WarMarkdownEditor, {
   help,
   highlighting,
   navigate,
+  theming,
   toolbar,
   typing,
   views,

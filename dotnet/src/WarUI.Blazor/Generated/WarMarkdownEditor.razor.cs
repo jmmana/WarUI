@@ -17,6 +17,13 @@ public partial class WarMarkdownEditor : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public JsonElement? EnableGitHubAlerts { get; set; }
+    [Parameter] public JsonElement? PreviewRenderers { get; set; }
+    [Parameter] public string? PreviewTheme { get; set; }
+    [Parameter] public string? CodeTheme { get; set; }
     [Parameter] public bool? ShowOutline { get; set; }
     [Parameter] public JsonElement? Toolbar { get; set; }
     [Parameter] public string? Value { get; set; }
@@ -242,6 +249,13 @@ public partial class WarMarkdownEditor : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["theme"] = Theme,
+            ["variant"] = Variant,
+            ["density"] = Density,
+            ["enableGitHubAlerts"] = EnableGitHubAlerts,
+            ["previewRenderers"] = PreviewRenderers,
+            ["previewTheme"] = PreviewTheme,
+            ["codeTheme"] = CodeTheme,
             ["showOutline"] = ShowOutline,
             ["toolbar"] = Toolbar,
             ["value"] = Value,

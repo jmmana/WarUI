@@ -4,6 +4,7 @@ import { themes } from './palette.js';
 
 export { themes };
 export { badgeTokens, fontScale, type BadgeToken } from './badge.js';
+export { codeThemes, type CodeThemeName } from './code-themes.js';
 export {
   createTheme,
   type BrandInput,

@@ -66,6 +66,11 @@ export interface MdRenderOptions {
   allowDataImages?: boolean;
   /** Replaces the HTML of one node; return undefined to keep the default. */
   nodeRenderer?: (block: MdBlock, html: string) => string | undefined;
+  /** Replaces an allowed link; return undefined to keep the default. */
+  linkRenderer?: (
+    link: { href: string; title?: string },
+    html: string,
+  ) => string | undefined;
   /** Renders the body of a fenced code block (highlighters plug in here). Must return safe HTML. */
   codeRenderer?: (
     code: string,

@@ -24,18 +24,12 @@ export const mdStructuralStyles = css`
     min-block-size: 0;
     position: relative;
   }
-  .panes[data-layout='stacked'] {
-    flex-direction: column;
-  }
   .pane {
     flex: 1 1 0;
     position: relative;
     min-inline-size: 0;
     min-block-size: 0;
     overflow: auto;
-  }
-  .panes[data-layout='stacked'] > .pane {
-    flex-basis: auto;
   }
   /* The ratio and the order are in the first picture: the view comes later,
      and until then its text stands in as the plain pane. */
@@ -49,9 +43,6 @@ export const mdStructuralStyles = css`
   .panes[data-preview-position='start']
     > :is([data-pane='preview'], [data-pane='plain']) {
     order: -2;
-  }
-  .panes[data-preview-position='start'] > .divider {
-    order: -1;
   }
   .sr-only {
     position: absolute;
@@ -67,11 +58,6 @@ export const mdStructuralStyles = css`
   }
   .stack > * {
     grid-area: 1 / 1;
-  }
-  .hl {
-    margin: 0;
-    pointer-events: none;
-    overflow: hidden;
   }
   textarea.source {
     resize: none;

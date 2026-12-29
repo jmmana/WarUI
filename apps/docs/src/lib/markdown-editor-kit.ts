@@ -16,6 +16,8 @@ const { source, example, create } = defineElementExample({
 export type MarkdownEditorElement = HTMLElement &
   Record<string, unknown> & {
     getValue(): string;
+    getHtml(): string;
+    getPreviewCSS(): string;
     setValue(value: string): void;
     getMode(): string;
     setMode(mode: string): boolean;
