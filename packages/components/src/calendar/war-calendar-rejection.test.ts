@@ -23,13 +23,20 @@ interface Heard {
   reasons: string[];
 }
 
+/** The rules are downloaded on demand: wait for them when the options ask, then for the layout they follow. */
+async function waitForRules(): Promise<void> {
+  const { rules } = calendar as unknown as { rules: { isAsked(): boolean; guard?: unknown } };
+  if (rules.isAsked()) await vi.waitFor(() => expect(rules.guard).toBeDefined(), { timeout: 5000 });
+  await new Promise((done) => setTimeout(done, 20));
+}
+
 async function make(options: WarCalendarOptions = {}): Promise<Heard> {
   const heard: Heard = { refused: [], reasons: [] };
   calendar = new WarCalendar(host, { initialWidth: 700, initialHeight: 500, view: 'week', date: at(0), editable: true, events, resources: rooms, ...options });
   calendar.on('eventchangerejected', (d) => void heard.refused.push(d));
   calendar.on('eventrejected', (d) => void heard.reasons.push(d.reason));
   calendar.mount();
-  await new Promise((done) => setTimeout(done, 20));
+  await waitForRules();
   return heard;
 }
 
