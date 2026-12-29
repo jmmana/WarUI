@@ -429,7 +429,7 @@ type NativeElement = HTMLElement & {
   segmentNavigation?: 'visual' | 'logical' | undefined;
   keyboardMode?: 'visual' | 'logical' | undefined;
   selectOnFocus?: boolean | undefined;
-  columnOrder?: 'match-segments' | 'mirror' | undefined;
+  columnOrder?: 'match-segments' | 'mirror' | 'locale' | undefined;
   icons?:
     | { trigger?: string; clear?: string; previous?: string; next?: string }
     | undefined;
@@ -1370,7 +1370,9 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly segmentNavigation = input<'visual' | 'logical' | undefined>();
   readonly keyboardMode = input<'visual' | 'logical' | undefined>();
   readonly selectOnFocus = input<boolean | undefined>();
-  readonly columnOrder = input<'match-segments' | 'mirror' | undefined>();
+  readonly columnOrder = input<
+    'match-segments' | 'mirror' | 'locale' | undefined
+  >();
   readonly icons = input<
     | { trigger?: string; clear?: string; previous?: string; next?: string }
     | undefined
