@@ -849,7 +849,7 @@ type NativeElement = HTMLElement & {
   clearTarget?: 'all' | 'timeOnly' | undefined;
   mobileMode?: 'auto' | 'sheet' | 'popup' | 'native' | undefined;
   useNativeInput?: boolean | undefined;
-  currentView?: ViewName;
+  currentView?: 'day' | 'month' | 'quarter' | 'year' | 'decade';
   parsedWith?: string | undefined;
 };
 
@@ -2274,7 +2274,7 @@ export interface WarDateTimePickerProps extends Omit<
   clearTarget?: 'all' | 'timeOnly' | undefined;
   mobileMode?: 'auto' | 'sheet' | 'popup' | 'native' | undefined;
   useNativeInput?: boolean | undefined;
-  currentView?: ViewName;
+  currentView?: 'day' | 'month' | 'quarter' | 'year' | 'decade';
   parsedWith?: string | undefined;
   onValueInput?: (
     event: CustomEvent<{

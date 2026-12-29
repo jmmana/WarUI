@@ -844,7 +844,7 @@ type NativeElement = HTMLElement & {
   clearTarget?: 'all' | 'timeOnly' | undefined;
   mobileMode?: 'auto' | 'sheet' | 'popup' | 'native' | undefined;
   useNativeInput?: boolean | undefined;
-  currentView?: ViewName;
+  currentView?: 'day' | 'month' | 'quarter' | 'year' | 'decade';
   parsedWith?: string | undefined;
 };
 
@@ -2545,7 +2545,11 @@ export const WarDateTimePicker = defineComponent({
       >,
     },
     useNativeInput: { type: null as unknown as PropType<boolean | undefined> },
-    currentView: { type: null as unknown as PropType<ViewName> },
+    currentView: {
+      type: null as unknown as PropType<
+        'day' | 'month' | 'quarter' | 'year' | 'decade'
+      >,
+    },
     parsedWith: { type: null as unknown as PropType<string | undefined> },
   },
   emits: {

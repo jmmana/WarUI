@@ -647,7 +647,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? ClearTarget { get; set; }
     [Parameter] public string? MobileMode { get; set; }
     [Parameter] public JsonElement? UseNativeInput { get; set; }
-    [Parameter] public JsonElement? CurrentView { get; set; }
+    [Parameter] public string? CurrentView { get; set; }
     [Parameter] public string? ParsedWith { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueChange { get; set; }

@@ -859,7 +859,7 @@ type NativeElement = HTMLElement & {
   clearTarget?: 'all' | 'timeOnly' | undefined;
   mobileMode?: 'auto' | 'sheet' | 'popup' | 'native' | undefined;
   useNativeInput?: boolean | undefined;
-  currentView?: ViewName;
+  currentView?: 'day' | 'month' | 'quarter' | 'year' | 'decade';
   parsedWith?: string | undefined;
 };
 
@@ -1863,7 +1863,9 @@ export class WarDateTimePicker implements ControlValueAccessor {
     'auto' | 'sheet' | 'popup' | 'native' | undefined
   >();
   readonly useNativeInput = input<boolean | undefined>();
-  readonly currentView = input<ViewName>();
+  readonly currentView = input<
+    'day' | 'month' | 'quarter' | 'year' | 'decade'
+  >();
   readonly parsedWith = input<string | undefined>();
   readonly valueInput =
     output<

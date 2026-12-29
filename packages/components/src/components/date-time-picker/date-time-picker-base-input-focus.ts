@@ -77,8 +77,8 @@ export class DateTimePickerInputFocusBase extends DateTimePickerOpenEventsBase {
    * click, a drill or a key then only raises `current-view-change`, and the
    * panel moves when this is set again. `undefined` gives the view back.
    */
-  get currentView(): ViewName { return getCurrentView(getDateTimePickerHost(this)); }
-  set currentView(view: ViewName | undefined) { setCurrentView(getDateTimePickerHost(this), view); }
+  get currentView(): 'day' | 'month' | 'quarter' | 'year' | 'decade' { return getCurrentView(getDateTimePickerHost(this)); }
+  set currentView(view: 'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined) { setCurrentView(getDateTimePickerHost(this), view); }
 
   /** Moves the panel to a view (clamped to minView..maxView). */
   setView(view: ViewName): boolean { return setView(getDateTimePickerHost(this), view); }
