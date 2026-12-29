@@ -1,9 +1,16 @@
 import type { Example } from '../../lib/examples.js';
 import {
+  choice,
   renderValidationGrid,
   validationSources,
   field,
 } from '../../lib/property-grid-validation-example.js';
+
+const PRESETS: Record<string, string> = {
+  hostname: '^[a-z0-9-]+$',
+  semver: '^\\d+\\.\\d+\\.\\d+$',
+  'hex color': '^#[0-9a-fA-F]{6}$',
+};
 
 const example: Example = {
   featureId: 'PROP-A12-F03',
@@ -14,6 +21,12 @@ const example: Example = {
   element: 'war-property-grid',
   status: 'stable',
   controls: [
+    choice('preset', 'preset pattern', 'custom', [
+      'custom',
+      'hostname',
+      'semver',
+      'hex color',
+    ]),
     field('pattern', 'pattern', '^[a-z0-9-]+$'),
     field('flags', 'flags', ''),
     field(
@@ -26,13 +39,15 @@ const example: Example = {
     "{ validation: {} } // { host: { validation: { pattern: '^[a-z0-9-]+$', patternMessage: '...' } } }",
   ),
   async render(target, values) {
-    await renderValidationGrid(target, {
+    const pattern =
+      PRESETS[String(values['preset'])] ?? String(values['pattern']);
+    const { log } = await renderValidationGrid(target, {
       value: { host: 'web-01', version: '1.2.0' },
       descriptors: {
         host: {
           description: 'Lowercase letters, digits and hyphens.',
           validation: {
-            pattern: String(values['pattern']),
+            pattern,
             patternFlags: String(values['flags']),
             patternMessage: String(values['message']),
           },
@@ -40,6 +55,11 @@ const example: Example = {
         version: { validation: { pattern: /^\d+\.\d+\.\d+$/, maxLength: 20 } },
       },
     });
+    try {
+      new RegExp(pattern, String(values['flags']));
+    } catch (error) {
+      log(`Configuration: ${String(error)}`);
+    }
   },
 };
 

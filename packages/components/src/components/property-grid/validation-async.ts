@@ -51,7 +51,8 @@ export function closeCheck(checks: Checks, path: string): void {
   clearTimeout(job.timer);
   if (job.items) return;
   job.controller.abort();
-  checks.emit('asyncValidationAborted', { path });
+  // What still waited for its debounce was never sent.
+  if (!job.start) checks.emit('asyncValidationAborted', { path });
 }
 
 /** A promise that gives up after the timeout of the grid. */

@@ -42,7 +42,12 @@ export async function focusError(
   );
   const edit =
     engine.options.summary?.openEditorOnNavigate !== false && !row?.readOnly;
-  if (!(await nav.focusProperty(path, { edit }))) {
+  if (
+    !(await nav.focusProperty(path, {
+      edit,
+      clearFilter: engine.options.summary?.clearFilterOnNavigate !== false,
+    }))
+  ) {
     const label = row?.label ?? path;
     getRegion(engine.core.grid).announce(
       getWords(engine.run.source, 'Hidden', { label }),

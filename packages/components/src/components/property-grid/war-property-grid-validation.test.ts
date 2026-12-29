@@ -223,3 +223,34 @@ describe('property grid validation', () => {
     await vi.waitFor(() => expect(getMessages(grid, 'name')).toEqual([]));
   });
 });
+
+describe('property grid validation, the edges', () => {
+  it('reads dates as local days, waits once and keeps the counts', async () => {
+    const reasons: string[] = [];
+    const check = vi.fn(async () => null);
+    const { grid, api } = await open(
+      { day: '2026-03-01', name: 'a' },
+      {
+        day: {
+          validation: {
+            min: new Date(2026, 2, 1),
+            validators: [(_: never, c) => void reasons.push(c.trigger)],
+          },
+        },
+        name: { validation: { asyncValidators: [check] } },
+      },
+      { validation: { summary: { enabled: true } } },
+    );
+    await api.setValue('name', 'b');
+    await vi.waitFor(() => expect(reasons).toContain('programmatic'));
+    expect(check).toHaveBeenCalledOnce();
+    expect(api.getErrors()).toEqual([]);
+    api.setErrors([{ path: 'name', message: 'Refused.' }], { source: 'api' });
+    await vi.waitFor(() =>
+      expect(
+        grid.shadowRoot!.querySelector('[data-validation="summary"] h3')!
+          .textContent,
+      ).toContain('1'),
+    );
+  });
+});

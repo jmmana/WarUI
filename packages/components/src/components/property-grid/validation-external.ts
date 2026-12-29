@@ -1,4 +1,5 @@
 /** Errors the app puts in from outside, such as a server answer (F22). */
+import { getValue } from './validation-set-rules.js';
 import { getRows, type Item, getObject } from './validation-answers.js';
 import { getWords } from './validation-text.js';
 import { closeCheck } from './validation-async.js';
@@ -99,8 +100,16 @@ export function applyEdited(engine: Engine, path: string): void {
   engine.external = engine.external.filter(
     (one) => !one.clearOnEdit || one.item.path !== path,
   );
-  engine.server = engine.server.filter((item) => item.path !== path);
-  closeCheck(engine.checks, path);
+  // What the server said about the whole object is old too.
+  engine.server = engine.server.filter(
+    (item) => item.path !== path && item.path !== '',
+  );
+  for (const [key, job] of engine.checks.jobs) {
+    const isUnder = key.startsWith(`${path}.`) || key.startsWith(`${path}[`);
+    if (key !== path && !isUnder) continue;
+    if (!Object.is(job.value, getValue(engine.run, key)))
+      closeCheck(engine.checks, key);
+  }
 }
 
 /** Takes results away, all or those of a path and a source. */

@@ -1,6 +1,7 @@
 /** `validate` and `validateAsync`: everything now, the server included. */
 import {
   applyFlush,
+  closeChecks,
   createFailure,
   handleTimeout,
 } from './validation-async.js';
@@ -96,7 +97,7 @@ export async function handleSubmit(engine: Engine) {
   engine.core.grid.ariaBusy = 'true';
   try {
     await engine.core.draw();
-    engine.checks.jobs.clear();
+    closeChecks(engine.checks);
     applyRun(engine, 'all', 'submit');
     await handlePending(engine);
     await handleServer(engine);

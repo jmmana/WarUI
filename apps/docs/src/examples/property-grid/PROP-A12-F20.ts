@@ -61,7 +61,14 @@ const example: Example = {
     api.on('objectValidationComplete', ({ valid }) =>
       log(`complete, valid: ${valid}`),
     );
-    addButton(target, 'Save', () => api.validateAsync());
+    addButton(target, 'Save', async () => {
+      const button = [...target.querySelectorAll('button')].at(-1)!;
+      button.setAttribute('aria-disabled', 'true');
+      button.textContent = 'Validating…';
+      await api.validateAsync();
+      button.removeAttribute('aria-disabled');
+      button.textContent = 'Save';
+    });
   },
 };
 

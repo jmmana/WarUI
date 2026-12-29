@@ -16,7 +16,6 @@ function getItems(engine: Engine): Item[] {
   const include = engine.options.summary?.includeSeverities ?? [
     'error',
     'warning',
-    'info',
   ];
   const seen = new Set<string>();
   return getVisible(engine).filter((item) => {
@@ -83,8 +82,10 @@ function createPanel(summary: Summary, items: readonly Item[]): HTMLElement {
   );
   const errors = items.filter((item) => item.severity === 'error').length;
   const warnings = items.filter((item) => item.severity === 'warning').length;
+  const infos = items.length - errors - warnings;
+  const extra = infos ? `, ${words('SeverityInfo')} ${infos}` : '';
   const counts = items.length
-    ? words('Counts', { errors, warnings })
+    ? `${words('Counts', { errors, warnings })}${extra}`
     : words('NoIssues');
   const panel = createNode('div', 'summary');
   panel.setAttribute('part', 'validation-summary');
@@ -130,6 +131,18 @@ function applyPlace(engine: Engine, panel: HTMLElement): void {
   else grid.shadowRoot!.prepend(panel);
 }
 
+/** Keeps the panel and its heading, so that the new counts are announced. */
+function applyUpdate(old: HTMLElement, next: HTMLElement): void {
+  const [heading, ...list] = [...next.children];
+  const kept = old.querySelector('h3')!;
+  if (old.innerHTML === next.innerHTML) return;
+  old.setAttribute('aria-label', next.getAttribute('aria-label')!);
+  if (kept.textContent !== heading!.textContent)
+    kept.textContent = heading!.textContent;
+  for (const node of [...old.children]) if (node !== kept) node.remove();
+  old.append(...list);
+}
+
 /** Puts the panel where the options say. */
 export function renderSummaryPanel(summary: Summary): void {
   const { engine } = summary.nav;
@@ -142,14 +155,8 @@ export function renderSummaryPanel(summary: Summary): void {
     (when === 'hasErrors' && !items.length);
   const old = summary.panel;
   const next = isHidden ? undefined : createPanel(summary, items);
-  const isSame =
-    old?.isConnected &&
-    next?.outerHTML === old.outerHTML.replace(/ style="[^"]*"/, '');
-  if (isSame) return;
-  const held = old?.contains(engine.core.grid.shadowRoot!.activeElement);
+  if (next && old?.isConnected) return applyUpdate(old, next);
   old?.remove();
   summary.panel = next;
-  if (!next) return;
-  applyPlace(engine, next);
-  if (held) next.querySelector<HTMLElement>('h3')?.focus();
+  if (next) applyPlace(engine, next);
 }

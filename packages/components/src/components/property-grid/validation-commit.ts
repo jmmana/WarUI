@@ -132,6 +132,9 @@ function applyPending(
   if (job.items) return decide(job.items);
   if (policy === 'block')
     return { reject: getWords(engine.run.source, 'InProgress') };
+  getRegion(engine.core.grid).announce(
+    getWords(engine.run.source, 'InProgress'),
+  );
   job.start?.();
   return job.done.then(decide);
 }

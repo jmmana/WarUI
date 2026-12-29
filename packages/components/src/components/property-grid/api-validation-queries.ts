@@ -20,7 +20,6 @@ import {
   type WarSetErrorsOptions,
 } from './validation-external.js';
 import { getRows } from './validation-answers.js';
-import { getMessageId } from './validation-message-view.js';
 import { getWords } from './validation-text.js';
 import { type WarValidationSeverity } from './validation-rule-types.js';
 
@@ -85,18 +84,17 @@ export function createQueries(engine: Engine) {
     },
     /** The id of the messages of a path, for the editors the grid does not own. */
     getMessageElementId(path: string): string | undefined {
-      const box = engine.core.grid.shadowRoot?.querySelector(
-        '[data-validation="messages"]',
-      );
-      if (!box) return undefined;
-      const prefix = box.id.slice(0, box.id.indexOf('-', 'war-'.length));
-      return getMessageId({ prefix }, path);
+      const id = getRows(engine.core).find(
+        (row) => engine.core.format(row.path) === path,
+      )?.id;
+      const row = id ? engine.core.element(id) : undefined;
+      return row?.querySelector('[data-validation="messages"]')?.id;
     },
   };
 }
 
 /** Errors from outside, and edits given up. */
-function createInjection(engine: Engine) {
+function createInjection(engine: Engine, focusInjected: () => unknown) {
   return {
     setErrors(
       results: readonly WarExternalError[],
@@ -123,16 +121,7 @@ function createInjection(engine: Engine) {
         source,
       });
       getRegion(engine.core.grid).announce(message);
-      if (focusFirst)
-        void engine.core
-          .draw()
-          .then(() =>
-            engine.core.grid.shadowRoot
-              ?.querySelector<HTMLElement>(
-                '[data-severity="error"] [part="editor"]',
-              )
-              ?.focus(),
-          );
+      if (focusFirst) void engine.core.draw().then(() => focusInjected());
     },
     cancelEdit(path?: string): void {
       for (const one of path === undefined ? [...engine.blocked] : [path]) {
@@ -144,7 +133,7 @@ function createInjection(engine: Engine) {
 }
 
 /** The methods that change what shows. */
-export function createCommands(engine: Engine) {
+export function createCommands(engine: Engine, focusInjected: () => unknown) {
   return {
     /** Removes what is shown; the next trigger brings it back. */
     clearErrors(path?: string, source?: string): void {
@@ -165,6 +154,6 @@ export function createCommands(engine: Engine) {
         engine.initial.set(engine.core.format(row.path), row.value);
       engine.redraw();
     },
-    ...createInjection(engine),
+    ...createInjection(engine, focusInjected),
   };
 }

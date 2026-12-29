@@ -143,7 +143,9 @@ function createManual(engine: Engine): void {
   const apply = grid.apply.bind(grid);
   grid.apply = async () => {
     const isBlocked = computeAll(engine).some(
-      (item) => item.path === '' && getBlocking(engine).includes(item.severity),
+      (item) =>
+        (item.path === '' || !['local', 'async'].includes(item.source)) &&
+        getBlocking(engine).includes(item.severity),
     );
     return isBlocked ? false : apply();
   };
@@ -233,7 +235,7 @@ export function createValidation(
     validateAsync: validate,
     validateProperty: createOne(engine, core),
     ...createQueries(engine),
-    ...createCommands(engine),
+    ...createCommands(engine, () => focusError(nav, getErrorPaths(engine)[0]!)),
     focusNextError: () => focusStep(nav, 1),
     focusPreviousError: () => focusStep(nav, -1),
   };

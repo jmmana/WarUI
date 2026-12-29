@@ -23,6 +23,8 @@ export interface Item {
 export type Found = Map<string, Item[]>;
 
 export interface Run {
+  /** What started the run that is being made. */
+  reason?: string;
   readonly core: Core;
   readonly options: WarValidationOptions;
   readonly source: TextSource;

@@ -102,7 +102,7 @@ function getRowItems(
       () =>
         validator(
           value as never,
-          createContext(run, path, row.descriptor, 'validate'),
+          createContext(run, path, row.descriptor, run.reason ?? 'query'),
         ),
     ),
   );

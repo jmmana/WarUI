@@ -40,10 +40,13 @@ export function computeLength(
   return value instanceof Set || value instanceof Map ? value.size : undefined;
 }
 
-const getComparable = (value: unknown, bound: unknown): unknown =>
-  bound instanceof Date && !(value instanceof Date)
-    ? new Date(value as string)
-    : value;
+/** `2026-01-31` is that day here, not midnight of another time zone. */
+function getComparable(value: unknown, bound: unknown): unknown {
+  if (!(bound instanceof Date) || value instanceof Date) return value;
+  const day = /^(\d{4})-(\d\d)-(\d\d)$/.exec(String(value));
+  if (!day) return new Date(value as string);
+  return new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3]));
+}
 
 /** Dates are read by their day when both sit at midnight UTC or local. */
 const getOrder = (value: unknown, bound: unknown): number =>

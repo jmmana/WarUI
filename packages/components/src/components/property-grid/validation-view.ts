@@ -132,6 +132,16 @@ function applyBadge(
   holder.append(badge);
 }
 
+/** Tells a number editor the bounds of its rules. */
+function applyRange(element: HTMLElement, rules?: WarPropertyValidation): void {
+  const editor = element.querySelector('[part="editor"][type="number"]');
+  for (const [name, bound] of [
+    ['aria-valuemin', rules?.min],
+    ['aria-valuemax', rules?.max],
+  ] as const)
+    if (typeof bound === 'number') editor?.setAttribute(name, String(bound));
+}
+
 function applyRow(
   view: View,
   row: PropertyRow,
@@ -153,6 +163,7 @@ function applyRow(
   const counter = applyCounter(view, path, row, element, rules);
   applyEditorState(view, row, element, items, ids, counter);
   applyBusy(view, path, element);
+  applyRange(element, rules);
   const worst = items[0]?.severity;
   if (worst && worst !== 'info') element.dataset['severity'] = worst;
   else delete element.dataset['severity'];

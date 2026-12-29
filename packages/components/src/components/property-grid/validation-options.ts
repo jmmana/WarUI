@@ -45,6 +45,8 @@ export interface WarValidationSummaryOptions {
   readonly showWhen?: 'always' | 'afterSubmit' | 'hasErrors';
   readonly focusOnSubmit?: boolean;
   readonly openEditorOnNavigate?: boolean;
+  /** `false` keeps the search and says the field is hidden. */
+  readonly clearFilterOnNavigate?: boolean;
   /** Items listed before `show all`; 100 unset. */
   readonly maxItems?: number;
 }

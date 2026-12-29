@@ -105,7 +105,10 @@ function emitNews(
   region.setAttribute('aria-live', mode);
   const now = new Set(
     items
-      .filter((item) => item.severity === 'error')
+      .filter(
+        (item) =>
+          item.severity === 'error' && ['local', 'async'].includes(item.source),
+      )
       .map((item) => `${item.path} ${item.text()}`),
   );
   for (const one of chrome.said) if (!now.has(one)) chrome.said.delete(one);

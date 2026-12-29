@@ -1,6 +1,11 @@
 /** What the validation of one grid keeps: results, gating and pending checks. */
 import type { Core } from './api-core.js';
-import { applyCheck, closeCheck, type Checks } from './validation-async.js';
+import {
+  applyCheck,
+  closeCheck,
+  closeChecks,
+  type Checks,
+} from './validation-async.js';
 import { type External } from './validation-external.js';
 import { computeFound, getRules } from './validation-run.js';
 import {
@@ -8,6 +13,8 @@ import {
   type Found,
   type Item,
   type Run,
+  isTrue,
+  getObject,
 } from './validation-answers.js';
 import { getTargets, getValue } from './validation-set-rules.js';
 import { isEmptyValue } from './validation-rules.js';
@@ -81,7 +88,11 @@ export function isAllowed(engine: Engine, item: Item): boolean {
   if (item.severity === 'info' && engine.options.showInfo === false)
     return false;
   const when = engine.options.showErrorsWhen ?? 'always';
-  if (when === 'always' || engine.isSubmitted || item.source === 'server')
+  if (
+    when === 'always' ||
+    engine.isSubmitted ||
+    !['local', 'async'].includes(item.source)
+  )
     return true;
   if (when === 'touched')
     return item.gate.some((path) => engine.touched.has(path));
@@ -199,6 +210,8 @@ export function applyAsync(
 ): void {
   const asked = getAsync(engine, path, isSubmit);
   if (!asked?.validators.length) return;
+  if (!isTrue(asked.rules?.when, getObject(engine.core), true))
+    return closeCheck(engine.checks, path);
   const value = getValue(engine.run, path);
   const hasErrors = found
     .get(path)
@@ -222,7 +235,9 @@ export function applyRun(
   paths: readonly string[] | 'all',
   reason: string,
 ): Found {
+  engine.run.reason = reason;
   const found = computeFound(engine.run);
+  engine.run.reason = undefined;
   const isAll = paths === 'all';
   if (isAll) engine.shown.clear();
   const affected = isAll
@@ -246,6 +261,8 @@ export function applyRun(
 
 /** Forgets what belongs to the object that was there before. */
 export function applyReset(engine: Engine): void {
+  // A commit that waits for the old object is dropped with it.
+  closeChecks(engine.checks);
   engine.shown.clear();
   engine.server = [];
   engine.external = [];
