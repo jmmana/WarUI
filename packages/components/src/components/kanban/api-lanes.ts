@@ -91,7 +91,7 @@ export function handleLaneCall(
   return handleOperation(context, {}, async () => {
     if (!getLaneIds(context).includes(laneId))
       throw createApiError('INVALID_INPUT', `no lane "${laneId}"`);
-    return handleLane(context, laneId, isCollapsed);
+    return { ...(await handleLane(context, laneId, isCollapsed)), laneId };
   });
 }
 

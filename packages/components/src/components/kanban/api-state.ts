@@ -235,6 +235,7 @@ export function setState(
   options: { emitDetail?: boolean } = {},
 ): Promise<void> {
   return handleApiCall(context, {}, async () => {
+    context.releaseRender?.();
     const state = parseState(input);
     const { host } = context;
     const before = host.viewCards;

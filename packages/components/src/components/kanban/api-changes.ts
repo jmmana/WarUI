@@ -62,6 +62,18 @@ export function createPayload(
   delete payload['waitUntil'];
   const [, , , changeKind] = NAMES[name]!;
   if (changeKind) payload['changeKind'] = changeKind;
+  if (name === 'card-add') {
+    const card = payload['card'] as KanbanCard;
+    const isSame = (item: KanbanCard): boolean => item.id === card.id;
+    const found = context.host.viewCards.find(isSame);
+    if (found) {
+      const columnId = getColumnId(context.host, found);
+      payload['columnId'] = columnId;
+      payload['index'] = context.host.viewCards
+        .filter((item) => getColumnId(context.host, item) === columnId)
+        .indexOf(found);
+    }
+  }
   if (name === 'card-edit')
     payload['changes'] = computeChanges(
       detail['previous'] as Detail,

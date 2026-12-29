@@ -78,7 +78,10 @@ function setRenderGate(context: ApiContext): () => void {
     await gate;
     return draw.call(host);
   };
+  let isHeld = true;
   return () => {
+    if (!isHeld) return;
+    isHeld = false;
     delete (host as { scheduleUpdate?: unknown }).scheduleUpdate;
     open();
   };
@@ -155,6 +158,7 @@ export function openBatch(
   const snapshot = getSnapshot(context);
   const release = setRenderGate(context);
   context.batch = batch;
+  context.releaseRender = release;
   return async (error) => {
     let failure = error;
     const operations: KanbanActionResult[] = [];

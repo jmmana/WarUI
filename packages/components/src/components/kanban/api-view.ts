@@ -98,6 +98,7 @@ export function handleScrollCard(
   options: KanbanScrollCardOptions = {},
 ): Promise<KanbanActionResult> {
   return handleApiCall(context, {}, async (): Promise<KanbanActionResult> => {
+    context.releaseRender?.();
     if (!context.host.viewCards.some((card) => card.id === id))
       return { status: 'not-found', cardId: id };
     if (!(await openPlace(context, id, options.expand ?? false)))
@@ -127,6 +128,7 @@ export function handleFocusCard(
   options: KanbanCardFocusOptions = {},
 ): Promise<boolean> {
   return handleApiCall(context, {}, async () => {
+    context.releaseRender?.();
     const { host } = context;
     if (!host.viewCards.some((card) => card.id === id)) return false;
     if (!(await openPlace(context, id, true))) return false;

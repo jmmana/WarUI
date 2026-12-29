@@ -40,6 +40,7 @@ export interface KanbanActionResult {
   readonly reason?: string;
   readonly cardId?: string;
   readonly columnId?: string;
+  readonly laneId?: string;
   readonly index?: number;
 }
 

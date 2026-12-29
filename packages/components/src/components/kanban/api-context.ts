@@ -34,6 +34,8 @@ export interface ApiContext {
   readonly emitter: ApiEmitter;
   readonly call: ApiCall;
   batch: ApiBatch | undefined;
+  /** Lets the board draw again before a batch ends. */
+  releaseRender: (() => void) | undefined;
   input: KanbanApiOrigin;
   isReady: boolean;
   isDestroyed: boolean;
@@ -72,6 +74,7 @@ export function createContext(
       deferred: undefined,
     },
     batch: undefined,
+    releaseRender: undefined,
     input: 'pointer',
     isReady: false,
     isDestroyed: false,
