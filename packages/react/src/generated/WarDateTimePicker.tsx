@@ -849,6 +849,7 @@ type NativeElement = HTMLElement & {
   clearTarget?: 'all' | 'timeOnly' | undefined;
   mobileMode?: 'auto' | 'sheet' | 'popup' | 'native' | undefined;
   useNativeInput?: boolean | undefined;
+  currentView?: ViewName;
   parsedWith?: string | undefined;
 };
 
@@ -1477,6 +1478,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'clearTarget'
   | 'mobileMode'
   | 'useNativeInput'
+  | 'currentView'
   | 'parsedWith'
   | 'onValueInput'
   | 'onValueChange'
@@ -1493,6 +1495,8 @@ export interface WarDateTimePickerProps extends Omit<
   | 'onExternalUpdateConflict'
   | 'onResetRequest'
   | 'onCalendarUpdate'
+  | 'onCurrentViewChange'
+  | 'onActiveDateChange'
   | 'headerContent'
   | 'navigationContent'
   | 'footerContent'
@@ -2270,6 +2274,7 @@ export interface WarDateTimePickerProps extends Omit<
   clearTarget?: 'all' | 'timeOnly' | undefined;
   mobileMode?: 'auto' | 'sheet' | 'popup' | 'native' | undefined;
   useNativeInput?: boolean | undefined;
+  currentView?: ViewName;
   parsedWith?: string | undefined;
   onValueInput?: (
     event: CustomEvent<{
@@ -2340,6 +2345,17 @@ export interface WarDateTimePickerProps extends Omit<
   onCalendarUpdate?: (
     event: CustomEvent<{ viewDate: string; view: string }>,
   ) => void;
+  onCurrentViewChange?: (
+    event: CustomEvent<{
+      view: string;
+      previousView: string;
+      from: string;
+      to: string;
+      activeDate: Date;
+      reason: string;
+    }>,
+  ) => void;
+  onActiveDateChange?: (event: CustomEvent<{ activeDate: Date }>) => void;
   headerContent?: ReactNode;
   navigationContent?: ReactNode;
   footerContent?: ReactNode;
@@ -2973,6 +2989,7 @@ export const WarDateTimePicker = forwardRef<
     clearTarget,
     mobileMode,
     useNativeInput,
+    currentView,
     parsedWith,
     onValueInput,
     onValueChange,
@@ -2989,6 +3006,8 @@ export const WarDateTimePicker = forwardRef<
     onExternalUpdateConflict,
     onResetRequest,
     onCalendarUpdate,
+    onCurrentViewChange,
+    onActiveDateChange,
     headerContent,
     navigationContent,
     footerContent,
@@ -3628,6 +3647,7 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'clearTarget', clearTarget);
     syncProp(node, 'mobileMode', mobileMode);
     syncProp(node, 'useNativeInput', useNativeInput);
+    syncProp(node, 'currentView', currentView);
     syncProp(node, 'parsedWith', parsedWith);
     const handleonValueInput = (event: Event) => {
       onValueInput?.(
@@ -3760,6 +3780,23 @@ export const WarDateTimePicker = forwardRef<
       );
     };
     node.addEventListener('war-calendar-update', handleonCalendarUpdate);
+    const handleonCurrentViewChange = (event: Event) => {
+      onCurrentViewChange?.(
+        event as CustomEvent<{
+          view: string;
+          previousView: string;
+          from: string;
+          to: string;
+          activeDate: Date;
+          reason: string;
+        }>,
+      );
+    };
+    node.addEventListener('war-current-view-change', handleonCurrentViewChange);
+    const handleonActiveDateChange = (event: Event) => {
+      onActiveDateChange?.(event as CustomEvent<{ activeDate: Date }>);
+    };
+    node.addEventListener('war-active-date-change', handleonActiveDateChange);
     return () => {
       node.removeEventListener('war-value-input', handleonValueInput);
       node.removeEventListener('war-value-change', handleonValueChange);
@@ -3794,6 +3831,14 @@ export const WarDateTimePicker = forwardRef<
       );
       node.removeEventListener('war-reset-request', handleonResetRequest);
       node.removeEventListener('war-calendar-update', handleonCalendarUpdate);
+      node.removeEventListener(
+        'war-current-view-change',
+        handleonCurrentViewChange,
+      );
+      node.removeEventListener(
+        'war-active-date-change',
+        handleonActiveDateChange,
+      );
     };
   });
 

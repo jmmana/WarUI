@@ -81,3 +81,12 @@ test('DATE-A05-F12 the arrows stop at the bounds and report the window', async (
     expect(all('[part=next]')[0]!.getAttribute('aria-disabled')).toBe('true'),
   );
 });
+
+test('DATE-A05-F23 the page follows the picker only when told to', async () => {
+  const { el } = await open('DATE-A05-F23', { follow: false });
+  expect(el.currentView).toBe('month');
+  el.setView('year');
+  expect(el.currentView).toBe('month');
+  el.currentView = 'year';
+  expect(el.currentView).toBe('year');
+});

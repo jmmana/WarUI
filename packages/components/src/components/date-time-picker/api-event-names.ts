@@ -9,6 +9,8 @@ export const warDateTimeEventNames = [
   'range-endpoint-change',
   'range-invalid',
   'view-change',
+  'current-view-change',
+  'active-date-change',
   'navigation',
   'open-change',
   'before-open',

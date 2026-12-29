@@ -1,3 +1,4 @@
+import { isoDay } from './day-rules.js';
 import { featureModule } from '../../base/features.js';
 import { handleKeyBindingWarnings } from './keymap-warnings.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
@@ -64,9 +65,18 @@ function syncUpdatedWatchers(host: DateTimePickerHost, changed: PropertyValues<W
     host.zones?.changed(changed.get('displayTimeZone'));
 }
 
+/** Says that the active day moved, once per render. */
+function syncActiveDate(host: DateTimePickerHost, changed: PropertyValues<WarDateTimePicker>): void {
+  // The first cursor is set from nothing: that is not a move.
+  const before = changed.get('cursor' as never) as number | undefined;
+  if (before && isoDay(before) !== isoDay(host.cursor))
+    host.emit('active-date-change', { activeDate: new Date(host.cursor) });
+}
+
 /** Executes updated for WarDateTimePicker. */
 export function handleUpdated(host: DateTimePickerHost, changed: PropertyValues<WarDateTimePicker>): void {
   loadMeta(host);
+  syncActiveDate(host, changed);
   syncUpdatedWatchers(host, changed);
   syncAsyncChecks(host, changed);
   loadPack(host);
