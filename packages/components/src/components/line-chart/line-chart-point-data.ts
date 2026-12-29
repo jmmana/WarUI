@@ -164,11 +164,17 @@ export function getPointByKey(chart: LineChartHost, key: unknown): unknown {
 export function getAxis(chart: LineChartHost, id: 'x' | 'y'): WarLineChartAxis {
   const time = id === 'x' && getTimePart(chart);
   if (time) return time.getTimeAxis(chart);
+  const hold = (domain?: readonly [number, number]) => {
+    chart.domainHeld = domain;
+    chart.requestUpdate();
+  };
   return id === 'x'
     ? { id, type: 'category', getDomain: () => [...chart.resolved.categories] }
     : {
         id,
         type: 'linear',
+        setDomain: hold,
+        resetDomain: hold,
         getDomain: () => {
           const d = getDomain(chart);
           return [d.min, d.max];
@@ -213,9 +219,7 @@ export function getDomain(
     y.tickCount ?? Math.max(2, Math.round((chart.chartHeight - 80) / 48));
   if (isAxisStyled(chart)) {
     const part = getLinePart(chart, 'axis');
-    // The height of the last draw; none before the first.
-    const height = chart.plotBox.height || undefined;
-    if (part) return part.getAxisDomain(values, y, count, chart, height);
+    if (part) return part.getChartDomain(chart, axis, values, count);
     // No labels on the wrong scale while the code is on its way.
     if (isScalePending(chart)) return { min: 0, max: 1, step: 1, ticks: [] };
   }

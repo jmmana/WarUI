@@ -27,6 +27,8 @@ export interface LineChartInternals {
   isDataPending: boolean;
   isPainted: boolean;
   failedParts: Set<string>;
+  /** The value domain held by `getAxis('y').setDomain()`. */
+  domainHeld?: readonly [number, number];
   isResolveForced: boolean;
   hiddenIds: ReadonlySet<string>;
   keySeries: string | undefined;

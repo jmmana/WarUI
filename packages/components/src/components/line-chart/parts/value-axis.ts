@@ -1,5 +1,6 @@
 /** The `axis` part of the line chart. */
 export * from './value-axis-domain.js';
+export { getChartDomain } from './value-axis-motion.js';
 export * from './value-axis-draw.js';
 export * from './value-axis-title-text.js';
 export * from './value-axis-nonpositive.js';

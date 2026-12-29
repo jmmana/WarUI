@@ -1,4 +1,4 @@
-import { getLineChartHost } from './line-chart-host.js';
+import type { LineChartHost } from './line-chart-host.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import {
   createChartUid,
@@ -73,20 +73,20 @@ export class LineChartStateBase extends WarTableExportElement {
   // ---- options -------------------------------------------------------------
 
   private get animated(): boolean {
-    const host = getLineChartHost(this);
+    const host = this as unknown as LineChartHost;
     const a = host.animation;
     return !(a === false || (typeof a === 'object' && a.enabled === false));
   }
 
   private get duration(): number {
-    const host = getLineChartHost(this);
+    const host = this as unknown as LineChartHost;
     return typeof host.animation === 'object'
       ? (host.animation.duration ?? 600)
       : 600;
   }
 
   private get legendVisible(): boolean {
-    const host = getLineChartHost(this);
+    const host = this as unknown as LineChartHost;
     const l = host.legend;
     return l === undefined
       ? true
@@ -96,12 +96,12 @@ export class LineChartStateBase extends WarTableExportElement {
   }
 
   private get tooltipMode(): 'shared' | 'none' {
-    const host = getLineChartHost(this);
+    const host = this as unknown as LineChartHost;
     return host.tooltip?.mode ?? 'shared';
   }
 
   private get keyboard(): boolean {
-    const host = getLineChartHost(this);
+    const host = this as unknown as LineChartHost;
     return (
       host.accessibility?.keyboard?.enabled !== false &&
       this.tooltipMode !== 'none'
@@ -109,14 +109,14 @@ export class LineChartStateBase extends WarTableExportElement {
   }
 
   private get chartWidth(): number {
-    const host = getLineChartHost(this);
+    const host = this as unknown as LineChartHost;
     return typeof host.width === 'number'
       ? host.width
       : host.measured.width || DEFAULT_WIDTH;
   }
 
   private get chartHeight(): number {
-    const host = getLineChartHost(this);
+    const host = this as unknown as LineChartHost;
     if (typeof host.height === 'number') return host.height;
     if (host.height === '100%' && host.measured.height > 0)
       return host.measured.height;

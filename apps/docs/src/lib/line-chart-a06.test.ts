@@ -5,6 +5,7 @@ import f05 from '../examples/line-chart/LINE-A06-F05.js';
 import f06 from '../examples/line-chart/LINE-A06-F06.js';
 import f16 from '../examples/line-chart/LINE-A06-F16.js';
 import f17 from '../examples/line-chart/LINE-A06-F17.js';
+import f24 from '../examples/line-chart/LINE-A06-F24.js';
 
 vi.mock('lit', async (original) => ({
   ...(await original<typeof import('lit')>()),
@@ -90,6 +91,19 @@ describe('LINE-A06 examples', () => {
     await demo.set('direction', 'rtl');
     expect(demo.chart.orientation).toBe('horizontal');
     expect(demo.chart.dir).toBe('rtl');
+  });
+
+  it('F24 streams, holds a domain and resets it', async () => {
+    const demo = await open(f24);
+    await demo.set('hysteresis', '0.3');
+    await demo.set('animate', false);
+    expect(demo.chart.yAxis).toEqual({ animate: false, domainHysteresis: 0.3 });
+    await demo.press('One point');
+    await demo.set('max', '300000');
+    await demo.press('setDomain');
+    expect(demo.chart.getAxis('y').getDomain()).toEqual([0, 300000]);
+    await demo.press('resetDomain');
+    expect(demo.chart.getAxis('y').getDomain()[1]).toBeLessThan(300000);
   });
 
   it('F17 reverses each axis of each type', async () => {
