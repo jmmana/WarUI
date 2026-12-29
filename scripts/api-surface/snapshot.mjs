@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import ts from 'typescript';
 import { findDefaults } from './defaults.mjs';
+import { writeDetail } from './text.mjs';
 import { describeMembers, describeTypes } from './types.mjs';
 
 const LIFECYCLE = new Set(
@@ -46,16 +47,17 @@ function findEvents(declaration) {
       if (!found || /^\s*-?\s*Experimental:/.test(found.groups.rest)) return [];
       const type = found.groups.type ?? 'Event';
       const detail = /^CustomEvent<(.+)>$/s.exec(type)?.[1] ?? type;
-      return [[found.groups.name, detail.replace(/\s+/g, '')]];
+      return [[found.groups.name, writeDetail(detail)]];
     });
 }
 
-function describeElement(program, checker, symbol, folder) {
+function describeElement(program, checker, symbol, folder, uses) {
   const declaration = symbol.valueDeclaration;
   const tag = ts
     .getJSDocTags(declaration)
     .find((t) => ['element', 'tag', 'tagname'].includes(t.tagName.text));
-  const owner = (tag && ts.getTextOfJSDocComment(tag.comment)) || symbol.name;
+  const comment = tag && ts.getTextOfJSDocComment(tag.comment);
+  const owner = comment?.trim().split(/\s+/)[0] || symbol.name;
   const type = checker.getDeclaredTypeOfSymbol(symbol);
   const entries = describeMembers(checker, type, {
     owner,
@@ -63,14 +65,19 @@ function describeElement(program, checker, symbol, folder) {
       node.getSourceFile().fileName.startsWith(folder) &&
       !LIFECYCLE.has(property.name),
     defaults: findDefaults(program, type, folder),
+    uses,
   });
-  for (const [name, detail] of findEvents(declaration))
+  for (const [name, detail] of findEvents(declaration)) {
+    // The detail is only text: the types it names are read by listeners.
+    for (const [word] of detail.matchAll(/\b[A-Z]\w+/g))
+      uses.set(word, (uses.get(word) ?? new Set()).add('output'));
     entries[`event:${owner}.${name}`] = {
       kind: 'event',
       type: [detail],
       optional: false,
       direction: 'output',
     };
+  }
   return entries;
 }
 
@@ -103,10 +110,14 @@ export function apiSnapshot({ root, component, recipes = [] }) {
         : symbol,
   }));
   const entries = {};
+  const uses = new Map();
   for (const { symbol } of exported)
     if (symbol.flags & ts.SymbolFlags.Class)
-      Object.assign(entries, describeElement(program, checker, symbol, folder));
-  Object.assign(entries, describeTypes(checker, exported, entries, recipes));
+      Object.assign(
+        entries,
+        describeElement(program, checker, symbol, folder, uses),
+      );
+  Object.assign(entries, describeTypes(checker, exported, uses, recipes));
   const sorted = Object.keys(entries)
     .sort()
     .map((name) => [name, entries[name]]);

@@ -1,42 +1,16 @@
-// Turns declared TypeScript types into the plain entries of a snapshot.
+// Turns the public members of classes and the exported types into entries.
 import ts from 'typescript';
-
-const FORMAT =
-  ts.TypeFormatFlags.NoTruncation |
-  ts.TypeFormatFlags.UseSingleQuotesForStringLiteralType;
-
-const isExperimental = (symbol) =>
-  symbol.getJsDocTags().some((tag) => tag.name === 'experimental');
-
-/** The parts of a union, sorted, so that their order is not a change. */
-function getTypeParts(checker, type, isOptional = false) {
-  const parts = type.isUnion() ? type.types : [type];
-  const names = parts
-    .filter((part) => !(isOptional && part.flags & ts.TypeFlags.Undefined))
-    .map((part) =>
-      checker
-        .typeToString(part, undefined, FORMAT)
-        .replace(/import\("[^"]+"\)\./g, ''),
-    );
-  return [...new Set(names)].sort();
-}
-
-function describeSignature(checker, signature) {
-  return {
-    kind: 'method',
-    parameters: signature.parameters.map((parameter) => {
-      const node = parameter.valueDeclaration;
-      const optional = Boolean(
-        node.questionToken || node.initializer || node.dotDotDotToken,
-      );
-      const type = checker.getTypeOfSymbol(parameter);
-      return { type: getTypeParts(checker, type, optional), optional };
-    }),
-    type: getTypeParts(checker, signature.getReturnType()),
-    optional: false,
-    direction: 'output',
-  };
-}
+import { isPlainObject } from './text.mjs';
+import { getDirection, markUses } from './uses.mjs';
+import {
+  addMembers,
+  createContext,
+  describeAlias,
+  describeParameters,
+  describeSignature,
+  describeValue,
+  isExperimental,
+} from './values.mjs';
 
 function isHidden(node) {
   const flags = ts.getCombinedModifierFlags(node);
@@ -47,145 +21,116 @@ function isHidden(node) {
   );
 }
 
+function describeProperty(context, property, name, fallback) {
+  const node = property.valueDeclaration ?? property.declarations[0];
+  const isReadonly =
+    ts.isGetAccessor(node) && !property.declarations.some(ts.isSetAccessor);
+  const direction = isReadonly ? 'output' : 'input';
+  const value = context.checker.getTypeOfSymbol(property);
+  return {
+    entry: {
+      kind: 'property',
+      ...describeValue(context, value, { name, direction }),
+      optional: false,
+      direction,
+      ...(fallback !== undefined && { default: fallback }),
+    },
+    value,
+    direction,
+  };
+}
+
 /** One entry per public property and method of a class. */
-export function describeMembers(checker, type, { owner, isPublic, defaults }) {
+export function describeMembers(checker, type, options) {
+  const { owner, isPublic, defaults, uses } = options;
   const entries = {};
+  const context = createContext(checker, entries);
   for (const property of checker.getPropertiesOfType(type)) {
     const node = property.valueDeclaration ?? property.declarations?.[0];
     if (!node || isHidden(node) || isExperimental(property)) continue;
     if (property.name.startsWith('__') || !isPublic(property, node)) continue;
     const value = checker.getTypeOfSymbol(property);
-    const isMethod = ts.isMethodDeclaration(node);
     const [signature] = value.getCallSignatures();
-    if (isMethod && signature) {
-      entries[`method:${owner}.${property.name}`] = describeSignature(
-        checker,
-        signature,
-      );
+    if (ts.isMethodDeclaration(node) && signature) {
+      const name = `method:${owner}.${property.name}`;
+      entries[name] = describeSignature(context, signature, name);
+      for (const parameter of signature.parameters)
+        markUses(checker, checker.getTypeOfSymbol(parameter), 'input', uses);
+      markUses(checker, signature.getReturnType(), 'output', uses);
       continue;
     }
-    const isReadonly =
-      ts.isGetAccessor(node) && !property.declarations.some(ts.isSetAccessor);
-    const fallback = defaults.get(property.name);
-    entries[`property:${owner}.${property.name}`] = {
-      kind: 'property',
-      type: getTypeParts(checker, value),
-      optional: false,
-      direction: isReadonly ? 'output' : 'input',
-      ...(fallback !== undefined && { default: fallback }),
-    };
+    const name = `property:${owner}.${property.name}`;
+    const found = describeProperty(
+      context,
+      property,
+      name,
+      defaults.get(property.name),
+    );
+    entries[name] = found.entry;
+    markUses(checker, found.value, found.direction, uses);
   }
   return entries;
 }
 
-/** Whether callers write values of a type, read them, or both. */
-function getDirection(name, entries, parts = []) {
-  const word = new RegExp(`\\b${name}\\b`);
-  // A union alias is often written out, so its parts name it too.
-  const names = (type) =>
-    word.test(type.join()) ||
-    (parts.length > 1 && parts.every((part) => type.includes(part)));
-  const used = Object.values(entries).flatMap((entry) => [
-    ...(names(entry.type)
-      ? entry.direction === 'both'
-        ? ['input', 'output']
-        : [entry.direction]
-      : []),
-    ...(entry.parameters?.some((p) => names(p.type)) ? ['input'] : []),
-  ]);
-  const isRead = used.includes('output');
-  const isWritten = used.includes('input');
-  return isRead && isWritten ? 'both' : isRead ? 'output' : 'input';
-}
-
-const getObjectType = (checker, type) => {
-  const whole = checker.getNonNullableType(type);
-  const [first] = whole.isUnion() ? [] : [whole];
-  if (!first) return undefined;
-  const item = checker.isArrayType(first)
-    ? checker.getTypeArguments(first)[0]
-    : first;
-  return item && !item.isUnion() && item.flags & ts.TypeFlags.Object
-    ? item
-    : undefined;
-};
-
-/** Adds the members of an object type; `depth` follows the objects inside it. */
-function addTypeMembers(checker, type, path, direction, depth, entries) {
-  for (const property of checker.getPropertiesOfType(type)) {
-    const node = property.valueDeclaration ?? property.declarations?.[0];
-    const isOwn =
-      node && !node.getSourceFile().fileName.includes('typescript/');
-    if (!isOwn || isExperimental(property)) continue;
-    const value = checker.getTypeOfSymbol(property);
-    const optional = Boolean(property.flags & ts.SymbolFlags.Optional);
-    const name = `${path}.${property.name}`;
-    entries[name] = {
-      kind: 'member',
-      type: getTypeParts(checker, value, optional),
-      optional,
+function describeType(context, type, path, direction) {
+  const isObject =
+    isPlainObject(type) ||
+    (type.flags & ts.TypeFlags.Object && !type.getCallSignatures().length);
+  const [signature] = type.isUnion() ? [] : type.getCallSignatures();
+  const base = { kind: 'type', optional: false, direction };
+  if (isObject) {
+    context.entries[path] = { ...base, type: ['object'] };
+    context.open.add(type);
+    addMembers(context, type, { name: path, direction, depth: 0 });
+    context.open.delete(type);
+    return;
+  }
+  if (!signature) {
+    context.entries[path] = { ...base, type: describeAlias(context, type) };
+    return;
+  }
+  const place = {
+    name: path,
+    direction: direction === 'input' ? 'output' : 'input',
+  };
+  context.entries[path] = {
+    ...base,
+    type: ['function'],
+    parameters: describeParameters(context, signature, place),
+    returns: describeValue(context, signature.getReturnType(), {
+      name: `${path}=>`,
       direction,
-    };
-    const inner = depth > 0 ? getObjectType(checker, value) : undefined;
-    if (inner)
-      addTypeMembers(checker, inner, name, direction, depth - 1, entries);
-  }
+    }).type,
+  };
 }
 
-/** A type used only inside another one, say an error code, flows the same way. */
-function syncDirections(entries, used) {
-  const names = Object.keys(entries).filter(
-    (name) => name.startsWith('type:') && !name.includes('.'),
-  );
-  const known = { ...used, ...entries };
-  for (const name of names) {
-    const short = name.slice('type:'.length);
-    const others = Object.entries(known).filter(
-      ([other]) => other !== name && !other.startsWith(`${name}.`),
-    );
-    const direction = getDirection(
-      short,
-      Object.fromEntries(others),
-      entries[name].type,
-    );
-    for (const [key, entry] of Object.entries(entries))
-      if (key === name || key.startsWith(`${name}.`))
-        entry.direction = direction;
-  }
-  return entries;
-}
+const isExportedType = (symbol) =>
+  symbol.flags & (ts.SymbolFlags.Interface | ts.SymbolFlags.TypeAlias) &&
+  // An interface merged with a class is that class, already described.
+  !(symbol.flags & ts.SymbolFlags.Class) &&
+  !isExperimental(symbol);
 
-/** The exported types; those named in `recipes` are followed all the way down. */
-export function describeTypes(checker, exported, used, recipes) {
+/** The exported types; those named in `recipes` are saved data. */
+export function describeTypes(checker, exported, uses, recipes) {
   const entries = {};
-  for (const { name, symbol } of exported) {
-    const isType =
-      symbol.flags & (ts.SymbolFlags.Interface | ts.SymbolFlags.TypeAlias);
-    // An interface merged with a class is that class, already described.
-    const isClass = symbol.flags & ts.SymbolFlags.Class;
-    if (!isType || isClass || isExperimental(symbol)) continue;
-    const type = checker.getDeclaredTypeOfSymbol(symbol);
+  const context = createContext(checker, entries);
+  const found = exported
+    .filter(({ symbol }) => isExportedType(symbol))
+    .map(({ name, symbol }) => ({
+      name,
+      type: checker.getDeclaredTypeOfSymbol(symbol),
+      declared: symbol.name,
+    }));
+  // A type used only inside another exported one flows the same way.
+  for (const { type, declared } of found)
+    for (const way of uses.get(declared) ?? [])
+      markUses(checker, type, way, uses);
+  for (const { name, type, declared } of found) {
     const isRecipe = recipes.includes(name);
     // Old saved data is read by new versions: a recipe is always an input.
-    const direction = isRecipe ? 'input' : getDirection(name, used);
-    const prefix = isRecipe ? 'recipe' : 'type';
-    const isObject =
-      type.flags & ts.TypeFlags.Object && !type.getCallSignatures().length;
-    entries[`${prefix}:${name}`] = {
-      kind: 'type',
-      type: isObject ? ['object'] : getTypeParts(checker, type),
-      optional: false,
-      direction,
-    };
-    if (isObject)
-      addTypeMembers(
-        checker,
-        type,
-        `${prefix}:${name}`,
-        direction,
-        isRecipe ? 4 : 0,
-        entries,
-      );
+    const direction = isRecipe ? 'input' : getDirection(uses, declared);
+    const path = `${isRecipe ? 'recipe' : 'type'}:${name}`;
+    describeType(context, type, path, direction);
   }
-  return syncDirections(entries, used);
+  return entries;
 }

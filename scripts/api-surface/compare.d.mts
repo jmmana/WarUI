@@ -7,6 +7,7 @@ export interface ApiEntry {
   direction: 'input' | 'output' | 'both';
   default?: string;
   parameters?: { type: string[]; optional: boolean }[];
+  returns?: string[];
 }
 export interface ApiSnapshot {
   component: string;

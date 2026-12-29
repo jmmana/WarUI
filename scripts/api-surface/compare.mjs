@@ -5,6 +5,8 @@ export const BUMPS = ['patch', 'minor', 'major'];
 
 const isSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const isWithin = (small, big) => small.every((part) => big.includes(part));
+const reverse = (direction) =>
+  ({ input: 'output', output: 'input' })[direction] ?? 'both';
 
 /** Values the caller gives are inputs; values the library gives back are outputs. */
 function classifyType(before, after, direction, what) {
@@ -49,6 +51,33 @@ function classifyParameters(before, after) {
   return changes;
 }
 
+/**
+ * A function the caller supplies: the library calls it, so one more optional
+ * argument at the end breaks nobody, and its parameters flow the other way.
+ */
+function classifyCallback(before, after, direction) {
+  const [old, now] = [before.parameters, after.parameters];
+  const changes = [];
+  for (let at = 0; at < Math.max(old.length, now.length); at += 1) {
+    const what = `callback parameter ${at + 1}`;
+    if (!now[at]) changes.push(['major', `${what} removed`]);
+    else if (!old[at])
+      changes.push([
+        now[at].optional ? 'minor' : 'major',
+        `${what} added${now[at].optional ? ' as optional' : ''}`,
+      ]);
+    else if (!isSame(old[at].type, now[at].type))
+      changes.push(
+        classifyType(old[at].type, now[at].type, reverse(direction), what),
+      );
+  }
+  if (!isSame(before.returns, after.returns))
+    changes.push(
+      classifyType(before.returns, after.returns, direction, 'callback result'),
+    );
+  return changes;
+}
+
 function classifyOptional(before, after) {
   if (before.optional === after.optional) return [];
   const isSafe =
@@ -62,8 +91,10 @@ function classifyEntry(before, after) {
   if (before.kind !== after.kind)
     return [['major', `changed from a ${before.kind} to a ${after.kind}`]];
   const changes = classifyOptional(before, after);
-  if (before.parameters)
+  if (before.kind === 'method')
     changes.push(...classifyParameters(before.parameters, after.parameters));
+  else if (before.parameters && after.parameters)
+    changes.push(...classifyCallback(before, after, before.direction));
   if (!isSame(before.type, after.type))
     changes.push(
       classifyType(before.type, after.type, before.direction, 'type'),
@@ -82,6 +113,24 @@ function classifyAdded(entry) {
     : ['minor', 'added'];
 }
 
+/**
+ * Whether the object a member belongs to existed before. Its owner is an entry,
+ * or parameter `name(n)` or result `name=>` of a function.
+ */
+function hadOwner({ entries }, name) {
+  const owner = name.slice(0, name.lastIndexOf('.'));
+  if (owner in entries) return true;
+  const holds = (type = []) => type.some((part) => part.includes('object'));
+  const result = /^(.+)=>$/.exec(owner);
+  if (result) {
+    const entry = entries[result[1]];
+    return holds(entry?.kind === 'method' ? entry.type : entry?.returns);
+  }
+  const parameter = /^(.+)\((\d+)\)$/.exec(owner);
+  if (!parameter) return false;
+  return holds(entries[parameter[1]]?.parameters?.[parameter[2] - 1]?.type);
+}
+
 /** A difference per changed name, the most severe first. */
 export function compareApiSnapshots(previous, current) {
   const names = [
@@ -92,9 +141,9 @@ export function compareApiSnapshots(previous, current) {
   ].sort();
   const found = names.flatMap((name) => {
     const [before, after] = [previous.entries[name], current.entries[name]];
+    // A member of an object that is new as a whole cannot be missing from old values.
     const isNewOwner = (entry) =>
-      entry.kind === 'member' &&
-      !previous.entries[name.slice(0, name.lastIndexOf('.'))];
+      entry.kind === 'member' && !hadOwner(previous, name);
     const changes = !after
       ? [['major', 'removed or renamed']]
       : !before

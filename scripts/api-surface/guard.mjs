@@ -39,7 +39,7 @@ export function snapshotOfRef(ref, options) {
   }
 }
 
-function report(result) {
+export function formatReport(result) {
   const lines = [
     `Proposed ${result.proposedBump}, required ${result.requiredBump}: ${result.isAllowed ? 'passed' : 'FAILED'}`,
   ];
@@ -82,7 +82,7 @@ function main() {
     values.bump,
   );
   console.log(
-    values.draft ? draftChangelog(result, values.draft) : report(result),
+    values.draft ? draftChangelog(result, values.draft) : formatReport(result),
   );
   process.exitCode = result.isAllowed ? 0 : 1;
 }

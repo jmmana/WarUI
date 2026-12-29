@@ -156,6 +156,10 @@ describe('snapshot of any component', () => {
       'event:war-thing.war-fail',
       'method:Page.open',
       'method:war-thing.save',
+      // What a method returns is listed member by member, as a named type is.
+      'method:war-thing.save=>.id',
+      'method:war-thing.save=>.tags',
+      'method:war-thing.save=>.tags.name',
       'property:war-thing.count',
       'property:war-thing.mode',
       'property:war-thing.size',
@@ -187,3 +191,74 @@ it('reads the image editor, from the files and from a git ref', () => {
   const released = snapshotOfRef('HEAD', image);
   expect(released.entries['method:war-image-editor.export']).toBeDefined();
 }, 60_000);
+
+describe('order, names and objects written in place', () => {
+  const snapshot = (source: string) => {
+    const root = mkdtempSync(join(tmpdir(), 'api-shape-'));
+    const folder = join(root, 'packages/components/src/components/thing');
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, 'exports.ts'), source);
+    const found = apiSnapshot({ root, component: 'thing' });
+    rmSync(root, { recursive: true, force: true });
+    return found;
+  };
+  const changes = (before: string, after: string) =>
+    compareApiSnapshots(snapshot(before), snapshot(after)).map(
+      (d) => `${d.severity} ${d.name}`,
+    );
+  const thing = (body: string, types = '') =>
+    `${types}\n/** @element war-thing\n * Long words.\n */\nexport class Thing { ${body} }`;
+
+  it('ignores the order of unions at every depth', () => {
+    const write = (a: string, b: string) =>
+      thing(
+        `declare list: ('${a}' | '${b}')[];
+         declare map: Record<string, '${a}' | '${b}'>;
+         run(options: Partial<{ mode: '${a}' | '${b}' }>): Promise<'${a}' | '${b}'> { throw options; }`,
+        `export interface Options { at: { ${a}: 1; ${b}: 1 }; pick: (v: '${a}' | '${b}') => void; }`,
+      );
+    expect(changes(write('x', 'y'), write('y', 'x'))).toEqual([]);
+  });
+
+  it('reads an optional member of an object written in place as minor', () => {
+    const write = (extra: string) =>
+      thing(
+        `declare animation?: boolean | { speed?: number; ${extra} };
+         declare columns: Record<string, { header?: string; ${extra} }>;
+         run(options?: { rows?: number; ${extra} }): Promise<{ n: number } | undefined> { throw options; }`,
+        `export interface Axis { labels?: { size?: number; ${extra} }[]; }`,
+      );
+    expect(changes(write(''), write('rotate?: number;'))).toEqual([
+      'minor method:war-thing.run(1).rotate',
+      'minor property:war-thing.animation.rotate',
+      'minor property:war-thing.columns.rotate',
+      'minor type:Axis.labels.rotate',
+    ]);
+  });
+
+  it('accepts one more optional argument in a callback the caller supplies', () => {
+    const write = (extra: string) =>
+      thing(
+        '',
+        `export interface Rules { validate?: (value: string${extra}) => boolean; }`,
+      );
+    expect(changes(write(''), write(', signal?: number'))).toEqual([
+      'minor type:Rules.validate',
+    ]);
+    expect(changes(write(', signal?: number'), write(''))).toEqual([
+      'major type:Rules.validate',
+    ]);
+  });
+
+  it('sees no change when an object written in place gets a name', () => {
+    expect(
+      changes(
+        thing('declare legend: { visible?: boolean };'),
+        thing(
+          'declare legend: Legend;',
+          'interface Legend { visible?: boolean }',
+        ),
+      ),
+    ).toEqual([]);
+  });
+});
