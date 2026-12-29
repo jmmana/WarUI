@@ -9,7 +9,7 @@ import {
 } from './edge-commands.js';
 import { getEditedConnection, getRouteEnds } from './edge-handles.js';
 import type { EditingController } from './editing-controller.js';
-import { handleGestureEnd, setGesture } from './gesture.js';
+import { handlePointer } from './pointer-gesture.js';
 import { getProjection } from './projection.js';
 import { computeOnGrid, computeSimplified } from './route.js';
 import type { WarWorkflowDesigner } from './war-workflow-designer.js';
@@ -20,51 +20,6 @@ function getStepAt(host: WarWorkflowDesigner, x: number, y: number) {
     .shadowRoot!.elementsFromPoint(x, y)
     .map((element) => element.closest<HTMLElement>('.card:not(.missing)'))
     .find(Boolean)?.dataset.place;
-}
-
-/** Follows the pointer until it lifts; `move` and `drop` get its events. */
-function handlePointer(
-  host: WarWorkflowDesigner,
-  start: PointerEvent,
-  kind: 'waypoint' | 'reconnect',
-  id: string,
-  move: (event: PointerEvent) => void,
-  drop: (event: PointerEvent) => void,
-  clear: () => void,
-): void {
-  const view = host.ownerDocument.defaultView!;
-  let isMoving = false;
-  const follow = (event: PointerEvent) => {
-    if (event.pointerId !== start.pointerId) return;
-    const x = event.clientX - start.clientX;
-    const y = event.clientY - start.clientY;
-    const threshold = host.options.dragThreshold ?? 4;
-    if (!isMoving && Math.hypot(x, y) <= threshold) return;
-    if (!isMoving) setGesture(host, { kind, ids: [id], close });
-    isMoving = true;
-    move(event);
-  };
-  const close = () => {
-    view.removeEventListener('pointermove', follow);
-    view.removeEventListener('pointerup', release);
-    view.removeEventListener('pointercancel', abandon);
-    view.removeEventListener('blur', abandon);
-    clear();
-  };
-  const abandon = () => {
-    handleGestureEnd(host);
-    close();
-  };
-  const release = (event: PointerEvent) => {
-    if (event.pointerId !== start.pointerId) return;
-    const hasMoved = isMoving;
-    abandon();
-    if (hasMoved && !host.isLocked) drop(event);
-  };
-  view.addEventListener('pointermove', follow);
-  view.addEventListener('pointerup', release);
-  view.addEventListener('pointercancel', abandon);
-  view.addEventListener('blur', abandon);
 }
 
 /** A line from the fixed end to the pointer, and whether the drop is allowed. */
@@ -106,7 +61,14 @@ function handleEndDrag(
     if (!applyReconnection(editing, host, link.id, end, over))
       editing.say('workflowNotAllowed');
   };
-  handlePointer(host, start, 'reconnect', link.id, move, drop, clear);
+  const gesture = {
+    kind: 'reconnect',
+    id: link.id,
+    move,
+    drop,
+    clear,
+  } as const;
+  handlePointer(host, start, gesture);
 }
 
 /** Shows the route with the dragged point, then keeps it. */
@@ -141,7 +103,8 @@ function handleBendDrag(
     applyWaypoints(editing, host, link.id, kept);
   };
   const clear = () => (host.ui.route = null);
-  handlePointer(host, start, 'waypoint', link.id, move, drop, clear);
+  const gesture = { kind: 'waypoint', id: link.id, move, drop, clear } as const;
+  handlePointer(host, start, gesture);
 }
 
 /** Starts a drag on a handle of the selected connection; true when it was one. */

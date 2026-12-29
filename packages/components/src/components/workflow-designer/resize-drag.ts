@@ -2,8 +2,8 @@
 import type { ResizeHandle } from '@warlockcode/warui-core/diagram/transform';
 import type { WorkflowBounds } from '@warlockcode/warui-core/workflow-designer/types';
 import type { EditingController } from './editing-controller.js';
-import { handleGestureEnd, setGesture } from './gesture.js';
 import { getRects } from './move-commands.js';
+import { handlePointer } from './pointer-gesture.js';
 import { getProjection } from './projection.js';
 import { applySize, getSizeDetail, isResizable } from './resize-commands.js';
 import { computeResized } from './resize-geometry.js';
@@ -31,15 +31,30 @@ function computeAt(
   at: PointerEvent,
   zoom: number,
 ): WorkflowBounds {
-  const by = {
-    x: (at.clientX - from.clientX) / zoom,
-    y: (at.clientY - from.clientY) / zoom,
-  };
+  const x = at.clientX - from.clientX;
+  const y = at.clientY - from.clientY;
+  // Back within the threshold of the press is back to the start.
+  if (Math.hypot(x, y) <= (host.options.dragThreshold ?? 4)) return start;
+  const by = { x: x / zoom, y: y / zoom };
   return computeResized(start, side, by, host.options, {
     isAspectKept: at.shiftKey || Boolean(host.options.keepAspectRatio),
     isFromCenter: at.altKey || Boolean(host.options.resizeFromCenter),
     isFree: false,
   });
+}
+
+/** Keeps the new box; one that did not change ends with no edit. */
+function applyResized(
+  editing: EditingController,
+  host: WarWorkflowDesigner,
+  id: string,
+  start: WorkflowBounds,
+  box: WorkflowBounds,
+): void {
+  const keys = ['x', 'y', 'width', 'height'] as const;
+  if (keys.some((key) => box[key] !== start[key]))
+    applySize(editing, host, id, box);
+  else host.notify('resize-end', getSizeDetail(id, start));
 }
 
 /** Follows one pointer on a handle until it lifts or the resize is dropped. */
@@ -55,36 +70,19 @@ export function handleResizePress(
   const { id, side } = handle;
   const start = getRects(host).get(id)!;
   const zoom = getProjection(host.renderRoot)?.zoom ?? 1;
-  const view = host.ownerDocument.defaultView!;
-  let box: WorkflowBounds | undefined;
+  let box = start;
 
-  const move = (at: PointerEvent) => {
-    if (at.pointerId !== event.pointerId) return;
-    box = computeAt(host, start, side, event, at, zoom);
-    host.ui.resized = { id, box };
-    host.notify('resize', getSizeDetail(id, box));
-  };
-  const close = () => {
-    view.removeEventListener('pointermove', move);
-    view.removeEventListener('pointerup', release);
-    view.removeEventListener('pointercancel', abandon);
-    view.removeEventListener('blur', abandon);
-    host.ui.resized = null;
-  };
-  const abandon = () => {
-    handleGestureEnd(host);
-    close();
-  };
-  const release = (at: PointerEvent) => {
-    if (at.pointerId !== event.pointerId) return;
-    abandon();
-    if (box && !host.isLocked) applySize(editing, host, id, box);
-  };
-  view.addEventListener('pointermove', move);
-  view.addEventListener('pointerup', release);
-  view.addEventListener('pointercancel', abandon);
-  view.addEventListener('blur', abandon);
-  setGesture(host, { kind: 'resize', ids: [id], close });
-  host.notify('resize-start', getSizeDetail(id, start));
+  handlePointer(host, event, {
+    kind: 'resize',
+    id,
+    begin: () => host.notify('resize-start', getSizeDetail(id, start)),
+    move: (at) => {
+      box = computeAt(host, start, side, event, at, zoom);
+      host.ui.resized = { id, box };
+      host.notify('resize', getSizeDetail(id, box));
+    },
+    drop: () => applyResized(editing, host, id, start, box),
+    clear: () => (host.ui.resized = null),
+  });
   return true;
 }

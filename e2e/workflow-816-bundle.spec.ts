@@ -1,4 +1,5 @@
 /** Selection, focus, moving and nudging of `war-workflow-designer` (#816), bundled. */
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { BUNDLERS, createFlow, openDesigner } from './workflow-816-app.js';
 
@@ -9,6 +10,57 @@ const ROW = createFlow([
   [300, 160],
   [300, 320],
 ]);
+
+type App = Awaited<ReturnType<typeof openDesigner>>;
+
+/** Puts the diagram at a zoom, with its origin at a point of the canvas. */
+const look = (app: App, zoom: number, x: number, y: number) =>
+  app.designer.evaluate(
+    async (element, at) => {
+      const canvas = element.shadowRoot!.querySelector('war-diagram')!;
+      canvas.setViewport({ ...canvas.viewport, ...at });
+      await canvas.updateComplete;
+    },
+    { zoom, x, y },
+  );
+
+/** Contrast of the focus ring of step `a` with its card and the canvas. */
+const contrast = (app: App) =>
+  app.card('a').evaluate((card) => {
+    const light = (color: string) => {
+      const [r, g, b] = color
+        .match(/[\d.]+/g)!
+        .slice(0, 3)
+        .map((value) => {
+          const part = Number(value) / 255;
+          return part <= 0.03928
+            ? part / 12.92
+            : ((part + 0.055) / 1.055) ** 2.4;
+        });
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const ratio = (one: string, two: string) => {
+      const [high, low] = [light(one), light(two)].sort((a, b) => b - a);
+      return (high! + 0.05) / (low! + 0.05);
+    };
+    // The first painted background under the card, through shadow roots.
+    let under: Element | null = (card.getRootNode() as ShadowRoot).host;
+    const root = card.getRootNode() as ShadowRoot;
+    under = root.querySelector('war-diagram');
+    let canvas = 'rgba(0, 0, 0, 0)';
+    while (under && /, 0\)$|transparent/.test(canvas)) {
+      canvas = getComputedStyle(under).backgroundColor;
+      under =
+        under.parentElement ?? (under.getRootNode() as ShadowRoot).host ?? null;
+    }
+    const style = getComputedStyle(card);
+    return {
+      style: style.outlineStyle,
+      canvas,
+      onCard: ratio(style.outlineColor, style.backgroundColor),
+      onCanvas: ratio(style.outlineColor, canvas),
+    };
+  });
 
 /** A point of empty canvas below the flow, between `c` and `e`. */
 async function gap(app: Awaited<ReturnType<typeof openDesigner>>) {
@@ -216,6 +268,59 @@ for (const bundler of BUNDLERS) {
       });
       await app.call('nudge', 'right');
       expect((await app.step('a')).position.x).toBe(0);
+    });
+
+    test('F07 draws a focus ring of at least 3 to 1', async ({ page }) => {
+      const app = await openDesigner(page, bundler, ROW);
+      await page.addStyleTag({
+        content: readFileSync('packages/themes/dist/tokens.css', 'utf8'),
+      });
+      await app.call('focus', 'a');
+      for (const theme of ['light', 'dark', 'high-contrast']) {
+        await page.evaluate((theme) => {
+          document.documentElement.dataset['warTheme'] = theme;
+          document.body.style.background = 'var(--war-color-surface)';
+        }, theme);
+        const found = await contrast(app);
+        console.log(`focus ring ${theme}: ${JSON.stringify(found)}`);
+        expect(found.style).toBe('dashed');
+        expect(found.onCard).toBeGreaterThanOrEqual(3);
+        expect(found.onCanvas).toBeGreaterThanOrEqual(3);
+      }
+    });
+
+    for (const zoom of [0.25, 4])
+      test(`F04 selects with a rectangle at zoom ${zoom}`, async ({ page }) => {
+        const app = await openDesigner(page, bundler, ROW, { marquee: true });
+        await look(app, zoom, 200, 100);
+        await expect.poll(() => app.zoom()).toBeCloseTo(zoom, 2);
+        const box = (await app.card('a').boundingBox())!;
+        const from = { x: box.x - 10, y: box.y - 10 };
+        // Under the threshold, in screen pixels at any zoom, it is a click.
+        await app.drag(from, { x: 3, y: 0 });
+        expect(await app.events('marquee-end')).toHaveLength(0);
+        await app.drag(from, { x: 6, y: 0 });
+        expect(await app.events('marquee-end')).toHaveLength(1);
+        await app.drag(from, { x: box.width + 20, y: box.height + 20 });
+        const chosen = await app.selection();
+        expect(chosen).toContain('a');
+        expect(chosen).not.toContain('b');
+        expect(app.errors).toEqual([]);
+      });
+
+    test('F04 drops the rectangle with Escape', async ({ page }) => {
+      const app = await openDesigner(page, bundler, ROW, { marquee: true });
+      await app.call('select', 'c');
+      const to = await app.middle('d');
+      const from = await gap(app);
+      await app.drag(from, { x: to.x - from.x, y: to.y - from.y }, false);
+      await expect(app.designer.locator('.marquee')).toBeAttached();
+      await page.keyboard.press('Escape');
+      await expect(app.designer.locator('.marquee')).toHaveCount(0);
+      await page.mouse.up();
+      expect(await app.selection()).toEqual(['c']);
+      expect(await app.events('marquee-end')).toHaveLength(0);
+      expect(app.errors).toEqual([]);
     });
   });
 }

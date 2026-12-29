@@ -47,6 +47,28 @@ for (const bundler of BUNDLERS) {
       expect(app.errors).toEqual([]);
     });
 
+    test('F11 hides the grid lines that would be too close', async ({
+      page,
+    }) => {
+      const app = await openDesigner(page, bundler, PAIR, {
+        gridVisible: true,
+        gridSize: 20,
+      });
+      const spacing = (zoom: number) =>
+        app.designer.evaluate(async (element, zoom) => {
+          const canvas = element.shadowRoot!.querySelector('war-diagram')!;
+          canvas.setViewport({ ...canvas.viewport, zoom });
+          await canvas.updateComplete;
+          await new Promise((done) => requestAnimationFrame(done));
+          const surface = canvas.shadowRoot!.querySelector('[part~=surface]')!;
+          return getComputedStyle(surface).backgroundSize;
+        }, zoom);
+      expect(await spacing(1)).toMatch(/^20px 20px/);
+      // Twenty units are six pixels here, under the minimum of eight.
+      expect(await spacing(0.3)).toMatch(/^0px 0px/);
+      expect(app.errors).toEqual([]);
+    });
+
     test('F12 shows a guide, snaps to it and says so', async ({ page }) => {
       const app = await openDesigner(page, bundler, PAIR, {
         alignmentGuides: true,
@@ -162,6 +184,10 @@ for (const bundler of BUNDLERS) {
       expect(
         await handle.evaluate((node) => getComputedStyle(node).cursor),
       ).toBe('nwse-resize');
+      // A click on a handle starts nothing.
+      await handle.click();
+      expect(await app.events('resize-start')).toHaveLength(0);
+      expect(await app.call<unknown[]>('getHistory')).toHaveLength(0);
       const zoom = await app.zoom();
       const centre = async () => {
         const box = (await handle.boundingBox())!;

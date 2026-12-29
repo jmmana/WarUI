@@ -12,6 +12,7 @@ import {
 import { getEditedConnection, getRouteEnds } from './edge-handles.js';
 import type { EditingController } from './editing-controller.js';
 import { getMiddles } from './route.js';
+import { getStepName } from './texts.js';
 import type { WarWorkflowDesigner } from './war-workflow-designer.js';
 
 const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
@@ -55,7 +56,9 @@ function applyNextStep(
     const id = ids[(from + way * offset + ids.length * 2) % ids.length]!;
     if (!canReconnect(host, link, end, id)) continue;
     applyReconnection(editing, host, link.id, end, id);
-    editing.say('workflowConnected', { name: id });
+    const step = host.flow.steps.find((item) => item.id === id)!;
+    const name = getStepName(step, host.types, host.getText);
+    editing.say('workflowConnected', { name });
     return;
   }
   editing.say('workflowNotAllowed');

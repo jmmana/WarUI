@@ -1,3 +1,4 @@
+import { createSnapper } from './snap-drag.js';
 import { describe, expect, it } from 'vitest';
 import { computeClamped, computeSnapped } from './snap.js';
 
@@ -73,5 +74,22 @@ describe('computeClamped', () => {
       y: 0,
     });
     expect(computeClamped([box(-20, 0)], bounds, { x: -5, y: 0 }).x).toBe(0);
+  });
+});
+
+describe('createSnapper', () => {
+  it('draws no guide to a step that moves along', () => {
+    const rects = new Map([
+      ['a', { x: 0, y: 0, width: 100, height: 40 }],
+      ['e', { x: 0, y: 200, width: 100, height: 40 }],
+    ]);
+    const host = {
+      options: { alignmentGuides: true, snapTolerance: 8 },
+      renderRoot: document.createElement('div'),
+    } as unknown as Parameters<typeof createSnapper>[0];
+    const move = (ids: string[]) =>
+      createSnapper(host, rects, ids, 'a').compute({ x: 3, y: 0 }, false).x;
+    expect(move(['a'])).toBe(0);
+    expect(move(['a', 'e'])).toBe(3);
   });
 });

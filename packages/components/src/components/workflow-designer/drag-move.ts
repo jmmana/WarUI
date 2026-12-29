@@ -1,7 +1,7 @@
 /** Dragging a card to another place; a short press stays a click. */
 import { getSelected } from './selection-state.js';
 import type { EditingController } from './editing-controller.js';
-import { handleGestureEnd, setGesture } from './gesture.js';
+import { handleCancel, handleGestureEnd, setGesture } from './gesture.js';
 import { getLocked } from './lock.js';
 import { applyOffset, getRects, isHeld } from './move-commands.js';
 import { createSnapper, type Snapper } from './snap-drag.js';
@@ -89,24 +89,29 @@ class Drag {
     this.#view.addEventListener('pointermove', this.#handleMove);
     this.#view.addEventListener('pointerup', this.#handleRelease);
     this.#view.addEventListener('pointercancel', this.#handleAbandon);
-    this.#view.addEventListener('blur', this.close);
+    this.#view.addEventListener('blur', this.#lose);
     host.addController(this);
   }
 
   /** A locked designer drops the drag, with no edit. */
   hostUpdate(): void {
-    if (this.host.isLocked) this.close();
+    if (this.host.isLocked) this.#lose();
   }
 
   hostDisconnected(): void {
-    this.close();
+    this.#lose();
   }
+
+  /** The platform or the page took the drag away. */
+  #lose = (): void => {
+    if (!this.isMoving || !handleCancel(this.host, 'external')) this.close();
+  };
 
   close = (): void => {
     this.#view.removeEventListener('pointermove', this.#handleMove);
     this.#view.removeEventListener('pointerup', this.#handleRelease);
     this.#view.removeEventListener('pointercancel', this.#handleAbandon);
-    this.#view.removeEventListener('blur', this.close);
+    this.#view.removeEventListener('blur', this.#lose);
     this.host.removeController(this);
     handleGestureEnd(this.host);
     this.closed();
@@ -146,7 +151,7 @@ class Drag {
   };
 
   #handleAbandon = (event: PointerEvent): void => {
-    if (event.pointerId === this.start.pointerId) this.close();
+    if (event.pointerId === this.start.pointerId) this.#lose();
   };
 }
 

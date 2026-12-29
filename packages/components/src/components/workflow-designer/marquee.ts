@@ -58,16 +58,26 @@ class Marquee {
     this.#view.addEventListener('pointermove', this.#handleMove);
     this.#view.addEventListener('pointerup', this.#handleRelease);
     this.#view.addEventListener('pointercancel', this.close);
+    this.#view.addEventListener('keydown', this.#handleKey, true);
   }
 
   close = (): void => {
     this.#view.removeEventListener('pointermove', this.#handleMove);
     this.#view.removeEventListener('pointerup', this.#handleRelease);
     this.#view.removeEventListener('pointercancel', this.close);
+    this.#view.removeEventListener('keydown', this.#handleKey, true);
     this.#view.clearInterval(this.#timer);
     this.#box.remove();
     this.#setCovered([]);
     this.closed();
+  };
+
+  /** Escape drops the rectangle and leaves the selection as it was. */
+  #handleKey = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' || !this.#isDrawing) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    this.close();
   };
 
   /** The rectangle in diagram units and what it covers now. */
