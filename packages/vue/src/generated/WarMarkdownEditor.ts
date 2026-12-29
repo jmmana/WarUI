@@ -258,6 +258,8 @@ export const WarMarkdownEditor = defineComponent({
     overflowchange: (event: CustomEvent) => event instanceof CustomEvent,
     compositionstart: (event: CustomEvent) => event instanceof CustomEvent,
     compositionend: (event: CustomEvent) => event instanceof CustomEvent,
+    'find-change': (event: CustomEvent) => event instanceof CustomEvent,
+    replace: (event: CustomEvent) => event instanceof CustomEvent,
     'update:modelValue': (value: unknown) => value !== undefined,
   },
   setup(props, { attrs, slots, emit }) {
@@ -468,6 +470,12 @@ export const WarMarkdownEditor = defineComponent({
           },
           'on:war-compositionend': (event: CustomEvent) => {
             emit('compositionend', event);
+          },
+          'on:war-find-change': (event: CustomEvent) => {
+            emit('find-change', event);
+          },
+          'on:war-replace': (event: CustomEvent) => {
+            emit('replace', event);
           },
         },
         [...(slots.default?.() ?? [])],

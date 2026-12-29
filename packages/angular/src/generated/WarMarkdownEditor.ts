@@ -164,6 +164,8 @@ type NativeElement = HTMLElement & {
       (war-overflowchange)="handleonOverflowchange($event)"
       (war-compositionstart)="handleonCompositionstart($event)"
       (war-compositionend)="handleonCompositionend($event)"
+      (war-find-change)="handleonFindChange($event)"
+      (war-replace)="handleonReplace($event)"
       (focusout)="onTouched()"
     >
     </war-markdown-editor>
@@ -283,6 +285,8 @@ export class WarMarkdownEditor implements ControlValueAccessor {
   readonly overflowchange = output<CustomEvent>();
   readonly compositionstart = output<CustomEvent>();
   readonly compositionend = output<CustomEvent>();
+  readonly findChange = output<CustomEvent>();
+  readonly replace = output<CustomEvent>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -634,5 +638,17 @@ export class WarMarkdownEditor implements ControlValueAccessor {
     const customEvent = event as CustomEvent;
 
     this.compositionend.emit(customEvent);
+  }
+
+  protected handleonFindChange(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.findChange.emit(customEvent);
+  }
+
+  protected handleonReplace(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.replace.emit(customEvent);
   }
 }

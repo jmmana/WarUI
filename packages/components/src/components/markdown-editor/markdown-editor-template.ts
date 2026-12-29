@@ -7,26 +7,35 @@ import { html, nothing } from 'lit';
 import { featureModule } from '../../base/features.js';
 import { renderToolbarSlot } from './markdown-editor-toolbar-slot.js';
 import { loadViews } from './markdown-editor-view-loading.js';
-import { renderModeSwitcher, renderPaneTabs, renderSourcePane, renderViewPane } from './markdown-editor-template-panes.js';
+import {
+  renderModeSwitcher,
+  renderPaneTabs,
+  renderSourcePane,
+  renderViewPane,
+} from './markdown-editor-template-panes.js';
 
 /** Renders the character count and the dialect announcement region. */
-function renderFooter(editor: MarkdownEditorHost, internals: ReturnType<typeof getMarkdownEditorInternals>) {
+function renderFooter(
+  editor: MarkdownEditorHost,
+  internals: ReturnType<typeof getMarkdownEditorInternals>,
+) {
   return html`
-${
+    ${
       editor.showStatus
         ? html`<div class="status" role="status">
-${editor.text.length} ${getMessage(editor, editor.text.length === 1 ? 'character' : 'characters')}
-</div>`
+            ${editor.text.length}
+            ${getMessage(editor, editor.text.length === 1 ? 'character' : 'characters')}
+          </div>`
         : nothing
     }
-<span
-class="sr-only"
-data-role="dialect-live"
-role="status"
-aria-live="polite"
->${internals.dialectAnnouncement}</span
->
-`;
+    <span
+      class="sr-only"
+      data-role="dialect-live"
+      role="status"
+      aria-live="polite"
+      >${internals.dialectAnnouncement}</span
+    >
+  `;
 }
 
 /** How the two panes share the room: `splitRatio` is the pane at the start. */
@@ -68,30 +77,30 @@ export function render(editor: MarkdownEditorHost) {
   // The textarea hides its own text under the highlight layer, so only mark it once that layer exists.
   const highlight = showSource ? editor.renderFeature('highlighting') : nothing;
   return html`<div
-part="base"
-class="base"
-data-mode=${mode}
-?data-wrap=${editor.lineWrapping}
-?data-highlight=${highlight !== nothing}
-?data-virtualized=${editor.virtualization}
-aria-disabled=${editor.disabled ? 'true' : nothing}
->
-${editor.showModeSwitcher ? renderModeSwitcher(editor, mode, labels, modes) : nothing}
-${renderToolbarSlot(editor)}
-${mode === 'split' && editor.layout === 'tabs' ? renderPaneTabs(editor, labels) : nothing}
-<div
-class="panes"
-data-layout=${editor.layout}
-data-preview-position=${editor.previewPosition}
-style=${split ? getPaneShares(editor) : nothing}
-@keydown=${internals.onKeyDown}
->
-${showSource ? renderSourcePane(editor, highlight) : nothing}
-${showRich ? renderViewPane(editor, 'rich', empty) : nothing}
-${split && editor.resizable !== undefined ? renderDividerSpace(editor, empty) : nothing}
-${showPreview ? renderViewPane(editor, 'preview', empty) : nothing}
-</div>
-${renderFooter(editor, internals)}
-${editor.helpOpen ? renderHelp(editor) : nothing}
-</div>`;
+    part="base"
+    class="base"
+    data-mode=${mode}
+    ?data-wrap=${editor.lineWrapping}
+    ?data-highlight=${highlight !== nothing}
+    ?data-virtualized=${editor.virtualization}
+    aria-disabled=${editor.disabled ? 'true' : nothing}
+  >
+    ${editor.showModeSwitcher ? renderModeSwitcher(editor, mode, labels, modes) : nothing}
+    ${renderToolbarSlot(editor)} ${editor.renderFeature('find')}
+    ${mode === 'split' && editor.layout === 'tabs' ? renderPaneTabs(editor, labels) : nothing}
+    <div
+      class="panes"
+      data-layout=${editor.layout}
+      data-preview-position=${editor.previewPosition}
+      style=${split ? getPaneShares(editor) : nothing}
+      @keydown=${internals.onKeyDown}
+    >
+      ${showSource ? renderSourcePane(editor, highlight) : nothing}
+      ${showRich ? renderViewPane(editor, 'rich', empty) : nothing}
+      ${split && editor.resizable !== undefined ? renderDividerSpace(editor, empty) : nothing}
+      ${showPreview ? renderViewPane(editor, 'preview', empty) : nothing}
+    </div>
+    ${renderFooter(editor, internals)}
+    ${editor.helpOpen ? renderHelp(editor) : nothing}
+  </div>`;
 }

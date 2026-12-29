@@ -2,7 +2,10 @@
 import { mdHelpStyles } from '../md-styles-help.js';
 import { html } from 'lit';
 import type { MarkdownEditorHost } from '../markdown-editor-host.js';
-import { getKeyBindings, getShortcutLabel } from '../markdown-editor-keyboard.js';
+import {
+  getKeyBindings,
+  getShortcutLabel,
+} from '../markdown-editor-keyboard.js';
 import { getMessage } from '../markdown-editor-messages.js';
 
 const names: Record<string, string> = {
@@ -15,6 +18,8 @@ const names: Record<string, string> = {
   undo: 'Undo',
   redo: 'Redo',
   help: 'Show shortcuts',
+  find: 'Find',
+  replace: 'Replace',
 };
 
 export const styles = mdHelpStyles;
@@ -24,10 +29,10 @@ export function render(host: MarkdownEditorHost) {
   const bindings = getKeyBindings(host);
   const title = getMessage(host, 'shortcuts', 'Keyboard shortcuts');
   return html`<dl class="help" part="help" role="region" aria-label=${title}>
-${Object.entries(bindings).map(
+    ${Object.entries(bindings).map(
       ([action, binding]) =>
         html`<dt>${getMessage(host, action, names[action] ?? action)}</dt>
-<dd><kbd>${getShortcutLabel(host, binding)}</kbd></dd>`,
+          <dd><kbd>${getShortcutLabel(host, binding)}</kbd></dd>`,
     )}
-</dl>`;
+  </dl>`;
 }

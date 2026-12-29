@@ -1,8 +1,7 @@
-
 import { type MdExtensionName, mdNormalizeEol } from './md-parse.js';
 import { mdAstSchemaVersion } from './md-ast.js';
 import type { PropertyValues } from 'lit';
-import { MarkdownEditorCommandsBase } from './markdown-editor-base-commands.js';
+import { MarkdownEditorFindBase } from './markdown-editor-base-find.js';
 import { WarElement } from '../../base/war-element.js';
 import type { WarMarkdownEditorDialectPreset } from './markdown-editor-types.js';
 import { updateForm } from './markdown-editor-form.js';
@@ -19,53 +18,7 @@ import type * as ViewsFeature from './features/views.js';
 import { mdStyles } from './md-styles.js';
 import { render as renderTemplate } from './markdown-editor-template.js';
 
-export type {
-  WarMarkdownEditorMode,
-  WarMarkdownEditorChangeOrigin,
-  WarMarkdownEditorPreviewUpdate,
-  WarMarkdownEditorSplitOrientation,
-  WarMarkdownEditorLayout,
-  WarMarkdownEditorHtmlPolicy,
-  WarMarkdownEditorHtmlAllowlist,
-  WarMarkdownEditorHtmlRemoval,
-  WarMarkdownEditorDialectPreset,
-  WarMarkdownEditorDialect,
-  WarMarkdownEditorExtensionName,
-  WarMarkdownEditorResolvedDialect,
-  WarMarkdownEditorExtensions,
-  WarMarkdownEditorContainerRenderer,
-  WarMarkdownEditorHeadingNode,
-  WarMarkdownEditorOutlineEntry,
-  WarMarkdownEditorSourceRange,
-  WarMarkdownEditorAstRoot,
-  WarMarkdownEditorAstNode,
-  WarMarkdownEditorAstVisitor,
-  WarMarkdownEditorFrontMatter,
-  WarMarkdownEditorFootnote,
-  WarMarkdownEditorExtensionOptions,
-  WarMarkdownEditorChangeDetail,
-  WarMarkdownEditorSelection,
-  WarMarkdownEditorScrollState,
-  WarMarkdownEditorViewState,
-  WarMarkdownEditorPreviewStats,
-  WarMarkdownEditorExportOptions,
-  WarMarkdownEditorKeyBindings,
-  WarMarkdownEditorShortcutDetail,
-} from './markdown-editor-types.js';
-export type {
-  WarMarkdownEditorToolbar,
-  WarMarkdownEditorToolbarGroup,
-  WarMarkdownEditorToolbarOptions,
-} from './markdown-editor-toolbar-types.js';
-export type {
-  WarMarkdownEditorCommand,
-  WarMarkdownEditorCommandContext,
-  WarMarkdownEditorCommandInfo,
-  WarMarkdownEditorCommandOptions,
-  WarMarkdownEditorCommandResult,
-  WarMarkdownEditorCommandSource,
-  WarMarkdownEditorCommandWrapper,
-} from './markdown-editor-command-types.js';
+export type * from './markdown-editor-public-types.js';
 export {
   warMarkdownEditorModes,
   warMarkdownEditorDefaultBindings,
@@ -116,7 +69,10 @@ export {
  * @fires {CustomEvent} war-overflowchange - The items in the More menu changed (detail: ids).
  * @fires {CustomEvent} war-compositionstart - IME composition started.
  * @fires {CustomEvent} war-compositionend - IME composition ended.
+ * @fires {CustomEvent} war-find-change - The search changed (detail: open, query, options, total, current, error, match).
+ * @fires {CustomEvent} war-replace - Matches were replaced (detail: count, query, replacement).
  * @csspart base - The outer container.
+ * @csspart find - The find and replace bar.
  * @csspart toolbar - The formatting toolbar.
  * @csspart toolbar-button - One toolbar button.
  * @csspart modes - The mode switcher.
@@ -126,11 +82,12 @@ export {
  * @csspart preview - The rendered preview.
  * @csspart divider - The split divider.
  */
-export class WarMarkdownEditor extends MarkdownEditorCommandsBase {
+export class WarMarkdownEditor extends MarkdownEditorFindBase {
   static formAssociated = true;
   static override styles = [WarElement.styles, ...mdStyles];
   /** Loaded when first needed; `markdown-editor/full` loads them up front. */
   static override features = defineFeatures({
+    find: { props: {}, load: () => import('./features/find.js') },
     commands: {
       props: {},
       load: () => import('./features/commands.js'),

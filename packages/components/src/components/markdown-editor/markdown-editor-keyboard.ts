@@ -134,6 +134,8 @@ export function handleAction(editor: MarkdownEditorHost, action: string): void {
   else if (action === 'focusPreview') focusPane(editor, 'preview');
   else if (action === 'undo') applyUndo(editor);
   else if (action === 'redo') applyRedo(editor);
+  else if (action === 'find') void editor.openFind();
+  else if (action === 'replace') void editor.openReplace();
   else if (action === 'help') {
     if (editor.helpOpen) closeShortcutHelp(editor);
     else openShortcutHelp(editor);
