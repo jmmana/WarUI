@@ -8,6 +8,7 @@ import {
   applyBoxRemoval,
   renderBox,
 } from './zoom-box.js';
+import { applyGestureRelease } from './zoom-events.js';
 import {
   applySpan,
   getShownWindow,
@@ -206,6 +207,7 @@ function handleUp(chart: LineChartHost, event: PointerEvent): void {
     return;
   }
   chart.emit<WarLineChartPanDetail>('pan-end', getShownWindow(chart));
+  applyGestureRelease(chart);
   applyZoomAnnouncement(chart);
   applySpringBack(chart);
 }

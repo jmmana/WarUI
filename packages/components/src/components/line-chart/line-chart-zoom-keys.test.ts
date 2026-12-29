@@ -129,6 +129,8 @@ describe('LINE-A10-F08 keyboard zoom and pan', () => {
     expect(await press(chart, 'i')).toBe(true);
     expect(span(chart)).toEqual([44.5, 10]);
     await press(chart, '-');
+    // At most one change a frame: the second one follows with the next.
+    await new Promise((done) => requestAnimationFrame(done));
     expect(changes).toHaveLength(2);
   });
 

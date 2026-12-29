@@ -11,6 +11,7 @@ import {
   applyDragRemoval,
 } from './zoom-drag.js';
 import { applyWheelClick, applyWheelHint, isWheelOpen } from './zoom-gate.js';
+import { applyGestureRemoval } from './zoom-events.js';
 
 const styles = css`
   .zoom-reset {
@@ -163,6 +164,7 @@ export function applyControls(chart: LineChartHost): void {
         clearTimeout(state.hintTimer);
         if (state.hint) state.hint.textContent = '';
         applyDragRemoval(chart);
+        applyGestureRemoval(chart);
       },
     });
   }

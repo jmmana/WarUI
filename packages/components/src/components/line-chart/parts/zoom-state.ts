@@ -13,6 +13,7 @@ import {
   type SpanLimits,
   type ZoomAxis,
 } from './zoom-window.js';
+import { handleGestureChange, handleGestureStart } from './zoom-events.js';
 
 export interface ZoomState {
   axis?: ZoomAxis;
@@ -159,14 +160,15 @@ export function applyViewport(
 ): void {
   const state = getZoomState(chart);
   const previous = chart.viewport;
+  const show = () => getShownWindow(chart);
+  handleGestureStart(chart, source, show);
   state.seen = viewport;
   chart.viewport = viewport;
-  chart.emit<WarLineChartViewportChange>('viewport-change', {
-    source,
-    ...getShownWindow(chart),
-    viewport,
-    previous,
-  });
+  handleGestureChange(
+    chart,
+    { source, ...show(), viewport, previous },
+    !!state.drag?.isMoved && state.drag.mode === 'pan',
+  );
 }
 
 /** Shows a window; false when it is the one shown already. */

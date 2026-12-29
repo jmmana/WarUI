@@ -7,6 +7,7 @@ import type { LineScene } from '../line-chart-scene.js';
 import { setZoomMessages } from '../line-chart-zoom-messages.js';
 import { createCategoryScale } from './zoom-axis.js';
 import { applyReset } from './zoom-apply.js';
+import { applyGestureEnd } from './zoom-events.js';
 import { applyControls } from './zoom-controls.js';
 import {
   applySpan,
@@ -122,8 +123,11 @@ export function applyView(
   setZoomMessages(chart, register);
   const state = getZoomState(chart);
   // By value: an app may hand back a copy or a proxy of what it was given.
-  if (!isSameViewport(chart.viewport, state.seen))
+  if (!isSameViewport(chart.viewport, state.seen)) {
     state.initial = chart.viewport;
+    // A window set by the app cuts off a gesture of the user.
+    queueMicrotask(() => applyGestureEnd(chart));
+  }
   state.seen = chart.viewport;
   const n = scene.cats.length;
   // Categories down the side are not zoomed.

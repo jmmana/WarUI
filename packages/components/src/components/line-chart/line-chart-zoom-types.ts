@@ -89,6 +89,12 @@ export interface WarLineChartZoom {
   box?: WarLineChartBoxZoom;
   /** What is said after a zoom or pan; `{from}` and `{to}` are replaced. */
   ariaLabelViewport?: string;
+  /**
+   * A gesture sends `war-viewport-change-start`, at most one
+   * `war-viewport-change` a frame and `war-viewport-change-end`. With
+   * `debounceMs` the end waits until the gesture has been idle that long.
+   */
+  events?: { debounceMs?: number };
 }
 
 /**
@@ -115,9 +121,17 @@ export interface WarLineChartViewport {
   ];
 }
 
-/** Detail of `war-viewport-change`. */
+/** Detail of `war-viewport-change`, and of its `-start` and `-end`. */
 export interface WarLineChartViewportChange {
-  source: 'wheel' | 'keyboard' | 'pan' | 'box' | 'api' | 'reset';
+  source:
+    | 'wheel'
+    | 'keyboard'
+    | 'pan'
+    | 'box'
+    | 'pinch'
+    | 'navigator'
+    | 'api'
+    | 'reset';
   /** First and last category in view. */
   x: [string, string];
   /** The exact window, in the units of a numeric `viewport.x`. */

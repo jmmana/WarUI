@@ -45,6 +45,8 @@ registerMessages('line-chart', 'en', lineChartEnglish);
  * @fires war-series-state-change - Detail has `seriesId` and `state`.
  * @fires war-curve-change - Detail has `seriesId`, `from` and `to`.
  * @fires war-viewport-change - The window of the x axis moved; detail has `source`, `x`, `min`, `max`, `viewport` and `previous`.
+ * @fires war-viewport-change-start - A zoom or pan began; same detail.
+ * @fires war-viewport-change-end - It ended; `previous` is the window before it.
  * @fires war-zoom-reset - A reset restored the window.
  * @fires war-zoom-limit - A zoom arrived at a range limit; detail has `limit`, `min` or `max`.
  * @fires war-pan-start - A drag began to move the window; detail has `x`, `min`, `max` and `viewport`.
