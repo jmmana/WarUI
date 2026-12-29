@@ -2,7 +2,11 @@
  * A `dataAdapter` over plain HTTP endpoints. It is its own entry
  * (`components/kanban/rest-adapter.js`): a board without it downloads none of this.
  */
-import type { KanbanAdapterContext, KanbanDataAdapter } from './data-types.js';
+import type {
+  KanbanAdapterContext,
+  KanbanDataAdapter,
+  KanbanItemsPage,
+} from './data-types.js';
 import type { KanbanCard, KanbanColumn } from './kanban-types.js';
 
 /** Where each call goes: `/path/:name`, optionally with a method in front (`PUT /cards/:id`). */
@@ -218,18 +222,20 @@ export function createRestAdapter(
         'loadColumns',
       );
   if (items)
-    adapter.loadItems = async (query, context) =>
-      parseList<KanbanCard>(
-        await handleRequest(
-          options,
-          'loadItems',
-          items,
-          { ...query },
-          undefined,
-          context,
-        ),
+    adapter.loadItems = async (query, context) => {
+      const data = await handleRequest(
+        options,
         'loadItems',
+        items,
+        { ...query },
+        undefined,
+        context,
       );
+      // A column read in parts answers `{ items, ... }` instead of a list.
+      return Array.isArray((data as KanbanItemsPage | undefined)?.items)
+        ? (data as KanbanItemsPage)
+        : parseList<KanbanCard>(data, 'loadItems');
+    };
   setSaveMethods(adapter, options);
   return adapter;
 }

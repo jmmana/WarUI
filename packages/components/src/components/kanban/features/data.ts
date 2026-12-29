@@ -2,11 +2,14 @@ import type { WarFeatureController } from '../../../base/features.js';
 import { getBoardUi } from '../board-state.js';
 import { isOwned, setOwned } from '../data-access.js';
 import { loadBoard, loadColumnItems } from '../data-load.js';
+import { handleTypedQuery, setQueryControl } from '../data-query-control.js';
+import { handleAbortPending } from '../data-requests.js';
 import { handleAbort } from '../data-save.js';
 import {
   getColumnTotal,
   handleColumnScroll,
   handlePageKey,
+  handlePagingAbort,
   loadMorePage,
   renderPager,
 } from '../data-paging.js';
@@ -126,12 +129,17 @@ function setPaging(host: KanbanHost): void {
   host.renderPager = (columnId) => renderPager(host, columnId);
   host.getColumnTotal = (columnId, shown) =>
     getColumnTotal(host, columnId, shown);
+  host.abortPending = () => {
+    handleAbortPending(host);
+    handlePagingAbort(host);
+  };
 }
 
 /** Loads through the data adapter, repeats on Retry and stops with the board. */
 export function createController(host: KanbanHost): WarFeatureController {
   setRecordShape(host);
   setPaging(host);
+  setQueryControl(host);
   const onScroll = (event: Event): void => {
     if (event.target instanceof HTMLElement)
       handleColumnScroll(host, event.target);
@@ -168,6 +176,7 @@ export function createController(host: KanbanHost): WarFeatureController {
     },
     updated(changed) {
       handleDefaults(host);
+      handleTypedQuery(host);
       // Changes recorded under another map no longer fit the cards.
       const session = changed.get('fieldMap') ? getSession(host) : undefined;
       if (session) session.history = undefined;

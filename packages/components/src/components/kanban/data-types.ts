@@ -6,11 +6,35 @@ type Answer<T> = T | PromiseLike<T>;
 /** What every adapter call receives last; `signal` aborts when the answer is no longer wanted. */
 export interface KanbanAdapterContext {
   readonly signal: AbortSignal;
+  /** Names one load of one column; a newer load of it has another. */
+  readonly requestKey?: string;
+}
+
+/** How the server orders the cards. */
+export interface KanbanSort {
+  readonly field: string;
+  readonly direction?: 'asc' | 'desc';
+}
+
+/** What the server searches, filters and sorts by; plain data, the same for every column. */
+export interface KanbanQuery {
+  readonly search?: string;
+  readonly filters?: Readonly<Record<string, unknown>>;
+  readonly sort?: KanbanSort;
+}
+
+/** Which load was given up. */
+export interface KanbanAbortedRequest {
+  readonly columnId: string;
+  readonly requestKey: string;
+  readonly query: KanbanItemsQuery;
 }
 
 /** Which cards `loadItems` returns. */
 export interface KanbanItemsQuery {
   readonly columnId: string;
+  /** With `queryMode` `server`. */
+  readonly query?: KanbanQuery;
   /** In `page` mode. */
   readonly page?: number;
   readonly pageSize?: number;

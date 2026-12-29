@@ -141,6 +141,23 @@ const layoutStyles = css`
     flex-direction: column;
     gap: 0.5rem;
   }
+  .war-kanban-pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .war-kanban-pager button {
+    min-block-size: 2.75rem;
+    min-inline-size: 2.75rem;
+  }
+  .war-kanban-notice {
+    margin: 0;
+    font-size: 0.8125rem;
+  }
+  [part='load-more'] {
+    min-block-size: 2.75rem;
+  }
   .war-kanban-column-loading {
     animation: war-kanban-appear 150ms step-end;
   }

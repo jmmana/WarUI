@@ -2,6 +2,7 @@ import {
   DiagramHistory,
   type DiagramHistoryCommand,
 } from '@warlockcode/warui-core/diagram/history';
+import { isSortLocked } from './data-query.js';
 import type { KanbanHost } from './kanban-host.js';
 import type { KanbanCard, KanbanColumn } from './kanban-types.js';
 import { getBoardText } from './kanban-text.js';
@@ -89,6 +90,18 @@ export function applyOfferedChange(
       host,
       'rejected',
       getBoardText(host)('kanbanColumnBusy'),
+      detail,
+    );
+  const move = detail as { fromColumnId?: string };
+  if (
+    name === 'card-move' &&
+    move.fromColumnId === target &&
+    isSortLocked(host)
+  )
+    return emitRejection(
+      host,
+      'rejected',
+      getBoardText(host)('kanbanSortLocked'),
       detail,
     );
   if (

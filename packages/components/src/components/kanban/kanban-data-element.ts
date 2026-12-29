@@ -2,6 +2,8 @@ import type { PropertyDeclarations } from 'lit';
 import { KanbanViewElement } from './kanban-view-element.js';
 import type { KanbanBoardChange } from './board-change.js';
 import type {
+  KanbanAbortedRequest,
+  KanbanQuery,
   KanbanDataAdapter,
   KanbanInfiniteScroll,
   KanbanPagination,
@@ -105,6 +107,19 @@ export class KanbanDataElement extends KanbanViewElement {
   declare columnLoadingTemplate: KanbanColumnTemplate | undefined;
   /** Marks one column as loading, once the board code is here. */
   declare setColumnLoading: (columnId: string, isLoading: boolean) => void;
+
+  /** `server` leaves search, labels and sort to the adapter. */
+  declare queryMode: 'client' | 'server' | undefined;
+  /** Set it to hold the query yourself; the board then only offers changes. */
+  declare query: KanbanQuery | undefined;
+  declare defaultQuery: KanbanQuery | undefined;
+  declare onQueryChange: ((query: KanbanQuery) => void) | undefined;
+  /** Quiet time after typing before the server is asked (300). */
+  declare queryDebounceMs: number | undefined;
+  declare onRequestAborted:
+    ((request: KanbanAbortedRequest) => void) | undefined;
+  /** Gives up the loads that have not answered; saves keep going. */
+  declare abortPending: () => void;
 
   /** Asks for the whole board again, as its Retry button does. */
   retryLoad(): void {

@@ -49,8 +49,10 @@ function createMatcher(
 ): ((card: KanbanCard) => boolean) | undefined {
   const fold = (text: string): string =>
     foldText(text, { ignoreDiacritics: true });
-  const needle = fold((host.searchText ?? '').trim());
-  const { labels } = getBoardUi(host);
+  // The server has already answered a search and labels in `server` mode.
+  const isServer = host.queryMode === 'server';
+  const needle = isServer ? '' : fold((host.searchText ?? '').trim());
+  const labels = isServer ? new Set<string>() : getBoardUi(host).labels;
   const filter = host.filter;
   if (!needle && !labels.size && !filter) return undefined;
   return (card) => {
@@ -118,10 +120,7 @@ export function createBoardModel(
   host: KanbanHost,
   unassigned = '',
 ): BoardModel {
-  const leaves = getPinnedOrder(
-    host,
-    getUniqueColumns(getLeafColumns(host)),
-  );
+  const leaves = getPinnedOrder(host, getUniqueColumns(getLeafColumns(host)));
   const matches = createMatcher(host);
   const cells = new Map<string, KanbanCard[]>();
   const totals = new Map<string, number>(

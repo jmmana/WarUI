@@ -38,6 +38,7 @@ export function handleAdapterCall(
   method: keyof KanbanDataAdapter,
   params: unknown,
   signal: AbortSignal,
+  requestKey?: string,
 ): Promise<unknown> {
   const adapter = host.dataAdapter!;
   const isItem = method === 'createItem' || method === 'updateItem';
@@ -48,7 +49,12 @@ export function handleAdapterCall(
   const run = Reflect.get(adapter, method) as (...args: unknown[]) => unknown;
   const args = method === 'loadColumns' ? [] : [params];
   return new Promise((resolve) =>
-    resolve(run.call(adapter, ...args, { signal })),
+    resolve(
+      run.call(adapter, ...args, {
+        signal,
+        ...(requestKey === undefined ? {} : { requestKey }),
+      }),
+    ),
   );
 }
 

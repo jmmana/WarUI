@@ -1,4 +1,5 @@
 import { setOwned } from './data-access.js';
+import { isSortLocked } from './data-query.js';
 import type { KanbanHost } from './kanban-host.js';
 import { getBoardText } from './kanban-text.js';
 import type { KanbanCard, KanbanFieldMap } from './kanban-types.js';
@@ -101,6 +102,7 @@ function parseRecord(host: KanbanHost, card: KanbanCard): KanbanCard {
 /** Cards in the order their numbers say; unchanged when any has no number. */
 function getSorted(host: KanbanHost, views: KanbanCard[]): KanbanCard[] {
   const isRanked =
+    !isSortLocked(host) &&
     host.fieldMap!.order &&
     views.every((card) => typeof card['order'] === 'number');
   return isRanked

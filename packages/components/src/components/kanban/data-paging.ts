@@ -5,6 +5,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { loadColumnItems } from './data-load.js';
 import { getBoardUi } from './board-state.js';
+import { getServerQuery } from './data-query.js';
 import { getBoardText } from './kanban-text.js';
 import type { KanbanItemsPage, KanbanItemsQuery } from './data-types.js';
 import type { KanbanHost } from './kanban-host.js';
@@ -66,15 +67,20 @@ export function getPageQuery(
   next: { page?: number; cursor?: string } = {},
 ): KanbanItemsQuery {
   const options = host.pagination;
-  if (!options || !isPaged(host, columnId)) return { columnId };
+  const server = getServerQuery(host);
+  const base =
+    server && Object.keys(server).length
+      ? { columnId, query: server }
+      : { columnId };
+  if (!options || !isPaged(host, columnId)) return base;
   const size = options.pageSize ?? DEFAULT_SIZE;
   return options.mode === 'cursor'
     ? {
-        columnId,
+        ...base,
         limit: size,
         ...(next.cursor === undefined ? {} : { cursor: next.cursor }),
       }
-    : { columnId, page: next.page ?? 1, pageSize: size };
+    : { ...base, page: next.page ?? 1, pageSize: size };
 }
 
 /** Reads an answer of `loadItems`, keeps what it says about the pages and returns its cards. */
@@ -137,6 +143,11 @@ function handleOnce(host: KanbanHost, query: KanbanItemsQuery): Promise<void> {
   return run;
 }
 
+/** Forgets which columns are waiting, after their loads were given up. */
+export function handlePagingAbort(host: KanbanHost): void {
+  requests.delete(host);
+}
+
 /** Appends the next part of a column; does nothing when there is none. */
 export function loadMorePage(
   host: KanbanHost,
@@ -183,20 +194,28 @@ export function renderPager(
   if (!state || !isPaged(host, columnId)) return nothing;
   const text = getBoardText(host);
   const isBusy = Boolean(requests.get(host)?.has(columnId));
+  const isPartial =
+    host.queryMode !== 'server' &&
+    Boolean(host.searchText || getBoardUi(host).labels.size);
+  const notice = isPartial
+    ? html`<p class="war-kanban-notice" role="status">
+        ${text('kanbanPartialResults')}
+      </p>`
+    : nothing;
   if (host.pagination!.mode === 'cursor') {
     if (!state.hasMore) return nothing;
-    return html`<button
-      type="button"
-      class="war-kanban-button"
-      part="load-more"
-      aria-busy=${String(isBusy)}
-      ?disabled=${isBusy}
-      @click=${() => void loadMoreFromButton(host, columnId)}
-    >
-      ${isBusy ? text('kanbanLoadingMore') : text('kanbanLoadMore')}
-    </button>`;
+    return html`${notice}<button
+        type="button"
+        class="war-kanban-button"
+        part="load-more"
+        aria-busy=${String(isBusy)}
+        ?disabled=${isBusy}
+        @click=${() => void loadMoreFromButton(host, columnId)}
+      >
+        ${isBusy ? text('kanbanLoadingMore') : text('kanbanLoadMore')}
+      </button>`;
   }
-  return renderNumberedPages(host, columnId, state, isBusy);
+  return html`${notice}${renderNumberedPages(host, columnId, state, isBusy)}`;
 }
 
 /** Renders previous, "Page x of y" and next for one column. */
