@@ -4,7 +4,9 @@ import type {
   WarTreeAnnouncements,
   WarTreeBlurAction,
   WarTreeCheckDetail,
+  WarTreeCheckKey,
   WarTreeCheckMode,
+  WarTreeCheckStrategy,
   WarTreeDoubleClickAction,
   WarTreeEditDetail,
   WarTreeEditMessages,
@@ -107,6 +109,19 @@ type NativeElement = HTMLElement & {
   checkMode?: WarTreeCheckMode;
   checkedKeys?: readonly string[] | undefined;
   defaultCheckedKeys?: readonly string[] | undefined;
+  checkStrategy?: WarTreeCheckStrategy;
+  keyboardCheckKey?: WarTreeCheckKey;
+  lockedStateAffectsParent?: 'count' | 'ignore';
+  showIndeterminate?: boolean;
+  checkedCount?: boolean;
+  reconcileOnModeChange?: boolean;
+  radioDeselect?: boolean;
+  radioParents?: boolean;
+  announceBulkChanges?: boolean;
+  leafPredicate?: ((item: WarTreeItem) => boolean) | undefined;
+  isNodeCheckable?: ((item: WarTreeItem) => boolean) | undefined;
+  isNodeDisabled?: ((item: WarTreeItem) => boolean) | undefined;
+  focusableWhenDisabled?: boolean;
   filter?: string;
   virtual?: boolean;
   reorderable?: boolean;
@@ -265,6 +280,33 @@ export const WarTreeView = defineComponent({
     defaultCheckedKeys: {
       type: null as unknown as PropType<readonly string[] | undefined>,
     },
+    checkStrategy: { type: null as unknown as PropType<WarTreeCheckStrategy> },
+    keyboardCheckKey: { type: null as unknown as PropType<WarTreeCheckKey> },
+    lockedStateAffectsParent: {
+      type: null as unknown as PropType<'count' | 'ignore'>,
+    },
+    showIndeterminate: { type: Boolean, default: undefined },
+    checkedCount: { type: Boolean, default: undefined },
+    reconcileOnModeChange: { type: Boolean, default: undefined },
+    radioDeselect: { type: Boolean, default: undefined },
+    radioParents: { type: Boolean, default: undefined },
+    announceBulkChanges: { type: Boolean, default: undefined },
+    leafPredicate: {
+      type: null as unknown as PropType<
+        ((item: WarTreeItem) => boolean) | undefined
+      >,
+    },
+    isNodeCheckable: {
+      type: null as unknown as PropType<
+        ((item: WarTreeItem) => boolean) | undefined
+      >,
+    },
+    isNodeDisabled: {
+      type: null as unknown as PropType<
+        ((item: WarTreeItem) => boolean) | undefined
+      >,
+    },
+    focusableWhenDisabled: { type: Boolean, default: undefined },
     filter: String,
     virtual: { type: Boolean, default: undefined },
     reorderable: { type: Boolean, default: undefined },
@@ -391,6 +433,23 @@ export const WarTreeView = defineComponent({
             (props.checkboxes === true ? props.modelValue : undefined),
         );
         syncProp(node, 'defaultCheckedKeys', props.defaultCheckedKeys);
+        syncProp(node, 'checkStrategy', props.checkStrategy);
+        syncProp(node, 'keyboardCheckKey', props.keyboardCheckKey);
+        syncProp(
+          node,
+          'lockedStateAffectsParent',
+          props.lockedStateAffectsParent,
+        );
+        syncProp(node, 'showIndeterminate', props.showIndeterminate);
+        syncProp(node, 'checkedCount', props.checkedCount);
+        syncProp(node, 'reconcileOnModeChange', props.reconcileOnModeChange);
+        syncProp(node, 'radioDeselect', props.radioDeselect);
+        syncProp(node, 'radioParents', props.radioParents);
+        syncProp(node, 'announceBulkChanges', props.announceBulkChanges);
+        syncProp(node, 'leafPredicate', props.leafPredicate);
+        syncProp(node, 'isNodeCheckable', props.isNodeCheckable);
+        syncProp(node, 'isNodeDisabled', props.isNodeDisabled);
+        syncProp(node, 'focusableWhenDisabled', props.focusableWhenDisabled);
         syncProp(node, 'filter', props.filter);
         syncProp(node, 'virtual', props.virtual);
         syncProp(node, 'reorderable', props.reorderable);

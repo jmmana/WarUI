@@ -18,7 +18,9 @@ import type {
   WarTreeAnnouncements,
   WarTreeBlurAction,
   WarTreeCheckDetail,
+  WarTreeCheckKey,
   WarTreeCheckMode,
+  WarTreeCheckStrategy,
   WarTreeDoubleClickAction,
   WarTreeEditDetail,
   WarTreeEditMessages,
@@ -122,6 +124,19 @@ type NativeElement = HTMLElement & {
   checkMode?: WarTreeCheckMode;
   checkedKeys?: readonly string[] | undefined;
   defaultCheckedKeys?: readonly string[] | undefined;
+  checkStrategy?: WarTreeCheckStrategy;
+  keyboardCheckKey?: WarTreeCheckKey;
+  lockedStateAffectsParent?: 'count' | 'ignore';
+  showIndeterminate?: boolean;
+  checkedCount?: boolean;
+  reconcileOnModeChange?: boolean;
+  radioDeselect?: boolean;
+  radioParents?: boolean;
+  announceBulkChanges?: boolean;
+  leafPredicate?: ((item: WarTreeItem) => boolean) | undefined;
+  isNodeCheckable?: ((item: WarTreeItem) => boolean) | undefined;
+  isNodeDisabled?: ((item: WarTreeItem) => boolean) | undefined;
+  focusableWhenDisabled?: boolean;
   filter?: string;
   virtual?: boolean;
   reorderable?: boolean;
@@ -256,6 +271,25 @@ export class WarTreeView implements ControlValueAccessor {
   readonly checkMode = input<WarTreeCheckMode>();
   readonly checkedKeys = input<readonly string[] | undefined>();
   readonly defaultCheckedKeys = input<readonly string[] | undefined>();
+  readonly checkStrategy = input<WarTreeCheckStrategy>();
+  readonly keyboardCheckKey = input<WarTreeCheckKey>();
+  readonly lockedStateAffectsParent = input<'count' | 'ignore'>();
+  readonly showIndeterminate = input<boolean>();
+  readonly checkedCount = input<boolean>();
+  readonly reconcileOnModeChange = input<boolean>();
+  readonly radioDeselect = input<boolean>();
+  readonly radioParents = input<boolean>();
+  readonly announceBulkChanges = input<boolean>();
+  readonly leafPredicate = input<
+    ((item: WarTreeItem) => boolean) | undefined
+  >();
+  readonly isNodeCheckable = input<
+    ((item: WarTreeItem) => boolean) | undefined
+  >();
+  readonly isNodeDisabled = input<
+    ((item: WarTreeItem) => boolean) | undefined
+  >();
+  readonly focusableWhenDisabled = input<boolean>();
   readonly filter = input<string>();
   readonly virtual = input<boolean>();
   readonly reorderable = input<boolean>();
@@ -363,6 +397,23 @@ export class WarTreeView implements ControlValueAccessor {
             : undefined),
       );
       syncProp(control, 'defaultCheckedKeys', this.defaultCheckedKeys());
+      syncProp(control, 'checkStrategy', this.checkStrategy());
+      syncProp(control, 'keyboardCheckKey', this.keyboardCheckKey());
+      syncProp(
+        control,
+        'lockedStateAffectsParent',
+        this.lockedStateAffectsParent(),
+      );
+      syncProp(control, 'showIndeterminate', this.showIndeterminate());
+      syncProp(control, 'checkedCount', this.checkedCount());
+      syncProp(control, 'reconcileOnModeChange', this.reconcileOnModeChange());
+      syncProp(control, 'radioDeselect', this.radioDeselect());
+      syncProp(control, 'radioParents', this.radioParents());
+      syncProp(control, 'announceBulkChanges', this.announceBulkChanges());
+      syncProp(control, 'leafPredicate', this.leafPredicate());
+      syncProp(control, 'isNodeCheckable', this.isNodeCheckable());
+      syncProp(control, 'isNodeDisabled', this.isNodeDisabled());
+      syncProp(control, 'focusableWhenDisabled', this.focusableWhenDisabled());
       syncProp(control, 'filter', this.filter());
       syncProp(control, 'virtual', this.virtual());
       syncProp(control, 'reorderable', this.reorderable());

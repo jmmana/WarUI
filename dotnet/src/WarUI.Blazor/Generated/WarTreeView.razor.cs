@@ -74,6 +74,19 @@ public partial class WarTreeView : IAsyncDisposable
     [Parameter] public JsonElement? CheckMode { get; set; }
     [Parameter] public JsonElement? CheckedKeys { get; set; }
     [Parameter] public JsonElement? DefaultCheckedKeys { get; set; }
+    [Parameter] public JsonElement? CheckStrategy { get; set; }
+    [Parameter] public JsonElement? KeyboardCheckKey { get; set; }
+    [Parameter] public string? LockedStateAffectsParent { get; set; }
+    [Parameter] public bool? ShowIndeterminate { get; set; }
+    [Parameter] public bool? CheckedCount { get; set; }
+    [Parameter] public bool? ReconcileOnModeChange { get; set; }
+    [Parameter] public bool? RadioDeselect { get; set; }
+    [Parameter] public bool? RadioParents { get; set; }
+    [Parameter] public bool? AnnounceBulkChanges { get; set; }
+    [Parameter] public JsonElement? LeafPredicate { get; set; }
+    [Parameter] public JsonElement? IsNodeCheckable { get; set; }
+    [Parameter] public JsonElement? IsNodeDisabled { get; set; }
+    [Parameter] public bool? FocusableWhenDisabled { get; set; }
     [Parameter] public string? Filter { get; set; }
     [Parameter] public bool? Virtual { get; set; }
     [Parameter] public bool? Reorderable { get; set; }
@@ -137,6 +150,14 @@ public partial class WarTreeView : IAsyncDisposable
         ["default-expand-depth"] = DefaultExpandDepth,
         ["expand-on-click"] = ExpandOnClick,
         ["checkboxes"] = Checkboxes,
+        ["locked-state-affects-parent"] = LockedStateAffectsParent,
+        ["show-indeterminate"] = ShowIndeterminate,
+        ["checked-count"] = CheckedCount,
+        ["reconcile-on-mode-change"] = ReconcileOnModeChange,
+        ["radio-deselect"] = RadioDeselect,
+        ["radio-parents"] = RadioParents,
+        ["announce-bulk-changes"] = AnnounceBulkChanges,
+        ["focusable-when-disabled"] = FocusableWhenDisabled,
         ["filter"] = Filter,
         ["virtual"] = Virtual,
         ["reorderable"] = Reorderable,
@@ -234,6 +255,19 @@ public partial class WarTreeView : IAsyncDisposable
             ["checkMode"] = CheckMode,
             ["checkedKeys"] = CheckedKeys ?? (Checkboxes == true ? Value : null),
             ["defaultCheckedKeys"] = DefaultCheckedKeys,
+            ["checkStrategy"] = CheckStrategy,
+            ["keyboardCheckKey"] = KeyboardCheckKey,
+            ["lockedStateAffectsParent"] = LockedStateAffectsParent,
+            ["showIndeterminate"] = ShowIndeterminate,
+            ["checkedCount"] = CheckedCount,
+            ["reconcileOnModeChange"] = ReconcileOnModeChange,
+            ["radioDeselect"] = RadioDeselect,
+            ["radioParents"] = RadioParents,
+            ["announceBulkChanges"] = AnnounceBulkChanges,
+            ["leafPredicate"] = LeafPredicate,
+            ["isNodeCheckable"] = IsNodeCheckable,
+            ["isNodeDisabled"] = IsNodeDisabled,
+            ["focusableWhenDisabled"] = FocusableWhenDisabled,
             ["filter"] = Filter,
             ["virtual"] = Virtual,
             ["reorderable"] = Reorderable,

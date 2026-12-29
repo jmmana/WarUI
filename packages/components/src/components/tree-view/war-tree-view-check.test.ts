@@ -200,10 +200,11 @@ describe('war-tree-view checks', () => {
     const { tree } = await setup({
       items: [{ id: 'r', label: 'R', hasChildren: true }],
       defaultExpandDepth: 0,
-      loadChildren: async () => [
-        { id: 'k', label: 'K' },
-        { id: 'z', label: 'Z', disabled: true },
-      ],
+      loadChildren: () =>
+        Promise.resolve([
+          { id: 'k', label: 'K' },
+          { id: 'z', label: 'Z', disabled: true },
+        ]),
     });
     await click(tree, 'r');
     expect(tree.pendingKeys).toEqual(['r']);

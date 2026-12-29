@@ -73,7 +73,7 @@ describe('war-tree-view checkboxes', () => {
       indeterminateKeys: ['src'],
       pendingKeys: [],
       key: 'app',
-      item: expect.objectContaining({ id: 'app' }),
+      item: expect.objectContaining({ id: 'app' }) as unknown,
       action: 'check',
       source: 'user',
     });

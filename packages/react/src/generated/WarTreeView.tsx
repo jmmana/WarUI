@@ -8,7 +8,9 @@ import type {
   WarTreeAnnouncements,
   WarTreeBlurAction,
   WarTreeCheckDetail,
+  WarTreeCheckKey,
   WarTreeCheckMode,
+  WarTreeCheckStrategy,
   WarTreeDoubleClickAction,
   WarTreeEditDetail,
   WarTreeEditMessages,
@@ -111,6 +113,19 @@ type NativeElement = HTMLElement & {
   checkMode?: WarTreeCheckMode;
   checkedKeys?: readonly string[] | undefined;
   defaultCheckedKeys?: readonly string[] | undefined;
+  checkStrategy?: WarTreeCheckStrategy;
+  keyboardCheckKey?: WarTreeCheckKey;
+  lockedStateAffectsParent?: 'count' | 'ignore';
+  showIndeterminate?: boolean;
+  checkedCount?: boolean;
+  reconcileOnModeChange?: boolean;
+  radioDeselect?: boolean;
+  radioParents?: boolean;
+  announceBulkChanges?: boolean;
+  leafPredicate?: ((item: WarTreeItem) => boolean) | undefined;
+  isNodeCheckable?: ((item: WarTreeItem) => boolean) | undefined;
+  isNodeDisabled?: ((item: WarTreeItem) => boolean) | undefined;
+  focusableWhenDisabled?: boolean;
   filter?: string;
   virtual?: boolean;
   reorderable?: boolean;
@@ -181,6 +196,19 @@ export interface WarTreeViewProps extends Omit<
   | 'checkMode'
   | 'checkedKeys'
   | 'defaultCheckedKeys'
+  | 'checkStrategy'
+  | 'keyboardCheckKey'
+  | 'lockedStateAffectsParent'
+  | 'showIndeterminate'
+  | 'checkedCount'
+  | 'reconcileOnModeChange'
+  | 'radioDeselect'
+  | 'radioParents'
+  | 'announceBulkChanges'
+  | 'leafPredicate'
+  | 'isNodeCheckable'
+  | 'isNodeDisabled'
+  | 'focusableWhenDisabled'
   | 'filter'
   | 'virtual'
   | 'reorderable'
@@ -278,6 +306,19 @@ export interface WarTreeViewProps extends Omit<
   checkMode?: WarTreeCheckMode;
   checkedKeys?: readonly string[] | undefined;
   defaultCheckedKeys?: readonly string[] | undefined;
+  checkStrategy?: WarTreeCheckStrategy;
+  keyboardCheckKey?: WarTreeCheckKey;
+  lockedStateAffectsParent?: 'count' | 'ignore';
+  showIndeterminate?: boolean;
+  checkedCount?: boolean;
+  reconcileOnModeChange?: boolean;
+  radioDeselect?: boolean;
+  radioParents?: boolean;
+  announceBulkChanges?: boolean;
+  leafPredicate?: ((item: WarTreeItem) => boolean) | undefined;
+  isNodeCheckable?: ((item: WarTreeItem) => boolean) | undefined;
+  isNodeDisabled?: ((item: WarTreeItem) => boolean) | undefined;
+  focusableWhenDisabled?: boolean;
   filter?: string;
   virtual?: boolean;
   reorderable?: boolean;
@@ -366,6 +407,19 @@ export const WarTreeView = forwardRef<HTMLElement, WarTreeViewProps>(
       checkMode,
       checkedKeys,
       defaultCheckedKeys,
+      checkStrategy,
+      keyboardCheckKey,
+      lockedStateAffectsParent,
+      showIndeterminate,
+      checkedCount,
+      reconcileOnModeChange,
+      radioDeselect,
+      radioParents,
+      announceBulkChanges,
+      leafPredicate,
+      isNodeCheckable,
+      isNodeDisabled,
+      focusableWhenDisabled,
       filter,
       virtual,
       reorderable,
@@ -478,6 +532,19 @@ export const WarTreeView = forwardRef<HTMLElement, WarTreeViewProps>(
         checkedKeys ?? (checkboxes === true ? value : undefined),
       );
       syncProp(node, 'defaultCheckedKeys', defaultCheckedKeys);
+      syncProp(node, 'checkStrategy', checkStrategy);
+      syncProp(node, 'keyboardCheckKey', keyboardCheckKey);
+      syncProp(node, 'lockedStateAffectsParent', lockedStateAffectsParent);
+      syncProp(node, 'showIndeterminate', showIndeterminate);
+      syncProp(node, 'checkedCount', checkedCount);
+      syncProp(node, 'reconcileOnModeChange', reconcileOnModeChange);
+      syncProp(node, 'radioDeselect', radioDeselect);
+      syncProp(node, 'radioParents', radioParents);
+      syncProp(node, 'announceBulkChanges', announceBulkChanges);
+      syncProp(node, 'leafPredicate', leafPredicate);
+      syncProp(node, 'isNodeCheckable', isNodeCheckable);
+      syncProp(node, 'isNodeDisabled', isNodeDisabled);
+      syncProp(node, 'focusableWhenDisabled', focusableWhenDisabled);
       syncProp(node, 'filter', filter);
       syncProp(node, 'virtual', virtual);
       syncProp(node, 'reorderable', reorderable);

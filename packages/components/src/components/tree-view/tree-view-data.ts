@@ -45,7 +45,7 @@ export class TreeViewData {
   #cache: { rows: unknown; list: TreeViewRow[] } | undefined;
 
   constructor(events: DataEvents) {
-    this.#isRuledOut = events.isNodeDisabled;
+    this.#isRuledOut = (item) => events.isNodeDisabled?.(item) === true;
     this.model = new TreeModelReading({
       emit: (name, detail) => {
         const info = detail as { id: string; count: number; error: unknown };
