@@ -24,6 +24,8 @@ jobs:
   # servers of the browser tests, which then time out starting. Lint, typecheck, unit and build
   # always run on GitHub-hosted runners; the Windows PC is offline). Forks always go to the free
   # GitHub-hosted runners (public repository: standard runners cost nothing).
+  # LIMIT is the repository variable OWN_RUNNER_LIMIT (default 1); 0 or a non-number closes
+  # our runners without a pull request.
   pick:
     name: pick runner
     runs-on: ubuntu-latest
@@ -39,11 +41,12 @@ jobs:
           REPO: ${{ github.repository }}
           RUN_ID: ${{ github.run_id }}
           FORK: ${{ github.event.pull_request.head.repo.fork }}
-          LIMIT: "1"
+          LIMIT: ${{ vars.OWN_RUNNER_LIMIT || '1' }}
         run: |
           own='["self-hosted","warui"]'
           hosted='["ubuntu-latest"]'
           if [ "$FORK" = "true" ]; then echo "runner=$hosted" >> "$GITHUB_OUTPUT"; echo "Fork: GitHub-hosted."; exit 0; fi
+          [[ "$LIMIT" =~ ^[0-9]+$ ]] || LIMIT=0
           busy=0
           for status in in_progress queued; do
             n=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?status=$status&per_page=100" --jq "[.workflow_runs[] | select(.id != $RUN_ID)] | length" 2>/dev/null || echo 0)
