@@ -9,7 +9,7 @@ import {
   open,
   type,
   press,
-  listen,
+  getEventLog,
 } from './tree-view-edit-test-kit.js';
 
 describe('renaming: editors and values (TREE-A12-F16, F18)', () => {
@@ -58,7 +58,7 @@ describe('renaming: editors and values (TREE-A12-F16, F18)', () => {
     await press(tree, 'Enter');
     expect(tree.getItem('app')!.label).toBe('NEW');
     tree.editValueSetter = () => false;
-    const log = listen(tree, 'edit-cancel');
+    const log = getEventLog(tree, 'edit-cancel');
     await tree.startEditing('app');
     await settle(tree);
     await type(tree, 'no');
@@ -76,7 +76,7 @@ describe('renaming: saving and new nodes (TREE-A12-F19 to F21)', () => {
         if (isFailing) throw new Error('Server says no');
       },
     });
-    const log = listen(tree, 'persist-error');
+    const log = getEventLog(tree, 'persist-error');
     await type(tree, 'saved');
     await press(tree, 'Enter');
     expect(tree.getItem('app')!.label).toBe('saved');
@@ -155,7 +155,7 @@ describe('renaming: saving and new nodes (TREE-A12-F19 to F21)', () => {
       newNodeDefaultLabel: 'New folder',
     });
     await settle(tree);
-    const log = listen(tree, 'new-node-cancel', 'edit-commit');
+    const log = getEventLog(tree, 'new-node-cancel', 'edit-commit');
     const key = await tree.addNode('docs', {}, { edit: true });
     await settle(tree);
     expect(tree.getEditingNodeId()).toBe(key);
@@ -175,7 +175,7 @@ describe('renaming: saving and new nodes (TREE-A12-F19 to F21)', () => {
 describe('renaming: IME and direction (TREE-A12-F25)', () => {
   it('leaves Enter and Escape to the composition', async () => {
     const tree = await open({ editRules: { maxLength: 2 } });
-    const log = listen(tree, 'edit-value-change');
+    const log = getEventLog(tree, 'edit-value-change');
     const input = getInput(tree);
     input.dispatchEvent(new CompositionEvent('compositionstart'));
     await type(tree, 'にほん');

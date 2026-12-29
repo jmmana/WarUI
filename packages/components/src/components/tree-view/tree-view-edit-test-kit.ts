@@ -54,7 +54,7 @@ export async function press(
 }
 
 /** Records the events named, with their detail. */
-export const listen = (tree: WarTreeView, ...names: string[]) => {
+export const getEventLog = (tree: WarTreeView, ...names: string[]) => {
   const log: [string, Record<string, unknown>][] = [];
   for (const name of names)
     tree.addEventListener(`war-${name}`, (event) =>

@@ -12,7 +12,7 @@ import {
   open,
   type,
   press,
-  listen,
+  getEventLog,
   LIFECYCLE,
 } from './tree-view-edit-test-kit.js';
 import type { WarTreeEditStartDetail } from './tree-view-edit-types.js';
@@ -24,7 +24,7 @@ describe('renaming: triggers and lifecycle (TREE-A12-F01 to F04, F09)', () => {
       defaultExpandedKeys: ['src'],
     });
     await settle(tree);
-    const log = listen(tree, ...LIFECYCLE);
+    const log = getEventLog(tree, ...LIFECYCLE);
     await focus(tree, 'app');
     await emitKey(tree, 'F2');
     await settle(tree);
@@ -58,7 +58,7 @@ describe('renaming: triggers and lifecycle (TREE-A12-F01 to F04, F09)', () => {
 
   it('Escape restores the name; an unchanged name commits nothing', async () => {
     const tree = await open();
-    const log = listen(tree, 'edit-commit', 'edit-cancel', 'edit-end');
+    const log = getEventLog(tree, 'edit-commit', 'edit-cancel', 'edit-end');
     await type(tree, 'other');
     await press(tree, 'Escape');
     expect(tree.getItem('app')!.label).toBe('App.ts');
@@ -107,7 +107,7 @@ describe('renaming: triggers and lifecycle (TREE-A12-F01 to F04, F09)', () => {
     expect(tree.isEditing('guide')).toBe(true);
     await tree.stopEditing({ cancel: true });
     await tree.stopEditing();
-    const log = listen(tree, 'edit-refused');
+    const log = getEventLog(tree, 'edit-refused');
     tree.addEventListener('war-edit-start', (event) => event.preventDefault());
     expect(await tree.startEditing('guide')).toBe(false);
     expect(log).toHaveLength(1);
@@ -139,7 +139,7 @@ describe('renaming: triggers and lifecycle (TREE-A12-F01 to F04, F09)', () => {
   it('blur follows blurAction and leaves the focus alone', async () => {
     const tree = await open({ blurAction: 'cancel' });
     const outside = document.body.appendChild(document.createElement('input'));
-    const log = listen(tree, 'edit-end');
+    const log = getEventLog(tree, 'edit-end');
     outside.focus();
     await settle(tree);
     await settle(tree);
@@ -165,7 +165,7 @@ describe('renaming: rules and focus (TREE-A12-F06 to F08)', () => {
         item.id === 'app' ? { editable: false, reason: 'System' } : true,
     });
     await settle(tree);
-    const log = listen(tree, 'edit-refused');
+    const log = getEventLog(tree, 'edit-refused');
     expect(await tree.startEditing('app')).toBe(false);
     expect(log[0]![1]).toMatchObject({ reason: 'System', trigger: 'api' });
     expect(getRow(tree, 'app').getAttribute('aria-readonly')).toBe('true');
@@ -174,7 +174,7 @@ describe('renaming: rules and focus (TREE-A12-F06 to F08)', () => {
 
   it('a node removed while edited ends as external', async () => {
     const tree = await open();
-    const log = listen(tree, 'edit-end');
+    const log = getEventLog(tree, 'edit-end');
     tree.items = [{ id: 'docs', label: 'docs' }];
     await settle(tree);
     await settle(tree);

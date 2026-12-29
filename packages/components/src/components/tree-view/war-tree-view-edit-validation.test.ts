@@ -9,7 +9,7 @@ import {
   open,
   type,
   press,
-  listen,
+  getEventLog,
 } from './tree-view-edit-test-kit.js';
 
 describe('renaming: validation (TREE-A12-F10 to F15)', () => {
@@ -17,7 +17,7 @@ describe('renaming: validation (TREE-A12-F10 to F15)', () => {
     const tree = await open({
       validate: (value) => (value.includes('/') ? 'No slash' : null),
     });
-    const log = listen(tree, 'validation-change');
+    const log = getEventLog(tree, 'validation-change');
     await type(tree, 'a/');
     await type(tree, 'a/b');
     await press(tree, 'Enter');
@@ -92,7 +92,7 @@ describe('renaming: validation (TREE-A12-F10 to F15)', () => {
         return null;
       },
     });
-    const log = listen(tree, 'edit-commit');
+    const log = getEventLog(tree, 'edit-commit');
     await type(tree, 'b.ts');
     await press(tree, 'Enter');
     await press(tree, 'Enter');
@@ -139,7 +139,7 @@ describe('renaming: validation (TREE-A12-F10 to F15)', () => {
   it('invalidCommitAction reverts or commits with a flag', async () => {
     const rules = { editRules: { minLength: 3 } };
     const tree = await open({ ...rules, invalidCommitAction: 'revert' });
-    const log = listen(tree, 'edit-cancel');
+    const log = getEventLog(tree, 'edit-cancel');
     await type(tree, 'a');
     await press(tree, 'Enter');
     expect(log[0]![1].cause).toBe('invalid');
@@ -155,7 +155,7 @@ describe('renaming: validation (TREE-A12-F10 to F15)', () => {
 
   it('blocks on Enter and reverts on blur', async () => {
     const tree = await open({ editRules: { minLength: 3 } });
-    const log = listen(tree, 'edit-end');
+    const log = getEventLog(tree, 'edit-end');
     await type(tree, 'a');
     document.body.appendChild(document.createElement('input')).focus();
     await settle(tree);
