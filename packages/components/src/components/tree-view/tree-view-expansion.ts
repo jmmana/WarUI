@@ -103,13 +103,17 @@ export abstract class TreeViewExpansion extends TreeViewExpandProperties {
     this.#pending.clear();
   }
 
-  /** @internal Runs with the on-demand part, at once when it is here. */
+  /**
+   * @internal Runs with the on-demand part, at once when it is here. Nothing
+   * runs when the tree is out of the page once the part arrives.
+   */
   handleWithExpansion(run: (expansion: ExpansionFeature) => void): void {
     const expansion = this.getExpansion();
     if (expansion) run(expansion);
     else
-      void this.need('expansion').then((isLoaded) => {
-        if (isLoaded) run(this.getExpansion()!);
+      void this.need('expansion').then(() => {
+        const loaded = this.getExpansion();
+        if (loaded) run(loaded);
       });
   }
 
@@ -144,7 +148,8 @@ export abstract class TreeViewExpansion extends TreeViewExpandProperties {
 
   /**
    * Opens every node that has its children. A number opens only the levels
-   * above that depth. The first call loads its code: await `updateComplete`.
+   * above that depth. The first call loads its code: await `updateComplete`;
+   * on a tree not yet in the page that first call does nothing.
    */
   expandAll(options: number | WarTreeBulkOptions = {}): void {
     this.handleWithExpansion((e) => e.applyAll(true, options));
