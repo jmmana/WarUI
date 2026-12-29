@@ -1,5 +1,6 @@
 /** One property row: its value, type, state and message. */
 import { isBlockedKey, isEqual } from './object-path.js';
+import type { EffectiveDescriptor } from './constraints.js';
 import { getChildDescriptor } from './host-descriptors.js';
 import { formatLabel } from './inference-rules.js';
 import { getRowType, getShape } from './row-shape.js';
@@ -32,7 +33,7 @@ export interface PropertyRow {
   readonly path: readonly string[];
   readonly label: string;
   readonly level: number;
-  readonly descriptor: WarPropertyDescriptor;
+  readonly descriptor: EffectiveDescriptor;
   readonly type: string;
   /** The value of the first object. */
   readonly value: unknown;

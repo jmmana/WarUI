@@ -100,7 +100,9 @@ export function createLanguage(core: Core) {
     announce: (key: string, values?: MessageValues) =>
       getRegion(grid).announce(core.context().text(key, values)),
     getDisplayValue(path: string): string | undefined {
-      const wanted = core.format(core.getKeys(path));
+      const keys = core.getKeys(path);
+      if (!keys) return undefined;
+      const wanted = core.format(keys);
       const row = core
         .rows()
         .find(

@@ -53,12 +53,13 @@ export const getStaticRules = ({
 function createRules(descriptor: WarPropertyDescriptor): EffectiveDescriptor {
   const rules = getStaticRules(descriptor);
   if (!rules) return descriptor as EffectiveDescriptor;
+  // Texts were resolved by `getLocalized` before this.
   const merged = {
     ...descriptor,
     ...rules,
     constraints: rules,
     exactStep: rules.step !== undefined,
-  };
+  } as EffectiveDescriptor;
   const { min, max } = merged;
   if (min === undefined || max === undefined || min <= max) return merged;
   devWarn(TAG, `min ${min} is greater than max ${max}; both ignored.`);
