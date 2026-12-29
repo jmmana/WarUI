@@ -101,7 +101,7 @@ function getMethods(chart: LineChartHost): WarLineChartZoomMethods {
     getViewport: () => {
       const x = getValues(chart);
       if (!x) return undefined;
-      const domain = chart.getAxis('y').getDomain!().map(Number);
+      const domain = chart.getAxis('y').getDomain().map(Number);
       return { x, y: [domain[0]!, domain[1]!] };
     },
     zoomBy: (factor, options) => {

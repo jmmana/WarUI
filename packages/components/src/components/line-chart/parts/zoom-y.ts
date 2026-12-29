@@ -31,7 +31,7 @@ const getScale = (chart: LineChartHost) =>
 
 /** The y range shown, in the units it is zoomed in. */
 export function getYRange(chart: LineChartHost): Range {
-  const [min, max] = chart.getAxis('y').getDomain!().map(Number);
+  const [min, max] = chart.getAxis('y').getDomain().map(Number);
   const { to } = getScale(chart);
   return [to(min!), to(max!)];
 }
