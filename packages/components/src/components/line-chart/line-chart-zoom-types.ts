@@ -69,6 +69,18 @@ export interface WarLineChartWheel {
   hintText?: string;
 }
 
+/** A button of the zoom toolbar. */
+export type WarLineChartToolbarItem = 'zoomIn' | 'zoomOut' | 'mode' | 'reset';
+
+/** Zoom buttons over the plot. Off until set. */
+export interface WarLineChartZoomToolbar {
+  enabled?: boolean;
+  position?: 'top-left' | 'top-right' | 'bottom-right';
+  items?: readonly WarLineChartToolbarItem[];
+  /** Replaces what is inside a button; its name and state stay. */
+  renderItem?: (item: WarLineChartToolbarItem) => Node | string;
+}
+
 /** How the x axis is zoomed. Off until `zoom` is set. */
 export interface WarLineChartZoom {
   enabled?: boolean;
@@ -95,6 +107,9 @@ export interface WarLineChartZoom {
    * `debounceMs` the end waits until the gesture has been idle that long.
    */
   events?: { debounceMs?: number };
+  toolbar?: WarLineChartZoomToolbar;
+  /** What a plain drag does; the mode button of the toolbar switches it. */
+  dragMode?: 'pan' | 'box';
   /** Gestures and methods only report the window asked for; the app sets `viewport`. */
   controlled?: boolean;
   /** The window of the first render, when `viewport` is not set. */

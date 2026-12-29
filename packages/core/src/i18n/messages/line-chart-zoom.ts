@@ -1,4 +1,9 @@
 export const en = {
+  lineChartToolbar: 'Zoom tools',
+  lineChartZoomIn: 'Zoom in',
+  lineChartZoomOut: 'Zoom out',
+  lineChartBoxMode: 'Drag to zoom',
+  lineChartMore: 'Zoom tools menu',
   lineChartResetZoom: 'Reset zoom',
   lineChartWheelHint: 'Use Ctrl + scroll to zoom',
   lineChartWheelHintClick: 'Click the chart to zoom with the wheel',
@@ -14,6 +19,11 @@ export const en = {
 };
 
 export const es = {
+  lineChartToolbar: 'Herramientas de zoom',
+  lineChartZoomIn: 'Acercar',
+  lineChartZoomOut: 'Alejar',
+  lineChartBoxMode: 'Arrastrar para hacer zoom',
+  lineChartMore: 'Menú de herramientas de zoom',
   lineChartResetZoom: 'Restablecer zoom',
   lineChartWheelHint: 'Usa Ctrl + rueda para hacer zoom',
   lineChartWheelHintClick:

@@ -49,6 +49,10 @@ export interface ZoomState {
   /** The `viewport` a controlled chart asked the app for. */
   asked?: WarLineChartViewport | undefined;
   isDefaulted?: boolean;
+  /** Chosen with the toolbar. */
+  dragMode?: 'pan' | 'box';
+  toolbar?: HTMLElement | undefined;
+  toolbarKey?: unknown;
 }
 
 /** A press on the plot that may pan or draw a band. */

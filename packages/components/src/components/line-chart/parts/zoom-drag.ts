@@ -31,6 +31,8 @@ function getDragMode(
   chart: LineChartHost,
   event: PointerEvent,
 ): ZoomDrag['mode'] | undefined {
+  const chosen = getZoomState(chart).dragMode ?? chart.zoom?.dragMode;
+  if (chosen && chart.zoom!.enabled !== false) return chosen;
   if (isDragOn(chart, 'box')) {
     const key = chart.zoom!.box!.modifierKey ?? 'shift';
     if (key === 'none' || event[`${key}Key`]) return 'box';
@@ -54,14 +56,15 @@ export function applyDragAffordance(chart: LineChartHost): void {
   if (!svgEl) return;
   const { drag } = getZoomState(chart);
   const isPan = isDragOn(chart, 'pan') && hasRoom(chart);
-  const isBox = isDragOn(chart, 'box');
+  const chosen = getZoomState(chart).dragMode ?? chart.zoom?.dragMode;
+  const isBox = chosen ? chosen === 'box' : isDragOn(chart, 'box');
   let cursor = '';
   if (drag?.isMoved) cursor = drag.mode === 'pan' ? 'grabbing' : 'crosshair';
   else if (isPan) cursor = chart.zoom!.pan!.cursor ?? 'grab';
-  else if (isBox && chart.zoom!.box!.modifierKey === 'none')
+  else if (isBox && (chosen || chart.zoom!.box!.modifierKey === 'none'))
     cursor = 'crosshair';
   svgEl.style.cursor = cursor;
-  const select = isBox || isDragOn(chart, 'pan') ? 'none' : '';
+  const select = isBox || isDragOn(chart, 'pan') || chosen ? 'none' : '';
   svgEl.style.userSelect = select;
   svgEl.style.setProperty('-webkit-user-select', select);
 }

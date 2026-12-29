@@ -1,7 +1,7 @@
-import './war-line-chart.js';
-import './full.js';
-import type { WarLineChart } from './war-line-chart.js';
-import type { WarLineChartZoomMethods } from './line-chart-zoom-types.js';
+import '../war-line-chart.js';
+import '../full.js';
+import type { WarLineChart } from '../war-line-chart.js';
+import type { WarLineChartZoomMethods } from '../line-chart-zoom-types.js';
 
 export type ZoomChart = WarLineChart & WarLineChartZoomMethods;
 

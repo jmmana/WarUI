@@ -13,6 +13,7 @@ import {
 import { applyWheelClick, applyWheelHint, isWheelOpen } from './zoom-gate.js';
 import { applyGestureRemoval } from './zoom-events.js';
 import { applyApi } from './zoom-api.js';
+import { applyToolbar, hasToolbarReset } from './zoom-toolbar.js';
 
 const styles = css`
   .zoom-reset {
@@ -181,6 +182,7 @@ export function applyControls(chart: LineChartHost): void {
   applyKeyHelp(chart);
   applyDragAffordance(chart);
   applyApi(chart);
+  applyToolbar(chart);
 }
 
 /** Shows the button while the window differs, and while it keeps the focus. */
@@ -188,7 +190,10 @@ function applyResetButton(chart: LineChartHost): void {
   const state = getZoomState(chart);
   const { zoom } = chart;
   const isOffered =
-    !!zoom && zoom.enabled !== false && zoom.resetButton !== false;
+    !!zoom &&
+    zoom.enabled !== false &&
+    zoom.resetButton !== false &&
+    !hasToolbarReset(chart);
   let { button } = state;
   if (!button) {
     button = state.button = document.createElement('button');
