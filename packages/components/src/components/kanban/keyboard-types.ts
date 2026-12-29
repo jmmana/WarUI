@@ -8,6 +8,8 @@ export interface KanbanKeyboardOptions {
   >;
   /** Lets `keymap` take a key another command has; else that one keeps it. */
   readonly keymapOverride?: boolean;
+  /** The menu that moves a card. */
+  readonly moveMenu?: KanbanMoveMenuOptions;
   /** Typing on a card jumps to the next match; `false` turns it off. */
   readonly typeahead?: boolean | KanbanTypeaheadOptions;
   /** False leaves arrows and Tab to the browser: every card is a tab stop. */
@@ -32,6 +34,29 @@ export interface KanbanKeyboardOptions {
   readonly semantics?: 'list' | 'grid';
   /** Changes that can be undone; 100. */
   readonly historyLimit?: number;
+}
+
+/** What the move menu of a card offers. */
+export interface KanbanMoveMenuOptions {
+  /** Draws a button on each movable card that opens the menu. */
+  readonly button?: boolean;
+  /** Where a card lands in the column chosen; `bottom`. */
+  readonly insertPosition?: 'top' | 'bottom';
+  /** Lists the column of the card, disabled; true. */
+  readonly includeCurrent?: boolean;
+  /** Changes the items of the menu of a card. */
+  readonly items?: (
+    card: KanbanCard,
+    items: readonly KanbanMenuItem[],
+  ) => readonly KanbanMenuItem[];
+}
+
+/** One item of the move menu. */
+export interface KanbanMenuItem {
+  readonly id: string;
+  readonly label: string;
+  readonly disabled?: boolean;
+  readonly action: () => void;
 }
 
 /** How typing finds a card. */

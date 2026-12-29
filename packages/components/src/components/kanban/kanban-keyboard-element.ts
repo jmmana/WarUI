@@ -15,6 +15,8 @@ type InteractFeature = typeof import('./features/interact.js');
  * @cssprop --war-kanban-focus-ring-color - Focus ring of cards and columns.
  * @cssprop --war-kanban-focus-ring-width - Width of the focus ring (2px).
  * @fires {CustomEvent} war-command - A command ran; detail `{ commandId, cardId, source }`.
+ * @fires {CustomEvent} war-move-menu-open - The move menu of a card opened; detail `{ cardId }`.
+ * @fires {CustomEvent} war-move-menu-close - The move menu closed; detail `{ cardId }`.
  * @fires {CustomEvent} war-keymap-conflict - `keymap` asked for a taken key; detail `{ binding, commandIds }`.
  * @fires {CustomEvent} war-focus-restored - The focused card went away; detail `{ oldId, newId, reason }`.
  * @fires {CustomEvent} war-move-blocked - A target refused the cards; detail `{ cardIds, toColumnId, toLaneId, code, message }`.
@@ -37,7 +39,7 @@ export class KanbanKeyboardElement extends KanbanDataElement {
 
   /** Focuses a card, drawing it first if needed; rejects when there is none. */
   focusCard(cardId: string): Promise<void> {
-    return this.executeCommand('focus.card', cardId).then(() => undefined);
+    return this.executeCommand('focus.card', cardId) as Promise<unknown> as Promise<void>;
   }
 
   /** Runs a command on a card, by default the active one. */
@@ -45,11 +47,13 @@ export class KanbanKeyboardElement extends KanbanDataElement {
     commandId: KanbanCommandId,
     cardId?: string,
   ): Promise<boolean> {
-    return loadFeature<InteractFeature>(this, 'interact').then((interact) => {
-      if (!interact) throw new Error('interact code did not load');
-      const board = this as unknown as WarKanban;
-      return interact.handleCommand(board, commandId, cardId);
-    });
+    return loadFeature<InteractFeature>(this, 'interact').then((interact) =>
+      interact!.handleCommand(
+        this as unknown as WarKanban,
+        commandId,
+        cardId,
+      ),
+    );
   }
 
   /** Says a message to screen readers, politely. */

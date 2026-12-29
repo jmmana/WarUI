@@ -158,3 +158,46 @@ it('jumps by typing, wrapping around, with the app matcher', async () => {
   expect(readFocus(board)).toBe('c');
   expect(matcher).toHaveBeenCalled();
 });
+
+it('draws a menu button when asked, with its items, events and place', async () => {
+  const board = await mount({
+    cards: [...cards, { id: 'd', title: 'Delta', columnId: 'done' }],
+    keyboard: {
+      moveMenu: {
+        button: true,
+        insertPosition: 'top',
+        includeCurrent: false,
+        items: (_, all) => [
+          ...all,
+          { id: 'mine', label: 'Archive', action: () => undefined },
+        ],
+      },
+    },
+  });
+  const events = listen(board, 'war-move-menu-open');
+  const closed = listen(board, 'war-move-menu-close');
+  const button = findAll(board, '[data-card-id="a"] [data-action="move-menu"]')[0]!;
+  expect(button.getAttribute('aria-label')).toBe('Move Alpha');
+  expect(button.getAttribute('aria-haspopup')).toBe('menu');
+  button.click();
+  await settle(board);
+  expect(button.getAttribute('aria-expanded')).toBe('true');
+  expect(items(board).map((item) => item.dataset['item'])).not.toContain(
+    'column:todo',
+  );
+  expect(items(board).at(-1)!.textContent!.trim()).toBe('Archive');
+  await choose(board, 'Done');
+  expect(readColumn(board, 'done')).toEqual(['a', 'd']);
+  expect(events).toEqual([{ cardId: 'a' }]);
+  expect(closed).toEqual([{ cardId: 'a' }]);
+});
+
+it('closes the menu of a card that is deleted and keeps focus on the board', async () => {
+  const board = await mount();
+  card(board, 'a').focus();
+  await key(board, 'ContextMenu');
+  board.cards = cards.slice(1);
+  await settle(board);
+  expect(items(board)).toHaveLength(0);
+  expect(readFocus(board)).toBe('b');
+});

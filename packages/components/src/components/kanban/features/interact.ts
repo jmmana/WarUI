@@ -12,7 +12,8 @@ import { getCardElement, syncTabStop } from '../interact-focus.js';
 import { syncColumnStops } from '../interact-column-stops.js';
 import { applyCommand } from '../interact-commands.js';
 import { getKeymap } from '../interact-keymap.js';
-import { closeMenu } from '../interact-menu.js';
+import { closeMenu, syncMenu } from '../interact-menu.js';
+import { syncMenuButtons } from '../interact-menu-button.js';
 import { getBoardUi } from '../board-state.js';
 import type { KanbanCommandId } from '../kanban-types.js';
 import { handleKeydown } from '../interact-keyboard.js';
@@ -118,6 +119,8 @@ export function createController(host: KanbanHost): WarFeatureController {
       memory = undefined;
       syncTabStop(host);
       syncColumnStops(host);
+      syncMenu(host);
+      syncMenuButtons(host);
     },
   };
 }
