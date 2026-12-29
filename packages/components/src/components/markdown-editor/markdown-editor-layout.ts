@@ -16,6 +16,10 @@ import { emitViewStateChange } from './markdown-editor-value.js';
 import { getAllowedModes } from './markdown-editor-dialect.js';
 import { getMarkdownEditorInternals } from './markdown-editor-internals.js';
 import { mdClamp } from './md-commands.js';
+import {
+  isCoarsePointer,
+  loadTypingFeature,
+} from './markdown-editor-touch-load.js';
 
 // The divider's code comes with the views that draw it.
 export {
@@ -132,6 +136,8 @@ export function updateLayout(
   if (editor.splitOrientation === 'vertical') next = 'stacked';
   else if (editor.splitOrientation === 'horizontal') next = 'side';
   else if (narrow) next = editor.narrowFallback === 'tabs' ? 'tabs' : 'stacked';
+  // A tablet held upright stacks the panes, so both stay wide enough to read.
+  else if (internals.portrait && isCoarsePointer()) next = 'stacked';
   if (next !== prev) {
     if (editor.currentMode === 'split') getViewCapture(editor);
     editor.layout = next;
@@ -149,6 +155,7 @@ export function handleFocusIn(
   if (internals.focused) return;
   void event;
   internals.focused = true;
+  loadTypingFeature(editor);
   editor.emit('focus', {});
 }
 

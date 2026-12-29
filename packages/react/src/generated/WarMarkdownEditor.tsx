@@ -69,6 +69,7 @@ type NativeElement = HTMLElement & {
   defaultSplitRatio?: number;
   minPaneSize?: number;
   resizable?: boolean;
+  stickyTableFirstColumn?: boolean;
   syncScroll?: boolean;
   syncScrollDirection?:
     'both' | 'source-to-preview' | 'preview-to-source' | 'none';
@@ -137,6 +138,7 @@ export interface WarMarkdownEditorProps extends Omit<
   | 'defaultSplitRatio'
   | 'minPaneSize'
   | 'resizable'
+  | 'stickyTableFirstColumn'
   | 'syncScroll'
   | 'syncScrollDirection'
   | 'syncScrollMode'
@@ -244,6 +246,7 @@ export interface WarMarkdownEditorProps extends Omit<
   defaultSplitRatio?: number;
   minPaneSize?: number;
   resizable?: boolean;
+  stickyTableFirstColumn?: boolean;
   syncScroll?: boolean;
   syncScrollDirection?:
     'both' | 'source-to-preview' | 'preview-to-source' | 'none';
@@ -357,6 +360,7 @@ export const WarMarkdownEditor = forwardRef<
     defaultSplitRatio,
     minPaneSize,
     resizable,
+    stickyTableFirstColumn,
     syncScroll,
     syncScrollDirection,
     syncScrollMode,
@@ -474,6 +478,7 @@ export const WarMarkdownEditor = forwardRef<
     syncProp(node, 'defaultSplitRatio', defaultSplitRatio);
     syncProp(node, 'minPaneSize', minPaneSize);
     syncProp(node, 'resizable', resizable);
+    syncProp(node, 'stickyTableFirstColumn', stickyTableFirstColumn);
     syncProp(node, 'syncScroll', syncScroll);
     syncProp(node, 'syncScrollDirection', syncScrollDirection);
     syncProp(node, 'syncScrollMode', syncScrollMode);

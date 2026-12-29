@@ -58,6 +58,7 @@ public partial class WarMarkdownEditor : IAsyncDisposable
     [Parameter] public double? DefaultSplitRatio { get; set; }
     [Parameter] public double? MinPaneSize { get; set; }
     [Parameter] public bool? Resizable { get; set; }
+    [Parameter] public bool? StickyTableFirstColumn { get; set; }
     [Parameter] public bool? SyncScroll { get; set; }
     [Parameter] public string? SyncScrollDirection { get; set; }
     [Parameter] public string? SyncScrollMode { get; set; }
@@ -161,6 +162,7 @@ public partial class WarMarkdownEditor : IAsyncDisposable
         ["default-split-ratio"] = DefaultSplitRatio,
         ["min-pane-size"] = MinPaneSize,
         ["resizable"] = Resizable,
+        ["sticky-table-first-column"] = StickyTableFirstColumn,
         ["sync-scroll"] = SyncScroll,
         ["sync-scroll-direction"] = SyncScrollDirection,
         ["sync-scroll-mode"] = SyncScrollMode,
@@ -279,6 +281,7 @@ public partial class WarMarkdownEditor : IAsyncDisposable
             ["defaultSplitRatio"] = DefaultSplitRatio,
             ["minPaneSize"] = MinPaneSize,
             ["resizable"] = Resizable,
+            ["stickyTableFirstColumn"] = StickyTableFirstColumn,
             ["syncScroll"] = SyncScroll,
             ["syncScrollDirection"] = SyncScrollDirection,
             ["syncScrollMode"] = SyncScrollMode,
