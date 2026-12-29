@@ -39,6 +39,7 @@ export class DateTimePickerClockPropertiesBase extends DateTimePickerAnnouncePro
     segmentDirection: { attribute: 'segment-direction' },
     dayPeriodLabels: { attribute: false },
     segmentNavigation: { attribute: 'segment-navigation' },
+    keyboardMode: { attribute: 'keyboard-mode' },
     selectOnFocus: { type: Boolean, attribute: 'select-on-focus' },
     textDir: { attribute: 'text-dir' },
     columnOrder: { attribute: 'column-order', reflect: true },
@@ -134,6 +135,9 @@ export class DateTimePickerClockPropertiesBase extends DateTimePickerAnnouncePro
 
   /** In RTL, `visual` (default) makes the right arrow move right; `logical` makes it move to the next segment. */
   declare segmentNavigation: 'visual' | 'logical' | undefined;
+
+  /** In RTL, arrow keys follow the screen (`visual`, default) or always mean next to the right (`logical`). */
+  declare keyboardMode: 'visual' | 'logical' | undefined;
 
   /** Selects the segment text when a segment receives focus. */
   declare selectOnFocus: boolean | undefined;

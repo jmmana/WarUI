@@ -185,7 +185,7 @@ export function syncDirectionObserver(host: DateTimePickerHost): void {
 
 /** Executes rtlSign for WarDateTimePicker. */
 export function handleRtlSign(host: DateTimePickerHost): number {
-  return host.direction === 'rtl' ? -1 : 1;
+  return host.keyboardMode !== 'logical' && host.direction === 'rtl' ? -1 : 1;
 }
 
 /** Executes getResolvedDirection for WarDateTimePicker. */

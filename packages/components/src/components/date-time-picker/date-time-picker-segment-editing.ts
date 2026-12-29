@@ -95,14 +95,29 @@ function handleSegmentTab(host: DateTimePickerHost, editor: SegmentEditor, event
   }
 }
 
+/**
+ * The segment drawn beside this one, as laid out on screen; null at the edge,
+ * undefined where nothing is laid out and the order has to be assumed.
+ */
+function getVisualNeighbour(current: HTMLElement, right: boolean): number | null | undefined {
+  const drawn = [...(current.parentElement?.querySelectorAll<HTMLElement>('[data-index]') ?? [])]
+    .filter((segment) => segment.getBoundingClientRect().width > 0)
+    .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+  const at = drawn.indexOf(current);
+  if (at < 0) return undefined;
+  const next = drawn[at + (right ? 1 : -1)];
+  return next ? Number(next.dataset['index']) : null;
+}
+
 /** Moves between segments with the left and right arrows. */
 function handleSegmentArrow(host: DateTimePickerHost, editor: SegmentEditor, event: KeyboardEvent): void {
-  const visual = host.segmentNavigation !== 'logical';
-  const forward = visual
-    ? (event.key === 'ArrowRight') !== handleRtlSign(host) < 0
-    : event.key === 'ArrowRight';
+  const visual = host.segmentNavigation !== 'logical' && host.keyboardMode !== 'logical';
+  const right = event.key === 'ArrowRight';
+  const index = visual ? getVisualNeighbour(event.currentTarget as HTMLElement, right) : undefined;
+  const forward = right !== (visual && handleRtlSign(host) < 0);
   event.preventDefault();
-  if (editor.move(forward ? 1 : -1)) host.pendingSegmentFocus = true;
+  const isMoved = index === undefined ? editor.move(forward ? 1 : -1) : index !== null && editor.focus(index);
+  if (isMoved) host.pendingSegmentFocus = true;
   host.segTick++;
 }
 

@@ -109,8 +109,8 @@ export class TimePanelColumnKeys extends TimePanelState {
     event.preventDefault();
     const host = this.host.hostElement;
     const rtl =
-      host.closest('[dir]')?.getAttribute('dir') === 'rtl' ||
-      getComputedStyle(host).direction === 'rtl';
+      (host as HTMLElement & { keyboardMode?: string }).keyboardMode !== 'logical' &&
+      (host.closest('[dir]')?.getAttribute('dir') === 'rtl' || getComputedStyle(host).direction === 'rtl');
     const dir = (key === 'ArrowRight') !== rtl ? 1 : -1;
     const columns = [
       ...(column.parentElement?.querySelectorAll<HTMLElement>(
