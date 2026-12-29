@@ -17,7 +17,7 @@ it('switches the four view layouts and says so', async () => {
   press(el, '[data-view="tabbed"]');
   await settle(el);
   expect(el.currentLayout).toBe('tabs');
-  expect(mdAll(el, '[role="tab"]').map((t) => t.textContent!.trim())).toEqual([
+  expect(mdAll(el, '[role="tab"]').map((t) => t.textContent.trim())).toEqual([
     'Write',
     'Preview',
   ]);
@@ -46,7 +46,7 @@ it('moves the height with the grip between its bounds', async () => {
   await mdKey(el, mdPart(el, '.grip'), { key: 'ArrowDown' });
   expect(log).toHaveLength(1);
   expect(mdPart(el, '.base')!.style.blockSize).toBe(
-    `${log[0]!.detail['height']}px`,
+    `${String(log[0]!.detail['height'])}px`,
   );
 });
 
@@ -57,7 +57,7 @@ it('enters fullscreen, locks the page and leaves on Escape', async () => {
   await settle(el);
   expect(document.documentElement.style.overflow).toBe('hidden');
   expect(mdPart(el, '.base')!.style.blockSize).toBe('');
-  expect(mdPart(el, '[data-view="fullscreen"]')!.textContent!.trim()).toBe(
+  expect(mdPart(el, '[data-view="fullscreen"]').textContent!.trim()).toBe(
     'Exit fullscreen',
   );
   await mdKey(el, mdPart(el, 'textarea.source'), { key: 'Escape' });

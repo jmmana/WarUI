@@ -20,7 +20,6 @@ import {
 import { syncSelection } from './markdown-editor-selection.js';
 import {
   type WarMarkdownEditorChangeOrigin,
-  type WarMarkdownEditorMode,
   type WarMarkdownEditorPreviewStats,
   type WarMarkdownEditorSelection,
 } from './markdown-editor-types.js';

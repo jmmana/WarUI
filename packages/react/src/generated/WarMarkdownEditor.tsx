@@ -16,6 +16,7 @@ import type {
   WarMarkdownEditorPreviewUpdate,
   WarMarkdownEditorSplitOrientation,
   WarMarkdownEditorToolbar,
+  WarMarkdownEditorViewMode,
   WarMarkdownEditorViewState,
 } from '@warlockcode/warui';
 import {
@@ -25,6 +26,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -36,13 +38,35 @@ type NativeElement = HTMLElement & {
   previewTheme?: 'default' | 'github' | 'editorial' | 'compact' | undefined;
   codeTheme?:
     'auto' | 'github-light' | 'github-dark' | 'monokai' | 'nord' | undefined;
+  viewButtons?: string | undefined;
+  layoutShortcuts?: boolean;
+  minSplitRatio?: number | undefined;
+  maxSplitRatio?: number | undefined;
+  autoResize?: boolean;
+  height?: string | undefined;
+  minHeight?: string | undefined;
+  maxHeight?: string | undefined;
+  resizableHeight?: boolean | undefined;
+  fullscreen?: boolean;
+  stickyToolbar?: boolean;
+  stickyOffset?: string | undefined;
+  mobileBreakpoint?: number | undefined;
+  responsiveMode?: 'auto' | 'stack' | 'none' | undefined;
+  maxContentWidth?: string | undefined;
+  outlinePosition?: 'start' | 'end' | undefined;
+  showStatusBar?: boolean | undefined;
+  showCursorPosition?: boolean | undefined;
+  mobileToolbar?: 'auto' | 'bottom' | 'top' | undefined;
+  keyboardInset?: number | undefined;
+  resizableSplit?: boolean | undefined;
+  wordWrap?: boolean;
   showOutline?: boolean;
   toolbar?: WarMarkdownEditorToolbar | undefined;
   value?: string | undefined;
   answerWait?: number;
   defaultValue?: string;
-  mode?: WarMarkdownEditorMode | undefined;
-  defaultMode?: WarMarkdownEditorMode;
+  mode?: WarMarkdownEditorViewMode | undefined;
+  defaultMode?: WarMarkdownEditorViewMode;
   modes?: readonly WarMarkdownEditorMode[];
   modeLabels?: Partial<Record<WarMarkdownEditorMode, string>>;
   showModeSwitcher?: boolean;
@@ -114,6 +138,28 @@ export interface WarMarkdownEditorProps extends Omit<
   | 'previewRenderers'
   | 'previewTheme'
   | 'codeTheme'
+  | 'viewButtons'
+  | 'layoutShortcuts'
+  | 'minSplitRatio'
+  | 'maxSplitRatio'
+  | 'autoResize'
+  | 'height'
+  | 'minHeight'
+  | 'maxHeight'
+  | 'resizableHeight'
+  | 'fullscreen'
+  | 'stickyToolbar'
+  | 'stickyOffset'
+  | 'mobileBreakpoint'
+  | 'responsiveMode'
+  | 'maxContentWidth'
+  | 'outlinePosition'
+  | 'showStatusBar'
+  | 'showCursorPosition'
+  | 'mobileToolbar'
+  | 'keyboardInset'
+  | 'resizableSplit'
+  | 'wordWrap'
   | 'showOutline'
   | 'toolbar'
   | 'value'
@@ -221,6 +267,13 @@ export interface WarMarkdownEditorProps extends Omit<
   | 'onCompositionend'
   | 'onFindChange'
   | 'onReplace'
+  | 'onModeChange'
+  | 'onSplitResize'
+  | 'onHeightResize'
+  | 'onFullscreenChange'
+  | 'onOutlineToggle'
+  | 'statusStartContent'
+  | 'statusEndContent'
 > {
   theme?: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
   variant?: 'default' | 'bordered' | 'borderless' | 'elevated' | undefined;
@@ -230,13 +283,35 @@ export interface WarMarkdownEditorProps extends Omit<
   previewTheme?: 'default' | 'github' | 'editorial' | 'compact' | undefined;
   codeTheme?:
     'auto' | 'github-light' | 'github-dark' | 'monokai' | 'nord' | undefined;
+  viewButtons?: string | undefined;
+  layoutShortcuts?: boolean;
+  minSplitRatio?: number | undefined;
+  maxSplitRatio?: number | undefined;
+  autoResize?: boolean;
+  height?: string | undefined;
+  minHeight?: string | undefined;
+  maxHeight?: string | undefined;
+  resizableHeight?: boolean | undefined;
+  fullscreen?: boolean;
+  stickyToolbar?: boolean;
+  stickyOffset?: string | undefined;
+  mobileBreakpoint?: number | undefined;
+  responsiveMode?: 'auto' | 'stack' | 'none' | undefined;
+  maxContentWidth?: string | undefined;
+  outlinePosition?: 'start' | 'end' | undefined;
+  showStatusBar?: boolean | undefined;
+  showCursorPosition?: boolean | undefined;
+  mobileToolbar?: 'auto' | 'bottom' | 'top' | undefined;
+  keyboardInset?: number | undefined;
+  resizableSplit?: boolean | undefined;
+  wordWrap?: boolean;
   showOutline?: boolean;
   toolbar?: WarMarkdownEditorToolbar | undefined;
   value?: string | undefined;
   answerWait?: number;
   defaultValue?: string;
-  mode?: WarMarkdownEditorMode | undefined;
-  defaultMode?: WarMarkdownEditorMode;
+  mode?: WarMarkdownEditorViewMode | undefined;
+  defaultMode?: WarMarkdownEditorViewMode;
   modes?: readonly WarMarkdownEditorMode[];
   modeLabels?: Partial<Record<WarMarkdownEditorMode, string>>;
   showModeSwitcher?: boolean;
@@ -339,6 +414,13 @@ export interface WarMarkdownEditorProps extends Omit<
   onCompositionend?: (event: CustomEvent) => void;
   onFindChange?: (event: CustomEvent) => void;
   onReplace?: (event: CustomEvent) => void;
+  onModeChange?: (event: CustomEvent) => void;
+  onSplitResize?: (event: CustomEvent) => void;
+  onHeightResize?: (event: CustomEvent) => void;
+  onFullscreenChange?: (event: CustomEvent) => void;
+  onOutlineToggle?: (event: CustomEvent) => void;
+  statusStartContent?: ReactNode;
+  statusEndContent?: ReactNode;
 }
 
 export const WarMarkdownEditor = forwardRef<
@@ -353,6 +435,28 @@ export const WarMarkdownEditor = forwardRef<
     previewRenderers,
     previewTheme,
     codeTheme,
+    viewButtons,
+    layoutShortcuts,
+    minSplitRatio,
+    maxSplitRatio,
+    autoResize,
+    height,
+    minHeight,
+    maxHeight,
+    resizableHeight,
+    fullscreen,
+    stickyToolbar,
+    stickyOffset,
+    mobileBreakpoint,
+    responsiveMode,
+    maxContentWidth,
+    outlinePosition,
+    showStatusBar,
+    showCursorPosition,
+    mobileToolbar,
+    keyboardInset,
+    resizableSplit,
+    wordWrap,
     showOutline,
     toolbar,
     value,
@@ -460,6 +564,14 @@ export const WarMarkdownEditor = forwardRef<
     onCompositionend,
     onFindChange,
     onReplace,
+    onModeChange,
+    onSplitResize,
+    onHeightResize,
+    onFullscreenChange,
+    onOutlineToggle,
+    statusStartContent,
+    statusEndContent,
+    children,
     ...attributes
   },
   ref,
@@ -478,6 +590,28 @@ export const WarMarkdownEditor = forwardRef<
     syncProp(node, 'previewRenderers', previewRenderers);
     syncProp(node, 'previewTheme', previewTheme);
     syncProp(node, 'codeTheme', codeTheme);
+    syncProp(node, 'viewButtons', viewButtons);
+    syncProp(node, 'layoutShortcuts', layoutShortcuts);
+    syncProp(node, 'minSplitRatio', minSplitRatio);
+    syncProp(node, 'maxSplitRatio', maxSplitRatio);
+    syncProp(node, 'autoResize', autoResize);
+    syncProp(node, 'height', height);
+    syncProp(node, 'minHeight', minHeight);
+    syncProp(node, 'maxHeight', maxHeight);
+    syncProp(node, 'resizableHeight', resizableHeight);
+    syncProp(node, 'fullscreen', fullscreen);
+    syncProp(node, 'stickyToolbar', stickyToolbar);
+    syncProp(node, 'stickyOffset', stickyOffset);
+    syncProp(node, 'mobileBreakpoint', mobileBreakpoint);
+    syncProp(node, 'responsiveMode', responsiveMode);
+    syncProp(node, 'maxContentWidth', maxContentWidth);
+    syncProp(node, 'outlinePosition', outlinePosition);
+    syncProp(node, 'showStatusBar', showStatusBar);
+    syncProp(node, 'showCursorPosition', showCursorPosition);
+    syncProp(node, 'mobileToolbar', mobileToolbar);
+    syncProp(node, 'keyboardInset', keyboardInset);
+    syncProp(node, 'resizableSplit', resizableSplit);
+    syncProp(node, 'wordWrap', wordWrap);
     syncProp(node, 'showOutline', showOutline);
     syncProp(node, 'toolbar', toolbar);
     ownWrites.current.apply(node, 'value', value);
@@ -717,6 +851,26 @@ export const WarMarkdownEditor = forwardRef<
       onReplace?.(event as CustomEvent);
     };
     node.addEventListener('war-replace', handleonReplace);
+    const handleonModeChange = (event: Event) => {
+      onModeChange?.(event as CustomEvent);
+    };
+    node.addEventListener('war-mode-change', handleonModeChange);
+    const handleonSplitResize = (event: Event) => {
+      onSplitResize?.(event as CustomEvent);
+    };
+    node.addEventListener('war-split-resize', handleonSplitResize);
+    const handleonHeightResize = (event: Event) => {
+      onHeightResize?.(event as CustomEvent);
+    };
+    node.addEventListener('war-height-resize', handleonHeightResize);
+    const handleonFullscreenChange = (event: Event) => {
+      onFullscreenChange?.(event as CustomEvent);
+    };
+    node.addEventListener('war-fullscreen-change', handleonFullscreenChange);
+    const handleonOutlineToggle = (event: Event) => {
+      onOutlineToggle?.(event as CustomEvent);
+    };
+    node.addEventListener('war-outline-toggle', handleonOutlineToggle);
     return () => {
       node.removeEventListener('war-change', handleonChange);
       node.removeEventListener('war-input', handleonInput);
@@ -781,12 +935,34 @@ export const WarMarkdownEditor = forwardRef<
       node.removeEventListener('war-compositionend', handleonCompositionend);
       node.removeEventListener('war-find-change', handleonFindChange);
       node.removeEventListener('war-replace', handleonReplace);
+      node.removeEventListener('war-mode-change', handleonModeChange);
+      node.removeEventListener('war-split-resize', handleonSplitResize);
+      node.removeEventListener('war-height-resize', handleonHeightResize);
+      node.removeEventListener(
+        'war-fullscreen-change',
+        handleonFullscreenChange,
+      );
+      node.removeEventListener('war-outline-toggle', handleonOutlineToggle);
     };
   });
 
-  return createElement('war-markdown-editor', {
-    suppressHydrationWarning: true,
-    ...attributes,
-    ref: element,
-  });
+  return createElement(
+    'war-markdown-editor',
+    { suppressHydrationWarning: true, ...attributes, ref: element },
+    children,
+    statusStartContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'status-start', style: { display: 'contents' } },
+          statusStartContent,
+        )
+      : null,
+    statusEndContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'status-end', style: { display: 'contents' } },
+          statusEndContent,
+        )
+      : null,
+  );
 });

@@ -26,6 +26,7 @@ import type {
   WarMarkdownEditorPreviewUpdate,
   WarMarkdownEditorSplitOrientation,
   WarMarkdownEditorToolbar,
+  WarMarkdownEditorViewMode,
   WarMarkdownEditorViewState,
 } from '@warlockcode/warui';
 import {
@@ -47,13 +48,35 @@ type NativeElement = HTMLElement & {
   previewTheme?: 'default' | 'github' | 'editorial' | 'compact' | undefined;
   codeTheme?:
     'auto' | 'github-light' | 'github-dark' | 'monokai' | 'nord' | undefined;
+  viewButtons?: string | undefined;
+  layoutShortcuts?: boolean;
+  minSplitRatio?: number | undefined;
+  maxSplitRatio?: number | undefined;
+  autoResize?: boolean;
+  height?: string | undefined;
+  minHeight?: string | undefined;
+  maxHeight?: string | undefined;
+  resizableHeight?: boolean | undefined;
+  fullscreen?: boolean;
+  stickyToolbar?: boolean;
+  stickyOffset?: string | undefined;
+  mobileBreakpoint?: number | undefined;
+  responsiveMode?: 'auto' | 'stack' | 'none' | undefined;
+  maxContentWidth?: string | undefined;
+  outlinePosition?: 'start' | 'end' | undefined;
+  showStatusBar?: boolean | undefined;
+  showCursorPosition?: boolean | undefined;
+  mobileToolbar?: 'auto' | 'bottom' | 'top' | undefined;
+  keyboardInset?: number | undefined;
+  resizableSplit?: boolean | undefined;
+  wordWrap?: boolean;
   showOutline?: boolean;
   toolbar?: WarMarkdownEditorToolbar | undefined;
   value?: string | undefined;
   answerWait?: number;
   defaultValue?: string;
-  mode?: WarMarkdownEditorMode | undefined;
-  defaultMode?: WarMarkdownEditorMode;
+  mode?: WarMarkdownEditorViewMode | undefined;
+  defaultMode?: WarMarkdownEditorViewMode;
   modes?: readonly WarMarkdownEditorMode[];
   modeLabels?: Partial<Record<WarMarkdownEditorMode, string>>;
   showModeSwitcher?: boolean;
@@ -177,8 +200,15 @@ type NativeElement = HTMLElement & {
       (war-compositionend)="handleonCompositionend($event)"
       (war-find-change)="handleonFindChange($event)"
       (war-replace)="handleonReplace($event)"
+      (war-mode-change)="handleonModeChange($event)"
+      (war-split-resize)="handleonSplitResize($event)"
+      (war-height-resize)="handleonHeightResize($event)"
+      (war-fullscreen-change)="handleonFullscreenChange($event)"
+      (war-outline-toggle)="handleonOutlineToggle($event)"
       (focusout)="onTouched()"
     >
+      <ng-content select="[slot='status-start']"></ng-content>
+      <ng-content select="[slot='status-end']"></ng-content>
     </war-markdown-editor>
   `,
 })
@@ -200,13 +230,35 @@ export class WarMarkdownEditor implements ControlValueAccessor {
   readonly codeTheme = input<
     'auto' | 'github-light' | 'github-dark' | 'monokai' | 'nord' | undefined
   >();
+  readonly viewButtons = input<string | undefined>();
+  readonly layoutShortcuts = input<boolean>();
+  readonly minSplitRatio = input<number | undefined>();
+  readonly maxSplitRatio = input<number | undefined>();
+  readonly autoResize = input<boolean>();
+  readonly height = input<string | undefined>();
+  readonly minHeight = input<string | undefined>();
+  readonly maxHeight = input<string | undefined>();
+  readonly resizableHeight = input<boolean | undefined>();
+  readonly fullscreen = input<boolean>();
+  readonly stickyToolbar = input<boolean>();
+  readonly stickyOffset = input<string | undefined>();
+  readonly mobileBreakpoint = input<number | undefined>();
+  readonly responsiveMode = input<'auto' | 'stack' | 'none' | undefined>();
+  readonly maxContentWidth = input<string | undefined>();
+  readonly outlinePosition = input<'start' | 'end' | undefined>();
+  readonly showStatusBar = input<boolean | undefined>();
+  readonly showCursorPosition = input<boolean | undefined>();
+  readonly mobileToolbar = input<'auto' | 'bottom' | 'top' | undefined>();
+  readonly keyboardInset = input<number | undefined>();
+  readonly resizableSplit = input<boolean | undefined>();
+  readonly wordWrap = input<boolean>();
   readonly showOutline = input<boolean>();
   readonly toolbar = input<WarMarkdownEditorToolbar | undefined>();
   readonly value = input<string | undefined>();
   readonly answerWait = input<number>();
   readonly defaultValue = input<string>();
-  readonly mode = input<WarMarkdownEditorMode | undefined>();
-  readonly defaultMode = input<WarMarkdownEditorMode>();
+  readonly mode = input<WarMarkdownEditorViewMode | undefined>();
+  readonly defaultMode = input<WarMarkdownEditorViewMode>();
   readonly modes = input<readonly WarMarkdownEditorMode[]>();
   readonly modeLabels = input<Partial<Record<WarMarkdownEditorMode, string>>>();
   readonly showModeSwitcher = input<boolean>();
@@ -317,6 +369,11 @@ export class WarMarkdownEditor implements ControlValueAccessor {
   readonly compositionend = output<CustomEvent>();
   readonly findChange = output<CustomEvent>();
   readonly replace = output<CustomEvent>();
+  readonly modeChange = output<CustomEvent>();
+  readonly splitResize = output<CustomEvent>();
+  readonly heightResize = output<CustomEvent>();
+  readonly fullscreenChange = output<CustomEvent>();
+  readonly outlineToggle = output<CustomEvent>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -331,6 +388,28 @@ export class WarMarkdownEditor implements ControlValueAccessor {
       syncProp(control, 'previewRenderers', this.previewRenderers());
       syncProp(control, 'previewTheme', this.previewTheme());
       syncProp(control, 'codeTheme', this.codeTheme());
+      syncProp(control, 'viewButtons', this.viewButtons());
+      syncProp(control, 'layoutShortcuts', this.layoutShortcuts());
+      syncProp(control, 'minSplitRatio', this.minSplitRatio());
+      syncProp(control, 'maxSplitRatio', this.maxSplitRatio());
+      syncProp(control, 'autoResize', this.autoResize());
+      syncProp(control, 'height', this.height());
+      syncProp(control, 'minHeight', this.minHeight());
+      syncProp(control, 'maxHeight', this.maxHeight());
+      syncProp(control, 'resizableHeight', this.resizableHeight());
+      syncProp(control, 'fullscreen', this.fullscreen());
+      syncProp(control, 'stickyToolbar', this.stickyToolbar());
+      syncProp(control, 'stickyOffset', this.stickyOffset());
+      syncProp(control, 'mobileBreakpoint', this.mobileBreakpoint());
+      syncProp(control, 'responsiveMode', this.responsiveMode());
+      syncProp(control, 'maxContentWidth', this.maxContentWidth());
+      syncProp(control, 'outlinePosition', this.outlinePosition());
+      syncProp(control, 'showStatusBar', this.showStatusBar());
+      syncProp(control, 'showCursorPosition', this.showCursorPosition());
+      syncProp(control, 'mobileToolbar', this.mobileToolbar());
+      syncProp(control, 'keyboardInset', this.keyboardInset());
+      syncProp(control, 'resizableSplit', this.resizableSplit());
+      syncProp(control, 'wordWrap', this.wordWrap());
       syncProp(control, 'showOutline', this.showOutline());
       syncProp(control, 'toolbar', this.toolbar());
       syncProp(control, 'value', this.value() ?? this.formValue());
@@ -693,5 +772,35 @@ export class WarMarkdownEditor implements ControlValueAccessor {
     const customEvent = event as CustomEvent;
 
     this.replace.emit(customEvent);
+  }
+
+  protected handleonModeChange(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.modeChange.emit(customEvent);
+  }
+
+  protected handleonSplitResize(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.splitResize.emit(customEvent);
+  }
+
+  protected handleonHeightResize(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.heightResize.emit(customEvent);
+  }
+
+  protected handleonFullscreenChange(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.fullscreenChange.emit(customEvent);
+  }
+
+  protected handleonOutlineToggle(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.outlineToggle.emit(customEvent);
   }
 }
