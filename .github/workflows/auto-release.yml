@@ -41,6 +41,23 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      # Before anything is created or published: the version must not understate
+      # what changed in the public API since the last stable release.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: github.event_name == 'workflow_dispatch'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Check the version against the public API changes
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          pnpm install --frozen-lockfile --ignore-scripts
+          node scripts/api-surface/release-check.mjs "$VERSION"
       - name: Create the manual release and start the publish
         if: github.event_name == 'workflow_dispatch'
         env:
