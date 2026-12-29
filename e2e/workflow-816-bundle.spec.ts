@@ -121,7 +121,9 @@ for (const bundler of BUNDLERS) {
       const app = await openDesigner(page, bundler, ROW, { marquee: true });
       // From between the columns, level with `c`, up to the middle of `d`.
       const from = await gap(app);
-      const to = await app.middle('d');
+      const middle = await app.middle('d');
+      // Past the middle, so the line between `d` and `e` is clearly crossed.
+      const to = { x: middle.x + 6, y: middle.y };
       const by = { x: to.x - from.x, y: to.y - from.y };
       await app.drag(from, by);
       expect(await app.selection()).toEqual(

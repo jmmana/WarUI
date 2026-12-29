@@ -158,7 +158,10 @@ export async function openDesigner(
   );
   const designer = page.locator(NAME);
   const card = (id: string) => designer.locator(`.card[data-place="${id}"]`);
-  await expect(card(String(flow.steps[0]!['id']))).toBeVisible();
+  // A flow of hundreds of steps takes some engines a while.
+  await expect(card(String(flow.steps[0]!['id']))).toBeVisible({
+    timeout: 20_000,
+  });
   // The optional parts and the first fit have arrived.
   await expect(designer.locator('.toolbar')).toBeVisible();
   await expect(designer.locator('.selection-status')).toBeAttached();
