@@ -20,7 +20,7 @@ import { TreeViewProperties } from './tree-view-properties.js';
 import type { WarTreeItem } from './tree-view-types.js';
 
 const callback = { attribute: false };
-const word = (attribute: string) => ({ type: String, attribute });
+const createWordProperty = (attribute: string) => ({ type: String, attribute });
 
 /** The properties of renaming in place. */
 export class TreeViewEditProperties extends TreeViewProperties {
@@ -31,17 +31,17 @@ export class TreeViewEditProperties extends TreeViewProperties {
       attribute: 'edit-triggers',
       converter: (value: string | null) => value?.split(/[\s,]+/) ?? ['f2'],
     },
-    doubleClickAction: word('double-click-action'),
-    blurAction: word('blur-action'),
-    tabAction: word('tab-action'),
+    doubleClickAction: createWordProperty('double-click-action'),
+    blurAction: createWordProperty('blur-action'),
+    tabAction: createWordProperty('tab-action'),
     commitUnchanged: { type: Boolean, attribute: 'commit-unchanged' },
-    editSelection: word('edit-selection'),
+    editSelection: createWordProperty('edit-selection'),
     isNodeEditable: callback,
-    readOnlyField: word('read-only-field'),
-    readOnlyIndicator: word('read-only-indicator'),
-    restoreFocus: word('restore-focus'),
+    readOnlyField: createWordProperty('read-only-field'),
+    readOnlyIndicator: createWordProperty('read-only-indicator'),
+    restoreFocus: createWordProperty('restore-focus'),
     validate: callback,
-    validateOn: word('validate-on'),
+    validateOn: createWordProperty('validate-on'),
     editRules: callback,
     editNormalize: callback,
     messages: callback,
@@ -51,10 +51,10 @@ export class TreeViewEditProperties extends TreeViewProperties {
       attribute: 'async-validate-debounce',
     },
     asyncValidateTimeout: { type: Number, attribute: 'async-validate-timeout' },
-    commitWhilePending: word('commit-while-pending'),
-    errorDisplay: word('error-display'),
+    commitWhilePending: createWordProperty('commit-while-pending'),
+    errorDisplay: createWordProperty('error-display'),
     errorTemplate: callback,
-    invalidCommitAction: word('invalid-commit-action'),
+    invalidCommitAction: createWordProperty('invalid-commit-action'),
     editorTemplate: callback,
     editorFor: callback,
     editValueGetter: callback,
@@ -62,11 +62,11 @@ export class TreeViewEditProperties extends TreeViewProperties {
     editValueSetter: callback,
     labelFormatter: callback,
     onEditPersist: callback,
-    saveMode: word('save-mode'),
+    saveMode: createWordProperty('save-mode'),
     persistTimeout: { type: Number, attribute: 'persist-timeout' },
-    newNodeDefaultLabel: word('new-node-default-label'),
-    newNodeCancelAction: word('new-node-cancel-action'),
-    announcements: word('announcements'),
+    newNodeDefaultLabel: createWordProperty('new-node-default-label'),
+    newNodeCancelAction: createWordProperty('new-node-cancel-action'),
+    announcements: createWordProperty('announcements'),
     announcementMaxLength: {
       type: Number,
       attribute: 'announcement-max-length',

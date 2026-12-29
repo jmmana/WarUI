@@ -1,5 +1,5 @@
 /** Checking the value of the open editor, at once and then asynchronously. */
-import { findSameName, getRuleIssue } from './tree-view-edit-rules.js';
+import { getSameName, getRuleIssue } from './tree-view-edit-rules.js';
 import type { EditContext, EditSession } from './tree-view-edit-session.js';
 import type { WarTreeEditError } from './tree-view-edit-types.js';
 
@@ -14,7 +14,7 @@ export function getSiblingNames(context: EditContext, key: string): string[] {
 }
 
 /** Built-in rules, then sibling names, then `validate`; the first failure wins. */
-export function checkValue(
+export function resolveValueError(
   context: EditContext,
   session: EditSession,
   value: string,
@@ -24,7 +24,7 @@ export function checkValue(
   const broken = getRuleIssue(value, rules);
   if (broken) return context.getError(broken.code, broken.detail);
   if (rules.uniqueAmongSiblings) {
-    const same = findSameName(
+    const same = getSameName(
       value,
       getSiblingNames(context, session.key),
       rules.uniqueCompare,
@@ -43,7 +43,8 @@ export function checkValue(
   return undefined;
 }
 
-export function stopCheck(session: EditSession): void {
+/** Drops the pending asynchronous check of a session. */
+export function closeCheck(session: EditSession): void {
   clearTimeout(session.timer);
   session.abort?.abort();
   session.abort = undefined;
@@ -53,14 +54,14 @@ export function stopCheck(session: EditSession): void {
 }
 
 /** Runs `validateAsync` for `value`; only the latest run is applied. */
-export function startAsyncCheck(
+export function loadAsyncCheck(
   context: EditContext,
   session: EditSession,
   value: string,
 ): Promise<WarTreeEditError | undefined> {
   // Said once for each pending period, not once for each request.
   const wasChecking = session.isChecking;
-  stopCheck(session);
+  closeCheck(session);
   const { host } = context;
   const abort = (session.abort = new AbortController());
   session.checked = value;
@@ -98,23 +99,23 @@ export function startAsyncCheck(
 }
 
 /** On each change: the immediate rules, then the delayed asynchronous one. */
-export function checkChange(
+export function handleValueChange(
   context: EditContext,
   session: EditSession,
   value: string,
 ): void {
   const wasChecking = session.isChecking;
-  stopCheck(session);
+  closeCheck(session);
   // A new request is about to replace the pending one.
   session.isChecking = wasChecking;
-  const error = checkValue(context, session, value);
+  const error = resolveValueError(context, session, value);
   context.setError(session, error);
   if (error || !context.host.validateAsync || value === session.original) {
     session.isChecking = false;
     return;
   }
   session.timer = setTimeout(
-    () => void startAsyncCheck(context, session, value),
+    () => void loadAsyncCheck(context, session, value),
     context.host.asyncValidateDebounce,
   );
 }

@@ -2,13 +2,13 @@ import { html } from 'lit';
 import { describe, expect, it, vi } from 'vitest';
 import { createTree } from './tree-view-test-kit.js';
 import {
-  wait,
-  settle,
+  createDelay,
+  syncTree,
   getInput,
   getError,
   open,
-  type,
-  press,
+  setEditorValue,
+  emitEditorKey,
   getEventLog,
 } from './tree-view-edit-test-kit.js';
 
@@ -24,15 +24,15 @@ describe('renaming: editors and values (TREE-A12-F16, F18)', () => {
           go
         </button>`,
     });
-    await settle(tree);
+    await syncTree(tree);
     await tree.startEditing('docs');
-    await settle(tree);
+    await syncTree(tree);
     const button = tree.shadowRoot!.querySelector<HTMLElement>(
       '[part="editor"] button',
     )!;
     expect(tree.shadowRoot!.activeElement).toBe(button);
     button.click();
-    await settle(tree);
+    await syncTree(tree);
     expect(tree.getItem('docs')!.label).toBe('picked');
   });
 
@@ -54,15 +54,15 @@ describe('renaming: editors and values (TREE-A12-F16, F18)', () => {
     });
     expect(getInput(tree).value).toBe('App.ts');
     expect(getInput(tree).getAttribute('aria-label')).toBe('Rename App.ts (1)');
-    await type(tree, 'new');
-    await press(tree, 'Enter');
+    await setEditorValue(tree, 'new');
+    await emitEditorKey(tree, 'Enter');
     expect(tree.getItem('app')!.label).toBe('NEW');
     tree.editValueSetter = () => false;
     const log = getEventLog(tree, 'edit-cancel');
     await tree.startEditing('app');
-    await settle(tree);
-    await type(tree, 'no');
-    await press(tree, 'Enter');
+    await syncTree(tree);
+    await setEditorValue(tree, 'no');
+    await emitEditorKey(tree, 'Enter');
     expect(log[0]![1].cause).toBe('setter-rejected');
   });
 });
@@ -72,16 +72,16 @@ describe('renaming: saving and new nodes (TREE-A12-F19 to F21)', () => {
     let isFailing = true;
     const tree = await open({
       onEditPersist: async () => {
-        await wait(5);
+        await createDelay(5);
         if (isFailing) throw new Error('Server says no');
       },
     });
     const log = getEventLog(tree, 'persist-error');
-    await type(tree, 'saved');
-    await press(tree, 'Enter');
+    await setEditorValue(tree, 'saved');
+    await emitEditorKey(tree, 'Enter');
     expect(tree.getItem('app')!.label).toBe('saved');
-    await wait(20);
-    await settle(tree);
+    await createDelay(20);
+    await syncTree(tree);
     expect(tree.getItem('app')!.label).toBe('App.ts');
     expect(tree.getNodeState('app')).toMatchObject({
       saveState: 'error',
@@ -93,7 +93,7 @@ describe('renaming: saving and new nodes (TREE-A12-F19 to F21)', () => {
     });
     isFailing = false;
     expect(tree.retrySave('app')).toBe(true);
-    await wait(20);
+    await createDelay(20);
     expect(tree.getItem('app')!.label).toBe('saved');
     expect(tree.getNodeState('app').saveState).toBe('idle');
   });
@@ -103,17 +103,17 @@ describe('renaming: saving and new nodes (TREE-A12-F19 to F21)', () => {
     const tree = await open({
       onEditPersist: async () => {
         const call = ++calls;
-        await wait(20);
+        await createDelay(20);
         if (call === 1) throw new Error('no');
       },
     });
-    await type(tree, 'one');
-    await press(tree, 'Enter');
+    await setEditorValue(tree, 'one');
+    await emitEditorKey(tree, 'Enter');
     await tree.startEditing('app');
-    await settle(tree);
-    await type(tree, 'two');
-    await press(tree, 'Enter');
-    await wait(60);
+    await syncTree(tree);
+    await setEditorValue(tree, 'two');
+    await emitEditorKey(tree, 'Enter');
+    await createDelay(60);
     expect(tree.getItem('app')!.label).toBe('two');
     expect(calls).toBe(2);
   });
@@ -124,13 +124,13 @@ describe('renaming: saving and new nodes (TREE-A12-F19 to F21)', () => {
       saveMode: 'pessimistic',
       onEditPersist: () => new Promise((resolve) => (answer = resolve)),
     });
-    await type(tree, 'slow');
-    await press(tree, 'Enter');
+    await setEditorValue(tree, 'slow');
+    await emitEditorKey(tree, 'Enter');
     expect(getInput(tree).readOnly).toBe(true);
     expect(tree.getItem('app')!.label).toBe('App.ts');
     answer('Server name');
-    await settle(tree);
-    await settle(tree);
+    await syncTree(tree);
+    await syncTree(tree);
     expect(tree.getItem('app')!.label).toBe('Server name');
     expect(tree.isEditing()).toBe(false);
   });
@@ -141,10 +141,10 @@ describe('renaming: saving and new nodes (TREE-A12-F19 to F21)', () => {
       persistTimeout: 10,
       onEditPersist: () => new Promise(() => {}),
     });
-    await type(tree, 'slow');
-    await press(tree, 'Enter');
-    await wait(30);
-    await settle(tree);
+    await setEditorValue(tree, 'slow');
+    await emitEditorKey(tree, 'Enter');
+    await createDelay(30);
+    await syncTree(tree);
     expect(getInput(tree).value).toBe('slow');
     expect(getError(tree)!.textContent).toContain('It took too long.');
   });
@@ -154,19 +154,19 @@ describe('renaming: saving and new nodes (TREE-A12-F19 to F21)', () => {
       editable: true,
       newNodeDefaultLabel: 'New folder',
     });
-    await settle(tree);
+    await syncTree(tree);
     const log = getEventLog(tree, 'new-node-cancel', 'edit-commit');
     const key = await tree.addNode('docs', {}, { edit: true });
-    await settle(tree);
+    await syncTree(tree);
     expect(tree.getEditingNodeId()).toBe(key);
     expect(tree.isNewNode(key!)).toBe(true);
     expect(getInput(tree).value).toBe('New folder');
-    await press(tree, 'Escape');
+    await emitEditorKey(tree, 'Escape');
     expect(tree.getItem(key!)).toBeUndefined();
     expect(log.map(([name]) => name)).toEqual(['new-node-cancel']);
     const kept = await tree.addNode('docs', {}, { edit: true });
-    await settle(tree);
-    await press(tree, 'Enter');
+    await syncTree(tree);
+    await emitEditorKey(tree, 'Enter');
     expect(tree.getItem(kept!)!.label).toBe('New folder');
     expect(tree.isNewNode(kept!)).toBe(false);
   });
@@ -178,15 +178,15 @@ describe('renaming: IME and direction (TREE-A12-F25)', () => {
     const log = getEventLog(tree, 'edit-value-change');
     const input = getInput(tree);
     input.dispatchEvent(new CompositionEvent('compositionstart'));
-    await type(tree, 'にほん');
-    await press(tree, 'Enter');
-    await press(tree, 'Escape');
-    await press(tree, 'Enter', { keyCode: 229 });
+    await setEditorValue(tree, 'にほん');
+    await emitEditorKey(tree, 'Enter');
+    await emitEditorKey(tree, 'Escape');
+    await emitEditorKey(tree, 'Enter', { keyCode: 229 });
     expect(tree.isEditing()).toBe(true);
     expect(log).toHaveLength(0);
     expect(getError(tree)).toBeNull();
     input.dispatchEvent(new CompositionEvent('compositionend'));
-    await settle(tree);
+    await syncTree(tree);
     expect(log).toHaveLength(1);
     expect(getError(tree)!.dataset.code).toBe('maxLength');
   });
@@ -198,12 +198,12 @@ describe('renaming: IME and direction (TREE-A12-F25)', () => {
       items: [{ id: 'he', label: 'שלום', lang: 'he' }],
     });
     tree.dir = 'auto';
-    await settle(tree);
+    await syncTree(tree);
     await tree.startEditing('he');
-    await settle(tree);
+    await syncTree(tree);
     expect(getInput(tree).getAttribute('dir')).toBe('auto');
     expect(getInput(tree).lang).toBe('he');
-    await type(tree, 'a\u202eb');
+    await setEditorValue(tree, 'a\u202eb');
     expect(getError(tree)!.dataset.code).toBe('bidi');
   });
 });
@@ -216,11 +216,11 @@ describe('renaming: announcements (TREE-A12-F26)', () => {
     const tree = await open({
       onEditPersist: () => Promise.reject(new Error('down')),
     });
-    await wait(200);
+    await createDelay(200);
     expect(read('polite')).toBe('Editing name of App.ts');
-    await type(tree, 'x');
-    await press(tree, 'Enter');
-    await wait(200);
+    await setEditorValue(tree, 'x');
+    await emitEditorKey(tree, 'Enter');
+    await createDelay(200);
     expect(read('assertive')).toBe('Rename failed, reverted to App.ts: down');
   });
 
@@ -229,9 +229,9 @@ describe('renaming: announcements (TREE-A12-F26)', () => {
       announcementMaxLength: 3,
       announcements: { commit: '{oldValue}>{newValue}' },
     });
-    await type(tree, 'abcdef');
-    await press(tree, 'Enter');
-    await wait(200);
+    await setEditorValue(tree, 'abcdef');
+    await emitEditorKey(tree, 'Enter');
+    await createDelay(200);
     expect(read('polite')).toBe('App…>abc…');
   });
 });

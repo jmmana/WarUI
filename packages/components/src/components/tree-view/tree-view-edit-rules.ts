@@ -9,7 +9,7 @@ import type {
 const BIDI_CONTROLS = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/;
 
 /** Applies the normalization steps, in the order given. */
-export function normalizeName(
+export function formatName(
   value: string,
   steps: readonly WarTreeNormalizeStep[],
 ): string {
@@ -53,7 +53,7 @@ export function getRuleIssue(
 }
 
 /** The first name of `others` that counts as the same one. */
-export function findSameName(
+export function getSameName(
   name: string,
   others: readonly string[],
   compare: WarTreeEditRules['uniqueCompare'],

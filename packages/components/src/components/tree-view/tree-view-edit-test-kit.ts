@@ -3,16 +3,20 @@ import { expect } from 'vitest';
 import { createTree } from './tree-view-test-kit.js';
 import type { WarTreeView } from './war-tree-view.js';
 
-export const wait = (ms = 0) =>
+/** Resolves after `ms` milliseconds. */
+export const createDelay = (ms = 0) =>
   new Promise((resolve) => setTimeout(resolve, ms));
 
-export async function settle(tree: WarTreeView) {
-  await wait();
+/** Waits for the tree to finish its pending work. */
+export async function syncTree(tree: WarTreeView) {
+  await createDelay();
   await tree.updateComplete;
 }
 
+/** The text input of the open editor. */
 export const getInput = (tree: WarTreeView) =>
   tree.shadowRoot!.querySelector<HTMLInputElement>('[part="editor-input"]')!;
+/** The error message of the open editor, if any. */
 export const getError = (tree: WarTreeView) =>
   tree.shadowRoot!.querySelector<HTMLElement>('[part="editor-error"]');
 
@@ -24,18 +28,20 @@ export async function open(props: Partial<WarTreeView> = {}, key = 'app') {
     ...props,
   });
   expect(await tree.startEditing(key)).toBe(true);
-  await settle(tree);
+  await syncTree(tree);
   return tree;
 }
 
-export async function type(tree: WarTreeView, value: string) {
+/** Writes `value` in the editor as a user would. */
+export async function setEditorValue(tree: WarTreeView, value: string) {
   const input = getInput(tree);
   input.value = value;
   input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
-  await settle(tree);
+  await syncTree(tree);
 }
 
-export async function press(
+/** Presses a key in the editor. */
+export async function emitEditorKey(
   tree: WarTreeView,
   key: string,
   init: KeyboardEventInit = {},
@@ -49,8 +55,8 @@ export async function press(
       ...init,
     }),
   );
-  await settle(tree);
-  await settle(tree);
+  await syncTree(tree);
+  await syncTree(tree);
 }
 
 /** Records the events named, with their detail. */

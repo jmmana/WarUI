@@ -3,8 +3,8 @@ import type { ReactiveController } from 'lit';
 import '../tree-view-edit-messages.js';
 import { EditorEvents, type ActionContext } from '../tree-view-edit-actions.js';
 import { EditAnnouncer } from '../tree-view-edit-announce.js';
-import { stopCheck } from '../tree-view-edit-check.js';
-import { commitEdit, type CommitContext } from '../tree-view-edit-commit.js';
+import { closeCheck } from '../tree-view-edit-check.js';
+import { resolveCommit, type CommitContext } from '../tree-view-edit-commit.js';
 import { NewNodes } from '../tree-view-edit-create.js';
 import {
   getEditorControl,
@@ -133,7 +133,7 @@ class TreeEditor
   async stop(options: { cancel?: boolean } = {}): Promise<boolean> {
     const session = this.#session;
     if (!session) return true;
-    if (!options.cancel) return commitEdit(this, session, 'api');
+    if (!options.cancel) return resolveCommit(this, session, 'api');
     this.cancel(session, 'api');
     return true;
   }
@@ -159,7 +159,7 @@ class TreeEditor
   end(session: EditSession, reason: WarTreeEditEndReason): void {
     if (this.#session !== session) return;
     const detail = { ...this.getDetail(session), reason };
-    stopCheck(session);
+    closeCheck(session);
     this.#session = undefined;
     this.host.requestUpdate();
     if (reason !== 'blur' && reason !== 'blur-invalid') {
@@ -212,4 +212,5 @@ class TreeEditor
   }
 }
 
+/** Creates the object that runs renaming for one tree. */
 export const createController = (host: TreeViewHost) => new TreeEditor(host);

@@ -1,10 +1,10 @@
 /** Ending an edit: normalize, validate, parse, set and persist. */
 import {
-  checkValue,
-  startAsyncCheck,
-  stopCheck,
+  resolveValueError,
+  loadAsyncCheck,
+  closeCheck,
 } from './tree-view-edit-check.js';
-import { normalizeName } from './tree-view-edit-rules.js';
+import { formatName } from './tree-view-edit-rules.js';
 import {
   getSaveError,
   loadPersistResult,
@@ -36,7 +36,7 @@ async function getVerdict(
   session: EditSession,
   value: string,
 ): Promise<{ error: WarTreeEditError | undefined } | 'wait'> {
-  const sync = checkValue(context, session, value);
+  const sync = resolveValueError(context, session, value);
   if (sync || !context.host.validateAsync || value === session.original)
     return { error: sync };
   const isSettled = session.checked === value && !session.isChecking;
@@ -44,7 +44,7 @@ async function getVerdict(
   const run =
     session.checked === value && session.check
       ? session.check
-      : startAsyncCheck(context, session, value);
+      : loadAsyncCheck(context, session, value);
   if (context.host.commitWhilePending === 'block') {
     context.announceText(context.host.message('treeView.editWait'));
     return 'wait';
@@ -118,7 +118,7 @@ function apply(
 }
 
 /** Pessimistic mode: the editor waits, read only, for the server. */
-async function saveFirst(
+async function handlePessimisticSave(
   context: CommitContext,
   session: EditSession,
   value: unknown,
@@ -167,7 +167,7 @@ async function handleCommit(
   reason: WarTreeEditEndReason,
 ): Promise<boolean> {
   const { host } = context;
-  const text = normalizeName(session.value, host.editNormalize);
+  const text = formatName(session.value, host.editNormalize);
   const isNew = context.isNew(session.key);
   if (isNew && !text) {
     context.cancel(session, reason, 'empty');
@@ -189,10 +189,10 @@ async function handleCommit(
     return true;
   }
   context.flag(session.key, error);
-  stopCheck(session);
+  closeCheck(session);
   const hasServer = !!host.onEditPersist;
   if (hasServer && host.saveMode === 'pessimistic')
-    return saveFirst(context, session, parsed.value, reason);
+    return handlePessimisticSave(context, session, parsed.value, reason);
   if (!apply(context, session, parsed.value, reason)) return false;
   context.end(session, reason);
   if (hasServer)
@@ -202,7 +202,7 @@ async function handleCommit(
 }
 
 /** Commits once however many times it is asked while under way. */
-export async function commitEdit(
+export async function resolveCommit(
   context: CommitContext,
   session: EditSession,
   reason: WarTreeEditEndReason,

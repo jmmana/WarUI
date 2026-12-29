@@ -1,10 +1,10 @@
 /** What typing, the keys and losing the focus do to the open editor. */
 import {
-  checkChange,
-  startAsyncCheck,
-  stopCheck,
+  handleValueChange,
+  loadAsyncCheck,
+  closeCheck,
 } from './tree-view-edit-check.js';
-import { commitEdit, type CommitContext } from './tree-view-edit-commit.js';
+import { resolveCommit, type CommitContext } from './tree-view-edit-commit.js';
 import { getEditorControl } from './tree-view-edit-dom.js';
 import { getNextEditable } from './tree-view-edit-rows.js';
 import type { EditSession } from './tree-view-edit-session.js';
@@ -31,9 +31,9 @@ export class EditorEvents implements EditorActions {
       value,
     });
     if (this.context.host.validateOn === 'change')
-      checkChange(this.context, session, value);
+      handleValueChange(this.context, session, value);
     else {
-      stopCheck(session);
+      closeCheck(session);
       this.context.setError(session, undefined);
     }
   }
@@ -48,7 +48,7 @@ export class EditorEvents implements EditorActions {
 
   commit(reason: WarTreeEditEndReason = 'enter'): void {
     const session = this.context.getSession();
-    if (session) void commitEdit(this.context, session, reason);
+    if (session) void resolveCommit(this.context, session, reason);
   }
 
   keydown(event: KeyboardEvent): void {
@@ -72,7 +72,7 @@ export class EditorEvents implements EditorActions {
 
   async #handleTab(event: KeyboardEvent, session: EditSession): Promise<void> {
     const action = this.context.host.tabAction;
-    if (action === 'none') return this.#keepTabInside(event);
+    if (action === 'none') return this.#handleTabInside(event);
     event.preventDefault();
     const next =
       action === 'commit-and-edit-next'
@@ -83,12 +83,12 @@ export class EditorEvents implements EditorActions {
           )
         : undefined;
     if (session.isSaving) return;
-    if (!(await commitEdit(this.context, session, 'tab'))) return;
+    if (!(await resolveCommit(this.context, session, 'tab'))) return;
     if (next !== undefined) await this.context.start(next, { trigger: 'tab' });
   }
 
   /** A template with several controls: Tab goes round them. */
-  #keepTabInside(event: KeyboardEvent): void {
+  #handleTabInside(event: KeyboardEvent): void {
     const editor = (event.currentTarget ?? event.target) as Element;
     const list = [...editor.querySelectorAll<HTMLElement>(FOCUSABLE)];
     if (list.length < 2) return;
@@ -121,7 +121,7 @@ export class EditorEvents implements EditorActions {
     const session = this.context.getSession();
     if (!session) return;
     this.context.setError(session, undefined);
-    void startAsyncCheck(this.context, session, session.value);
+    void loadAsyncCheck(this.context, session, session.value);
     getEditorControl(this.context.host)?.focus();
   }
 

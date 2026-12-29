@@ -7,11 +7,11 @@ import {
   getRow,
 } from './tree-view-test-kit.js';
 import {
-  settle,
+  syncTree,
   getInput,
   open,
-  type,
-  press,
+  setEditorValue,
+  emitEditorKey,
   getEventLog,
   LIFECYCLE,
 } from './tree-view-edit-test-kit.js';
@@ -23,19 +23,19 @@ describe('renaming: triggers and lifecycle (TREE-A12-F01 to F04, F09)', () => {
       editable: true,
       defaultExpandedKeys: ['src'],
     });
-    await settle(tree);
+    await syncTree(tree);
     const log = getEventLog(tree, ...LIFECYCLE);
     await focus(tree, 'app');
     await emitKey(tree, 'F2');
-    await settle(tree);
-    await settle(tree);
+    await syncTree(tree);
+    await syncTree(tree);
     const input = getInput(tree);
     expect(input.value).toBe('App.ts');
     expect(input.getAttribute('aria-label')).toBe('Rename App.ts');
     expect(tree.shadowRoot!.activeElement).toBe(input);
     expect([input.selectionStart, input.selectionEnd]).toEqual([0, 6]);
-    await type(tree, 'Main.ts');
-    await press(tree, 'Enter');
+    await setEditorValue(tree, 'Main.ts');
+    await emitEditorKey(tree, 'Enter');
     expect(tree.getItem('app')!.label).toBe('Main.ts');
     expect(getFocused(tree)).toBe('app');
     expect(log.map(([name]) => name)).toEqual([
@@ -51,7 +51,7 @@ describe('renaming: triggers and lifecycle (TREE-A12-F01 to F04, F09)', () => {
     const tree = await createTree({ defaultExpandedKeys: ['src'] });
     await focus(tree, 'app');
     await emitKey(tree, 'F2');
-    await settle(tree);
+    await syncTree(tree);
     expect(getInput(tree)).toBeNull();
     expect(await tree.startEditing('app')).toBe(false);
   });
@@ -59,12 +59,12 @@ describe('renaming: triggers and lifecycle (TREE-A12-F01 to F04, F09)', () => {
   it('Escape restores the name; an unchanged name commits nothing', async () => {
     const tree = await open();
     const log = getEventLog(tree, 'edit-commit', 'edit-cancel', 'edit-end');
-    await type(tree, 'other');
-    await press(tree, 'Escape');
+    await setEditorValue(tree, 'other');
+    await emitEditorKey(tree, 'Escape');
     expect(tree.getItem('app')!.label).toBe('App.ts');
     await tree.startEditing('app');
-    await settle(tree);
-    await press(tree, 'Enter');
+    await syncTree(tree);
+    await emitEditorKey(tree, 'Enter');
     expect(log.map(([name]) => name)).toEqual([
       'edit-cancel',
       'edit-end',
@@ -79,28 +79,28 @@ describe('renaming: triggers and lifecycle (TREE-A12-F01 to F04, F09)', () => {
       doubleClickAction: 'edit-leaves-only',
       defaultExpandedKeys: ['src'],
     });
-    await settle(tree);
+    await syncTree(tree);
     const emit = async (key: string) => {
       getRow(tree, key)
         .querySelector('[part~="label"]')!
         .dispatchEvent(
           new MouseEvent('dblclick', { bubbles: true, composed: true }),
         );
-      await settle(tree);
-      await settle(tree);
+      await syncTree(tree);
+      await syncTree(tree);
     };
     await emit('src');
     expect(tree.isEditing()).toBe(false);
     expect(tree.getExpandedKeys()).not.toContain('src');
     tree.expand('src');
-    await settle(tree);
+    await syncTree(tree);
     await emit('app');
     expect(tree.getEditingNodeId()).toBe('app');
   });
 
   it('the API reveals the node, is vetoed and reports it', async () => {
     const tree = await createTree({ editable: true });
-    await settle(tree);
+    await syncTree(tree);
     expect(await tree.startEditing('nope')).toBe(false);
     expect(await tree.startEditing('guide')).toBe(true);
     expect(tree.getExpandedKeys()).toContain('docs');
@@ -115,23 +115,23 @@ describe('renaming: triggers and lifecycle (TREE-A12-F01 to F04, F09)', () => {
 
   it('a start handler may change the first value', async () => {
     const tree = await createTree({ editable: true });
-    await settle(tree);
+    await syncTree(tree);
     tree.addEventListener('war-edit-start', (event) =>
       (event as CustomEvent<WarTreeEditStartDetail>).detail.setInitialValue(
         'GUIDE',
       ),
     );
     await tree.startEditing('guide');
-    await settle(tree);
+    await syncTree(tree);
     expect(getInput(tree).value).toBe('GUIDE');
     expect(tree.getItem('guide')!.label).toBe('Guide');
   });
 
   it('Tab commits and opens the next editable node', async () => {
     const tree = await open({ tabAction: 'commit-and-edit-next' });
-    await type(tree, 'a.ts');
-    await press(tree, 'Tab');
-    await settle(tree);
+    await setEditorValue(tree, 'a.ts');
+    await emitEditorKey(tree, 'Tab');
+    await syncTree(tree);
     expect(tree.getItem('app')!.label).toBe('a.ts');
     expect(tree.getEditingNodeId()).toBe('arbol');
   });
@@ -141,8 +141,8 @@ describe('renaming: triggers and lifecycle (TREE-A12-F01 to F04, F09)', () => {
     const outside = document.body.appendChild(document.createElement('input'));
     const log = getEventLog(tree, 'edit-end');
     outside.focus();
-    await settle(tree);
-    await settle(tree);
+    await syncTree(tree);
+    await syncTree(tree);
     expect(log[0]![1].reason).toBe('blur');
     expect(document.activeElement).toBe(outside);
   });
@@ -164,7 +164,7 @@ describe('renaming: rules and focus (TREE-A12-F06 to F08)', () => {
       isNodeEditable: (item) =>
         item.id === 'app' ? { editable: false, reason: 'System' } : true,
     });
-    await settle(tree);
+    await syncTree(tree);
     const log = getEventLog(tree, 'edit-refused');
     expect(await tree.startEditing('app')).toBe(false);
     expect(log[0]![1]).toMatchObject({ reason: 'System', trigger: 'api' });
@@ -176,8 +176,8 @@ describe('renaming: rules and focus (TREE-A12-F06 to F08)', () => {
     const tree = await open();
     const log = getEventLog(tree, 'edit-end');
     tree.items = [{ id: 'docs', label: 'docs' }];
-    await settle(tree);
-    await settle(tree);
+    await syncTree(tree);
+    await syncTree(tree);
     expect(log[0]![1].reason).toBe('external');
     expect(tree.isEditing()).toBe(false);
   });

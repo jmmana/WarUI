@@ -5,6 +5,7 @@ import type { TreeViewHost } from './tree-view-host.js';
 
 const FOCUSABLE = 'input, select, textarea, button, [tabindex]';
 
+/** The focused control of the open editor, else its first one. */
 export function getEditorControl(host: HTMLElement): HTMLElement | undefined {
   const editor = host.shadowRoot?.querySelector('[part="editor"]');
   if (!editor) return undefined;
