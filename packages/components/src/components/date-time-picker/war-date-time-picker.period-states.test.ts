@@ -87,4 +87,30 @@ describe('war-date-time-picker terminal views and period states', () => {
     expect(cells(el)[0]!.textContent!.trim()).toBe('Jan');
     expect(error).toHaveBeenCalledTimes(1);
   });
+
+  it('F19: a disabled period says why, stays reachable and is not committed', async () => {
+    const el = await mount({
+      viewDate: march(),
+      isMonthDisabled: (date) => date.getUTCMonth() === 1 && { disabled: true, reason: 'Sold out' },
+    } as Partial<WarDateTimePicker>);
+    const cell = cells(el)[1]!;
+    expect(cell.getAttribute('aria-disabled')).toBe('true');
+    expect(cell.title).toBe('Sold out');
+    expect(cell.disabled).toBe(false);
+    await pick(el, 1);
+    expect(el.getValue() ?? null).toBeNull();
+  });
+
+  it('F19: a disabled year is not drilled into, and a throwing predicate disables nothing', async () => {
+    const el = await mount({ mode: 'date', startView: 'year', viewDate: march(), isYearDisabled: () => true });
+    await pick(el, 2);
+    expect(el.getView()).toBe('year');
+    const other = await mount({
+      viewDate: march(),
+      isMonthDisabled: () => {
+        throw new Error('no');
+      },
+    });
+    expect(cells(other)[0]!.hasAttribute('aria-disabled')).toBe(false);
+  });
 });

@@ -13,6 +13,7 @@ import { getPickedRange } from './range-picking.js';
 import type { WarDateTimePickerRange } from './range-selection.js';
 import { getLadder, handleRules, handleViewConfig } from './date-time-picker-constraints.js';
 import { getMultiplePeriods, getPeriodOptions, handleChangeView, handlePeriodKey } from './date-time-picker-periods.js';
+import { getDisabledPeriod } from './date-time-picker-period-rules.js';
 import { getPeriodAnchorWall, handlePeriodSpan, handlePickPeriodDay, handleSameUnit } from './date-time-picker-period-picking.js';
 import { handlePickDates } from './date-time-picker-day-selection.js';
 import { handlePickGesture } from './date-time-picker-pick-gestures.js';
@@ -144,6 +145,7 @@ function handleDrillDownFromCell(host: DateTimePickerHost, view: ViewName, wall:
 /** Executes pickCell for WarDateTimePicker. */
 export function handlePickCell(host: DateTimePickerHost, view: ViewName, wall: number, event?: MouseEvent): void {
   if (view === 'day' && !host.locked) host.relativeValue = undefined;
+  if (getDisabledPeriod(host, view, wall)) return;
   const views = resolveViews(host.mode, handleViewConfig(host));
   const before = host.cursor;
   host.cursor = wall;
