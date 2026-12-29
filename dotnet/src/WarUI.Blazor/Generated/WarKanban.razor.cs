@@ -137,6 +137,10 @@ public partial class WarKanban : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnCardDragOver { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCardDragEnd { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSwimlanesBuilt { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCommand { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnMoveMenuOpen { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnMoveMenuClose { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnKeymapConflict { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFocusRestored { get; set; }
     [Parameter] public EventCallback<JsonElement> OnMoveBlocked { get; set; }
     [Parameter] public EventCallback<JsonElement> OnMoveTimeout { get; set; }
@@ -212,6 +216,10 @@ public partial class WarKanban : IAsyncDisposable
                 ["war-card-drag-over"] = nameof(ReceiveOnCardDragOver),
                 ["war-card-drag-end"] = nameof(ReceiveOnCardDragEnd),
                 ["war-swimlanes-built"] = nameof(ReceiveOnSwimlanesBuilt),
+                ["war-command"] = nameof(ReceiveOnCommand),
+                ["war-move-menu-open"] = nameof(ReceiveOnMoveMenuOpen),
+                ["war-move-menu-close"] = nameof(ReceiveOnMoveMenuClose),
+                ["war-keymap-conflict"] = nameof(ReceiveOnKeymapConflict),
                 ["war-focus-restored"] = nameof(ReceiveOnFocusRestored),
                 ["war-move-blocked"] = nameof(ReceiveOnMoveBlocked),
                 ["war-move-timeout"] = nameof(ReceiveOnMoveTimeout),
@@ -522,6 +530,30 @@ public partial class WarKanban : IAsyncDisposable
     public async Task ReceiveOnSwimlanesBuilt(JsonElement detail)
     {
         await OnSwimlanesBuilt.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCommand(JsonElement detail)
+    {
+        await OnCommand.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnMoveMenuOpen(JsonElement detail)
+    {
+        await OnMoveMenuOpen.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnMoveMenuClose(JsonElement detail)
+    {
+        await OnMoveMenuClose.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnKeymapConflict(JsonElement detail)
+    {
+        await OnKeymapConflict.InvokeAsync(detail);
     }
 
     [JSInvokable]

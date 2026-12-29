@@ -1,3 +1,4 @@
+import type { LiftOrigin } from './interact-live.js';
 import { DiagramHistory } from '@warlockcode/warui-core/diagram/history';
 import type { LiveRegionController } from '../../controllers/live-region.js';
 import type { KanbanHost } from './kanban-host.js';
@@ -19,6 +20,10 @@ export interface Session {
   anchorId: string | undefined;
   /** True while cards are being moved with the keyboard. */
   lifted: boolean;
+  /** Where the lifted cards stood. */
+  origins: readonly LiftOrigin[];
+  /** True while a live move redraws the card it moved. */
+  isCommitting?: boolean;
   /** Where the lifted cards would drop. */
   position: Position;
 }
@@ -37,6 +42,7 @@ export function createSession(
     history: undefined,
     anchorId: undefined,
     lifted: false,
+    origins: [],
     position: { column: 0, lane: 0, at: 0 },
   });
 }

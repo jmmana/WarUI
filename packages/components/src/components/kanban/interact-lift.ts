@@ -13,12 +13,22 @@ import { getCardElement, focusCard } from './interact-focus.js';
 import { getColumnId, applyCardMove } from './interact-move.js';
 import { getActionIds } from './interact-selection.js';
 import { setAnnouncement, getSession } from './interact-session.js';
-import { handleAllBlocked, isMoveBlocked } from './interact-block.js';
+import {
+  getMoveBlock,
+  handleAllBlocked,
+  isMoveBlocked,
+} from './interact-block.js';
 import {
   emitDragEnd,
   emitDragStart,
   setDropTarget,
 } from './interact-target.js';
+import { handleMoveViewEnd, renderMoveView } from './interact-move-view.js';
+import {
+  applyLiveStep,
+  getLiftOrigins,
+  applyLiftOrigins,
+} from './interact-live.js';
 
 /** Returns the cards that stay in a cell while others are being moved. */
 function getRemaining(
@@ -37,11 +47,33 @@ function getRemaining(
   );
 }
 
+/** Says where the lifted cards are, and first why a column refuses them. */
+function setMoveMessage(
+  host: KanbanHost,
+  isFirst: boolean,
+  skipped: string | undefined,
+  place: { column: string; position: number; total: number },
+): void {
+  const ui = getBoardUi(host);
+  const card = host.viewCards.find((item) => item.id === ui.dragIds[0]);
+  const note =
+    skipped ??
+    (ui.target?.isBlocked
+      ? getMoveBlock(host, ui.dragIds, ui.target)?.message
+      : undefined);
+  const said = getBoardText(host)(isFirst ? 'kanbanLifted' : 'kanbanOver', {
+    title: card?.title ?? '',
+    ...place,
+  });
+  setAnnouncement(host, note ? `${note} ${said}` : said);
+}
+
 /** Draws the drop marker of the current position and says where it is. */
 async function renderPosition(
   host: KanbanHost,
   model: BoardModel,
   isFirst: boolean,
+  skipped?: string,
 ): Promise<void> {
   const ui = getBoardUi(host);
   const { position } = getSession(host);
@@ -55,17 +87,11 @@ async function renderPosition(
   };
   if (isFirst) ui.target = target;
   else setDropTarget(host, target);
-  const card = host.viewCards.find((item) => item.id === ui.dragIds[0]);
-  const values = {
-    title: card?.title ?? '',
+  setMoveMessage(host, isFirst, skipped, {
     column: column.title,
     position: position.at + 1,
     total: cards.length + 1,
-  };
-  setAnnouncement(
-    host,
-    getBoardText(host)(isFirst ? 'kanbanLifted' : 'kanbanOver', values),
-  );
+  });
   const key = getCellKey(column.id, laneId ?? '');
   const cell = Array.from(
     host.renderRoot.querySelectorAll<HTMLElement>('[data-cell]'),
@@ -83,10 +109,7 @@ async function renderPosition(
     host.renderRoot
       .querySelector<HTMLElement>('[part="board"]')
       ?.focus({ preventScroll: true });
-  if (!isFirst)
-    host.renderRoot
-      .querySelector('.war-kanban-drop')
-      ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  if (getSession(host).lifted) renderMoveView(host, isFirst);
 }
 
 /** Picks up a card (with the selection it belongs to) to move it with the arrows. */
@@ -94,6 +117,7 @@ export function handleLift(host: KanbanHost, cardId: string): void {
   const card = host.viewCards.find((item) => item.id === cardId);
   const ui = getBoardUi(host);
   if (!card || host.readOnly || ui.pending.has(cardId)) return;
+  if (host.keyboard?.keyboardMove === false) return;
   const model = createBoardModel(host);
   const column = model.columns.findIndex(
     (item) => item.id === getColumnId(host, card),
@@ -116,6 +140,7 @@ export function handleLift(host: KanbanHost, cardId: string): void {
       .filter((item) => !ui.dragIds.includes(item.id)).length,
   };
   getSession(host).lifted = true;
+  getSession(host).origins = getLiftOrigins(host, ui.dragIds);
   emitDragStart(host, ui.dragIds);
   void renderPosition(host, model, true).then(() => handleAllBlocked(host));
 }
@@ -136,11 +161,39 @@ export function handleLiftEnd(
   session.lifted = false;
   ui.dragIds = [];
   ui.target = undefined;
+  handleMoveViewEnd(host);
   emitDragEnd(host, ids, target, drop);
+  if (!drop) applyLiftOrigins(host);
   if (!drop) setAnnouncement(host, getBoardText(host)('kanbanCancelled'));
   else if (target) applyCardMove(host, ids, target);
   if (!isRefocused) host.requestUpdate();
   else if (ids[0]) void focusCard(host, ids[0]);
+}
+
+/** Returns the column a step leads to, passing those that refuse with `skip`. */
+function getStepColumn(
+  host: KanbanHost,
+  model: BoardModel,
+  step: number,
+): { column: number; skipped?: string } {
+  const { position } = getSession(host);
+  const last = model.columns.length - 1;
+  let column = Math.max(0, Math.min(last, position.column + step));
+  if (!step || host.keyboard?.blockedTargetBehavior !== 'skip')
+    return { column };
+  let skipped: string | undefined;
+  for (;;) {
+    const block = getMoveBlock(host, getBoardUi(host).dragIds, {
+      columnId: model.columns[column]!.id,
+      laneId: model.lanes?.[position.lane]?.id,
+      beforeId: null,
+    });
+    if (!block) return { column, skipped };
+    skipped ??= block.message;
+    if (column + step < 0 || column + step > last)
+      return { column: position.column, skipped };
+    column += step;
+  }
 }
 
 /** Moves the drop position one step; up and down cross lanes at the ends of a cell. */
@@ -152,10 +205,7 @@ export function handleLiftStep(
   const model = createBoardModel(host);
   const session = getSession(host);
   const { position } = session;
-  const column = Math.max(
-    0,
-    Math.min(model.columns.length - 1, position.column + columns),
-  );
+  const { column, skipped } = getStepColumn(host, model, columns);
   let { lane, at } = position;
   at += rows;
   const count = getRemaining(host, model, column, lane).length;
@@ -171,5 +221,7 @@ export function handleLiftStep(
     Math.min(getRemaining(host, model, column, lane).length, at),
   );
   session.position = { column, lane, at };
-  void renderPosition(host, model, false);
+  void renderPosition(host, model, false, skipped).then(() =>
+    applyLiveStep(host),
+  );
 }
