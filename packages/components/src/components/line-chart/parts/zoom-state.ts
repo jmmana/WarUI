@@ -51,6 +51,8 @@ export interface ZoomState {
   isDefaulted?: boolean;
   /** Chosen with the toolbar. */
   dragMode?: 'pan' | 'box';
+  /** A navigator drag is in progress; its gesture ends with the release. */
+  isHeld?: boolean;
   toolbar?: HTMLElement | undefined;
   toolbarKey?: unknown;
 }
@@ -179,7 +181,7 @@ export function applyViewport(
   handleGestureChange(
     chart,
     { source, ...show(), viewport, previous },
-    !!state.drag?.isMoved && state.drag.mode === 'pan',
+    !!state.isHeld || (!!state.drag?.isMoved && state.drag.mode === 'pan'),
     show,
   );
 }

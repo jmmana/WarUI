@@ -16,6 +16,7 @@ import { applyApi } from './zoom-api.js';
 import { applyToolbar, hasToolbarReset } from './zoom-toolbar.js';
 import { applyRangeInputs } from './zoom-inputs.js';
 import { applyPresets } from './zoom-presets.js';
+import { applyNavigator } from './zoom-navigator.js';
 
 const styles = css`
   .zoom-reset {
@@ -187,6 +188,7 @@ export function applyControls(chart: LineChartHost): void {
   applyToolbar(chart);
   applyRangeInputs(chart);
   applyPresets(chart);
+  applyNavigator(chart);
 }
 
 /** Shows the button while the window differs, and while it keeps the focus. */

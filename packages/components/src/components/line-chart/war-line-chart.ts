@@ -54,6 +54,9 @@ registerMessages('line-chart', 'en', lineChartEnglish);
  * @fires war-pan - A drag moved it; same detail.
  * @fires war-pan-end - The drag was released; same detail.
  * @fires war-box-zoom - A dragged band zoomed; detail has `pixels`, `x`, `min`, `max` and `viewport`.
+ * @csspart navigator-mask - The dimmed sides of the navigator.
+ * @csspart navigator-window - The window of the navigator.
+ * @csspart navigator-handle - Its two grips.
  * @csspart svg - The drawing.
  * @csspart zoom-box - The band dragged by `zoom.box`.
  * @csspart line - Each series line.
