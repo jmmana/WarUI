@@ -22,14 +22,14 @@ const open = async (
 };
 
 const getEditor = (grid: WarPropertyGrid, key: string) =>
-  getRow(grid, key)!.querySelector<HTMLInputElement>('[part="editor"]')!;
+  getRow(grid, key).querySelector<HTMLInputElement>('[part="editor"]')!;
 
 const getMessages = (grid: WarPropertyGrid, key: string): string[] =>
   [
-    ...getRow(grid, key)!.querySelectorAll(
+    ...getRow(grid, key).querySelectorAll(
       '[data-validation="message"] [data-validation="text"]',
     ),
-  ].map((node) => node.textContent!);
+  ].map((node) => node.textContent);
 
 const applyTyped = (grid: WarPropertyGrid, key: string, text: string) => {
   const editor = getEditor(grid, key);
@@ -72,7 +72,7 @@ describe('property grid validation', () => {
     const editor = getEditor(grid, 'name');
     expect(editor.getAttribute('aria-required')).toBe('true');
     expect(editor.getAttribute('aria-invalid')).toBe('true');
-    const id = getRow(grid, 'name')!.querySelector(
+    const id = getRow(grid, 'name').querySelector(
       '[data-validation="message"]',
     )!.id;
     expect(editor.getAttribute('aria-describedby')).toContain(id);
@@ -192,7 +192,7 @@ describe('property grid validation', () => {
         name: {
           validation: {
             asyncValidators: [
-              async (v: string) => (v === 'logs' ? 'Taken.' : null),
+              (v: string) => Promise.resolve(v === 'logs' ? 'Taken.' : null),
             ],
           },
         },
@@ -233,7 +233,7 @@ describe('property grid validation', () => {
 describe('property grid validation, the edges', () => {
   it('reads dates as local days, waits once and keeps the counts', async () => {
     const reasons: string[] = [];
-    const check = vi.fn(async () => null);
+    const check = vi.fn(() => Promise.resolve(null));
     const { grid, api } = await open(
       { day: '2026-03-01', name: 'a' },
       {

@@ -63,7 +63,8 @@ function createEngine(core: Core): Engine {
     locale: () => core.context().locale,
     text: core.context().text,
   };
-  const { emit } = core.emitter;
+  const emit: Core['emitter']['emit'] = (type, detail) =>
+    core.emitter.emit(type, detail);
   const emitError = (path: string, error: unknown) =>
     void emit('validatorError', { path, error });
   const run = {

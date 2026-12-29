@@ -48,7 +48,10 @@ const formatValue = (value: unknown, locale: string): string => {
     );
   if (typeof value === 'number')
     return new Intl.NumberFormat(locale).format(value);
-  return value === undefined || value === null ? '' : String(value);
+  if (typeof value === 'string') return value;
+  if (typeof value === 'bigint' || typeof value === 'boolean')
+    return String(value);
+  return value === undefined || value === null ? '' : JSON.stringify(value);
 };
 
 function formatTemplate(

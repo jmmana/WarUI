@@ -129,6 +129,6 @@ export function closeErrors(
     if (left.length) engine.shown.set(key, left);
     else engine.shown.delete(key);
   }
-  for (const [key, job] of engine.checks.jobs)
+  for (const job of engine.checks.jobs.values())
     if (job.items) job.items = job.items.filter(isKept);
 }
