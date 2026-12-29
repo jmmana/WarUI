@@ -122,8 +122,16 @@ export function applyView(
   if (!isUsed || !chart.renderRoot?.querySelector) return;
   setZoomMessages(chart, register);
   const state = getZoomState(chart);
+  if (!state.isDefaulted) {
+    state.isDefaulted = true;
+    chart.viewport ??= chart.zoom?.defaultViewport;
+  }
   // By value: an app may hand back a copy or a proxy of what it was given.
-  if (!isSameViewport(chart.viewport, state.seen)) {
+  // What a controlled chart asked for is not a window of the app's own.
+  if (
+    !isSameViewport(chart.viewport, state.seen) &&
+    !(state.asked && isSameViewport(chart.viewport, state.asked))
+  ) {
     state.initial = chart.viewport;
     // A window set by the app cuts off a gesture of the user.
     queueMicrotask(() => applyGestureEnd(chart));

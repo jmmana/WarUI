@@ -95,6 +95,43 @@ export interface WarLineChartZoom {
    * `debounceMs` the end waits until the gesture has been idle that long.
    */
   events?: { debounceMs?: number };
+  /** Gestures and methods only report the window asked for; the app sets `viewport`. */
+  controlled?: boolean;
+  /** The window of the first render, when `viewport` is not set. */
+  defaultViewport?: WarLineChartViewport;
+}
+
+/** Options of one call of the viewport methods. */
+export interface WarLineChartViewportOptions {
+  /** Moves there in 250 ms; at once with reduced motion. */
+  animate?: boolean;
+  /** Says the new range in the live region. */
+  announce?: boolean;
+}
+
+/**
+ * Methods the element gains once the zoom code has loaded, which is when `zoom`
+ * or `viewport` is set and the first render is done.
+ */
+export interface WarLineChartZoomMethods {
+  setViewport(
+    viewport: WarLineChartViewport,
+    options?: WarLineChartViewportOptions,
+  ): void;
+  /** The window shown, in the units of a numeric `viewport`. */
+  getViewport(): { x: [number, number]; y: [number, number] } | undefined;
+  /** More than 1 zooms in, around the middle. */
+  zoomBy(factor: number, options?: WarLineChartViewportOptions): void;
+  /** Categories, or milliseconds on a time axis; positive moves on. */
+  panBy(amount: number, options?: WarLineChartViewportOptions): void;
+  /** Fits a range, or the values of some series. */
+  fitTo(
+    target: {
+      x?: NonNullable<WarLineChartViewport['x']>;
+      series?: readonly string[];
+    },
+    options?: WarLineChartViewportOptions,
+  ): void;
 }
 
 /**

@@ -71,8 +71,10 @@ export function handleGestureChange(
   chart: LineChartHost,
   change: WarLineChartViewportChange,
   isPressed: boolean,
+  show: () => Shown,
 ): void {
   const events = getEvents(chart);
+  events.show = show;
   const { held } = events;
   events.held = held ? { ...change, previous: held.previous } : change;
   if (events.frame === undefined) handleFrame(chart);

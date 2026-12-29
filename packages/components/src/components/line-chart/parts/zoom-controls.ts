@@ -12,6 +12,7 @@ import {
 } from './zoom-drag.js';
 import { applyWheelClick, applyWheelHint, isWheelOpen } from './zoom-gate.js';
 import { applyGestureRemoval } from './zoom-events.js';
+import { applyApi } from './zoom-api.js';
 
 const styles = css`
   .zoom-reset {
@@ -179,6 +180,7 @@ export function applyControls(chart: LineChartHost): void {
   applyWheelHint(chart);
   applyKeyHelp(chart);
   applyDragAffordance(chart);
+  applyApi(chart);
 }
 
 /** Shows the button while the window differs, and while it keeps the focus. */

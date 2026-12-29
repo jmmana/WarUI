@@ -46,6 +46,9 @@ export interface ZoomState {
   hintTimer?: ReturnType<typeof setTimeout>;
   /** No hint before this time. */
   hintAfter?: number;
+  /** The `viewport` a controlled chart asked the app for. */
+  asked?: WarLineChartViewport | undefined;
+  isDefaulted?: boolean;
 }
 
 /** A press on the plot that may pan or draw a band. */
@@ -139,16 +142,17 @@ export function getViewSpan(chart: LineChartHost, axis: ZoomAxis): Span {
 /** The window shown, as events report it. */
 export function getShownWindow(
   chart: LineChartHost,
+  viewport = chart.viewport,
 ): Omit<WarLineChartViewportChange, 'source' | 'previous'> {
   const axis = getZoomState(chart).axis!;
-  const span = getSpan(chart, axis, chart.viewport);
+  const span = getSpan(chart, axis, viewport);
   const [first, last] = getShownRange(axis, span);
   const ends = span.map((share) => getValueAt(axis, share));
   return {
     x: [axis.keys[first] ?? '', axis.keys[last] ?? ''],
     min: Math.min(...ends),
     max: Math.max(...ends),
-    viewport: chart.viewport,
+    viewport,
   };
 }
 
@@ -160,14 +164,19 @@ export function applyViewport(
 ): void {
   const state = getZoomState(chart);
   const previous = chart.viewport;
-  const show = () => getShownWindow(chart);
-  handleGestureStart(chart, source, show);
-  state.seen = viewport;
-  chart.viewport = viewport;
+  const isAsked = !!chart.zoom?.controlled;
+  const show = () => getShownWindow(chart, isAsked ? viewport : chart.viewport);
+  handleGestureStart(chart, source, () => getShownWindow(chart));
+  if (isAsked) state.asked = viewport;
+  else {
+    state.seen = viewport;
+    chart.viewport = viewport;
+  }
   handleGestureChange(
     chart,
     { source, ...show(), viewport, previous },
     !!state.drag?.isMoved && state.drag.mode === 'pan',
+    show,
   );
 }
 
