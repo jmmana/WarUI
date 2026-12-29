@@ -24,6 +24,12 @@ type Violation = import('./rule-types.js').CalendarLinkViolation;
 type Validity = import('./rule-types.js').CalendarDragValidity;
 const wait = (): Promise<unknown> => new Promise((done) => setTimeout(done, 60));
 
+/** The shading is done in slices of a frame: wait for the last one. */
+const waitForShading = (): Promise<void> => {
+  const { rules } = calendar as unknown as { rules: { guard: { feedback: { shading: number } } } };
+  return vi.waitFor(() => expect(rules.guard.feedback.shading).toBe(0), { timeout: 5000 });
+};
+
 /** The rules are downloaded on demand: wait for them when the options ask, then for the layout they follow. */
 async function waitForRules(): Promise<void> {
   const { rules } = calendar as unknown as { rules: { isAsked(): boolean; guard?: unknown } };
@@ -135,6 +141,7 @@ describe('live feedback', () => {
   it('shades exactly the slots the drop refuses and clears them', async () => {
     const { minutes } = await start({ ...linked, dragFeedback: { shadeInvalid: true } });
     await minutes(-30);
+    await waitForShading();
     const bad = shaded();
     expect(bad).toContain(9 * 60 + 30);
     expect(bad).not.toContain(10 * 60);
@@ -168,7 +175,7 @@ describe('live feedback', () => {
     const cell = host.querySelector<HTMLElement>('.war-calendar__slot[data-date="2025-03-12"][data-minutes="480"]')!;
     pointer(cell, 'pointerdown', 10, 10);
     pointer(cell, 'pointermove', 10, 40);
-    await wait();
+    await waitForShading();
     expect(shaded()).toEqual([12 * 60, 12 * 60 + 30]);
     pointer(document, 'pointerup', 10, 40);
     expect(shaded()).toEqual([]);
