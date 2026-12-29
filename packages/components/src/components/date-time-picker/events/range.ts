@@ -36,11 +36,13 @@ export function emitRange(ctx: PickerEvents, range: Range, reason: WarDateTimeRe
   const previous = { start: state.start, end: state.end };
   state.start = start;
   state.end = end;
+  // The start typed beside an end that stays.
+  if (start && end && !previous.start && previous.end === end) emitPhase(ctx, 'start-selected', start, end, reason);
   if (start && end) {
     // The second pick was before the first: the two ends changed places.
     if (previous.start && !previous.end && end === previous.start && start !== end)
       emitPhase(ctx, 'swapped', start, end, reason);
-    emitPhase(ctx, 'end-selected', start, end, reason);
+    if (previous.start || previous.end !== end) emitPhase(ctx, 'end-selected', start, end, reason);
     const known = ctx.lastValue as Range;
     emitChange(ctx, { value: { start, end }, previousValue: known?.start && known.end ? known : null }, 'range-complete');
   } else if (start) emitPhase(ctx, 'start-selected', start, end, reason);
