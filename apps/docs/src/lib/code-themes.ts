@@ -14,6 +14,12 @@ export function dropPaintedTokens(theme: ThemeRegistration): ThemeRegistration {
   };
 }
 
+/** Both themes are built from one template: the same rules, other colours. */
+export const CODE_THEMES = {
+  light: dropPaintedTokens(light),
+  dark: dropPaintedTokens(dark),
+};
+
 const KEYWORDS = [
   'keyword',
   'storage',
@@ -21,22 +27,47 @@ const KEYWORDS = [
   'keyword.operator.expression',
 ];
 
-/** High contrast: one colour, and bold is the only mark of a keyword. */
-const mono: ThemeRegistration = {
-  name: 'docs-mono',
+/** The colour that stands for rule `at` while the code is read. */
+const createMarker = (at: number): string =>
+  `#${at.toString(16).padStart(6, '0')}`;
+
+const rules = CODE_THEMES.light.tokenColors ?? [];
+
+/**
+ * The theme the code is read with, once for both schemes: every rule paints a
+ * marker, and keywords are bold, which high contrast shows (A04-F04).
+ */
+export const INDEX_THEME: ThemeRegistration = {
+  name: 'docs-index',
   type: 'light',
   colors: {
-    'editor.foreground': '#000000',
+    'editor.foreground': createMarker(0),
     'editor.background': '#ffffff',
   },
   tokenColors: [
+    ...rules.map((rule, at) => ({
+      scope: rule.scope,
+      settings: rule.settings.foreground
+        ? { foreground: createMarker(at + 1) }
+        : {},
+    })),
     { scope: KEYWORDS, settings: { fontStyle: 'bold' } },
     { scope: ['keyword.operator'], settings: { fontStyle: '' } },
   ],
 };
 
-export const CODE_THEMES = {
-  light: dropPaintedTokens(light),
-  dark: dropPaintedTokens(dark),
-  mono,
-};
+/** The light and dark colour behind each marker. */
+export const MARKER_COLORS: ReadonlyMap<string, readonly [string, string]> =
+  new Map(
+    [undefined, ...rules].map((rule, at) => [
+      createMarker(at),
+      (['light', 'dark'] as const).map((name) => {
+        const theme = CODE_THEMES[name];
+        const own = at ? theme.tokenColors?.[at - 1] : undefined;
+        return (
+          (rule && own?.settings.foreground) ||
+          theme.colors!['editor.foreground']!
+        );
+      }) as [string, string],
+    ]),
+  );

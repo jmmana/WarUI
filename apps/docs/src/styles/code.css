@@ -282,6 +282,13 @@ html:not(.js) .v2 .code-frame.folded pre.astro-code {
   border-color: var(--p-accent);
   color: var(--p-accent);
 }
+/* Room for "Copied" from the start, so the button keeps its width. */
+@media (min-width: 1024px) {
+  .v2 .docs-tabs__action[data-copy-v2] span {
+    display: inline-block;
+    min-inline-size: 4.2em;
+  }
+}
 /* The segmented control needs room beside the tabs; a select takes its place. */
 @media (max-width: 1023px) {
   .v2 .docs-framework {

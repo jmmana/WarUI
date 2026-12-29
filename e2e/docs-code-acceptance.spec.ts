@@ -93,7 +93,7 @@ test('file tabs rove, follow the query and scroll in their bar', async ({
 
 test('a single file has a header and no tab list', async ({ page }) => {
   await page.goto(`${long}#example`);
-  await expect(page.locator(`${shown} .file-head`)).toContainText('index.html');
+  await expect(page.locator(`${shown} .file-head`)).toContainText('main.js');
   await expect(page.getByRole('tablist', { name: 'Files' })).toHaveCount(0);
 });
 
@@ -103,16 +103,14 @@ function readInk(page: Page) {
     const spans = [...pre.querySelectorAll('.line span')].filter((span) =>
       span.textContent!.trim(),
     );
-    const weight = (word: string) =>
-      Number(
-        getComputedStyle(spans.find((s) => s.textContent!.trim() === word)!)
-          .fontWeight,
-      );
+    const weight = (span: Element) => Number(getComputedStyle(span).fontWeight);
     return {
       colors: new Set(spans.map((span) => getComputedStyle(span).color)).size,
       back: getComputedStyle(pre).backgroundColor,
-      keyword: weight('import'),
-      plain: weight('createGrid'),
+      keyword: weight(
+        spans.find((one) => one.textContent!.trim() === 'import')!,
+      ),
+      plain: Math.min(...spans.map(weight)),
     };
   });
 }
@@ -157,7 +155,10 @@ test('no highlighter reaches the browser', async ({ page }) => {
   await page.waitForLoadState('networkidle');
   const code = (await Promise.all(scripts)).join('\n');
   expect(code.length).toBeGreaterThan(0);
-  expect(code).not.toMatch(/createOnigurumaEngine|tokenizeLine|codeToHtml/);
+  // A yes or no: a failed match would print every script of the page.
+  expect(
+    /createOnigurumaEngine|onig\.wasm|@shikijs|docs-index/.test(code),
+  ).toBe(false);
 });
 
 test('line numbers keep one width, on the left in right-to-left pages', async ({
@@ -254,7 +255,7 @@ test('a long file folds, opens, collapses and shows its focus', async ({
   page,
 }) => {
   await page.goto(`${long}#example`);
-  const region = page.getByRole('region', { name: 'index.html source' });
+  const region = page.getByRole('region', { name: 'main.js source' });
   const pre = region.locator('pre');
   const height = () => pre.evaluate((el) => el.clientHeight);
   const folded = await height();

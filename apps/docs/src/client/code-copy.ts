@@ -59,8 +59,6 @@ export function wireCopy(box: HTMLElement, viewer: HTMLElement): void {
       (copied) => {
         const label = button.querySelector('span');
         if (!copied || !label) return;
-        // The width is kept, so the longer word moves nothing.
-        button.style.minInlineSize = `${button.offsetWidth}px`;
         label.textContent = 'Copied';
         clearTimeout(timer);
         timer = window.setTimeout(() => (label.textContent = 'Copy'), 2000);

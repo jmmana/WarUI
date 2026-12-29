@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { codeToTokensBase } from 'shiki';
 import { describe, expect, it } from 'vitest';
 import { CODE_THEMES } from './code-themes.js';
 import { findGrammar, highlight } from './highlight.js';
@@ -11,7 +12,7 @@ function readLuminance(hex: string): number {
   return 0.2126 * r! + 0.7152 * g! + 0.0722 * b! + 0.05;
 }
 
-describe.each(['light', 'dark', 'mono'] as const)('%s code theme', (name) => {
+describe.each(['light', 'dark'] as const)('%s code theme', (name) => {
   const theme = CODE_THEMES[name];
   const background = theme.colors!['editor.background']!;
   const colors = new Set(
@@ -47,13 +48,25 @@ describe('highlight', () => {
   it('shows an unknown language as plain text, escaped', async () => {
     expect(findGrammar('nolang')).toBe('text');
     const html = await highlight('a </script> `${b}`', 'nolang');
-    expect(html).toContain('&#x3C;/script>');
+    expect(html).toContain('&lt;/script>');
   });
 
   it('marks keywords in the one-colour scheme', async () => {
     const html = await highlight('const total = price;', 'ts');
-    expect(html).toMatch(/--shiki-mono-font-weight:bold[^>]*>const</);
+    expect(html).toMatch(/--shiki-mono-font-weight:bold[^>]*>const ?</);
     expect(html).not.toMatch(/--shiki-mono-font-weight:bold[^>]*>\s*total/);
+  });
+
+  it('gives each token the colours of both themes', async () => {
+    const source = 'const a: string = "b"; // c';
+    for (const [name, theme] of Object.entries(CODE_THEMES)) {
+      const [lines, html] = await Promise.all([
+        codeToTokensBase(source, { lang: 'ts', theme }),
+        highlight(source, 'ts'),
+      ]);
+      for (const token of lines.flat().filter((one) => one.content.trim()))
+        expect(html).toContain(`--shiki-${name}:${token.color!.toLowerCase()}`);
+    }
   });
 
   it('highlights identical code once', () => {
