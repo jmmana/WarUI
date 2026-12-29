@@ -49,7 +49,8 @@ export function parseBlocks(
     for (const parse of BLOCK_PARSERS) {
       const next = parse(lines, base, doc, out, i, n, line);
       if (next !== null) {
-        i = next;
+        // No block may leave the cursor where it was: that would never end.
+        i = Math.max(next, i + 1);
         break;
       }
     }
