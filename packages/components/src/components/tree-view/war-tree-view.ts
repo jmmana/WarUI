@@ -13,11 +13,7 @@ import { WarElement } from '../../base/war-element.js';
 import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
 import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 import type { TreeViewRow } from './tree-view-data.js';
-import type {
-  ChecksFeature,
-  MoveFeature,
-  VirtualModule,
-} from './tree-view-host.js';
+import type { MoveFeature, VirtualModule } from './tree-view-host.js';
 import { TreeViewEditing } from './tree-view-editing.js';
 import { getCurrentKey, renderNodeRow } from './tree-view-rows.js';
 import { treeViewFeatures } from './tree-view-features.js';
@@ -28,23 +24,22 @@ registerMessages('treeView', 'en', en);
 export type * from './tree-view-types.js';
 export type * from './tree-view-edit-types.js';
 
-/** Rows drawn while the virtual renderer is on its way. */
-const PLAIN_ROWS = 500;
+const PLAIN_ROWS = 500; // Drawn while the virtual renderer is on its way.
 
 /**
- * A tree of nodes that open and close, following the WAI-ARIA tree pattern,
- * with selection, checkboxes, lazy loading, filtering, virtual rendering and
- * moving nodes, by dragging or by taps (`move-mode`), and renaming them in
- * place (`editable`). Data is `items` (nested, or flat with `parent-field`) or a
- * nested list in the light DOM. Slots `icon-{key}` and `label-{key}` replace
- * the icon or the label of one node. Spanish texts:
- * `@warlockcode/warui/locales/es`.
+ * A WAI-ARIA tree with selection, checkboxes, lazy loading, filtering, virtual
+ * rendering, moving (`move-mode`) and renaming (`editable`). Data is `items`
+ * (nested, or flat with `parent-field`) or a nested list in the light DOM.
+ * Slots `icon-{key}` and `label-{key}` replace one icon or label. Spanish
+ * texts: `@warlockcode/warui/locales/es`.
  * @tag war-tree-view
  *
  * @csspart tree - The `tree` and scroll container.
  * @csspart node - One row (also `selected`, `disabled`).
  * @csspart expander - Arrow that opens and closes.
- * @csspart checkbox - Check box of a node.
+ * @csspart checkbox - Check box of a node (also `checkbox-space`, without one).
+ * @csspart checked-count - Checked descendants (`checked-count`).
+ * @csspart check-reason - Why a check is locked, for screen readers.
  * @csspart icon - Icon of a node.
  * @csspart label - Label (also `link`).
  * @csspart match - Matched text while filtering.
@@ -68,6 +63,7 @@ const PLAIN_ROWS = 500;
  * @cssprop --war-tree-view-hover - Background of the hovered row.
  * @cssprop --war-tree-view-selected - Background of a selected row.
  * @cssprop --war-tree-view-match - Background of matched text.
+ * @cssprop --war-tree-view-mixed-mark - Mark of a mixed box.
  * @fires {CustomEvent<WarTreeExpandedDetail>} war-expanded-change - Cancelable; a node is about to open or close.
  * @fires {CustomEvent<WarTreeSelectionDetail>} war-selection-change - The user changed the selection.
  * @fires {CustomEvent<WarTreeCheckDetail>} war-check-change - The user changed the checks.
@@ -121,8 +117,8 @@ export class WarTreeView extends TreeViewEditing {
       void this.need('markup');
   }
 
+  // A parser may connect the element before it has read the list inside.
   override firstUpdated(): void {
-    // A parser may connect the element before it has read the list inside.
     this.#handleMarkup();
   }
 
@@ -177,7 +173,7 @@ export class WarTreeView extends TreeViewEditing {
 
   formResetCallback(): void {
     this.ownSelection = new Set(this.defaultSelectedKeys?.map(String));
-    getFeatureController<ChecksFeature>(this, 'checkboxes')?.reset();
+    this.getChecks()?.reset();
     this.requestUpdate();
   }
 
@@ -187,10 +183,10 @@ export class WarTreeView extends TreeViewEditing {
   }
 
   #syncForm(): void {
-    // Reading every checked key costs time: only for a tree that is in a form.
+    // Reading every key costs time: only for a tree in a form.
     if (!this.name && !this.required && !this.#hasFormValue) return;
     this.#hasFormValue = !!this.name || this.required;
-    const checks = getFeatureController<ChecksFeature>(this, 'checkboxes');
+    const checks = this.getChecks();
     const keys = this.checkboxes
       ? (checks?.checkedKeys() ?? [])
       : [...this.selection];
@@ -230,7 +226,11 @@ export class WarTreeView extends TreeViewEditing {
         rows.findIndex((row) => row.key === current),
         draw,
       );
-    return repeat(rows.slice(0, PLAIN_ROWS), (row) => row.key, draw);
+    const shown = rows.slice(0, PLAIN_ROWS);
+    return (
+      (this.checkboxes && this.getChecks()?.renderGroups(shown, draw)) ||
+      repeat(shown, (row) => row.key, draw)
+    );
   }
 
   #handleRetry(): void {
@@ -273,7 +273,9 @@ export class WarTreeView extends TreeViewEditing {
           rows.length ? this.label || this.message('treeView.label') : nothing
         }
         aria-multiselectable=${
-          rows.length && (this.selectionMode === 'multiple' || this.checkboxes)
+          rows.length &&
+          (this.selectionMode === 'multiple' ||
+            (this.checkboxes && this.checkMode !== 'radio'))
             ? 'true'
             : nothing
         }

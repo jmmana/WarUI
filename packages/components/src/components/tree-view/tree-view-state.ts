@@ -14,6 +14,7 @@ import type { WarTreeItem } from './tree-view-types.js';
 export class TreeViewState extends TreeViewEditProperties {
   /** @internal */
   readonly data = new TreeViewData({
+    isNodeDisabled: (item) => this.isNodeDisabled?.(item) === true,
     changed: () => this.requestUpdate(),
     loaded: (key, count) => this.childrenArrived(key, count),
     failed: (key, error) => {
@@ -222,14 +223,5 @@ export class TreeViewState extends TreeViewEditProperties {
   clearSelection(): void {
     this.anchorKey = undefined;
     this.commitSelection([]);
-  }
-
-  /** The keys of the checked nodes (with `checkboxes`). */
-  async getCheckedKeys(): Promise<string[]> {
-    if (!(await this.need('checkboxes'))) return [];
-    return getFeatureController<ChecksFeature>(
-      this,
-      'checkboxes',
-    )!.checkedKeys();
   }
 }

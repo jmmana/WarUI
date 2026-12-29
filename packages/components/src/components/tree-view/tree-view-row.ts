@@ -1,7 +1,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { safeHref } from '../card/card-interaction.js';
 import type { TreeViewRow } from './tree-view-data.js';
-import type { RowEdit } from './tree-view-host.js';
+import type { RowCheck, RowEdit } from './tree-view-host.js';
 import type { WarTreeRenderer } from './tree-view-types.js';
 
 /** Everything one row shows. */
@@ -19,6 +19,8 @@ export interface RowView {
   selected: boolean | undefined;
   checked: boolean | 'mixed' | undefined;
   disabled: boolean;
+  /** Present once the code of the checks is here. */
+  check: RowCheck | undefined;
   draggable: boolean;
   folderIcons: boolean;
   render: WarTreeRenderer | undefined;
@@ -54,8 +56,11 @@ export function renderRow(view: RowView): TemplateResult {
     tabindex=${view.tabbable ? '0' : '-1'}
     style="--war-tree-level:${row.level - 1}"
     draggable=${view.draggable && !edit?.editor ? 'true' : nothing}
-    aria-readonly=${edit?.isReadOnly ? 'true' : nothing}
-    aria-describedby=${edit?.describedBy ?? nothing}
+    aria-readonly=${edit?.isReadOnly || view.check?.isLocked ? 'true' : nothing}
+    aria-describedby=${
+      [edit?.describedBy, view.check?.describedBy].filter(Boolean).join(' ') ||
+      nothing
+    }
     data-readonly=${edit?.readOnlyStyle ?? nothing}
     aria-level=${row.level}
     aria-setsize=${row.setsize}
@@ -69,16 +74,8 @@ export function renderRow(view: RowView): TemplateResult {
     <span part="expander" class=${loading ? 'busy' : ''} aria-hidden="true"
       >${row.expandable && !loading ? chevron : nothing}</span
     >
-    ${
-      checked === undefined
-        ? nothing
-        : html`<span
-            part="checkbox"
-            data-state=${String(checked)}
-            aria-hidden="true"
-          ></span>`
-    }
-    ${renderIcon(view)} ${edit?.editor ?? renderLabel(view)} ${edit?.marks}
+    ${view.check ? view.check.box : renderBox(checked)} ${renderIcon(view)}
+    ${edit?.editor ?? renderLabel(view)} ${edit?.marks} ${view.check?.extra}
     ${loading ? html`<span part="status">${view.text('treeView.loading')}</span>` : nothing}
     ${
       row.node.loadState === 'error' && row.expanded
@@ -91,6 +88,16 @@ export function renderRow(view: RowView): TemplateResult {
         : nothing
     }
   </div>`;
+}
+
+function renderBox(checked: RowView['checked']) {
+  return checked === undefined
+    ? nothing
+    : html`<span
+        part="checkbox"
+        data-state=${String(checked)}
+        aria-hidden="true"
+      ></span>`;
 }
 
 function renderIcon(view: RowView): TemplateResult {

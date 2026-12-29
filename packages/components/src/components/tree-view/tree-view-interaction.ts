@@ -1,22 +1,22 @@
-import { getFeatureController } from '../../base/features.js';
 import type { TreeViewRow } from './tree-view-data.js';
-import type { ChecksFeature } from './tree-view-host.js';
 import { TreeKeyboard } from './tree-view-keyboard.js';
-import { TreeViewState } from './tree-view-state.js';
+import { TreeViewChecking } from './tree-view-checking.js';
 
 /** What the pointer and the keyboard do on the rows. */
-export class TreeViewInteraction extends TreeViewState {
+export class TreeViewInteraction extends TreeViewChecking {
   readonly #keyboard = new TreeKeyboard({
     rows: () => this.visibleRows(),
     isRtl: () => this.direction === 'rtl',
     labelOf: (row) => this.data.label(row.node),
     pageSize: () => this.#getPageSize(),
     focusKey: (key) => this.focusKey(key),
-    toggle: (row, open) => this.setOpen(row.key, open),
+    toggle: (row, open) => this.#toggleOpen(row, open),
+    canFocus: (row) => this.canFocus(row),
+    checkKey: (row) => this.#getCheckKey(row),
     retry: (row) => void this.data.model.retryNodeLoad(row.key),
     select: (key, gesture) => this.select(key, gesture),
     selectAll: () => this.selectAll(),
-    press: (row) => this.#handlePress(row),
+    press: (row, isAlone) => void this.#toggleCheck(row.key, isAlone),
     activate: (row, event) => this.#handleActivate(row, event),
     isMultiple: () => this.selectionMode === 'multiple',
     startRange: (key) => {
@@ -24,6 +24,16 @@ export class TreeViewInteraction extends TreeViewState {
         this.anchorKey = key;
     },
   });
+
+  /** @internal Whether the keys and the pointer can land on a row. */
+  canFocus(row: TreeViewRow): boolean {
+    return this.focusableWhenDisabled || !this.data.isDisabled(row.node);
+  }
+
+  /** A disabled node is not opened or closed by the user. */
+  #toggleOpen(row: TreeViewRow, open: boolean): void {
+    if (!this.data.isDisabled(row.node)) this.setOpen(row.key, open);
+  }
 
   #getPageSize(): number {
     const tree = this.renderRoot.querySelector<HTMLElement>('[part="tree"]');
@@ -41,19 +51,18 @@ export class TreeViewInteraction extends TreeViewState {
     );
   }
 
-  /** Space: the check box when there is one, otherwise the selection. */
-  #handlePress(row: TreeViewRow): void {
-    if (this.checkboxes) void this.#toggleCheck(row.key);
-    else this.select(row.key, { toggle: true });
+  #getCheckKey(row: TreeViewRow) {
+    const item = this.data.item(row.node);
+    const hasBox =
+      this.checkboxes &&
+      item.checkable !== false &&
+      this.isNodeCheckable?.(item) !== false;
+    return hasBox ? this.keyboardCheckKey : undefined;
   }
 
-  async #toggleCheck(key: string): Promise<void> {
-    const node = this.data.model.getNode(key);
-    if (this.disabled || !node || this.data.isDisabled(node)) return;
-    const loaded = () =>
-      getFeatureController<ChecksFeature>(this, 'checkboxes');
-    // Once the code is here the check changes at once; before, it waits for it.
-    if (loaded() || (await this.need('checkboxes'))) loaded()!.toggle(key);
+  async #toggleCheck(key: string, isAlone?: boolean): Promise<void> {
+    if (this.getChecks() || (await this.need('checkboxes')))
+      this.getChecks()!.toggle(key, isAlone);
   }
 
   /** Enter on a node: says so, then follows its link or opens and selects it. */
@@ -87,9 +96,10 @@ export class TreeViewInteraction extends TreeViewState {
       void this.data.model.retryNodeLoad(row.key);
       return this.focusKey(row.key);
     }
+    if (!this.canFocus(row)) return;
     this.focusKey(row.key);
     if (target.closest('[part="expander"]') && row.expandable)
-      return this.setOpen(row.key, !row.expanded);
+      return this.#toggleOpen(row, !row.expanded);
     if (target.closest('[part="checkbox"]'))
       return void this.#toggleCheck(row.key);
     this.select(row.key, {
@@ -98,7 +108,7 @@ export class TreeViewInteraction extends TreeViewState {
     });
     this.#handleActivate(row, event);
     if (this.expandOnClick && row.expandable)
-      this.setOpen(row.key, !row.expanded);
+      this.#toggleOpen(row, !row.expanded);
   };
 
   protected readonly handleDoubleClick = (event: MouseEvent): void => {
@@ -107,7 +117,7 @@ export class TreeViewInteraction extends TreeViewState {
       '[part="expander"], [part="checkbox"], [part="retry"], a',
     );
     if (row?.expandable && !control && !this.expandOnClick)
-      this.setOpen(row.key, !row.expanded);
+      this.#toggleOpen(row, !row.expanded);
   };
 
   protected readonly handleKeydown = (event: KeyboardEvent): void => {

@@ -12,13 +12,35 @@ export interface WarTreeItem {
   href?: string;
   target?: string;
   disabled?: boolean;
+  /** `false`: the node has no check box. */
+  checkable?: boolean;
+  /** Locks the check box, checked or not. */
+  checkDisabled?: boolean;
+  /** Why it is locked. */
+  checkDisabledReason?: string;
+  /** Starts checked. */
+  checked?: boolean;
   /** Starts expanded (uncontrolled trees). */
   expanded?: boolean;
   [field: string]: unknown;
 }
 
 export type WarTreeSelectionMode = 'none' | 'single' | 'multiple';
-export type WarTreeCheckMode = 'cascade' | 'independent';
+/**
+ * `cascade` goes down and up, `down` only down, `independent` not at all and
+ * `radio` keeps one choice among siblings.
+ */
+export type WarTreeCheckMode = 'cascade' | 'independent' | 'down' | 'radio';
+/** Which checked nodes are reported: all, the highest ones or the leaves. */
+export type WarTreeCheckStrategy = 'all' | 'parent' | 'child';
+export type WarTreeCheckKey = 'space' | 'enter' | 'both';
+
+export interface WarTreeCheckOptions {
+  /** `false` changes only the nodes named. */
+  cascade?: boolean;
+  /** Changes disabled and locked nodes too. */
+  force?: boolean;
+}
 
 /** Loads the children of a node when it is first expanded. */
 export type WarTreeLoader = (
@@ -70,8 +92,17 @@ export interface WarTreeSelectionDetail {
 }
 
 export interface WarTreeCheckDetail {
+  /** The keys as `checkStrategy` reports them. */
   checkedKeys: string[];
   mixedKeys: string[];
+  indeterminateKeys: string[];
+  /** Checked nodes whose children are not loaded. */
+  pendingKeys: string[];
+  /** The node that was toggled, when it was one. */
+  key: string | undefined;
+  item: WarTreeItem | undefined;
+  action: 'check' | 'uncheck' | 'invert';
+  source: 'user' | 'api';
 }
 
 export interface WarTreeActivateDetail {

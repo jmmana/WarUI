@@ -2,7 +2,12 @@
 import type { WarFeatureController } from '../../base/features.js';
 import type { TreeViewData, TreeViewRow } from './tree-view-data.js';
 import type { WarTreeNodeEditState } from './tree-view-edit-types.js';
-import type { WarTreeMovePlace } from './tree-view-types.js';
+import type {
+  WarTreeCheckOptions,
+  WarTreeCheckStrategy,
+  WarTreeItem,
+  WarTreeMovePlace,
+} from './tree-view-types.js';
 import type { WarTreeView } from './war-tree-view.js';
 
 export interface FilterFeature extends WarFeatureController {
@@ -14,12 +19,37 @@ export interface FilterFeature extends WarFeatureController {
 }
 
 export interface ChecksFeature extends WarFeatureController {
-  state(key: string): boolean | 'mixed';
-  toggle(key: string): void;
-  checkedKeys(): string[];
+  getRowCheck(row: TreeViewRow): RowCheck;
+  /** Named groups of radios; undefined outside radio mode. */
+  renderGroups(
+    rows: readonly TreeViewRow[],
+    render: (row: TreeViewRow) => unknown,
+  ): unknown;
+  toggle(key: string, isAlone?: boolean): void;
+  checkedKeys(strategy?: WarTreeCheckStrategy): string[];
+  getCheckedNodes(strategy?: WarTreeCheckStrategy): WarTreeItem[];
+  getIndeterminateKeys(): string[];
+  getPendingKeys(): string[];
+  setChecked(
+    keys: string | readonly string[],
+    checked: boolean,
+    options?: WarTreeCheckOptions,
+  ): string[];
+  toggleChecked(key: string, options?: WarTreeCheckOptions): string[];
+  setAll(checked: boolean, options?: WarTreeCheckOptions): string[];
+  setInverted(options?: WarTreeCheckOptions): string[];
   /** Gives newly loaded children the check of their parent. */
   loaded(key: string): void;
   reset(): void;
+}
+
+/** What a row shows of its check. */
+export interface RowCheck {
+  checked: boolean | 'mixed' | undefined;
+  isLocked: boolean;
+  describedBy: string | undefined;
+  box: unknown;
+  extra: unknown;
 }
 
 export interface MoveFeature extends WarFeatureController {

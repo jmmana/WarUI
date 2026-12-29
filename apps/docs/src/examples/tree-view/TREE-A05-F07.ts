@@ -1,3 +1,4 @@
+import { choice } from '../../lib/element-example.js';
 import type { Example } from '../../lib/examples.js';
 import {
   renderTreeView,
@@ -14,21 +15,24 @@ const example: Example = {
   element: 'war-tree-view',
   status: 'stable',
   controls: [
-    {
-      name: 'independent',
-      label: 'Independent checks',
-      type: 'checkbox',
-      default: false,
-    },
+    choice('cascade', 'checkMode', 'cascade', [
+      'cascade',
+      'down',
+      'independent',
+    ]),
   ],
   sources: treeViewSources(' checkboxes'),
   async render(target, values) {
-    await renderTreeView(target, {
+    const tree = await renderTreeView(target, {
       checkboxes: true,
-      checkMode: values.independent ? 'independent' : 'cascade',
+      checkMode: values.cascade as 'cascade',
       defaultCheckedKeys: ['button'],
       defaultExpandedKeys: ['src', 'components', 'docs'],
     });
+    const button = target.ownerDocument.createElement('button');
+    Object.assign(button, { type: 'button', textContent: 'Expand all' });
+    button.addEventListener('click', () => tree.expandAll());
+    target.prepend(button);
   },
 };
 

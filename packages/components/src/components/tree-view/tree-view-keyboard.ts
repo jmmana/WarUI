@@ -12,8 +12,11 @@ export interface TreeKeyboardHost {
   retry(row: TreeViewRow): void;
   select(key: string, gesture: SelectGesture): void;
   selectAll(): void;
-  /** Space: checks when there are checkboxes, otherwise selects. */
-  press(row: TreeViewRow): void;
+  /** Toggles the check of a row. */
+  press(row: TreeViewRow, isAlone?: boolean): void;
+  canFocus(row: TreeViewRow): boolean;
+  /** The key that checks this row; undefined when it has no check box. */
+  checkKey(row: TreeViewRow): 'space' | 'enter' | 'both' | undefined;
   activate(row: TreeViewRow, event: KeyboardEvent): void;
   isMultiple(): boolean;
   /** A Shift movement starts here unless a range is already under way. */
@@ -32,11 +35,22 @@ export class TreeKeyboard {
   /** Handles a key pressed on the row at `key`. */
   handle(event: KeyboardEvent, key: string): void {
     if (event.defaultPrevented || event.isComposing || event.altKey) return;
-    const rows = this.host.rows();
+    const rows = this.host
+      .rows()
+      .filter((row) => row.key === key || this.host.canFocus(row));
     const index = rows.findIndex((row) => row.key === key);
     const row = rows[index];
     if (!row) return;
     const command = event.ctrlKey || event.metaKey;
+    // A space typed in the middle of a search belongs to the search.
+    const isTyping =
+      event.key === ' ' &&
+      !!this.#typed &&
+      Date.now() - this.#typedAt <= TYPEAHEAD_MS;
+    if (isTyping || this.#handleCheck(event, row)) {
+      if (isTyping) this.#handleTypeahead(event, rows, index);
+      return event.preventDefault();
+    }
     if (
       this.#handleMovement(event, rows, index) ||
       (!command && this.#handleAction(event, rows, row)) ||
@@ -44,6 +58,18 @@ export class TreeKeyboard {
       (!command && this.#handleTypeahead(event, rows, index))
     )
       event.preventDefault();
+  }
+
+  /** The check key; Ctrl or Cmd leaves the descendants as they are. */
+  #handleCheck(event: KeyboardEvent, row: TreeViewRow): boolean {
+    const wanted = this.host.checkKey(row);
+    if (!wanted || (event.shiftKey && this.host.isMultiple())) return false;
+    const name = event.key === ' ' ? 'space' : event.key.toLowerCase();
+    if (name !== wanted && !(wanted === 'both' && /^(space|enter)$/.test(name)))
+      return false;
+    // A held key must not flicker the box.
+    if (!event.repeat) this.host.press(row, event.ctrlKey || event.metaKey);
+    return true;
   }
 
   /** Up, Down, Home, End and the page keys, with Shift extending the selection. */
@@ -85,7 +111,7 @@ export class TreeKeyboard {
     else if (event.key === ' ') {
       if (event.shiftKey && this.host.isMultiple())
         this.host.select(row.key, { range: true });
-      else this.host.press(row);
+      else this.host.select(row.key, { toggle: true });
     } else if (event.key === '*') {
       for (const other of rows)
         if (other.node.parent === row.node.parent && other.expandable)
@@ -127,7 +153,8 @@ export class TreeKeyboard {
     rows: readonly TreeViewRow[],
     index: number,
   ): boolean {
-    if (event.key.length !== 1 || event.key === ' ') return false;
+    if (event.key.length !== 1) return false;
+    if (event.key === ' ' && !this.#typed) return false;
     const now = Date.now();
     this.#typed =
       now - this.#typedAt > TYPEAHEAD_MS ? event.key : this.#typed + event.key;
