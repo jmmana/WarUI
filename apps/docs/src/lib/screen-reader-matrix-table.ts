@@ -125,7 +125,7 @@ export function createMatrixTable(
     const select = createNode(
       doc,
       'select',
-      { name: column },
+      { name: column, style: 'max-inline-size:100%' },
       createNode(doc, 'option', { value: '' }, 'All'),
       ...values.map((value) => createNode(doc, 'option', { value }, value)),
     );
@@ -134,7 +134,13 @@ export function createMatrixTable(
       draw();
     });
     const label = `Filter by ${matrixColumns[column].label.toLowerCase()} `;
-    return createNode(doc, 'label', {}, label, select);
+    return createNode(
+      doc,
+      'label',
+      { style: 'min-inline-size:0;max-inline-size:100%' },
+      label,
+      select,
+    );
   });
   const table = createNode(
     doc,
