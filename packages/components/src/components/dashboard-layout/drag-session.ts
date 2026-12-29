@@ -5,6 +5,7 @@ import type {
 } from './dashboard-layout-types.js';
 import {
   moveLayoutItem,
+  nearestPosition,
   resizeLayoutItem,
 } from '@warlockcode/warui-core/dashboard/collision-modes';
 import { constrainSize } from '@warlockcode/warui-core/dashboard/layout-normalize';
@@ -16,6 +17,8 @@ export type DragHost = Omit<
   'send' | 'speak' | 'text'
 > & {
   locked: boolean;
+  /** Set by the editing rules: a drop on a static panel goes around it. */
+  nearestFree?: boolean;
   send: (name: string, detail: unknown) => boolean;
   speak: (message: string) => void;
   text: (key: string, values: Record<string, string | number>) => string;
@@ -34,7 +37,7 @@ export function createDrag(
   y = 0,
 ): boolean {
   if (mode === 'move' ? !host.canDrag(item) : !host.canResize(item)) {
-    if (host.editable && (item.locked || item.static || host.locked))
+    if (host.editable && !host.view.stacked)
       host.speak(host.text('dashLocked', { title: item.title ?? item.id }));
     return false;
   }
@@ -59,6 +62,24 @@ export function createDrag(
   return true;
 }
 
+/** The layout with the dragged panel at the cell, or around the static panel that is there. */
+function getMoveResult(
+  host: DragHost,
+  drag: NonNullable<DragHost['drag']>,
+  x: number,
+  y: number,
+): ReturnType<typeof moveLayoutItem> {
+  const { items, columns } = host.view;
+  const cfg = host.config(columns);
+  const { w, h } = drag.origin;
+  const at = Math.min(Math.max(x, 0), columns - w);
+  const rect = { x: at, y: Math.max(0, y), w, h };
+  const result = moveLayoutItem(items, cfg, drag.id, rect.x, rect.y);
+  if (!result.rejected || !host.nearestFree) return result;
+  const free = nearestPosition(items, drag.id, rect, cfg);
+  return free ? moveLayoutItem(items, cfg, drag.id, free.x, free.y) : result;
+}
+
 /** Previews the dragged panel at the given cell and size. */
 export function updateDrag(
   host: DragHost,
@@ -74,8 +95,7 @@ export function updateDrag(
   const origin = host.withConstraints(drag.origin, view.bp.name);
   let result;
   if (drag.mode === 'move') {
-    const cx = Math.min(Math.max(x, 0), view.columns - drag.origin.w);
-    result = moveLayoutItem(view.items, cfg, drag.id, cx, Math.max(0, y));
+    result = getMoveResult(host, drag, x, y);
   } else {
     const fit = constrainSize(origin, w, h, view.columns);
     result = resizeLayoutItem(

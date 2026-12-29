@@ -1,0 +1,88 @@
+# Edit mode of war-dashboard-layout
+
+## Modes
+
+`view` is the default: no resize handle is rendered, grips are not shown, headers keep the default cursor, `touch-action` is not restricted and text can be selected. `edit` (the `editable` attribute or `setMode('edit')`) adds the grip and the resize handles to every panel that may move or resize. Printing shows the panels as they are on screen.
+
+`setMode` returns false when a `war-before-mode-change` listener cancels. `war-edit-mode-change` carries `editable`. Anything but `edit` means `view`; in development an unknown value is warned about once the dashboard has been editable.
+
+A move or resize in progress is cancelled when the mode or a lock takes it away.
+
+## Keyboard
+
+| Keys | On a focused panel |
+| --- | --- |
+| Arrows, Home, End | move the focus between panels |
+| Space or Enter, in edit mode | pick the panel up, or drop it |
+| Arrows, while picked up | move it by `moveStep` cells, with the same collisions as the pointer |
+| Shift and arrows, while picked up | resize it by `resizeStep` cells |
+| Ctrl or Cmd with those | multiply the step by `acceleratorMultiplier` |
+| Escape | put it back where it was picked up |
+| Ctrl+Alt+E | switch between view and edit (`editShortcut`) |
+
+What is announced, each a message key that `i18n` can override: `dashEditOn`, `dashEditOff`, `dashGrab`, `dashMoved`, `dashResized`, `dashDropped`, `dashCancelled`, `dashRejected` and `dashLocked` (also when a panel that may not move is picked up).
+
+### Screen reader test plan
+
+Not run yet. With NVDA on Firefox and Chrome, and VoiceOver on Safari:
+
+1. Tab to the dashboard: the panel name, its position and how to move it are read.
+2. Switch to edit mode: "Edit mode on" is read once.
+3. Space, arrows, Space: pick up, each move and the drop are read.
+4. Space, arrows, Escape: the return position is read.
+5. Space on a locked or non-draggable panel: "is locked" is read and nothing moves.
+
+## What can be locked
+
+| Flag on a panel | Move by the user | Resize by the user | Pushed by other panels | Changed by the API |
+| --- | --- | --- | --- | --- |
+| `draggable: false` | no | yes | yes | yes |
+| `resizable: false` | yes | no | yes | yes |
+| `locked: true` | no | no | yes | no |
+| `static: true` | no | no | no | no |
+
+A breakpoint with fewer columns still narrows a panel that is not resizable. Two static panels on the same cell: one is moved, with a development warning.
+
+## Drag handles
+
+A press on a header drags only from the grip or from an element marked `data-drag-handle`. Buttons, links, form fields, editable text and `[data-no-drag]` never drag, inside a handle too. `dragOptions.handle` and `dragOptions.cancel` add selectors of your own.
+
+```html
+<div slot="header-sales" data-drag-handle>Sales</div>
+```
+
+## Editing rules
+
+The rules a page needs only sometimes are a separate module, so they cost nothing to the others.
+
+```ts
+import { createDashboardEditing } from '@warlockcode/warui/components/dashboard-layout/dashboard-editing';
+
+const editing = createDashboardEditing(dashboard, {
+  context: () => session.role,
+  permissions: {
+    canEdit: ({ context }) => context === 'admin',
+    canMovePanel: ({ panel }) => panel!.id !== 'totals',
+  },
+  defaults: { resizable: false },
+  beforeModeChange: ({ mode }) => mode === 'edit' || window.confirm('Leave edit mode?'),
+  dropOnStatic: 'nearest',
+  hideLockedGrips: true,
+});
+```
+
+| Member | What it does |
+| --- | --- |
+| `getMode()` | `edit` or `view` |
+| `applyMode(mode)` | asks `canEdit` and `beforeModeChange`, resolves to whether the mode is now that one; an unknown mode is refused |
+| `updatePermissions()` | asks the hooks again and leaves edit mode when `canEdit` no longer allows it |
+| `isPending` | true while an answer is awaited; disable your edit switch then |
+| `close()` | gives the element back as it was |
+
+Events on the element: `war-mode-change` (`previousMode`, `mode`, `source`: `api`, `direct` or `permission`), `war-permission-denied` (`action`: `enterEdit`, `move`, `resize` or `lock`, and `id`), `war-edit-pending` (`pending`).
+
+A hook allows only by returning true; one that throws denies. `canEdit` may return a promise; the panel hooks answer at once, because a pointer is waiting. With an asynchronous answer or a `beforeModeChange`, `setMode` returns false and the mode changes later. A later request replaces a waiting one.
+
+A panel is moved or resized only when both its flags and the hook allow it, and the grip and handles show the same. The hooks are asked again each time the dashboard is drawn; call `updatePermissions()` after a role changes. `toggleLock`, `moveItem` and `resizeItem` refused by a hook return without a change.
+
+**Permissions here are not a security boundary.** They decide what the page offers. The server that stores a layout must check who sends it.

@@ -8,8 +8,8 @@ import { createController as createEdgeController } from './dashboard-resize-edg
 /** The members of the element this controller reads. */
 interface Internals {
   drag: Drag | null;
-  locked: boolean;
-  editable: boolean;
+  canDrag(item: DashboardItem): boolean;
+  canResize(item: DashboardItem): boolean;
   view?: View;
   declared(): DashboardItem[];
   place(el: HTMLElement, item: Drag['target'], geometry: View['geometry']): void;
@@ -34,11 +34,11 @@ function handleSessionEnds(host: WarDashboardLayout): void {
   }
 }
 
-/** True when a running move or resize lost its panel, or the right to change it. */
+/** True when the panel of a running move or resize may no longer do it. */
 function isDragRevoked(self: Internals, drag: Drag): boolean {
   const item = self.declared().find((p) => p.id === drag.id);
   if (!item) return true;
-  return !self.editable || self.locked || !!item.locked || !!item.static;
+  return drag.mode === 'move' ? !self.canDrag(item) : !self.canResize(item);
 }
 
 /** True when two static panels share a cell. */

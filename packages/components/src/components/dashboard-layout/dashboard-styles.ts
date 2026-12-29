@@ -176,6 +176,10 @@ export const dashboardStyles = css`
   :host(:not([editable])) .grip {
     display: none;
   }
+  /* Not with the editable part: the handle must not show while that loads. */
+  :host([handle-visibility='never']) .handle {
+    display: none;
+  }
   .body {
     flex: 1;
     min-block-size: 0;

@@ -22,7 +22,7 @@ export const styles = css`
   :host([handle-visibility='focus']) .tile:not(:focus-within) .handle {
     opacity: 0;
   }
-  :host([handle-visibility='never']) .handle {
+  :host([data-hide-locked-grips]) .grip:disabled {
     display: none;
   }
   .grip:hover {

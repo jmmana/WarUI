@@ -8,6 +8,7 @@ const ENTRIES = [
   'war-dashboard-layout',
   'dashboard-themes',
   'dashboard-chrome-presets',
+  'dashboard-editing',
 ];
 
 async function loadEsbuildApp() {

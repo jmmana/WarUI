@@ -1,10 +1,16 @@
-import { liveDashboard } from '../../lib/dashboard-live.js';
+import { liveDashboard, sampleItems } from '../../lib/dashboard-live.js';
 
 export default liveDashboard(
   'DASH-A09-F02',
   'Read-only rendering in view mode',
   'In view mode no handles are drawn and a keyboard pick up does nothing.',
   {
+    // More text than the panel holds: it scrolls in view mode, by touch too.
+    items: sampleItems().map((p) =>
+      p.id === 'revenue'
+        ? { ...p, content: 'A long report line that wraps. '.repeat(40) }
+        : p,
+    ),
     code: "el.setMode('view'); // grips and handles are hidden",
     async setup({ s, log, button, toggle, watch, press }) {
       watch('drag-start');
