@@ -50,6 +50,10 @@ const canonical = new URL(canonicalPath ?? Astro.url.pathname, v2 ? LAYOUT.canon
           var map = { example: 'example', source: 'example', demo: 'demo', preview: 'demo' };
           var tab = map[(location.hash || '').slice(1)] || (get('tab') === 'example' ? 'example' : 'demo');
           r.setAttribute('data-docs-tab', tab);
+          var frame = new URLSearchParams(location.search).get('framework') || get('framework');
+          if (frame) r.setAttribute('data-docs-framework', frame);
+          if (get('line-numbers') === 'off') r.setAttribute('data-docs-lines', 'off');
+          if (get('wrap') === 'on') r.setAttribute('data-docs-wrap', 'on');
           var d = get('density');
           if (d === 'compact' || d === 'normal' || d === 'comfortable') r.setAttribute('data-war-density', d);
           var dir = get('direction');

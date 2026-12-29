@@ -1,3 +1,5 @@
+import type { SourceFile } from './source-files.js';
+
 export const frameworks = {
   html: 'HTML',
   react: 'React',
@@ -43,7 +45,10 @@ export interface Example {
   controls: readonly Control[];
   /** Trusted markup written into the page for readers with scripts off. */
   staticHtml?: string;
-  sources: Readonly<Record<Framework, string>>;
+  /** One string per framework, or a list of named files (contract v2). */
+  sources: Readonly<Record<Framework, string | readonly SourceFile[]>>;
+  /** Files every framework uses, shown after its own. */
+  sharedSources?: readonly SourceFile[];
   /** Contract v2 (optional): several files per framework. Falls back to `sources` as one file. */
   files?: Partial<Record<Framework, readonly { name: string; code: string }[]>>;
   /** The sources for other control values; the page shows them as the controls change. */

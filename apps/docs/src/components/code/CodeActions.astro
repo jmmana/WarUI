@@ -1,0 +1,41 @@
+---
+/** The Example side of the tab bar: framework choice, copy and the code options. */
+import { codeGroups } from '../../lib/code-groups.js';
+import { frameworks, type Example, type Framework } from '../../lib/examples.js';
+import TabAction from '../tabs/TabAction.astro';
+
+interface Props {
+  example: Pick<Example, 'sources' | 'files' | 'sharedSources'>;
+}
+const { example } = Astro.props;
+const available = codeGroups(example).flatMap((group) => group.keys);
+const offered = (Object.keys(frameworks) as Framework[]).filter((key) => available.includes(key));
+---
+{offered.length === 1 && <span class="docs-framework__only">{frameworks[offered[0]!]}</span>}
+{offered.length > 1 && (
+  <fieldset class="docs-framework" data-framework-picker>
+    <legend class="sr-only">Framework</legend>
+    {offered.map((key, index) => (
+      <label><input type="radio" name="docs-framework" value={key} checked={index === 0} /><span>{frameworks[key]}</span></label>
+    ))}
+  </fieldset>
+)}
+{offered.length > 1 && (
+  <label class="docs-framework__select">
+    <span>Framework</span>
+    <select data-framework-select aria-label="Framework">
+      {offered.map((key) => <option value={key}>{frameworks[key]}</option>)}
+    </select>
+  </label>
+)}
+{offered.length > 0 && <TabAction action="copy" label="Copy" name="Copy source" />}
+{offered.length > 0 && (
+  <details class="docs-options" data-options>
+    <summary aria-label="Code options">⚙</summary>
+    <div>
+      <button type="button" aria-pressed="true" data-toggle="lines">Line numbers</button>
+      <button type="button" aria-pressed="false" data-toggle="wrap">Wrap lines</button>
+      <button type="button" data-copy-all>Copy all files</button>
+    </div>
+  </details>
+)}

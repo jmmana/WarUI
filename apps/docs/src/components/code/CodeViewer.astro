@@ -1,0 +1,67 @@
+---
+/** The source of an example (DOCS-A04): one block per set of identical files, with file tabs. */
+import { Code } from 'astro:components';
+import '../../styles/code.css';
+import { getModuleUrl } from '../../lib/module-url.js';
+import { codeGroups, describeShared } from '../../lib/code-groups.js';
+import type { Example } from '../../lib/examples.js';
+
+interface Props {
+  example: Pick<Example, 'sources' | 'files' | 'sharedSources' | 'sourcesFor'>;
+  module?: string;
+}
+const { example, module } = Astro.props;
+const groups = codeGroups(example, module);
+const shared = new Set((example.sharedSources ?? []).map((file) => file.name));
+/** Files longer than this start folded (A04-F07). */
+const LONG = 30;
+---
+<div class="source" data-code-viewer>
+  {groups.length === 0 && (
+    <p class="placeholder">
+      Source not available yet.
+      {module && <a href={getModuleUrl(module)}>See the example module on GitHub</a>}
+    </p>
+  )}
+  {groups.map((group, position) => (
+    <div class="group" data-group data-frameworks={group.keys.join(' ')} hidden={position !== 0}>
+      {group.keys.length > 1 && <p class="same-note">{describeShared(group.keys)}</p>}
+      {group.files.length > 1 && (
+        <div class="file-tabs" role="tablist" aria-label="Files" data-file-tabs>
+          {group.files.map((file, index) => (
+            <Fragment>
+              <button type="button" role="tab" id={`tab-g${position}-f${index}`} aria-selected={index === 0}
+                aria-controls={`panel-g${position}-f${index}`} tabindex={index === 0 ? 0 : -1} data-file-name={file.name}
+                aria-describedby={`lang-g${position}-f${index}`} class:list={{ shared: shared.has(file.name) }}>{file.name}</button>
+              <span class="lang" id={`lang-g${position}-f${index}`} aria-hidden="true">{file.lang}</span>
+            </Fragment>
+          ))}
+        </div>
+      )}
+      {group.files.map((file, index) => (
+        <div role={group.files.length > 1 ? 'tabpanel' : undefined} id={`panel-g${position}-f${index}`}
+          aria-labelledby={group.files.length > 1 ? `tab-g${position}-f${index}` : undefined} hidden={index !== 0}
+          class="file" data-file data-name={file.name} data-newline={file.code.endsWith('\n') ? '' : undefined}
+          data-live={example.sourcesFor && group.files.length === 1 ? group.keys[0] : undefined}>
+          {group.files.length === 1 && (
+            <div class="file-head"><span class="mono">{file.name}</span><span class="lang">{file.lang}</span></div>
+          )}
+          <div class:list={['code-frame', { folded: file.code.split('\n').length > LONG }]} dir="ltr" role="region" tabindex="0" aria-label={`${file.name} source`}>
+            <Code code={file.code.replace(/\n$/, '')} lang={file.lang === 'cs' ? 'csharp' : file.lang}
+              themes={{ light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' }} defaultColor={false} wrap={false} />
+          </div>
+          {file.code.split('\n').length > LONG && (
+            <button type="button" class="expand" aria-expanded="false" data-expand>Show full file</button>
+          )}
+        </div>
+      ))}
+    </div>
+  ))}
+  <p data-copy-status aria-live="polite" class="copy-status"></p>
+</div>
+
+<script>
+  import { startCodeViewer } from '../../client/code.js';
+
+  startCodeViewer();
+</script>

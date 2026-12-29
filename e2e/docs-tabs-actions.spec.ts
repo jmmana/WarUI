@@ -144,7 +144,7 @@ test('each panel has its own actions, after the tab list', async ({ page }) => {
   await expect(page.locator('[data-demo] > *').first()).toBeVisible();
   await tab(page, 'Example').click();
   await expect(
-    example.getByRole('button', { name: 'Copy source' }),
+    example.getByRole('button', { name: /^Copy \S+$/ }),
   ).toBeVisible();
 });
 

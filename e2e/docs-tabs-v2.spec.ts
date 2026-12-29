@@ -70,7 +70,7 @@ test('code viewer highlights, numbers lines and copies in the Example tab', asyn
     await tabs.nth(1).click();
     await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
   }
-  await page.getByRole('button', { name: 'Copy source' }).click();
+  await page.getByRole('button', { name: /^Copy \S+$/ }).click();
   await expect(page.locator('[data-copy-status]')).not.toBeEmpty();
 });
 
