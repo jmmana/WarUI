@@ -779,6 +779,14 @@ type NativeElement = HTMLElement & {
   showFooter?: boolean | undefined;
   okLabel?: string | undefined;
   cancelLabel?: string | undefined;
+  showAdjacentYears?: boolean | undefined;
+  decadeLabelFormat?: 'start' | 'range' | undefined;
+  quarterLabelFormat?: 'short' | 'long' | 'months' | undefined;
+  showQuarterMonths?: boolean | undefined;
+  showQuarterView?: boolean | undefined;
+  partialPeriodPolicy?: 'clamp' | 'disable' | undefined;
+  yearWindowAlign?: 'decade' | 'centered' | 'fixed' | undefined;
+  yearWindowStart?: number | undefined;
   value?: unknown;
   defaultValue?: unknown;
   valueType?:
@@ -1761,6 +1769,18 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly showFooter = input<boolean | undefined>();
   readonly okLabel = input<string | undefined>();
   readonly cancelLabel = input<string | undefined>();
+  readonly showAdjacentYears = input<boolean | undefined>();
+  readonly decadeLabelFormat = input<'start' | 'range' | undefined>();
+  readonly quarterLabelFormat = input<
+    'short' | 'long' | 'months' | undefined
+  >();
+  readonly showQuarterMonths = input<boolean | undefined>();
+  readonly showQuarterView = input<boolean | undefined>();
+  readonly partialPeriodPolicy = input<'clamp' | 'disable' | undefined>();
+  readonly yearWindowAlign = input<
+    'decade' | 'centered' | 'fixed' | undefined
+  >();
+  readonly yearWindowStart = input<number | undefined>();
   readonly value = input<unknown>();
   readonly defaultValue = input<unknown>();
   readonly valueType = input<
@@ -2540,6 +2560,14 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'showFooter', this.showFooter());
       syncProp(control, 'okLabel', this.okLabel());
       syncProp(control, 'cancelLabel', this.cancelLabel());
+      syncProp(control, 'showAdjacentYears', this.showAdjacentYears());
+      syncProp(control, 'decadeLabelFormat', this.decadeLabelFormat());
+      syncProp(control, 'quarterLabelFormat', this.quarterLabelFormat());
+      syncProp(control, 'showQuarterMonths', this.showQuarterMonths());
+      syncProp(control, 'showQuarterView', this.showQuarterView());
+      syncProp(control, 'partialPeriodPolicy', this.partialPeriodPolicy());
+      syncProp(control, 'yearWindowAlign', this.yearWindowAlign());
+      syncProp(control, 'yearWindowStart', this.yearWindowStart());
       syncProp(control, 'value', this.value() ?? this.formValue());
       syncProp(control, 'defaultValue', this.defaultValue());
       syncProp(control, 'valueType', this.valueType());

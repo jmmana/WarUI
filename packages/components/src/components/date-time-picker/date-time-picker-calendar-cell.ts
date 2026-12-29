@@ -1,4 +1,5 @@
 import { loadFeature } from '../../base/features.js';
+import { getQuarterMonths } from './date-time-picker-period-cells.js';
 import { startOfDay } from '@warlockcode/warui-core/datetime/period';
 import type { ViewName } from '@warlockcode/warui-core/datetime/period';
 import type { WarDateTimePickerCellContext } from './cell-content.js';
@@ -31,6 +32,14 @@ function getCellPart(host: DateTimePickerHost, view: ViewName, wall: number, cus
   ]
     .filter(Boolean)
     .join(' ');
+}
+
+/** The months of a quarter, under its label. */
+function renderMonths(host: DateTimePickerHost, view: ViewName, wall: number, label: string) {
+  if (view !== 'quarter' || !host.showQuarterMonths) return nothing;
+  const months = getQuarterMonths(host, wall);
+  // `quarterLabelFormat="months"` already shows them as the label.
+  return months === label ? nothing : html`<small>${months}</small>`;
 }
 
 /** Executes cell for WarDateTimePicker. */
@@ -75,7 +84,7 @@ export function handleCell(host: DateTimePickerHost, view: ViewName, wall: numbe
     @mouseenter=${(event: MouseEvent) => handleCellHover(host, view, wall, reason?.message, event)}
     @click=${(event: MouseEvent) => void (reachable || handleCellClick(host, view, wall, event))}
   >
-    ${handleCellBody(host, label, context, dayIso)}${marks?.content}${dayIso ? handleAnnotations(host, dayIso, meta) : nothing}${
+    ${handleCellBody(host, label, context, dayIso)}${renderMonths(host, view, wall, label)}${marks?.content}${dayIso ? handleAnnotations(host, dayIso, meta) : nothing}${
       view === 'day' && host.secondaryCalendar
         ? html`<span class="second" aria-hidden="true"
             >${otherCalendarDay(wall, host.secondaryCalendar, getTextLocale(host))}</span

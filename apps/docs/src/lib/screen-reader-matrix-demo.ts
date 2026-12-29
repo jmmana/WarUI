@@ -84,7 +84,9 @@ export const screenReaderMatrixExample = example(
           { style: 'flex:2 1 28rem;min-inline-size:0' },
           table,
           createMissingList(doc),
+          createNode(doc, 'h4', {}, 'When rows are checked again'),
           createNode(doc, 'p', {}, POLICY),
+          createNode(doc, 'h4', {}, 'How to submit a result'),
           createNode(doc, 'p', {}, SUBMIT),
         ),
         createNode(

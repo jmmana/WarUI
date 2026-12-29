@@ -88,6 +88,7 @@ const layoutStyles = css`
     padding: var(--war-space-2, 0.5rem) var(--war-space-3, 0.75rem);
     border-block-start: 1px solid var(--war-color-border);
     font-size: 0.875em;
+    overflow-wrap: anywhere;
   }
   [part='description'] :is(p, h1, h2, h3, h4, h5, h6) {
     margin: 0;

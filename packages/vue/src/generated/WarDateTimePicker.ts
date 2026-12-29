@@ -764,6 +764,14 @@ type NativeElement = HTMLElement & {
   showFooter?: boolean | undefined;
   okLabel?: string | undefined;
   cancelLabel?: string | undefined;
+  showAdjacentYears?: boolean | undefined;
+  decadeLabelFormat?: 'start' | 'range' | undefined;
+  quarterLabelFormat?: 'short' | 'long' | 'months' | undefined;
+  showQuarterMonths?: boolean | undefined;
+  showQuarterView?: boolean | undefined;
+  partialPeriodPolicy?: 'clamp' | 'disable' | undefined;
+  yearWindowAlign?: 'decade' | 'centered' | 'fixed' | undefined;
+  yearWindowStart?: number | undefined;
   value?: unknown;
   defaultValue?: unknown;
   valueType?:
@@ -2386,6 +2394,30 @@ export const WarDateTimePicker = defineComponent({
     showFooter: { type: null as unknown as PropType<boolean | undefined> },
     okLabel: { type: null as unknown as PropType<string | undefined> },
     cancelLabel: { type: null as unknown as PropType<string | undefined> },
+    showAdjacentYears: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    decadeLabelFormat: {
+      type: null as unknown as PropType<'start' | 'range' | undefined>,
+    },
+    quarterLabelFormat: {
+      type: null as unknown as PropType<
+        'short' | 'long' | 'months' | undefined
+      >,
+    },
+    showQuarterMonths: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    showQuarterView: { type: null as unknown as PropType<boolean | undefined> },
+    partialPeriodPolicy: {
+      type: null as unknown as PropType<'clamp' | 'disable' | undefined>,
+    },
+    yearWindowAlign: {
+      type: null as unknown as PropType<
+        'decade' | 'centered' | 'fixed' | undefined
+      >,
+    },
+    yearWindowStart: { type: null as unknown as PropType<number | undefined> },
     modelValue: { type: null as unknown as PropType<unknown> },
     defaultValue: { type: null as unknown as PropType<unknown> },
     valueType: {
@@ -3232,6 +3264,14 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'showFooter', props.showFooter);
         syncProp(node, 'okLabel', props.okLabel);
         syncProp(node, 'cancelLabel', props.cancelLabel);
+        syncProp(node, 'showAdjacentYears', props.showAdjacentYears);
+        syncProp(node, 'decadeLabelFormat', props.decadeLabelFormat);
+        syncProp(node, 'quarterLabelFormat', props.quarterLabelFormat);
+        syncProp(node, 'showQuarterMonths', props.showQuarterMonths);
+        syncProp(node, 'showQuarterView', props.showQuarterView);
+        syncProp(node, 'partialPeriodPolicy', props.partialPeriodPolicy);
+        syncProp(node, 'yearWindowAlign', props.yearWindowAlign);
+        syncProp(node, 'yearWindowStart', props.yearWindowStart);
         syncProp(node, 'value', props.modelValue);
         syncProp(node, 'defaultValue', props.defaultValue);
         syncProp(node, 'valueType', props.valueType);

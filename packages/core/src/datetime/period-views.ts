@@ -29,8 +29,19 @@ export const PICKER_MODES: readonly PickerMode[] = [
 ];
 
 
-/** Views from the finest to the coarsest that a mode can show. */
-export function viewLadder(mode: PickerMode): ViewName[] {
+/**
+ * Views from the finest to the coarsest that a mode can show. `quarters` adds
+ * the quarter view between months and years, outside mode `quarter` too.
+ */
+export function viewLadder(mode: PickerMode, quarters = false): ViewName[] {
+  const ladder = getModeLadder(mode);
+  const at = ladder.indexOf('year');
+  if (quarters && at > 0 && !ladder.includes('quarter') && mode !== 'year')
+    ladder.splice(at, 0, 'quarter');
+  return ladder;
+}
+
+function getModeLadder(mode: PickerMode): ViewName[] {
   switch (mode) {
     case 'date':
     case 'datetime':
@@ -54,6 +65,7 @@ export interface ViewConfig {
   startView?: ViewName;
   minView?: ViewName;
   maxView?: ViewName;
+  showQuarterView?: boolean;
 }
 
 
@@ -67,7 +79,7 @@ export function resolveViews(
   startView: ViewName;
   warnings: string[];
 } {
-  const ladder = viewLadder(mode);
+  const ladder = viewLadder(mode, config.showQuarterView);
   const first = ladder[0] ?? 'day';
   const last = ladder.at(-1) ?? 'day';
   const warnings: string[] = [];

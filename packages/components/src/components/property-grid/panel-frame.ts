@@ -32,7 +32,9 @@ export async function applyPanelFocus(context: GridContext): Promise<boolean> {
   if (active && !getRegion(host)!.contains(active)) origins.set(host, active);
   setPanelCollapsed(context, false);
   await host.updateComplete;
-  const region = getRegion(host)!;
+  // The panel can be gone by now.
+  const region = getRegion(host);
+  if (!region) return false;
   region.tabIndex = -1;
   region.focus();
   return host.shadowRoot!.activeElement === region;

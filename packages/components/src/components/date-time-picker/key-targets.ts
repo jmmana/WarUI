@@ -13,7 +13,7 @@ import { handleRules, handleViewConfig } from './date-time-picker-constraints.js
 import { getModifierTarget } from './date-time-picker-pick-gestures.js';
 import { formatTodayWall } from './date-time-picker-formatting.js';
 import { handleSameUnit } from './date-time-picker-period-picking.js';
-import { getCellColumns, handleCells } from './date-time-picker-render-panel.js';
+import { getCellColumns, handleCells } from './date-time-picker-period-cells.js';
 
 // Where each key takes the focus. The moves and `toDate` of the key commands
 // both read it from here, so the two cannot drift apart.
@@ -117,7 +117,7 @@ export function getMoveTarget(host: DateTimePickerHost, command: WarDateTimePick
   const view = host.view;
   const [h, hu, step, vu, page, pu] = GRID_STEPS[view];
   // Up and down go one row of the grid as it is drawn.
-  const v = view === 'month' ? getCellColumns(host) : step;
+  const v = view === 'month' || view === 'year' ? getCellColumns(host) : step;
   const sign = handleRtlSign(host);
   const moves: Partial<Record<WarDateTimePickerCommand, [number, StepUnit]>> = {
     previousDay: [sign * -h, hu],

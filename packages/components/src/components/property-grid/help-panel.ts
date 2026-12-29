@@ -2,6 +2,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import { handleHelpKey, renderPanelFrame } from './panel-frame.js';
+import { renderPanelValidation } from './panel-validation.js';
 import { getPanelSizes, isPanelCollapsed } from './panel-state.js';
 import { formatPath } from './object-path.js';
 import { handleDescriptionNews, isUnfocused } from './description-focus.js';
@@ -45,10 +46,14 @@ function renderPanelBody(
   }
   const { description } = row.descriptor;
   const path = formatPath(row.path, host.pathSyntax);
-  const isTitled = !!description || options.showTitleWhenEmpty !== false;
+  const isTitled =
+    !!description?.trim() || options.showTitleWhenEmpty !== false;
   const heading = HEADINGS[(options.headingLevel ?? 3) - 1]!;
+  const checks = renderPanelValidation(context, row);
+  const isBelow = options.validationPlacement === 'below';
   return html`${isTitled ? heading(row.label) : nothing}
-  ${renderPanelText(context, row)}
+  ${isBelow ? nothing : checks} ${renderPanelText(context, row)}
+  ${isBelow ? checks : nothing}
   ${renderLearnMore(context, {
     id: path,
     label: row.label,
@@ -63,7 +68,7 @@ function renderPanelText(context: GridContext, row: PropertyRow): unknown {
   const { descriptor } = row;
   const { description } = descriptor;
   const options = host.descriptionPanel ?? {};
-  if (!description) {
+  if (!description?.trim()) {
     const empty =
       options.emptyDescriptionText ?? text('propertyGridNoDescription');
     return html`<p dir="auto">${empty}</p>`;
@@ -93,13 +98,17 @@ export function renderHelpPanel(
   const isFramed = !!(options.resizable || options.collapsible);
   const isSized = !!(options.resizable || options.size !== undefined);
   const side = host.helpPanelPosition === 'right' ? 'inlineSize' : 'blockSize';
+  // A set size also lifts the default cap of the panel.
+  const cap = side === 'blockSize' ? 'maxBlockSize' : 'maxInlineSize';
   const panel = html`<div
     part="description"
     role="region"
     id=${isFramed ? 'help-panel' : nothing}
     aria-label=${context.text('propertyGridDescriptionPanel')}
     style=${
-      isSized ? styleMap({ [side]: `${getPanelSizes(host).size}px` }) : nothing
+      isSized
+        ? styleMap({ [side]: `${getPanelSizes(host).size}px`, [cap]: 'none' })
+        : nothing
     }
     ?hidden=${isPanelCollapsed(host)}
     @keydown=${(event: KeyboardEvent) => handleHelpKey(context, event)}

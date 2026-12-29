@@ -1,5 +1,6 @@
+import type { ViewName } from '@warlockcode/warui-core/datetime/period';
 import { analyzeFormat } from '@warlockcode/warui-core/datetime/format';
-import { resolveViews } from '@warlockcode/warui-core/datetime/period';
+import { resolveViews, viewLadder } from '@warlockcode/warui-core/datetime/period';
 import { constraintConflicts, dayPredicate } from './constraints.js';
 import type { ConstraintSet } from './constraints.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
@@ -148,5 +149,11 @@ export function handleViewConfig(host: DateTimePickerHost) {
     ...(host.startView === undefined ? {} : { startView: host.startView }),
     ...(host.minView === undefined ? {} : { minView: host.minView }),
     ...(host.maxView === undefined ? {} : { maxView: host.maxView }),
+    showQuarterView: !!host.showQuarterView,
   };
+}
+
+/** The views of this picker, finest first. */
+export function getLadder(host: DateTimePickerHost): ViewName[] {
+  return viewLadder(host.mode, host.showQuarterView);
 }

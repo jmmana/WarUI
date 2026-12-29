@@ -1,0 +1,12 @@
+{
+  "seed": 20260101,
+  "scenarios": [
+    { "id": "open", "title": "Open a 1,000,000 line document", "unit": "ms", "size": 1000000, "limit": 0.25, "workload": "new editor to the first painted line and the next frame" },
+    { "id": "scroll", "title": "Scroll 100,000 lines", "unit": "ms", "size": 100000, "limit": 0.5, "workload": "repaint after a scroll, mean of 20 jumps" },
+    { "id": "type", "title": "Type one character in 100,000 lines", "unit": "ms", "size": 100000, "limit": 0.25, "workload": "input event to the next frame" },
+    { "id": "parse", "title": "Colour 5,000 wrapped SQL lines", "unit": "ms", "size": 5000, "limit": 0.25, "workload": "new editor that paints every line, with its tokens" },
+    { "id": "search", "title": "Search 100,000 lines", "unit": "ms", "size": 100000, "limit": 0.25, "workload": "typing a term in the find bar to the next frame" },
+    { "id": "memory", "title": "Memory of a 1,000,000 line document", "unit": "MB", "size": 1000000, "limit": 0.25, "workload": "script heap added by the editor, only where the browser reports it" }
+  ],
+  "bundle": { "id": "bundle", "title": "Bundle size", "unit": "KB", "size": 0, "limit": 0.05, "workload": "all code of the component, lazy features included, minified and gzipped" }
+}

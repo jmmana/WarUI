@@ -94,7 +94,12 @@ describe('war-property-grid: size of the description panel', () => {
     });
     const send = (type: string, clientY: number) =>
       getSplitter(grid).dispatchEvent(
-        new PointerEvent(type, { clientY, pointerId: 1, cancelable: true }),
+        new PointerEvent(type, {
+          clientY,
+          pointerId: 1,
+          buttons: 1,
+          cancelable: true,
+        }),
       );
     send('pointerdown', 500);
     send('pointermove', 450);

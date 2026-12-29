@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Published benchmark results",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "seed", "device", "releases"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "seed": { "type": "number" },
+    "device": { "type": "string", "minLength": 1 },
+    "releases": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["release"],
+        "properties": {
+          "release": { "type": "string", "minLength": 1 },
+          "note": { "type": "string", "minLength": 1 },
+          "runs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["browser", "version", "date", "results"],
+              "properties": {
+                "browser": { "enum": ["chromium", "firefox", "webkit"] },
+                "version": { "type": "string", "minLength": 1 },
+                "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+                "results": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["scenario", "samples", "median", "p95", "low", "high"],
+                    "properties": {
+                      "scenario": { "type": "string", "minLength": 1 },
+                      "samples": { "type": "number" },
+                      "median": { "type": "number" },
+                      "p95": { "type": "number" },
+                      "low": { "type": "number" },
+                      "high": { "type": "number" },
+                      "raw": { "type": "array", "items": { "type": "number" } },
+                      "unsupported": { "type": "boolean" },
+                      "warnings": { "type": "array", "items": { "type": "string" } }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
