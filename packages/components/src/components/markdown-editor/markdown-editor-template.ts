@@ -74,6 +74,8 @@ export function render(editor: MarkdownEditorHost) {
   const split = mode === 'split' && editor.layout !== 'tabs';
   const modes = getAllowedModes(editor);
   if (mode !== 'source') loadViews(editor);
+  // F12 on a footnote must be answered at once: its check comes with such a text.
+  if (editor.text.includes('[^')) loadViews(editor, 'navigate');
   // The textarea hides its own text under the highlight layer, so only mark it once that layer exists.
   const highlight = showSource ? editor.renderFeature('highlighting') : nothing;
   return html`<div

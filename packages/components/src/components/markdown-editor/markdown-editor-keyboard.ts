@@ -8,11 +8,7 @@ import type {
   WarMarkdownEditorMode,
 } from './markdown-editor-types.js';
 import type * as Navigate from './features/navigate.js';
-import {
-  applyModeRequest,
-  focusPane,
-  loadFootnoteFeature,
-} from './markdown-editor-layout.js';
+import { applyModeRequest, focusPane } from './markdown-editor-layout.js';
 import { applyRedo, applyUndo } from './markdown-editor-history.js';
 import { getSelection } from './markdown-editor-value.js';
 import { applyState } from './markdown-editor-source.js';
@@ -113,7 +109,6 @@ export function handleKeyDown(
     return;
   const target = event.composedPath()[0] as HTMLElement | undefined;
   if (target?.closest('.divider')) return;
-  loadFootnoteFeature(editor);
   for (const [action, binding] of Object.entries(getKeyBindings(editor))) {
     if (!binding || !isShortcutMatch(editor, binding, event)) continue;
     if (

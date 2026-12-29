@@ -16,7 +16,6 @@ import { emitViewStateChange } from './markdown-editor-value.js';
 import { getAllowedModes } from './markdown-editor-dialect.js';
 import { getMarkdownEditorInternals } from './markdown-editor-internals.js';
 import { mdClamp } from './md-commands.js';
-import { loadFeature } from '../../base/features.js';
 import {
   isCoarsePointer,
   loadTypingFeature,
@@ -147,15 +146,6 @@ export function updateLayout(
   }
 }
 
-/** Has the footnote check ready for F12, which must answer at once, when the text has footnotes. */
-export function loadFootnoteFeature(editor: MarkdownEditorHost): void {
-  if (editor.text.includes('[^'))
-    void loadFeature(
-      editor as unknown as Parameters<typeof loadFeature>[0],
-      'navigate',
-    );
-}
-
 /** Handle focus in for the markdown editor. */
 export function handleFocusIn(
   editor: MarkdownEditorHost,
@@ -166,7 +156,6 @@ export function handleFocusIn(
   void event;
   internals.focused = true;
   loadTypingFeature(editor);
-  loadFootnoteFeature(editor);
   editor.emit('focus', {});
 }
 

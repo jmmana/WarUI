@@ -26,8 +26,6 @@ export type MarkdownEditorHost = Pick<
   MarkdownEditorInternals;
 
 /** Gives the split files typed access to the private members of the markdown editor. */
-export function getMarkdownEditorHost(
-  element: WarElement,
-): MarkdownEditorHost {
+export function getMarkdownEditorHost(element: WarElement): MarkdownEditorHost {
   return element as unknown as MarkdownEditorHost;
 }
