@@ -40,6 +40,25 @@ export interface WarPropertyPartFilter {
   readonly exclude?: readonly WarPropertyStatePart[];
 }
 
+export interface WarPropertyValidationError {
+  readonly path: string;
+  readonly message: string;
+  /** A `warning` leaves the grid valid. */
+  readonly severity: 'error' | 'warning';
+}
+
+export type WarPropertyValidator = (
+  value: unknown,
+  object: object,
+  options: { readonly signal: AbortSignal },
+) => ValidatorAnswer | Promise<ValidatorAnswer>;
+
+type ValidatorAnswer =
+  | string
+  | { readonly message: string; readonly severity?: 'error' | 'warning' }
+  | null
+  | undefined;
+
 export interface WarPropertyGridApiOptions {
   /** Restores on creation and saves what changes. Off by default. */
   readonly persistState?: boolean;
@@ -59,6 +78,12 @@ export interface WarPropertyGridApiOptions {
   readonly minSplitterWidth?: number;
   readonly maxSplitterWidth?: number;
   readonly scrollMode?: 'anchor' | 'pixel';
+  /** Values it finds equal send no `change`. */
+  readonly isEqual?: (a: unknown, b: unknown, path: string) => boolean;
+  /** Checks by path that `validate` waits for. */
+  readonly validators?: Readonly<Record<string, WarPropertyValidator>>;
+  /** Keeps the selection when the search hides its row. */
+  readonly keepFilteredSelection?: boolean;
   /** What `resetState` puts on top of the configuration of the grid. */
   readonly defaultState?: WarPropertyApiState;
   readonly sortComparators?: Readonly<

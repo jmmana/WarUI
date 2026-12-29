@@ -67,17 +67,16 @@ export function createEmitter(grid: WarPropertyGrid) {
     detail: Detail<T>,
   ): WarPropertyGridEventMap[T] {
     let prevented = false;
-    const event = Object.assign(
-      {
-        type,
-        path: '',
-        source: 'user',
-        timestamp: Date.now(),
-        grid,
-        preventDefault: () => void (prevented = true),
-      },
-      detail,
-    );
+    const event = {
+      type,
+      path: '',
+      source: 'user',
+      timestamp: Date.now(),
+      grid,
+      preventDefault: () => void (prevented = true),
+    };
+    // With the getters of the detail, so that handlers read what is current.
+    Object.defineProperties(event, Object.getOwnPropertyDescriptors(detail));
     Object.defineProperty(event, 'defaultPrevented', { get: () => prevented });
     const payload = event as unknown as WarPropertyGridEventMap[T];
     for (const one of lists.get(type) ?? []) {

@@ -74,6 +74,7 @@ export function createPersistence(core: Core, snapshot: Snapshot) {
       : [];
     const parts = getStored().filter((part) => !touched.includes(part));
     core.source = 'restore';
+    core.trigger = 'restore';
     return snapshot.applyState(getPicked(saved, parts));
   }
 
