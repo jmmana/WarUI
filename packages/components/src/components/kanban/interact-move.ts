@@ -1,3 +1,4 @@
+import { isCardLocked } from './interact-lock.js';
 import { getPlacedColumnId } from './data-columns.js';
 import { getLeafColumns } from './board-groups.js';
 import type { KanbanHost } from './kanban-host.js';
@@ -156,9 +157,8 @@ export function applyCardMove(
   target: DropTarget,
   reason?: 'menu',
 ): boolean {
-  const { pending } = getBoardUi(host);
   const moving = host.viewCards.filter(
-    (card) => ids.includes(card.id) && !pending.has(card.id),
+    (card) => ids.includes(card.id) && !isCardLocked(host, card.id),
   );
   if (
     !moving.length ||

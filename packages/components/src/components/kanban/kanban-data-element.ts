@@ -3,6 +3,9 @@ import { KanbanViewElement } from './kanban-view-element.js';
 import type { KanbanBoardChange } from './board-change.js';
 import type {
   KanbanItemSetter,
+  KanbanMutationFailure,
+  KanbanOptimistic,
+  KanbanRollback,
   KanbanAbortedRequest,
   KanbanQuery,
   KanbanDataAdapter,
@@ -136,6 +139,17 @@ export class KanbanDataElement extends KanbanViewElement {
   declare keepEmptyDerivedColumns: boolean | undefined;
   /** A column, `unassigned`, for the cards whose value no column has. */
   declare unassignedColumn: boolean | { title?: string } | undefined;
+  /** Shows changes at once (the default) or dimmed until the server confirms. */
+  declare optimistic: KanbanOptimistic | undefined;
+  declare onMutationError:
+    ((failure: KanbanMutationFailure) => void) | undefined;
+  declare onRollback: ((rollback: KanbanRollback) => void) | undefined;
+  /** Makes the id of a card the server has not saved yet. */
+  declare generateTempId: (() => string) | undefined;
+  declare onIdReconciled:
+    ((ids: { tempId: string; id: string }) => void) | undefined;
+  /** Tells whether an id is a temporary one, once the data code is on the board. */
+  declare isTempId: (id: string) => boolean;
   /** `server` leaves search, labels and sort to the adapter. */
   declare queryMode: 'client' | 'server' | undefined;
   /** Set it to hold the query yourself; the board then only offers changes. */

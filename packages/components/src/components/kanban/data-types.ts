@@ -106,6 +106,26 @@ export interface KanbanAdapterCallDetail {
   readonly params: unknown;
 }
 
+/** Which changes show at once; one set to `false` stays dimmed until saved. */
+export type KanbanOptimistic =
+  | boolean
+  | {
+      readonly move?: boolean;
+      readonly create?: boolean;
+      readonly update?: boolean;
+    };
+
+/** What a change the server refused was. */
+export interface KanbanMutationFailure {
+  readonly change: unknown;
+  readonly error: unknown;
+}
+
+/** A refused change and the board as it is after undoing it. */
+export interface KanbanRollback extends KanbanMutationFailure {
+  readonly restoredState: unknown;
+}
+
 /** Returns a new record with the value written; the same record changes nothing. */
 export type KanbanItemSetter<T> = (
   record: never,

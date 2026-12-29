@@ -1,5 +1,6 @@
 import { getCardLane } from './board-model.js';
 import { getRecordDetail } from './data-fields.js';
+import { handleQueuedCall } from './data-temp.js';
 import type { KanbanDataAdapter, KanbanMoveRequest } from './data-types.js';
 import type { KanbanHost } from './kanban-host.js';
 import type { Change } from './interact-commit.js';
@@ -125,7 +126,9 @@ export function handleSaveChange(
   const signal = getSignal(host, 'save');
   const isStale = (): boolean => signal.aborted || !host.isConnected;
   return getCalls(host, change, side).map((call) =>
-    handleAdapterCall(host, call.method, call.params, signal).then(
+    handleQueuedCall(host, call.method, call.params, (params) =>
+      handleAdapterCall(host, call.method, params, signal),
+    ).then(
       (result) => (isStale() ? undefined : result),
       (error: unknown) => {
         if (!isStale()) throw error;

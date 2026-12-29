@@ -1,3 +1,4 @@
+import { isCardLocked } from './interact-lock.js';
 import type { KanbanHost } from './kanban-host.js';
 import type { KanbanCard } from './kanban-types.js';
 import {
@@ -116,7 +117,7 @@ async function renderPosition(
 export function handleLift(host: KanbanHost, cardId: string): void {
   const card = host.viewCards.find((item) => item.id === cardId);
   const ui = getBoardUi(host);
-  if (!card || host.readOnly || ui.pending.has(cardId)) return;
+  if (!card || host.readOnly || isCardLocked(host, cardId)) return;
   if (host.keyboard?.keyboardMove === false) return;
   const model = createBoardModel(host);
   const column = model.columns.findIndex(

@@ -5,6 +5,7 @@ import { loadBoard, loadColumnItems } from '../data-load.js';
 import { handleTypedQuery, setQueryControl } from '../data-query-control.js';
 import { handleAbortPending } from '../data-requests.js';
 import { handleAbort } from '../data-save.js';
+import { isTempId } from '../data-temp.js';
 import {
   getColumnTotal,
   handleColumnScroll,
@@ -125,6 +126,7 @@ export function handleReset(element: WarKanban): void {
 
 /** Gives the board the members that pages need. */
 function setPaging(host: KanbanHost): void {
+  host.isTempId = (id) => isTempId(host, id);
   host.loadMore = (columnId) => loadMorePage(host, columnId);
   host.renderPager = (columnId) => renderPager(host, columnId);
   host.getColumnTotal = (columnId, shown) =>

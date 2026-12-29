@@ -2,7 +2,7 @@ import { getLeafColumns } from './board-groups.js';
 import type { KanbanHost } from './kanban-host.js';
 import type { KanbanCard } from './kanban-types.js';
 import { getBoardUi } from './board-state.js';
-import { setOwned } from './data-access.js';
+import { applySavedCard } from './interact-reconcile.js';
 import { getViews } from './data-fields.js';
 import { getBoardText } from './kanban-text.js';
 import { focusCard } from './interact-focus.js';
@@ -52,9 +52,7 @@ function applyServerCards(
     // Redo must restore what the server kept.
     Object.assign(entry.after, { item: card });
     Object.assign(entry, { id: card.id });
-    host.viewCards = setOwned(
-      host.viewCards.map((item) => (item.id === id ? card : item)),
-    );
+    applySavedCard(host, id, card);
     if (!isElsewhere) continue;
     const column = getColumnTitle(host, card);
     setAnnouncement(
@@ -72,6 +70,50 @@ function getReason(error: unknown): string {
     : '';
 }
 
+/** Returns what to read out about a change that was undone. */
+function getRefusalMessage(host: KanbanHost, change: Change): string {
+  const text = getBoardText(host);
+  const moved = getMovedEntry(host, change)?.before?.item;
+  if (moved)
+    return text('kanbanMoveFailed', {
+      title: moved.title,
+      column: getColumnTitle(host, moved),
+    });
+  const [first] = change.cards ?? [];
+  return first && !first.before
+    ? text('kanbanCreateFailed', { title: first.after!.item.title })
+    : text('kanbanRejected');
+}
+
+/** Tells whether the app asked to show this change as not yet confirmed. */
+function isAwaited(host: KanbanHost, change: Change): boolean {
+  const option = host.optimistic;
+  if (option === undefined || option === true) return false;
+  if (option === false) return true;
+  const [first] = change.cards ?? [];
+  if (!first) return false;
+  const kind = !first.before
+    ? 'create'
+    : getMovedEntry(host, change)
+      ? 'move'
+      : 'update';
+  return option[kind] === false;
+}
+
+/** Dims the cards that wait for the server, or restores them. */
+function setGhosts(
+  host: KanbanHost,
+  ids: readonly string[],
+  opacity: string,
+): void {
+  void host.updateComplete.then(() => {
+    for (const card of host.renderRoot.querySelectorAll<HTMLElement>(
+      '[data-card-id]',
+    ))
+      if (ids.includes(card.dataset['cardId']!)) card.style.opacity = opacity;
+  });
+}
+
 /** Undoes a refused change, says so assertively and keeps focus on the card. */
 function handleRefusal(
   host: KanbanHost,
@@ -82,18 +124,13 @@ function handleRefusal(
   const root = host.renderRoot as ShadowRoot;
   const focused = (root.activeElement as HTMLElement | null)?.dataset['cardId'];
   revert();
-  const moved = getMovedEntry(host, change);
-  const card = moved?.before?.item;
-  const message = card
-    ? getBoardText(host)('kanbanMoveFailed', {
-        title: card.title,
-        column: getColumnTitle(host, card),
-      })
-    : getBoardText(host)('kanbanRejected');
+  const message = getRefusalMessage(host, change);
   const reason = getReason(error);
   getSession(host).alert.announce(reason ? `${message}. ${reason}` : message);
   host.emit('change-rejected', { reason: 'rejected' });
   const restoredState = { cards: host.viewCards, columns: host.columns };
+  host.onMutationError?.({ change, error });
+  host.onRollback?.({ change, error, restoredState });
   host.emit('change-rollback', { change, error, restoredState });
   if (focused && change.cards?.some((entry) => entry.id === focused))
     void focusCard(host, focused);
@@ -129,9 +166,12 @@ export function handleAppAnswer(
   const { pending } = getBoardUi(host);
   const ids = change.cards?.map((entry) => entry.id) ?? [];
   ids.forEach((id) => pending.add(id));
+  const isGhost = isAwaited(host, change);
+  if (isGhost) setGhosts(host, ids, '0.5');
   const settle = (answer: () => void): void => {
     ids.forEach((id) => pending.delete(id));
     answer();
+    if (isGhost) setGhosts(host, ids, '');
     host.requestUpdate();
   };
   void getAnswers(host, change, waits).then(

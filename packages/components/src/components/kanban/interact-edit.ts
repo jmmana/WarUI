@@ -9,6 +9,8 @@ import { setAnnouncement } from './interact-session.js';
 import { setSelection } from './interact-selection.js';
 import { createChangeEntries } from './interact-changes.js';
 import { canChange } from './data-access.js';
+import { createTempId } from './data-temp.js';
+import { isCardLocked } from './interact-lock.js';
 
 let created = 0;
 
@@ -25,8 +27,7 @@ export async function openEditor(
 ): Promise<void> {
   if (host.readOnly || !host.editable) return;
   if (editing.kind === 'card' && !canChange(host, 'update')) return;
-  if (editing.kind === 'card' && getBoardUi(host).pending.has(editing.id))
-    return;
+  if (editing.kind === 'card' && isCardLocked(host, editing.id)) return;
   getBoardUi(host).editing = editing;
   host.requestUpdate();
   await host.updateComplete;
@@ -45,7 +46,7 @@ function createCard(
 ): void {
   if (isColumnFull(host, columnId, 1)) return;
   const card: Record<string, unknown> = {
-    id: createId('card'),
+    id: host.dataAdapter ? createTempId(host) : createId('card'),
     title,
     [host.columnKeyField]: columnId,
   };
@@ -96,7 +97,7 @@ function updateTitle(
   const previous = list[index];
   if (!previous || previous.title === title) return;
   // The answer to an earlier change would put the old card back over this one.
-  if (getBoardUi(host).pending.has(id)) return;
+  if (isCardLocked(host, id)) return;
   const item = { ...previous, title };
   const next = list.map((other) => (other === previous ? item : other));
   if (kind === 'card') {
@@ -142,9 +143,8 @@ export function applyCardDelete(
   host: KanbanHost,
   ids: readonly string[],
 ): void {
-  const { pending } = getBoardUi(host);
   const cards = host.viewCards.filter(
-    (card) => ids.includes(card.id) && !pending.has(card.id),
+    (card) => ids.includes(card.id) && !isCardLocked(host, card.id),
   );
   if (!cards.length) return;
   const at = host.viewCards.indexOf(cards[0]!);
@@ -189,7 +189,7 @@ export function applyColumnDelete(host: KanbanHost, columnId: string): void {
   const gone = host.viewCards.filter(
     (card) => getColumnId(host, card) === columnId,
   );
-  if (gone.some((card) => getBoardUi(host).pending.has(card.id))) return;
+  if (gone.some((card) => isCardLocked(host, card.id))) return;
   const change = {
     columns: createChangeEntries(
       host.columns,

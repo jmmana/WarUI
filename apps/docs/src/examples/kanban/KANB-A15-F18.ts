@@ -14,6 +14,7 @@ export default {
     'Drag a card to another column: it stays marked for a moment, then goes back and the line says why.',
   status: 'experimental',
   controls: [
+    { name: 'optimistic', label: 'Optimistic', type: 'boolean', default: true },
     {
       name: 'indicator',
       label: 'pendingTemplate',
@@ -22,6 +23,12 @@ export default {
     },
   ],
   api: [
+    {
+      kind: 'Property',
+      name: 'optimistic, onRollback, onMutationError',
+      type: 'boolean | { move }, (rollback) => void, (failure) => void',
+      description: 'False keeps a moved card dimmed until it is saved.',
+    },
     {
       kind: 'Property',
       name: 'pendingTemplate',
@@ -48,6 +55,7 @@ export default {
   render(target, values) {
     const board = createWorkBoard(target, {
       reorderable: true,
+      optimistic: Boolean(values.optimistic),
       pendingTemplate: values.indicator
         ? () => html`<small>Saving…</small>`
         : undefined,
