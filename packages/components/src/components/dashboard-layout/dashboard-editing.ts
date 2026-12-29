@@ -11,6 +11,7 @@ import {
   getEnterVerdict,
   type DashboardPermissionContext,
 } from './dashboard-permissions.js';
+import { applyGates, type Internals } from './dashboard-editing-gates.js';
 import type {
   DashboardEditing,
   DashboardEditingOptions,
@@ -29,20 +30,6 @@ export type {
   DashboardModeChange,
 } from './dashboard-editing-types.js';
 
-/** The members of the element these rules stand in front of. */
-interface Internals {
-  editable: boolean;
-  nearestFree?: boolean;
-  canDrag(item: DashboardItem): boolean;
-  canResize(item: DashboardItem): boolean;
-  setMode(mode: Mode): boolean;
-  getPanel(id: string): DashboardItem | null;
-  moveItem(id: string, x: number, y: number): boolean;
-  resizeItem(id: string, w: number, h: number): boolean;
-  toggleLock(id: string): void;
-  requestUpdate(): void;
-}
-
 class Editing implements DashboardEditing {
   private readonly inner: Internals;
   private readonly abort = new AbortController();
@@ -50,6 +37,8 @@ class Editing implements DashboardEditing {
   /** True once edit mode was allowed, so the change to it is not asked again. */
   private isAllowed = false;
   private sequence = 0;
+  /** How many times `canEdit` was asked: only the latest question may act later. */
+  private asked = 0;
   isPending = false;
 
   constructor(
@@ -57,7 +46,11 @@ class Editing implements DashboardEditing {
     private readonly options: DashboardEditingOptions,
   ) {
     this.inner = host as unknown as Internals;
-    this.applyGates();
+    applyGates(host, options.defaults ?? {}, {
+      isPermitted: (action, panel) => this.isPermitted(action, panel),
+      emitDenied: (action, id) => this.emitDenied(action, id),
+      handleSetMode: (mode) => this.handleSetMode(mode),
+    });
     this.inner.nearestFree = options.dropOnStatic === 'nearest';
     host.toggleAttribute('data-hide-locked-grips', !!options.hideLockedGrips);
     host.addEventListener(
@@ -86,29 +79,34 @@ class Editing implements DashboardEditing {
       devWarn('dashboard-layout', `invalid mode "${String(mode)}"`);
       return false;
     }
+    if (this.abort.signal.aborted) return false;
     // A later request replaces one that is still waiting.
     const turn = ++this.sequence;
     if (mode === this.host.mode) return this.setPending(false, true);
     this.setPending(true);
-    const allowed = await this.getAnswer(mode, enter);
+    const allowed = await this.getAnswer(mode, turn, enter);
     if (turn !== this.sequence) return false;
     this.setPending(false);
     return allowed && this.setAllowedMode(mode);
   }
 
   async updatePermissions(): Promise<boolean> {
-    const allowed = await this.getEnterAnswer();
-    if (!allowed && this.host.editable) {
-      this.sequence++;
-      this.source = 'permission';
-      this.host.editable = false;
-      this.emitDenied('enterEdit');
-    }
+    if (this.abort.signal.aborted) return false;
+    const answer = this.getEnterAnswer();
+    const turn = this.asked;
+    const allowed = await answer;
+    // Closed, or `canEdit` was asked again since: that answer decides.
+    if (this.abort.signal.aborted || turn !== this.asked) return allowed;
+    if (!allowed) this.handleRevoked();
     this.inner.requestUpdate();
     return allowed;
   }
 
   close(): void {
+    if (this.abort.signal.aborted) return;
+    // Whatever is still waiting for an answer is dropped.
+    this.sequence++;
+    this.setPending(false);
     this.abort.abort();
     const own = this.host as unknown as Record<string, unknown>;
     for (const name of [
@@ -125,6 +123,18 @@ class Editing implements DashboardEditing {
     this.inner.requestUpdate();
   }
 
+  /** Leaves edit mode, or drops the way into it that is still being asked. */
+  private handleRevoked(): void {
+    const wasEntering = this.isPending;
+    this.sequence++;
+    this.setPending(false);
+    if (this.host.editable) {
+      this.source = 'permission';
+      this.host.editable = false;
+    } else if (!wasEntering) return;
+    this.emitDenied('enterEdit');
+  }
+
   private setPending(pending: boolean, result = false): boolean {
     if (pending !== this.isPending) {
       this.isPending = pending;
@@ -134,6 +144,7 @@ class Editing implements DashboardEditing {
   }
 
   private emit(type: string, detail: unknown): void {
+    if (this.abort.signal.aborted) return;
     this.host.dispatchEvent(
       new CustomEvent(type, { detail, bubbles: true, composed: true }),
     );
@@ -144,6 +155,7 @@ class Editing implements DashboardEditing {
   }
 
   private getEnterAnswer(): boolean | Promise<boolean> {
+    this.asked++;
     return getEnterVerdict(
       this.options.permissions ?? {},
       this.options.context?.(),
@@ -153,12 +165,15 @@ class Editing implements DashboardEditing {
   /** The permission to enter, then the guard of the page. */
   private async getAnswer(
     mode: Mode,
+    turn: number,
     enter?: boolean | Promise<boolean>,
   ): Promise<boolean> {
     if (mode === 'edit' && !(await (enter ?? this.getEnterAnswer()))) {
-      this.emitDenied('enterEdit');
+      if (turn === this.sequence) this.emitDenied('enterEdit');
       return false;
     }
+    // A request that was dropped asks nothing more of the page.
+    if (turn !== this.sequence) return false;
     try {
       const previousMode = this.host.mode;
       const change = { previousMode, mode, source: 'api' as const };
@@ -188,6 +203,7 @@ class Editing implements DashboardEditing {
     }
     // Not during the element's own update, which would not draw it again.
     queueMicrotask(() => {
+      if (this.abort.signal.aborted) return;
       this.host.editable = false;
       if (verdict === false) this.emitDenied('enterEdit');
       else void this.setPendingMode('edit', verdict);
@@ -215,45 +231,6 @@ class Editing implements DashboardEditing {
     const context = this.options.context?.();
     const ask = { action, panel, context };
     return canPanelAction(this.options.permissions ?? {}, ask);
-  }
-
-  /** Puts the permissions and defaults in front of the element's own rules. */
-  private applyGates(): void {
-    const { inner } = this;
-    const base = Object.getPrototypeOf(this.host) as Internals;
-    const { draggable, resizable } = this.options.defaults ?? {};
-    inner.canDrag = (item) =>
-      base.canDrag.call(this.host, {
-        ...item,
-        draggable: item.draggable ?? draggable,
-      }) && this.isPermitted('move', item);
-    inner.canResize = (item) =>
-      base.canResize.call(this.host, {
-        ...item,
-        resizable: item.resizable ?? resizable,
-      }) && this.isPermitted('resize', item);
-    inner.setMode = (mode) => this.handleSetMode(mode);
-    this.applyApiGates(base);
-  }
-
-  /** Refuses the calls a permission denies, and says so. */
-  private applyApiGates(base: Internals): void {
-    const gate = (
-      action: 'move' | 'resize' | 'lock',
-      id: string,
-    ): boolean => {
-      const panel = this.inner.getPanel(id);
-      if (!panel || this.isPermitted(action, panel)) return true;
-      this.emitDenied(action, id);
-      return false;
-    };
-    this.inner.moveItem = (id, x, y) =>
-      gate('move', id) && base.moveItem.call(this.host, id, x, y);
-    this.inner.resizeItem = (id, w, h) =>
-      gate('resize', id) && base.resizeItem.call(this.host, id, w, h);
-    this.inner.toggleLock = (id) => {
-      if (gate('lock', id)) base.toggleLock.call(this.host, id);
-    };
   }
 
   /** setMode stays synchronous when every answer is; otherwise it says false and asks. */
