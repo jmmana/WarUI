@@ -22,6 +22,7 @@ const createWebStorage = (
   remove: (key) => globalThis[name].removeItem(key),
 });
 
+/** The adapter the options ask for. */
 export function getStorage({
   stateStorage = 'localStorage',
 }: WarPropertyGridApiOptions): WarStateStorageAdapter {

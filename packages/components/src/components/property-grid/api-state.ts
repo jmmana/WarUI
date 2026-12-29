@@ -1,7 +1,8 @@
 /** `getState`, `setState`, persistence and reset, put together (F02-F11). */
 import type { Core } from './api-core.js';
 import { createNotifier } from './api-notify.js';
-import { createPersistence, createReset } from './api-persist.js';
+import { createPersistence } from './api-persist.js';
+import { createReset } from './api-reset.js';
 import { createSnapshot } from './api-snapshot.js';
 import { applyLimits } from './api-splitter.js';
 import type { WarPropertyStatePart } from './api-types.js';
@@ -30,12 +31,15 @@ function createRelays(core: Core, flush: () => void): () => void {
   };
 }
 
-export function createState(core: Core) {
-  const snapshot = createSnapshot(core);
-  const reset = createReset(core, snapshot);
-  const persistence = createPersistence(core, snapshot);
-  const notifier = createNotifier(core, snapshot, persistence.schedule);
-  let started = false;
+interface Parts {
+  readonly core: Core;
+  readonly snapshot: ReturnType<typeof createSnapshot>;
+  readonly persistence: ReturnType<typeof createPersistence>;
+  readonly notifier: ReturnType<typeof createNotifier>;
+}
+
+/** Looks at the state after each draw, and saves what is left at the end. */
+function handleDraws({ core, snapshot, persistence, notifier }: Parts): void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const release = createRelays(core, () => {
     notifier.check();
@@ -46,14 +50,6 @@ export function createState(core: Core) {
     globalThis.ResizeObserver &&
     new ResizeObserver(() => snapshot.handleWaiting());
   observer?.observe(core.grid);
-
-  function start(): void {
-    if (started) return;
-    started = true;
-    if (core.isReady()) notifier.reset();
-    if (core.options.persistState) void persistence.loadState();
-  }
-
   core.add({
     drawn: () => {
       snapshot.handleWaiting();
@@ -72,9 +68,18 @@ export function createState(core: Core) {
       release();
     },
   });
-  start();
-  core.grid.requestUpdate();
+}
 
+/** The state methods of the API. */
+export function createState(core: Core) {
+  const snapshot = createSnapshot(core);
+  const reset = createReset(core, snapshot);
+  const persistence = createPersistence(core, snapshot);
+  const notifier = createNotifier(core, snapshot, persistence.schedule);
+  handleDraws({ core, snapshot, persistence, notifier });
+  if (core.isReady()) notifier.reset();
+  if (core.options.persistState) void persistence.loadState();
+  core.grid.requestUpdate();
   return {
     getState: snapshot.getState,
     /** Takes a whole or partial snapshot; `merge: false` replaces. */

@@ -15,49 +15,38 @@ interface Hooks {
   readonly destroyed?: () => void;
 }
 
-export function createCore(
+/** The draws of the grid, told to each part. */
+function createController(
   grid: WarPropertyGrid,
-  options: WarPropertyGridApiOptions,
+  hooks: readonly Hooks[],
+  clear: () => void,
 ) {
-  const hooks: Hooks[] = [];
-  const emitter = createEmitter(grid);
-  const controller = {
+  return {
     hostUpdate: () => hooks.forEach((hook) => hook.before?.()),
     hostUpdated: () => hooks.forEach((hook) => hook.drawn?.()),
     hostDisconnected: () => {
       hooks.forEach((hook) => hook.destroyed?.());
       // A grid that was only moved is back by now.
       queueMicrotask(() => {
-        if (!grid.isConnected) emitter.clear();
+        if (!grid.isConnected) clear();
       });
     },
   };
-  grid.addController(controller);
+}
+
+/** Reading the rows and the elements that show them. */
+function createReaders(grid: WarPropertyGrid) {
   const context = (): GridContext =>
-    getState(grid).context ?? createContext(grid);
-  const rows = (all = true): GridRow[] =>
-    createRows({
-      ...context(),
-      state: getState(grid),
-      all,
-      cycleDepth: Math.min(grid.maxDepth, 10),
-    });
+    getState(grid).context ?? createContext(grid, undefined);
   return {
-    grid,
-    options,
-    emitter,
     context,
-    rows,
-    /** True while `stateChange` runs, and after a `setState` made then. */
-    emitting: false,
-    nested: false,
-    /** What the write made now says it comes from. */
-    valueSource: '',
-    /** Who the next change seen comes from. */
-    source: 'user',
-    /** What opens or closes rows now, when it is not the user. */
-    trigger: '' as '' | 'api' | 'restore',
-    add: (hook: Hooks) => void hooks.push(hook),
+    rows: (all = true): GridRow[] =>
+      createRows({
+        ...context(),
+        state: getState(grid),
+        all,
+        cycleDepth: Math.min(grid.maxDepth, 10),
+      }),
     /** True once there are objects and a draw. */
     isReady: () => getState(grid).targets.length > 0,
     getKeys: (path: string) => parsePath(path, grid.pathSyntax),
@@ -74,6 +63,33 @@ export function createCore(
       // The grid moves the focus after its own draw.
       await new Promise((done) => setTimeout(done));
     },
+  };
+}
+
+/** What the parts share: the grid, the events and the hooks of its draws. */
+export function createCore(
+  grid: WarPropertyGrid,
+  options: WarPropertyGridApiOptions,
+) {
+  const hooks: Hooks[] = [];
+  const emitter = createEmitter(grid);
+  const controller = createController(grid, hooks, emitter.clear);
+  grid.addController(controller);
+  return {
+    ...createReaders(grid),
+    grid,
+    options,
+    emitter,
+    /** True while `stateChange` runs, and after a `setState` made then. */
+    emitting: false,
+    nested: false,
+    /** What the write made now says it comes from. */
+    valueSource: '',
+    /** Who the next change seen comes from. */
+    source: 'user',
+    /** What opens or closes rows now, when it is not the user. */
+    trigger: '' as '' | 'api' | 'restore',
+    add: (hook: Hooks) => void hooks.push(hook),
     destroy(): void {
       hooks.forEach((hook) => hook.destroyed?.());
       grid.removeController(controller);

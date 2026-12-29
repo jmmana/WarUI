@@ -10,6 +10,18 @@ const WAIT = 100;
 /** How deep a `setState` inside a `stateChange` handler may go. */
 const DEPTH = 5;
 
+interface Watch {
+  readonly core: Core;
+  readonly snapshot: Snapshot;
+  stamp: string;
+  last?: WarPropertyApiState | undefined;
+  timer?: ReturnType<typeof setTimeout> | undefined;
+  waiting: Set<WarPropertyStatePart>;
+  source: string;
+  /** `setState` calls made from the handlers, one after another. */
+  loops: number;
+}
+
 /** What may change a state, read without building any row. */
 function getStamp({ grid, scroller }: Core): string {
   const { view, groupByCategory, sortMode, sorting, search } = grid;
@@ -24,77 +36,90 @@ function getStamp({ grid, scroller }: Core): string {
   ]);
 }
 
+/** True when the handlers keep calling `setState`. */
+function isLooping(watch: Watch): boolean {
+  const { core } = watch;
+  watch.loops = core.nested ? watch.loops + 1 : 0;
+  core.nested = false;
+  if (watch.loops < DEPTH) return false;
+  watch.loops = 0;
+  devWarn(core.grid.localName, 'stateChange: a handler loops on setState.');
+  return true;
+}
+
+function emit(watch: Watch): void {
+  const { core, snapshot, source } = watch;
+  clearTimeout(watch.timer);
+  watch.timer = undefined;
+  const changedParts = [...watch.waiting];
+  watch.waiting = new Set();
+  if (!changedParts.length || isLooping(watch)) return;
+  const state = snapshot.getState() as never;
+  const detail = { changedParts, state, source };
+  core.emitting = true;
+  core.emitter.emit('stateChange', detail);
+  core.grid.dispatchEvent(
+    new CustomEvent('war-state-change', { detail, bubbles: true }),
+  );
+  if (changedParts.includes('searchText'))
+    core.emitter.emit('searchChange', {
+      searchText: core.grid.search,
+      source,
+    });
+  core.emitting = false;
+}
+
+/** What is there now counts as seen. */
+function setSeen(watch: Watch): void {
+  watch.stamp = getStamp(watch.core);
+  watch.last = watch.snapshot.getState();
+}
+
+/** Compares with what was seen; dragging and scrolling are throttled. */
+function handleCheck(
+  watch: Watch,
+  changed: (parts: readonly WarPropertyStatePart[]) => void,
+): void {
+  const { core, last } = watch;
+  if (!core.isReady()) return;
+  const next = getStamp(core);
+  const source = core.source;
+  core.source = 'user';
+  if (next === watch.stamp) return;
+  // The first look is what everything is compared with.
+  if (!last) return setSeen(watch);
+  watch.stamp = next;
+  const state = watch.snapshot.getState();
+  const parts = getChangedParts(last, state);
+  watch.last = state;
+  if (!parts.length) return;
+  parts.forEach((part) => watch.waiting.add(part));
+  watch.source = source;
+  changed(parts);
+  const isStream = parts.every(
+    (part) => part === 'scroll' || part === 'splitterWidth',
+  );
+  if (!isStream || source !== 'user') emit(watch);
+  else watch.timer ??= setTimeout(() => emit(watch), WAIT);
+}
+
+/** Tells what changed since the last look. */
 export function createNotifier(
   core: Core,
   snapshot: Snapshot,
   changed: (parts: readonly WarPropertyStatePart[]) => void,
 ) {
-  let stamp = '';
-  let last: WarPropertyApiState | undefined;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let waiting = new Set<WarPropertyStatePart>();
-  let waitingSource = 'user';
-  /** `setState` calls made from the handlers, one after another. */
-  let loops = 0;
-
-  function emit(): void {
-    clearTimeout(timer);
-    timer = undefined;
-    const changedParts = [...waiting];
-    waiting = new Set();
-    if (!changedParts.length) return;
-    loops = core.nested ? loops + 1 : 0;
-    core.nested = false;
-    if (loops >= DEPTH) {
-      loops = 0;
-      devWarn(core.grid.localName, 'stateChange: a handler loops on setState.');
-      return;
-    }
-    const state = snapshot.getState() as never;
-    const source = waitingSource;
-    const detail = { changedParts, state, source };
-    core.emitting = true;
-    core.emitter.emit('stateChange', detail);
-    core.grid.dispatchEvent(
-      new CustomEvent('war-state-change', { detail, bubbles: true }),
-    );
-    if (changedParts.includes('searchText'))
-      core.emitter.emit('searchChange', {
-        searchText: core.grid.search,
-        source,
-      });
-    core.emitting = false;
-  }
-
-  /** Compares with what was seen; dragging and scrolling are throttled. */
-  function check(): void {
-    if (!core.isReady()) return;
-    const next = getStamp(core);
-    const source = core.source;
-    core.source = 'user';
-    if (next === stamp) return;
-    stamp = next;
-    // The first look is what everything is compared with.
-    if (!last) return reset();
-    const state = snapshot.getState();
-    const parts = getChangedParts(last, state);
-    last = state;
-    if (!parts.length) return;
-    parts.forEach((part) => waiting.add(part));
-    waitingSource = source;
-    changed(parts);
-    const isStream = parts.every(
-      (part) => part === 'scroll' || part === 'splitterWidth',
-    );
-    if (!isStream || source !== 'user') emit();
-    else timer ??= setTimeout(emit, WAIT);
-  }
-
-  /** What is there now counts as seen. */
-  function reset(): void {
-    stamp = getStamp(core);
-    last = snapshot.getState();
-  }
-
-  return { check, reset, stop: emit };
+  const watch: Watch = {
+    core,
+    snapshot,
+    stamp: '',
+    waiting: new Set(),
+    source: 'user',
+    loops: 0,
+  };
+  return {
+    check: () => handleCheck(watch, changed),
+    reset: () => setSeen(watch),
+    stop: () => emit(watch),
+  };
 }

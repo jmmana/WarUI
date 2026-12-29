@@ -200,6 +200,42 @@ const hasPath = (root: object, path: readonly string[]): boolean => {
   );
 };
 
+/** Asks the rules, then `next` takes the edit; false when they refuse it. */
+function applyChecked(
+  context: GridContext,
+  edit: Edit,
+  source: WarPropertyChangeSource,
+  typed: string | undefined,
+  next: typeof applyEdit,
+): Outcome {
+  const state = getState(context.host);
+  const { path } = edit;
+  const value = edit.after[0];
+  const message = getMessage(context, path, value);
+  applyValidity(context, path, message);
+  // Said also when the value is written and only flagged.
+  if (message) getRegion(context.host).announce(message);
+  if (!message || context.host.invalidCommitPolicy === 'allowAndFlag')
+    return next(context, edit, source);
+  const { targets } = state;
+  state.drafts.set(getRowId(path), {
+    text: typed ?? formatScalar(value),
+    message,
+    ...(targets.length > 1 && {
+      failures: getObjectErrors(
+        context,
+        path,
+        targets.map(() => value),
+      ),
+    }),
+  });
+  if (state.batch) state.batch.failed = true;
+  // In an async run only a refused write of the app fails it.
+  if (state.transaction && source === 'api') state.transaction.isFailed = true;
+  context.host.requestUpdate();
+  return false;
+}
+
 /**
  * Writes the same value into every object. An invalid value is not written:
  * the typed text stays in the editor with its message.
@@ -218,27 +254,11 @@ export function applyValue(
   const edit = unrecorded ? { ...made, unrecorded } : made;
   // The same value (also NaN again) is no change, so nothing to check.
   if (isSame(edit.before, edit.after)) return applyEdit(context, edit, source);
-  const message = getMessage(context, path, value);
-  applyValidity(context, path, message);
-  // Said also when the value is written and only flagged.
-  if (message) getRegion(context.host).announce(message);
-  if (!message || context.host.invalidCommitPolicy === 'allowAndFlag')
-    return applyHook(context, edit, source);
-  const { targets } = state;
-  state.drafts.set(getRowId(path), {
-    text: typed ?? formatScalar(value),
-    message,
-    ...(targets.length > 1 && {
-      failures: getObjectErrors(
-        context,
-        path,
-        targets.map(() => value),
-      ),
-    }),
-  });
-  if (state.batch) state.batch.failed = true;
-  // In an async run only a refused write of the app fails it.
-  if (state.transaction && source === 'api') state.transaction.isFailed = true;
-  context.host.requestUpdate();
-  return false;
+  const hook = context.host.beforeChange as { isFirst?: boolean } | undefined;
+  if (!hook?.isFirst)
+    return applyChecked(context, edit, source, typed, applyHook);
+  // Asked first: a cancelled change runs no rule, a replaced one is checked.
+  return applyHook(context, edit, source, (_, answered) =>
+    applyChecked(context, answered, source, typed, applyEdit),
+  );
 }

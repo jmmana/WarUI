@@ -36,7 +36,10 @@ export function getSplitter(
  */
 export function getPercent(
   core: Core,
-  { splitterWidth, splitterUnit = 'ratio' }: WarPropertyApiState,
+  {
+    splitterWidth,
+    splitterUnit = 'ratio',
+  }: Pick<WarPropertyApiState, 'splitterWidth' | 'splitterUnit'>,
 ): number | undefined {
   if (!Number.isFinite(splitterWidth)) return undefined;
   const value = getBounded(core, splitterWidth!, splitterUnit);

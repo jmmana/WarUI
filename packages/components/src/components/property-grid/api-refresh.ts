@@ -9,6 +9,7 @@ export interface RefreshOptions {
   readonly paths?: readonly string[];
 }
 
+/** Makes the `refresh` of the API. */
 export function createRefresh(core: Core) {
   const { grid } = core;
 
@@ -26,7 +27,7 @@ export function createRefresh(core: Core) {
       return keys && id.startsWith(JSON.stringify(keys).slice(0, -1));
     });
 
-  function flash(id: string): void {
+  function renderFlash(id: string): void {
     core
       .element(id)
       ?.animate?.([{ opacity: 0.4 }, { opacity: 1 }], { duration: 400 });
@@ -47,7 +48,7 @@ export function createRefresh(core: Core) {
       .filter(([id, value]) => isUnder(id, paths) && before.has(id))
       .filter(([id, value]) => !Object.is(before.get(id), value))
       .map(([id]) => id);
-    ids.forEach(flash);
+    ids.forEach(renderFlash);
     const changed = ids.map((id) => core.format(JSON.parse(id) as string[]));
     core.emitter.emit('refreshed', { changed, source: 'api' });
     grid.dispatchEvent(

@@ -66,6 +66,24 @@ describe('events (PROP-A27-F19 to F25)', () => {
     expect(grid.shadowRoot!.activeElement).toBe(getRow(grid, 'width'));
   });
 
+  it('asks before the rules, and checks a replaced value', async () => {
+    const validate = vi.fn((value: unknown) => (value === 0 ? 'zero' : ''));
+    const grid = await createGrid({
+      value: { width: 1 },
+      descriptors: { width: { validate } },
+    });
+    const api = createPropertyGridApi(grid);
+    await wait();
+    const stop = api.on('beforeChange', (event) => event.preventDefault());
+    validate.mockClear();
+    await api.setValue('width', 0);
+    expect(validate.mock.calls.map(([asked]) => asked)).not.toContain(0);
+    stop();
+    api.on('beforeChange', (event) => event.setValue(0));
+    await api.setValue('width', 5);
+    expect(api.getValue('width')).toBe(1);
+  });
+
   it('runs by priority, survives a throw and ends with a signal', async () => {
     const { api } = await open();
     const order: number[] = [];

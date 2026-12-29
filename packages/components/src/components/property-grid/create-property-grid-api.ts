@@ -17,15 +17,16 @@ import type { WarPropertyGridApiOptions } from './api-types.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 
 export { memoryStateStorage } from './api-storage.js';
-export { WarPropertyPathError } from './api-values.js';
+export { WarPropertyPathError } from './api-write.js';
 export type { RefreshOptions } from './api-refresh.js';
 export type { ValidationResult } from './api-validate.js';
-export type { SetValueOptions, SetValueResult } from './api-values.js';
+export type { SetValueOptions, SetValueResult } from './api-write.js';
 export type { FocusPropertyOptions } from './api-navigate.js';
 export type { ScrollIntoViewOptions } from './api-scroll.js';
 export type * from './api-event-types.js';
 export type * from './api-types.js';
 
+/** The API of one grid; `destroy()` takes it away. */
 export function createPropertyGridApi(
   grid: WarPropertyGrid,
   options: WarPropertyGridApiOptions = {},

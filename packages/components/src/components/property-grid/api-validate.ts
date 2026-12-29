@@ -12,128 +12,133 @@ export interface ValidationResult {
   readonly errors: readonly WarPropertyValidationError[];
 }
 
+type Errors = readonly WarPropertyValidationError[];
+
+interface Check {
+  readonly core: Core;
+  /** Rows this code marked as invalid. */
+  readonly marked: Set<string>;
+  errors: Errors;
+  running?: AbortController | undefined;
+}
+
+const getRows = (core: Core): PropertyRow[] =>
+  core.rows().filter((row): row is PropertyRow => row.kind === 'property');
+
+const hasNoError = (errors: Errors): boolean =>
+  errors.every((error) => error.severity !== 'error');
+
+async function getError(
+  core: Core,
+  row: PropertyRow,
+  signal: AbortSignal,
+): Promise<WarPropertyValidationError | undefined> {
+  const path = core.format(row.path);
+  const failed = (message: string, severity: 'error' | 'warning' = 'error') =>
+    ({ path, message, severity }) as const;
+  if (row.message) return failed(row.message);
+  const validator = core.options.validators?.[path];
+  if (!validator) return undefined;
+  try {
+    const [target] = getState(core.grid).targets;
+    const value = getPath(target, row.path);
+    const answer = await validator(value, target!, { signal });
+    if (!answer) return undefined;
+    return typeof answer === 'string'
+      ? failed(answer)
+      : failed(answer.message, answer.severity);
+  } catch {
+    return failed(core.context().text('propertyGridInvalid'));
+  }
+}
+
+function setErrors(check: Check, next: Errors): void {
+  if (JSON.stringify(next) === JSON.stringify(check.errors)) return;
+  check.errors = next;
+  const detail = { valid: hasNoError(next), source: 'api' };
+  check.core.emitter.emit('validationChange', detail);
+}
+
+/** The setMarks of a row goes when its value is edited. */
+function setMarks(
+  { core, marked }: Check,
+  rows: readonly PropertyRow[],
+  found: Errors,
+): void {
+  const { drafts } = getState(core.grid);
+  for (const row of rows) {
+    const path = core.format(row.path);
+    const error = found.find((one) => one.path === path);
+    if (error?.severity !== 'error' || row.message) continue;
+    const text = formatScalar(row.value);
+    drafts.set(row.id, { text, message: error.message });
+    marked.add(row.id);
+  }
+  core.grid.requestUpdate();
+}
+
+/** Nothing when a newer call took its place. */
+async function handleRun(
+  check: Check,
+  pick: (row: PropertyRow) => boolean,
+): Promise<Errors | undefined> {
+  const { core, marked } = check;
+  check.running?.abort();
+  const controller = (check.running = new AbortController());
+  const { drafts } = getState(core.grid);
+  for (const { id } of getRows(core).filter(pick))
+    if (marked.delete(id)) drafts.delete(id);
+  const rows = getRows(core).filter(pick);
+  const found = await Promise.all(
+    rows.map((row) => getError(core, row, controller.signal)),
+  );
+  if (controller.signal.aborted) return undefined;
+  const list = found.filter((one) => one !== undefined);
+  setMarks(check, rows, list);
+  return list;
+}
+
+/** A value that was fixed leaves the list. */
+function handleFixes(check: Check): void {
+  check.core.grid.addEventListener('war-value-change', (event) => {
+    const { key } = (event as CustomEvent<{ key: string }>).detail;
+    setErrors(
+      check,
+      check.errors.filter(
+        (error) => check.core.getKeys(error.path)?.join('.') !== key,
+      ),
+    );
+  });
+}
+
+/** The validation methods of the API. */
 export function createValidation(
   core: Core,
   { focusProperty }: ReturnType<typeof createNavigation>,
 ) {
-  const { grid, emitter } = core;
-  /** Rows this code marked as invalid. */
-  const marked = new Set<string>();
-  let errors: readonly WarPropertyValidationError[] = [];
-  let running: AbortController | undefined;
-
-  const getRows = (): PropertyRow[] =>
-    core.rows().filter((row): row is PropertyRow => row.kind === 'property');
-
-  async function ask(
-    row: PropertyRow,
-    signal: AbortSignal,
-  ): Promise<WarPropertyValidationError | undefined> {
-    const path = core.format(row.path);
-    const failed = (message: string, severity: 'error' | 'warning' = 'error') =>
-      ({ path, message, severity }) as const;
-    if (row.message) return failed(row.message);
-    const validator = core.options.validators?.[path];
-    if (!validator) return undefined;
-    try {
-      const [target] = getState(grid).targets;
-      const value = getPath(target, row.path);
-      const answer = await validator(value, target!, { signal });
-      if (!answer) return undefined;
-      return typeof answer === 'string'
-        ? failed(answer)
-        : failed(answer.message, answer.severity);
-    } catch {
-      return failed(core.context().text('propertyGridInvalid'));
-    }
-  }
-
-  function setErrors(next: readonly WarPropertyValidationError[]): void {
-    if (JSON.stringify(next) === JSON.stringify(errors)) return;
-    errors = next;
-    emitter.emit('validationChange', { valid: isValid(), source: 'api' });
-  }
-
-  /** The mark of a row goes when its value is edited. */
-  function mark(
-    rows: readonly PropertyRow[],
-    found: readonly WarPropertyValidationError[],
-  ): void {
-    const { drafts } = getState(grid);
-    for (const row of rows) {
-      const path = core.format(row.path);
-      const error = found.find((one) => one.path === path);
-      if (error?.severity !== 'error' || row.message) continue;
-      drafts.set(row.id, {
-        text: formatScalar(row.value),
-        message: error.message,
-      });
-      marked.add(row.id);
-    }
-    grid.requestUpdate();
-  }
-
-  function unmark(rows: readonly PropertyRow[]): void {
-    const { drafts } = getState(grid);
-    for (const { id } of rows) if (marked.delete(id)) drafts.delete(id);
-  }
-
-  async function run(
-    pick: (row: PropertyRow) => boolean,
-  ): Promise<readonly WarPropertyValidationError[] | undefined> {
-    running?.abort();
-    const controller = (running = new AbortController());
-    unmark(getRows().filter(pick));
-    const rows = getRows().filter(pick);
-    const found = await Promise.all(
-      rows.map((row) => ask(row, controller.signal)),
-    );
-    if (controller.signal.aborted) return undefined;
-    const list = found.filter((one) => one !== undefined);
-    mark(rows, list);
-    return list;
-  }
-
-  const isValid = (): boolean =>
-    errors.every((error) => error.severity !== 'error');
-
-  /** A call made while this one waits cancels it: nothing is then valid. */
-  async function validate({
-    focusFirstInvalid = false,
-  } = {}): Promise<ValidationResult> {
-    const found = await run(() => true);
-    if (!found) return { valid: false, errors: [] };
-    setErrors(found);
-    await core.draw();
-    const first = found.find((error) => error.severity === 'error');
-    if (focusFirstInvalid && first) await focusProperty(first.path);
-    return { valid: isValid(), errors: found };
-  }
-
-  async function validateProperty(path: string): Promise<ValidationResult> {
-    const id = JSON.stringify(core.getKeys(path));
-    const found = await run((row) => row.id === id);
-    if (!found) return { valid: false, errors: [] };
-    setErrors([...errors.filter((error) => error.path !== path), ...found]);
-    await core.draw();
-    return {
-      valid: found.every((error) => error.severity !== 'error'),
-      errors: found,
-    };
-  }
-
-  // A value that was fixed leaves the list.
-  grid.addEventListener('war-value-change', (event) => {
-    const { key } = (event as CustomEvent<{ key: string }>).detail;
-    setErrors(
-      errors.filter((error) => core.getKeys(error.path)?.join('.') !== key),
-    );
-  });
-
+  const check: Check = { core, marked: new Set(), errors: [] };
+  handleFixes(check);
   return {
-    validate,
-    validateProperty,
-    isValid,
-    getErrors: (): readonly WarPropertyValidationError[] => [...errors],
+    /** A call made while this one waits cancels it: nothing is then valid. */
+    async validate({ focusFirstInvalid = false } = {}) {
+      const errors = await handleRun(check, () => true);
+      if (!errors) return { valid: false, errors: [] };
+      setErrors(check, errors);
+      await core.draw();
+      const first = errors.find((error) => error.severity === 'error');
+      if (focusFirstInvalid && first) await focusProperty(first.path);
+      return { valid: hasNoError(errors), errors };
+    },
+    async validateProperty(path: string): Promise<ValidationResult> {
+      const id = JSON.stringify(core.getKeys(path));
+      const errors = await handleRun(check, (row) => row.id === id);
+      if (!errors) return { valid: false, errors: [] };
+      const others = check.errors.filter((error) => error.path !== path);
+      setErrors(check, [...others, ...errors]);
+      await core.draw();
+      return { valid: hasNoError(errors), errors };
+    },
+    isValid: (): boolean => hasNoError(check.errors),
+    getErrors: (): Errors => [...check.errors],
   };
 }

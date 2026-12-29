@@ -100,11 +100,11 @@ function getTarget(
   return at.bottom > box.bottom ? end : scroller.scrollTop;
 }
 
-const prefersStill = (): boolean =>
+const isStill = (): boolean =>
   Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 /** Never moves the focus. False when the row cannot be shown. */
-export async function scrollToPath(
+export async function applyScrollTo(
   core: Core,
   path: string,
   { align = 'start', behavior = 'instant' }: ScrollIntoViewOptions = {},
@@ -114,7 +114,7 @@ export async function scrollToPath(
   const row = id ? await loadRow(core, id) : undefined;
   const scroller = core.scroller();
   if (!row || !scroller) return false;
-  const motion = prefersStill() ? 'instant' : behavior;
+  const motion = isStill() ? 'instant' : behavior;
   await setTop(scroller, getTarget(scroller, row, align) + offset, motion);
   return true;
 }
@@ -131,7 +131,7 @@ export async function applyScroll(core: Core, saved: Scroll): Promise<void> {
     for (const path of [anchor, ...near, ...parents.filter(Boolean)]) {
       const id = getPathId(core, path);
       if (!id || !shown.has(id)) continue;
-      const moved = await scrollToPath(
+      const moved = await applyScrollTo(
         core,
         path,
         {},
