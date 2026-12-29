@@ -1,5 +1,5 @@
 import { html } from 'lit';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getRow } from './tree-view-test-kit.js';
 import {
   createDelay,
@@ -96,6 +96,7 @@ describe('renaming: validation (TREE-A12-F10 to F15)', () => {
     await setEditorValue(tree, 'b.ts');
     await emitEditorKey(tree, 'Enter');
     await emitEditorKey(tree, 'Enter');
+    await vi.waitFor(() => expect(log).toHaveLength(1));
     await createDelay(30);
     expect(log).toHaveLength(1);
     expect(tree.getItem('app')!.label).toBe('b.ts');
