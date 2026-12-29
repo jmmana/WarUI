@@ -14,12 +14,31 @@ interface Internals {
   declared(): DashboardItem[];
   place(el: HTMLElement, item: Drag['target'], geometry: View['geometry']): void;
   tileFor(id: string): HTMLElement | undefined;
+  commitEdit(): void;
+  revertEdit(): void;
 }
 
-/** True when edit mode or the panel was locked away from under a running move or resize. */
+/**
+ * Ends a running move or resize before an edit session does: its events carry
+ * the layout that stays, not the preview. Drags exist only once this part is
+ * loaded, so the first load pays nothing for it.
+ */
+function handleSessionEnds(host: WarDashboardLayout): void {
+  const self = host as unknown as Internals;
+  for (const name of ['commitEdit', 'revertEdit'] as const) {
+    const end = self[name];
+    self[name] = () => {
+      closeDrag(host as unknown as DragHost, false);
+      end.call(host);
+    };
+  }
+}
+
+/** True when a running move or resize lost its panel, or the right to change it. */
 function isDragRevoked(self: Internals, drag: Drag): boolean {
   const item = self.declared().find((p) => p.id === drag.id);
-  return !self.editable || self.locked || !!item?.locked || !!item?.static;
+  if (!item) return true;
+  return !self.editable || self.locked || !!item.locked || !!item.static;
 }
 
 /** True when two static panels share a cell. */
@@ -51,6 +70,7 @@ class EditGuard implements WarFeatureController {
 
   constructor(private readonly host: WarDashboardLayout) {
     host.addEventListener('war-before-mode-change', handleModeRequest);
+    handleSessionEnds(host);
   }
 
   hostUpdated(): void {
