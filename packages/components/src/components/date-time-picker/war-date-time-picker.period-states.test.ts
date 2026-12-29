@@ -61,4 +61,30 @@ describe('war-date-time-picker terminal views and period states', () => {
     await el.updateComplete;
     expect(el.shadowRoot!.querySelector('[data-selected]')!.textContent!.trim()).toBe('2025');
   });
+
+  it('F16: renderMonthCell draws inside the cell and keeps its ARIA', async () => {
+    const seen: unknown[] = [];
+    const el = await mount({
+      viewDate: march(),
+      renderMonthCell: (context) => (seen.push(context), `${context.label}: 3`),
+    });
+    expect(seen[0]).toMatchObject({ view: 'month', iso: '2024-01-01', isSelected: false });
+    const cell = cells(el)[0]!;
+    expect(cell.textContent).toContain(': 3');
+    expect(cell.getAttribute('aria-selected')).toBe('false');
+    const id = cell.getAttribute('aria-describedby')!;
+    expect(el.shadowRoot!.getElementById(id)!.textContent).toContain(': 3');
+  });
+
+  it('F16: a template that throws leaves the label and reports once', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const el = await mount({
+      viewDate: march(),
+      renderMonthCell: () => {
+        throw new Error('no');
+      },
+    });
+    expect(cells(el)[0]!.textContent!.trim()).toBe('Jan');
+    expect(error).toHaveBeenCalledTimes(1);
+  });
 });

@@ -1,4 +1,5 @@
 import type { PropertyDeclarations } from 'lit';
+import type { WarDateTimePickerCellContext } from './cell-content.js';
 import { DateTimePickerValuePropertiesBase } from './date-time-picker-base-value-properties.js';
 
 /** Declares the options of the month, quarter, year and decade views. */
@@ -16,6 +17,7 @@ export class DateTimePickerPeriodPropertiesBase extends DateTimePickerValuePrope
     partialPeriodPolicy: { attribute: 'partial-period-policy' },
     yearWindowAlign: { attribute: 'year-window-align' },
     yearWindowStart: { type: Number, attribute: 'year-window-start' },
+    renderMonthCell: { attribute: false },
   };
 
   /** `false` leaves out the year before and after the decade; unset shows them. */
@@ -41,4 +43,7 @@ export class DateTimePickerPeriodPropertiesBase extends DateTimePickerValuePrope
    */
   declare yearWindowAlign: 'decade' | 'centered' | 'fixed' | undefined;
   declare yearWindowStart: number | undefined;
+  /** Content of a month cell; the cell keeps its states and ARIA. */
+  declare renderMonthCell:
+    ((context: WarDateTimePickerCellContext) => unknown) | undefined;
 }
