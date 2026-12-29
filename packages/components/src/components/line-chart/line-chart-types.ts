@@ -245,6 +245,9 @@ export interface WarLineChartAxis {
   id: string;
   type: 'linear' | 'category' | 'time';
   getDomain(): [number, number] | string[];
+  /** Of the value axis: holds this domain until `resetDomain()`. */
+  setDomain?: (domain: readonly [number, number]) => void;
+  resetDomain?: () => void;
 }
 
 export interface WarLineChartResizeDetail {

@@ -63,7 +63,7 @@ const SCALE_KEYS =
 
 /** Axis options that only add to the drawing. */
 const DECORATION_KEYS =
-  'tickSize tickStyle minorTicks minorGrid stripes zeroLine title colorLink reverse bandPadding position offset'.split(
+  'tickStyle minorTicks minorGrid stripes zeroLine colorLink reverse animate domainHysteresis'.split(
     ' ',
   ) as (keyof WarLineChartYAxis)[];
 
@@ -98,6 +98,7 @@ function isLayoutChanged(chart: LineChartHost): boolean {
 /** True when an axis option needs the `axis` part to scale or draw it. */
 export function isAxisStyled(chart: LineChartHost): boolean {
   return (
+    !!chart.domainHeld ||
     isLayoutChanged(chart) ||
     isScaleChanged(chart) ||
     // The category axis shares `tickStyle`, `reverse` and `bandPadding`.

@@ -2,6 +2,7 @@
 import { html, nothing, svg } from 'lit';
 import type { LineScene } from '../line-chart-scene.js';
 import { getBandPadding } from './band-padding.js';
+import { handleAxisMotion } from './value-axis-motion.js';
 import { applyPosition, getPositionRules } from './value-axis-position.js';
 
 const LABEL_CHAR = 6.4;
@@ -24,6 +25,7 @@ function applyBandPadding(scene: LineScene, padding: number): void {
 /** Applies the axis options that move what the scene already placed. */
 export function applyScene(scene: LineScene): void {
   applyPosition(scene);
+  handleAxisMotion(scene);
   const padding = getBandPadding(scene.chart.xAxis?.bandPadding);
   if (padding !== undefined && !scene.time && scene.cats.length)
     applyBandPadding(scene, padding);

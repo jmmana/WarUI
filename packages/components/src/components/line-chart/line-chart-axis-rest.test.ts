@@ -82,7 +82,9 @@ describe('LINE-A06-F03 out of range', () => {
     chart.yAxis = { max: 2000 };
     await chart.updateComplete;
     await Promise.resolve();
-    expect(seen).toEqual([{ axis: 'y', min: 0, max: 2000 }]);
+    expect(seen).toEqual([
+      expect.objectContaining({ axis: 'y', min: 0, max: 2000 }),
+    ]);
   });
 });
 

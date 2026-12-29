@@ -13,7 +13,7 @@ import { handleFirstPaint } from './line-chart-first-paint.js';
 import { defineWarElement } from '../../base/registration.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { getAccessibleName } from './line-chart-label-text.js';
-import { getLineChartHost } from './line-chart-host.js';
+import type { LineChartHost } from './line-chart-host.js';
 import { hasPartsInUse } from './line-chart-records.js';
 import { applyLinePart, getLinePart, lineParts } from './line-chart-parts.js';
 import { en as lineChartEnglish } from '@warlockcode/warui-core/i18n/messages/line-chart';
@@ -39,7 +39,7 @@ registerMessages('line-chart', 'en', lineChartEnglish);
  * @fires war-animation-start - Detail has `duration` (0 when animation is off).
  * @fires war-animation-end - Detail has `duration`.
  * @fires war-a11y-warning - Detail has `code` (`missing-name`).
- * @fires war-axis-domain-change - A value axis ends somewhere else; detail has `axis`, `min` and `max`.
+ * @fires war-axis-domain-change - A value axis ends somewhere else; detail has `axis`, `min`, `max` and `source`.
  * @fires war-data-issue - Detail has `issues`.
  * @fires war-series-state-change - Detail has `seriesId` and `state`.
  * @fires war-curve-change - Detail has `seriesId`, `from` and `to`.
@@ -72,12 +72,12 @@ export class WarLineChart extends LineChartPropertiesBase {
 
   /** Restores the window a reset shows, as the "Reset zoom" button does. */
   resetZoom(): Promise<void> {
-    const host = getLineChartHost(this);
+    const host = this as unknown as LineChartHost;
     return applyLinePart(host, 'zoom', (part) => part.applyReset(host));
   }
 
   protected override shouldUpdate(): boolean {
-    return handleFirstPaint(getLineChartHost(this));
+    return handleFirstPaint(this as unknown as LineChartHost);
   }
 
   override willUpdate(changed: PropertyValues): void {
@@ -95,11 +95,11 @@ export class WarLineChart extends LineChartPropertiesBase {
         curve: g.getAttribute('data-curve')!,
         d: g.querySelector('path.line')?.getAttribute('d'),
       }));
-    return applyUpdateChanges(getLineChartHost(this), changed);
+    return applyUpdateChanges(this as unknown as LineChartHost, changed);
   }
 
   protected override getUpdateComplete(): Promise<boolean> {
-    const host = getLineChartHost(this);
+    const host = this as unknown as LineChartHost;
     const done = super.getUpdateComplete();
     if (!hasPartsInUse(host)) return done;
     return done.then((ok) =>
@@ -111,11 +111,11 @@ export class WarLineChart extends LineChartPropertiesBase {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    applyResizeObserver(getLineChartHost(this));
+    applyResizeObserver(this as unknown as LineChartHost);
   }
 
   override disconnectedCallback(): void {
-    applyResizeUnobserve(getLineChartHost(this));
+    applyResizeUnobserve(this as unknown as LineChartHost);
     this.unsubscribe?.();
     this.unsubscribe = undefined;
     super.disconnectedCallback();
@@ -125,7 +125,7 @@ export class WarLineChart extends LineChartPropertiesBase {
   private applyCurveChange(): void {
     const old = this.drawnSeries;
     if (!old.length) return;
-    const host = getLineChartHost(this);
+    const host = this as unknown as LineChartHost;
     const isChanged = old.some(({ id, curve }) => {
       const now = host.resolved.series.find((x) => x.id === id)?.curve;
       return now && now !== curve;
@@ -140,7 +140,7 @@ export class WarLineChart extends LineChartPropertiesBase {
   private emitRenderComplete(changed: PropertyValues): void {
     const isDrawn =
       changed.has('renderer') || DATA_KEYS.some((k) => changed.has(k));
-    if (!isDrawn || getLineChartHost(this).isDataPending) return;
+    if (!isDrawn || (this as unknown as LineChartHost).isDataPending) return;
     const start = this.updateStart;
     void this.updateComplete.then(() =>
       this.emit('render-complete', {
@@ -152,7 +152,7 @@ export class WarLineChart extends LineChartPropertiesBase {
 
   /** Reports the animation and the data issues of an update that drew new data. */
   private emitDataEvents(changed: PropertyValues): void {
-    const host = getLineChartHost(this);
+    const host = this as unknown as LineChartHost;
     // Nothing to report while the code that reads the data is downloading.
     const dataChanged =
       !host.isDataPending &&
@@ -175,8 +175,8 @@ export class WarLineChart extends LineChartPropertiesBase {
   }
 
   override updated(changed: PropertyValues): void {
-    const host = getLineChartHost(this);
-    renderCanvas(getLineChartHost(this));
+    const host = this as unknown as LineChartHost;
+    renderCanvas(this as unknown as LineChartHost);
     lineParts.area?.renderFillEffects(host);
     this.style.setProperty(
       '--war-linechart-duration',
@@ -192,11 +192,11 @@ export class WarLineChart extends LineChartPropertiesBase {
       this.hasUpdated &&
       changed.get('autoResize') !== undefined
     )
-      applyResizeObserver(getLineChartHost(this));
+      applyResizeObserver(this as unknown as LineChartHost);
     this.applyCurveChange();
     this.emitDataEvents(changed);
     this.emitRenderComplete(changed);
-    const name = getAccessibleName(getLineChartHost(this));
+    const name = getAccessibleName(this as unknown as LineChartHost);
     if (
       !name &&
       this.accessibility?.enabled !== false &&
@@ -209,7 +209,7 @@ export class WarLineChart extends LineChartPropertiesBase {
   }
 
   override render(): TemplateResult {
-    return render(getLineChartHost(this));
+    return render(this as unknown as LineChartHost);
   }
 }
 

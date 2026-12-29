@@ -5,6 +5,7 @@ export const en = {
   lineChartBelowMin: 'value is below axis minimum',
   lineChartBeyondValue: '{series}, {category}: {value}, {note}.',
   lineChartBeyondMore: 'More values beyond the axis: {count}.',
+  lineChartDomain: '{axis} now {min} to {max}.',
 };
 
 export const es = {
@@ -14,4 +15,5 @@ export const es = {
   lineChartBelowMin: 'el valor está por debajo del mínimo del eje',
   lineChartBeyondValue: '{series}, {category}: {value}, {note}.',
   lineChartBeyondMore: 'Más valores fuera del eje: {count}.',
+  lineChartDomain: '{axis}: ahora de {min} a {max}.',
 };

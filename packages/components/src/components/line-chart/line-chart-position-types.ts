@@ -1,6 +1,6 @@
 /** Where the axes of the line chart stand. */
 
-export interface WarLineChartValuePosition {
+export interface WarLineChartValuePosition extends WarLineChartValueMotion {
   /** The side of the plot (default `left`, the second axis `right`); `start` and `end` follow `direction`. */
   position?: 'left' | 'right' | 'start' | 'end';
   /** Pixels the axis stands away from the plot. */
@@ -14,6 +14,13 @@ export interface WarLineChartCategoryPosition {
   position?: 'bottom' | 'top';
   /** Pixels the axis stands away from the plot. */
   offset?: number;
+}
+
+export interface WarLineChartValueMotion {
+  /** Tick labels move and fade when the domain changes; off under reduced motion. */
+  animate?: boolean;
+  /** Share of the domain (0.1 is 10 %) the data may leave free before the axis shrinks. */
+  domainHysteresis?: number;
 }
 
 export interface WarLineChartPadding {
