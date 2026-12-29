@@ -1,0 +1,46 @@
+/** What the axis options change in the scene: the room at the ends and the clip of the plot. */
+import { html, nothing, svg } from 'lit';
+import type { LineScene } from '../line-chart-scene.js';
+
+const LABEL_CHAR = 6.4;
+
+/** Places the categories with `xAxis.bandPadding` slots left free at each end. */
+function applyBandPadding(scene: LineScene, padding: number): void {
+  const count = scene.cats.length;
+  const span = count - 1 + 2 * padding;
+  const slot = span ? scene.pw / span : 0;
+  const { left, pw } = scene;
+  scene.xAt = (index) =>
+    span ? left + (padding + index) * slot : left + pw / 2;
+  // Labels are skipped by the width of an even slot; a narrower one needs more.
+  const even = pw / count;
+  if (slot && slot < even)
+    scene.xLen = ((scene.xLen * LABEL_CHAR + 8) * (even / slot) - 8) / LABEL_CHAR;
+}
+
+/** Applies the axis options that move what the scene already placed. */
+export function applyScene(scene: LineScene): void {
+  const padding = scene.chart.xAxis?.bandPadding;
+  if (padding !== undefined && !scene.time && scene.cats.length)
+    applyBandPadding(scene, Math.max(0, padding) || 0);
+}
+
+/** Under `overflow: 'clip'`, cuts the series at the edges of the plot. */
+export function renderPlotClip(scene: LineScene) {
+  const { chart, left, top, pw, ph } = scene;
+  if (![chart.yAxis, chart.y2Axis].some((axis) => axis?.overflow === 'clip'))
+    return nothing;
+  return svg`<clipPath id=${`${chart.uid}-plot`}><rect x=${left} y=${top} width=${pw} height=${ph}></rect></clipPath>`;
+}
+
+/** The rule that applies that clip; in HTML, where a style takes a binding. */
+export function renderClipStyle(chart: LineScene['chart']) {
+  if (![chart.yAxis, chart.y2Axis].some((axis) => axis?.overflow === 'clip'))
+    return nothing;
+  return html`<style>
+    .series,
+    .fill-group {
+      clip-path: url(#${chart.uid}-plot);
+    }
+  </style>`;
+}

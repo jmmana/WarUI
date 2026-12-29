@@ -2,6 +2,7 @@
 import { html, nothing } from 'lit';
 import type { LineChartHost } from '../line-chart-host.js';
 import type { WarLineChartAxisTitle } from '../line-chart-types.js';
+import { getAxisStateNotes } from './value-axis-notes.js';
 
 const CHAR_WIDTH = 6.6;
 
@@ -62,7 +63,8 @@ export function getAxisDescriptionId(chart: LineChartHost): string | undefined {
   const isSaid =
     axes.some((axis) => getTitle(axis?.title)) ||
     chart.yAxis?.type === 'log' ||
-    chart.y2Axis?.type === 'log';
+    chart.y2Axis?.type === 'log' ||
+    getAxisStateNotes(chart).length > 0;
   return isSaid ? `${chart.uid}-axes` : undefined;
 }
 
@@ -95,7 +97,7 @@ export function renderAxisDescription(chart: LineChartHost) {
         ? [chart.localize.message(message, { title: getTitleName(title) })]
         : [];
     })
-    .concat(getScaleNotes(chart))
+    .concat(getScaleNotes(chart), getAxisStateNotes(chart))
     .join(' ');
   return html`<div class="sr-only" id=${id}>${text}</div>`;
 }

@@ -5,6 +5,7 @@ import type { WarLineChartLineStyle } from '../line-chart-types.js';
 import { getDrawnAxes, type DrawnAxis } from './value-axis-axes.js';
 import { getSpacedMinor } from './value-axis-marks.js';
 import { renderStripes } from './value-axis-stripes.js';
+import { renderPlotClip } from './value-axis-scene.js';
 
 /** Minor gridlines closer than this are left out. */
 const MIN_GRID_GAP = 4;
@@ -34,7 +35,7 @@ function getRuleStyle(look: WarLineChartLineStyle): string {
 
 /** What lies under the gridlines: stripes and the minor grid. */
 export function renderAxisUnder(scene: LineScene) {
-  return getDrawnAxes(scene).map((axis) => {
+  const under = getDrawnAxes(scene).map((axis) => {
     const { minorGrid } = axis.options;
     const minor = minorGrid
       ? getSpacedMinor(axis, MIN_GRID_GAP).map((v) =>
@@ -43,6 +44,7 @@ export function renderAxisUnder(scene: LineScene) {
       : nothing;
     return svg`<g aria-hidden="true">${renderStripes(scene, axis)}${minor}</g>`;
   });
+  return [renderPlotClip(scene), under];
 }
 
 /** The emphasised values of one axis inside its domain, once each. */

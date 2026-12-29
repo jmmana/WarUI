@@ -3,6 +3,7 @@ import { html, nothing, svg } from 'lit';
 import type { LineChartHost } from '../line-chart-host.js';
 import type { LineScene } from '../line-chart-scene.js';
 import { axisStyle } from './value-axis-styles.js';
+import { renderClipStyle } from './value-axis-scene.js';
 
 const SIZE = 5;
 
@@ -57,8 +58,9 @@ export function renderClampedMarks(scene: LineScene) {
 
 /** The axis rules and the inline message of `nonPositive: 'error'`. */
 export function renderAxisError(chart: LineChartHost) {
-  if (!hasRefusedValues(chart)) return axisStyle;
-  return html`${axisStyle}
+  const style = [axisStyle, renderClipStyle(chart)];
+  if (!hasRefusedValues(chart)) return style;
+  return html`${style}
     <div class="axis-error" part="status" role="alert">
       ${chart.localize.message('lineChartLogNonPositive')}
     </div>`;
