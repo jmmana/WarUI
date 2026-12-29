@@ -790,6 +790,22 @@ type NativeElement = HTMLElement & {
   partialPeriodPolicy?: 'clamp' | 'disable' | undefined;
   yearWindowAlign?: 'decade' | 'centered' | 'fixed' | undefined;
   yearWindowStart?: number | undefined;
+  renderMonthCell?:
+    ((context: WarDateTimePickerCellContext) => unknown) | undefined;
+  cellClass?:
+    ((context: WarDateTimePickerCellContext) => string | undefined) | undefined;
+  isMonthDisabled?:
+    | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+    | undefined;
+  isQuarterDisabled?:
+    | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+    | undefined;
+  isYearDisabled?:
+    | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+    | undefined;
+  isDecadeDisabled?:
+    | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+    | undefined;
   value?: unknown;
   defaultValue?: unknown;
   valueType?:
@@ -1790,6 +1806,28 @@ export class WarDateTimePicker implements ControlValueAccessor {
     'decade' | 'centered' | 'fixed' | undefined
   >();
   readonly yearWindowStart = input<number | undefined>();
+  readonly renderMonthCell = input<
+    ((context: WarDateTimePickerCellContext) => unknown) | undefined
+  >();
+  readonly cellClass = input<
+    ((context: WarDateTimePickerCellContext) => string | undefined) | undefined
+  >();
+  readonly isMonthDisabled = input<
+    | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+    | undefined
+  >();
+  readonly isQuarterDisabled = input<
+    | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+    | undefined
+  >();
+  readonly isYearDisabled = input<
+    | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+    | undefined
+  >();
+  readonly isDecadeDisabled = input<
+    | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+    | undefined
+  >();
   readonly value = input<unknown>();
   readonly defaultValue = input<unknown>();
   readonly valueType = input<
@@ -2578,6 +2616,12 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'partialPeriodPolicy', this.partialPeriodPolicy());
       syncProp(control, 'yearWindowAlign', this.yearWindowAlign());
       syncProp(control, 'yearWindowStart', this.yearWindowStart());
+      syncProp(control, 'renderMonthCell', this.renderMonthCell());
+      syncProp(control, 'cellClass', this.cellClass());
+      syncProp(control, 'isMonthDisabled', this.isMonthDisabled());
+      syncProp(control, 'isQuarterDisabled', this.isQuarterDisabled());
+      syncProp(control, 'isYearDisabled', this.isYearDisabled());
+      syncProp(control, 'isDecadeDisabled', this.isDecadeDisabled());
       syncProp(control, 'value', this.value() ?? this.formValue());
       syncProp(control, 'defaultValue', this.defaultValue());
       syncProp(control, 'valueType', this.valueType());

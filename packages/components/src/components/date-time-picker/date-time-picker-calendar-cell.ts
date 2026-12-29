@@ -1,5 +1,5 @@
 import { loadFeature } from '../../base/features.js';
-import { getQuarterMonths } from './date-time-picker-period-cells.js';
+import { getExtraNames, renderContent } from './date-time-picker-period-content.js';
 import { startOfDay } from '@warlockcode/warui-core/datetime/period';
 import type { ViewName } from '@warlockcode/warui-core/datetime/period';
 import type { WarDateTimePickerCellContext } from './cell-content.js';
@@ -34,12 +34,13 @@ function getCellPart(host: DateTimePickerHost, view: ViewName, wall: number, cus
     .join(' ');
 }
 
-/** The months of a quarter, under its label. */
-function renderMonths(host: DateTimePickerHost, view: ViewName, wall: number, label: string) {
-  if (view !== 'quarter' || !host.showQuarterMonths) return nothing;
-  const months = getQuarterMonths(host, wall);
-  // `quarterLabelFormat="months"` already shows them as the label.
-  return months === label ? nothing : html`<small>${months}</small>`;
+/** The day in the second calendar, beside its number. */
+function renderSecond(host: DateTimePickerHost, view: ViewName, wall: number) {
+  return view === 'day' && host.secondaryCalendar
+    ? html`<span class="second" aria-hidden="true"
+        >${otherCalendarDay(wall, host.secondaryCalendar, getTextLocale(host))}</span
+      >`
+    : nothing;
 }
 
 /** Executes cell for WarDateTimePicker. */
@@ -51,15 +52,16 @@ export function handleCell(host: DateTimePickerHost, view: ViewName, wall: numbe
   const { dayIso, meta, heat, markers, marks } = ann;
   const name = computeCellName(host, view, wall, label, status, meta);
   const custom = view === 'day' ? host.dayStyle?.(new Date(wall)) : undefined;
+  const extra = getExtraNames(host, view, wall, label, outside, status);
   const { context, described } = computeCellDescription(host, view, wall, label, outside, { status, ann });
   const { reachable, why, whyId, describedBy } = getDisabledFacts(host, view, wall, outside, status, ann.dayIso ?? label);
   return html`<button
     aria-description=${ifDefined(described || undefined)}
-    part=${getCellPart(host, view, wall, custom, ranged?.part)}
+    part=${getCellPart(host, view, wall, custom, ranged?.part) + extra}
     style=${ifDefined(custom?.style)}
     ?data-weekend=${isWeekendCell(host, view, wall)} ?data-badged=${view === 'day' && !!host.dayBadges?.length}
     @pointerdown=${(e: PointerEvent) => host.handleDragStart(view, wall, e)}
-    type="button" role="gridcell" data-cell class="cell"
+    type="button" role="gridcell" data-cell class="cell${extra}"
     ?data-outside=${outside} ?data-selected=${selected}
     ?data-today=${today && host.showTodayIndicator}
     ?data-outside-month=${view === 'day' && outside}
@@ -84,13 +86,7 @@ export function handleCell(host: DateTimePickerHost, view: ViewName, wall: numbe
     @mouseenter=${(event: MouseEvent) => handleCellHover(host, view, wall, reason?.message, event)}
     @click=${(event: MouseEvent) => void (reachable || handleCellClick(host, view, wall, event))}
   >
-    ${handleCellBody(host, label, context, dayIso)}${renderMonths(host, view, wall, label)}${marks?.content}${dayIso ? handleAnnotations(host, dayIso, meta) : nothing}${
-      view === 'day' && host.secondaryCalendar
-        ? html`<span class="second" aria-hidden="true"
-            >${otherCalendarDay(wall, host.secondaryCalendar, getTextLocale(host))}</span
-          >`
-        : nothing
-    }${why ? html`<span id=${whyId} hidden>${why}</span>` : nothing}
+    ${renderContent(host, view, wall, label, outside, status) ?? handleCellBody(host, label, context, dayIso)}${marks?.content}${dayIso ? handleAnnotations(host, dayIso, meta) : nothing}${renderSecond(host, view, wall)}${why ? html`<span id=${whyId} hidden>${why}</span>` : nothing}
   </button>`;
 }
 
@@ -103,7 +99,8 @@ function getDisabledFacts(host: DateTimePickerHost, view: ViewName, wall: number
   const why = focusable || status.focusable ? getWhy(host, wall, status.reason?.message, status.disabled) : undefined;
   const whyId = why ? `why-${key}` : '';
   const tip = view === 'day' && host.tipDay === key ? `tip-${key}` : '';
-  const describedBy = [whyId, tip].filter(Boolean).join(' ');
+  const template = view === 'month' && host.renderMonthCell ? `template-${wall}` : '';
+  const describedBy = [whyId, tip, template].filter(Boolean).join(' ');
   return { reachable, why, whyId, describedBy };
 }
 

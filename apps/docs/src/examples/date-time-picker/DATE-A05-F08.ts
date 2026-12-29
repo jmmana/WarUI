@@ -2,7 +2,6 @@ import {
   check,
   pickerExample,
   select,
-  text,
 } from '../../lib/datetime-example.js';
 
 export default pickerExample({
@@ -14,6 +13,7 @@ export default pickerExample({
     'The year view is the last view and the committed value follows yearValueAnchor.',
   controls: [
     select('yearValueAnchor', 'yearValueAnchor', 'start', ['start', 'end']),
+    check('closeOnSelect', 'closeOnSelect', true),
   ],
   api: [
     {
@@ -23,10 +23,10 @@ export default pickerExample({
       description: 'Boundary stored for a year.',
     },
   ],
-  attributes: [['variant', 'inline']],
+  attributes: [],
   props: (v) => ({
     valueType: 'date',
-    ...{ mode: 'year', yearValueAnchor: v.yearValueAnchor },
+    ...{ mode: 'year', yearValueAnchor: v.yearValueAnchor, closeOnSelect: v.closeOnSelect },
   }),
   setup(h, v) {
     void v;
