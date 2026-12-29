@@ -1,5 +1,7 @@
 /**
- * The layout as data to store and read back: `{ schemaVersion, mode?, layout }`.
+ * The layout as data to store and read back:
+ * `{ schemaVersion, mode?, layout, breakpoints? }`. `layout` is the widest size;
+ * `breakpoints` holds the sizes arranged on their own.
  * Flags that say the default are left out; fields it does not know stay.
  */
 import { FLAG_DEFAULTS } from './dashboard-editing-diff.js';
@@ -13,6 +15,7 @@ export interface DashboardDocument {
   schemaVersion: number;
   mode?: Mode;
   layout: DashboardItem[];
+  breakpoints?: Record<string, DashboardItem[]>;
   [field: string]: unknown;
 }
 
@@ -24,6 +27,10 @@ interface LayoutHost {
   items: DashboardItem[];
   edits: Record<string, DashboardItem[]>;
   declared(): DashboardItem[];
+  bps: { name: string; minWidth: number }[];
+  baseColumns: number;
+  columnsFor(bp: { name: string; minWidth: number }): number;
+  layoutFor(bp: { name: string; minWidth: number }): DashboardItem[];
 }
 
 const PLACE = ['x', 'y', 'w', 'h'] as const;
@@ -31,13 +38,29 @@ const PLACE = ['x', 'y', 'w', 'h'] as const;
 /** Top-level fields of the last document read, which this dashboard does not know. */
 const EXTRAS = new WeakMap<WarDashboardLayout, Record<string, unknown>>();
 
+/** Where each panel of one size is. */
+const getPlaces = (list: DashboardItem[]): DashboardItem[] =>
+  list.map(({ id, x, y, w, h }) => ({ id, x, y, w, h }));
+
 /** The current layout as a document. */
 export function getDashboardDocument(
   host: WarDashboardLayout,
   includeMode?: boolean,
 ): DashboardDocument {
-  const layout = host.getLayout().map((panel) => {
+  // Not the drawn size: a narrow one is derived and would replace the wide one.
+  const self = host as unknown as LayoutHost;
+  // The size the panels are declared in.
+  const base =
+    self.bps.find((bp) => self.columnsFor(bp) === self.baseColumns) ??
+    self.bps.at(-1)!;
+  const isBare = host.strictTokens && !host.serializeTokens;
+  const sizes = Object.entries(self.edits).filter(
+    ([name]) => name !== base.name,
+  );
+  const layout = self.layoutFor(base).map((panel) => {
     const copy: Record<string, unknown> = { ...panel };
+    delete copy['derived'];
+    if (isBare) delete copy['tokens'];
     for (const [flag, value] of Object.entries(FLAG_DEFAULTS))
       if (copy[flag] === value || copy[flag] === undefined) delete copy[flag];
     return copy as unknown as DashboardItem;
@@ -47,6 +70,13 @@ export function getDashboardDocument(
     schemaVersion: DASHBOARD_SCHEMA_VERSION,
     ...(includeMode ? { mode: host.mode } : {}),
     layout,
+    ...(sizes.length
+      ? {
+          breakpoints: Object.fromEntries(
+            sizes.map(([name, list]) => [name, getPlaces(list)]),
+          ),
+        }
+      : {}),
   };
 }
 
@@ -85,7 +115,9 @@ export function parseDashboardDocument(
     return { error: 'not a dashboard layout' };
   if (version > DASHBOARD_SCHEMA_VERSION)
     return { error: `schemaVersion ${version} is newer than this dashboard` };
-  const error = getLayoutError(document.layout);
+  const error = [document.layout, ...Object.values(document.breakpoints ?? {})]
+    .map(getLayoutError)
+    .find(Boolean);
   if (error) return { error };
   return {
     document: { ...document, schemaVersion: DASHBOARD_SCHEMA_VERSION },
@@ -110,7 +142,7 @@ export function applyDashboardDocument(
   }
   const self = host as unknown as LayoutHost;
   const now = new Map(self.declared().map((panel) => [panel.id, panel]));
-  self.edits = {};
+  self.edits = { ...parsed.document.breakpoints };
   self.items = parsed.document.layout.map((panel) => {
     // Data cannot carry functions: the panel on the page keeps its own.
     const own = Object.entries(now.get(panel.id) ?? {}).filter(
@@ -120,7 +152,8 @@ export function applyDashboardDocument(
   });
   const { mode } = parsed.document;
   const extras: Record<string, unknown> = { ...parsed.document };
-  for (const key of ['mode', 'layout', 'schemaVersion']) delete extras[key];
+  for (const key of ['mode', 'layout', 'schemaVersion', 'breakpoints'])
+    delete extras[key];
   EXTRAS.set(host, extras);
   return { ok: true, ...(mode ? { mode } : {}) };
 }

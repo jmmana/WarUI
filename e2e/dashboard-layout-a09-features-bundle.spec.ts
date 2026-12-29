@@ -54,11 +54,16 @@ test('overlay cells line up with the panels, only in edit mode (F07)', async ({
   const cells = page.locator('.war-cells');
   await expect(cells).toHaveCount(0);
   await applyMode(page, 'edit');
-  await expect(cells.locator('i')).toHaveCount(12);
+  // 960 px is the 8-column size: one cell per column in use.
+  await expect(
+    page.locator('war-dashboard-layout').locator('.grid'),
+  ).toHaveAttribute('aria-colcount', '8');
+  await expect(cells.locator('i')).toHaveCount(8);
   await expect(cells).toHaveCSS('pointer-events', 'none');
   const panel = (await tile(page, 'b').boundingBox())!;
-  const first = (await cells.locator('i').nth(4).boundingBox())!;
-  const last = (await cells.locator('i').nth(7).boundingBox())!;
+  // Panel b takes columns 4 to 6 of the 8.
+  const first = (await cells.locator('i').nth(3).boundingBox())!;
+  const last = (await cells.locator('i').nth(5).boundingBox())!;
   expect(Math.abs(first.x - panel.x)).toBeLessThanOrEqual(1);
   expect(Math.abs(first.y - panel.y)).toBeLessThanOrEqual(1);
   expect(

@@ -67,4 +67,14 @@ describe('dashboard editing: stored layouts', () => {
     expect(errors).toHaveLength(bad.length);
     expect(editing.serialize()).toEqual(before);
   });
+
+  it('keeps the wide layout when stored from a narrow size', async () => {
+    const el = await makeDashboard({}, 960);
+    const editing = createDashboardEditing(el);
+    const first = editing.serialize();
+    expect(first.layout.map((p) => p.w)).toEqual([4, 4, 4]);
+    expect(editing.restore(first).ok).toBe(true);
+    await settleDashboard(el);
+    expect(editing.serialize()).toEqual(first);
+  });
 });
