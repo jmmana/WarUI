@@ -3,6 +3,7 @@ import { renderMessage } from '@warlockcode/warui-core/i18n/message-render';
 import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 import type { Message } from '@warlockcode/warui-core';
 import { devWarn } from '../../base/dev-warn.js';
+import { formatScalar } from './property-infer.js';
 import {
   computeChain,
   getBundleMessage,
@@ -131,7 +132,7 @@ export function formatText(
     slots[name!] =
       typeof value === 'number'
         ? new Intl.NumberFormat(locale).format(value)
-        : String(value ?? '');
+        : formatScalar(value);
   }
   return renderMessage(plain, slots, locale, count)
     .replaceAll('\uE000', '{')
@@ -150,7 +151,8 @@ export function getText(
   if (message === undefined)
     return host.missingMessageStrategy === 'key' ? key : '';
   const text = formatText(host, message, locale, values);
-  const known = sources.get(host) ?? new Map();
+  const known =
+    sources.get(host) ?? new Map<string, readonly [string, TextValues]>();
   sources.set(host, known);
   if (known.size > 300) known.clear();
   known.set(text, [key, values]);

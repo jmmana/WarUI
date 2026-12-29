@@ -42,7 +42,9 @@ export function parseBundle(bundle: unknown): WarPropertyMessages {
   if (typeof bundle !== 'object' || !bundle || Array.isArray(bundle))
     throw new TypeError('A message bundle must be an object of messages.');
   const out: Record<string, Message> = {};
-  for (const [key, message] of Object.entries(bundle)) {
+  for (const [key, message] of Object.entries(
+    bundle as Record<string, unknown>,
+  )) {
     const plain =
       typeof message === 'string' ? message.replace(/\\[{}]/g, '') : message;
     const [issue] = validateMessage(plain);

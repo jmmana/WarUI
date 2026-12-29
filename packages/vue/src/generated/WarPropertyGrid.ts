@@ -727,8 +727,13 @@ export const WarPropertyGrid = defineComponent({
     'reset-result': (
       event: CustomEvent<{ reset: string[]; skipped: string[] }>,
     ) => event instanceof CustomEvent,
-    'locale-change': (event: CustomEvent<{ locale: string }>) =>
-      event instanceof CustomEvent,
+    'locale-change': (
+      event: CustomEvent<{
+        locale: string;
+        oldLocale: string;
+        newLocale: string;
+      }>,
+    ) => event instanceof CustomEvent,
     'name-width-change': (event: CustomEvent<{ nameWidth: number }>) =>
       event instanceof CustomEvent,
     'dirty-change': (event: CustomEvent<{ dirty: boolean }>) =>
@@ -1179,7 +1184,13 @@ export const WarPropertyGrid = defineComponent({
           ) => {
             emit('reset-result', event);
           },
-          'on:war-locale-change': (event: CustomEvent<{ locale: string }>) => {
+          'on:war-locale-change': (
+            event: CustomEvent<{
+              locale: string;
+              oldLocale: string;
+              newLocale: string;
+            }>,
+          ) => {
             emit('locale-change', event);
           },
           'on:war-name-width-change': (

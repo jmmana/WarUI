@@ -672,7 +672,13 @@ export interface WarPropertyGridProps extends Omit<
   onResetResult?: (
     event: CustomEvent<{ reset: string[]; skipped: string[] }>,
   ) => void;
-  onLocaleChange?: (event: CustomEvent<{ locale: string }>) => void;
+  onLocaleChange?: (
+    event: CustomEvent<{
+      locale: string;
+      oldLocale: string;
+      newLocale: string;
+    }>,
+  ) => void;
   onNameWidthChange?: (event: CustomEvent<{ nameWidth: number }>) => void;
   onDirtyChange?: (event: CustomEvent<{ dirty: boolean }>) => void;
   emptyContent?: ReactNode;
@@ -1338,7 +1344,13 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       };
       node.addEventListener('war-reset-result', handleonResetResult);
       const handleonLocaleChange = (event: Event) => {
-        onLocaleChange?.(event as CustomEvent<{ locale: string }>);
+        onLocaleChange?.(
+          event as CustomEvent<{
+            locale: string;
+            oldLocale: string;
+            newLocale: string;
+          }>,
+        );
       };
       node.addEventListener('war-locale-change', handleonLocaleChange);
       const handleonNameWidthChange = (event: Event) => {

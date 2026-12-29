@@ -178,7 +178,9 @@ describe('war-property-grid translated text', () => {
     grid.locale = 'de';
     await grid.updateComplete;
     await Promise.resolve();
-    expect(changes).toEqual([{ locale: 'de' }]);
+    expect(changes).toEqual([
+      { locale: 'de', oldLocale: 'en', newLocale: 'de' },
+    ]);
     expect(heading()).toBe('Mensch');
     expect(getLabels(grid)).toEqual(['Mensch', 'Anton', 'Pick', 'Zahl']);
     expect(getEditor(grid, 'pick').textContent).toContain('Eins');

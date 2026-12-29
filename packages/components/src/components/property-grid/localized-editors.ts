@@ -13,6 +13,7 @@ import {
   getNumberFormat,
   parseNumber,
 } from './number-format.js';
+import { formatScalar } from './property-infer.js';
 import { getDirection } from './value-direction.js';
 import { getState } from './grid-state.js';
 import { resolveKey } from './object-path.js';
@@ -60,7 +61,7 @@ export function formatDisplay(context: GridContext, row: PropertyRow): string {
     return getNumberFormat(locale, row.descriptor.numberFormat).format(value);
   }
   const date = DATES.test(row.type) ? parseStored(value) : undefined;
-  if (!date) return String(value);
+  if (!date) return formatScalar(value);
   return getDateFormat(value, locale, getSettings(context, row)).format(date);
 }
 

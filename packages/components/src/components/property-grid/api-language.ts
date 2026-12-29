@@ -20,6 +20,7 @@ import {
 import { getResolvedDirection } from './localize.js';
 import { formatDisplay } from './localized-editors.js';
 import { getRegion } from './binding.js';
+import type { WarPropertyMessages } from './locale-bundles.js';
 import type { MessageValues } from '@warlockcode/warui-core';
 
 const emitLanguage = (grid: EventTarget, name: string, detail: object) =>
@@ -36,7 +37,8 @@ function createLoader(core: Core) {
     if (!task) {
       task = core.grid.loadMessages!(tag)
         .then((bundle) => {
-          const own = loaded.get(core.grid) ?? new Map();
+          const own =
+            loaded.get(core.grid) ?? new Map<string, WarPropertyMessages>();
           loaded.set(core.grid, own.set(tag, parseBundle(bundle)));
         })
         .finally(() => pending.delete(tag));

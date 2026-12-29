@@ -185,7 +185,7 @@ export function getLocalized(
     max: rules?.max ?? descriptor.max,
   });
   if (message) out['constraints'] = { ...rules, message };
-  return out as EffectiveDescriptor;
+  return out;
 }
 
 const RTL_SCRIPTS = /^(Arab|Hebr|Thaa|Nkoo|Adlm|Rohg|Syrc|Samr|Mand)$/;
@@ -203,7 +203,7 @@ function getInheritedDirection(host: Element): 'ltr' | 'rtl' | undefined {
     const dir = node?.getAttribute('dir')?.toLowerCase();
     if (dir === 'ltr' || dir === 'rtl') return dir;
     if (dir === 'auto')
-      return getComputedStyle(node!).direction === 'rtl' ? 'rtl' : 'ltr';
+      return getComputedStyle(node).direction === 'rtl' ? 'rtl' : 'ltr';
   }
   return undefined;
 }

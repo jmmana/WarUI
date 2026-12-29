@@ -25,7 +25,7 @@ public sealed record WarPropertyGridHistoryEvictedDetail([property: JsonProperty
 public sealed record WarPropertyGridVariantChangeDetail([property: JsonPropertyName("from")] string From, [property: JsonPropertyName("to")] string To);
 public sealed record WarPropertyGridSelectionChangeDetail([property: JsonPropertyName("selectedProperty")] string SelectedProperty);
 public sealed record WarPropertyGridNonDefaultChangeDetail([property: JsonPropertyName("path")] string Path, [property: JsonPropertyName("nonDefault")] bool NonDefault);
-public sealed record WarPropertyGridLocaleChangeDetail([property: JsonPropertyName("locale")] string Locale);
+public sealed record WarPropertyGridLocaleChangeDetail([property: JsonPropertyName("locale")] string Locale, [property: JsonPropertyName("oldLocale")] string OldLocale, [property: JsonPropertyName("newLocale")] string NewLocale);
 public sealed record WarPropertyGridNameWidthChangeDetail([property: JsonPropertyName("nameWidth")] double NameWidth);
 public sealed record WarPropertyGridDirtyChangeDetail([property: JsonPropertyName("dirty")] bool Dirty);
 

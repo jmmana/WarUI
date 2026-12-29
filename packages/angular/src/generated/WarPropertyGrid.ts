@@ -574,7 +574,10 @@ export class WarPropertyGrid {
     output<CustomEvent<{ scope: string; paths: string[] }>>();
   readonly resetResult =
     output<CustomEvent<{ reset: string[]; skipped: string[] }>>();
-  readonly localeChange = output<CustomEvent<{ locale: string }>>();
+  readonly localeChange =
+    output<
+      CustomEvent<{ locale: string; oldLocale: string; newLocale: string }>
+    >();
   readonly nameWidthChange = output<CustomEvent<{ nameWidth: number }>>();
   readonly dirtyChange = output<CustomEvent<{ dirty: boolean }>>();
 
@@ -1134,7 +1137,11 @@ export class WarPropertyGrid {
   }
 
   protected handleonLocaleChange(event: Event): void {
-    const customEvent = event as CustomEvent<{ locale: string }>;
+    const customEvent = event as CustomEvent<{
+      locale: string;
+      oldLocale: string;
+      newLocale: string;
+    }>;
 
     this.localeChange.emit(customEvent);
   }
