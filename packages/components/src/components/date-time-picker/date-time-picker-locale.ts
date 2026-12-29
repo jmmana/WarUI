@@ -4,6 +4,8 @@ import type { DateTimePickerHost } from './date-time-picker-host.js';
 
 import { fallbackChain, registry, safeLocale, toDigits, translate } from './strings.js';
 
+import { loadRtlTexts } from './strings-rtl-loader.js';
+
 import { handleWarnOnce } from './date-time-picker-validation.js';
 
 /** Computes formatLocale for WarDateTimePicker. */
@@ -54,6 +56,7 @@ export function handleUi(host: DateTimePickerHost, key: string, fallback: string
 export function loadPack(host: DateTimePickerHost): void {
   const load = host.loadMessages;
   const locale = getTextLocale(host);
+  if (getTranslated(host)) loadRtlTexts(locale, () => host.requestUpdate());
   if (!load || host.packRequested.has(locale)) return;
   host.packRequested.add(locale);
   void load(locale).then(
