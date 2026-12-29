@@ -20,12 +20,19 @@ const events = [event('a', at(9), at(10)), event('b', at(13), at(14))];
 
 type Refused = import('./rule-types.js').CalendarRefusedChange[];
 
+/** The rules are downloaded on demand: wait for them when the options ask, then for the layout they follow. */
+async function waitForRules(): Promise<void> {
+  const { rules } = calendar as unknown as { rules: { isAsked(): boolean; guard?: unknown } };
+  if (rules.isAsked()) await vi.waitFor(() => expect(rules.guard).toBeDefined(), { timeout: 5000 });
+  await new Promise((done) => setTimeout(done, 20));
+}
+
 async function make(options: WarCalendarOptions = {}): Promise<Refused> {
   const refused: Refused = [];
   calendar = new WarCalendar(host, { initialWidth: 700, initialHeight: 500, view: 'week', date: at(0), editable: true, events, resources: [{ id: 'r', title: 'Room' }], ...options });
   calendar.on('eventchangerejected', (d) => void refused.push(d));
   calendar.mount();
-  await new Promise((done) => setTimeout(done, 30));
+  await waitForRules();
   return refused;
 }
 const commit = (id: string, kind: string, days: number, minutes: number): boolean =>
@@ -177,5 +184,30 @@ describe('duration and lead time', () => {
     expect(refused.at(-1)!.reasons[0]!.message).toBe('Changes must start at least 24 hours from now.');
     expect(drag('a', 0, 3)).toBe(false);
     expect(refused.at(-1)!.reasons[0]!.message).toBe('Changes can start at most 2 days from now.');
+  });
+});
+
+describe('review cases', () => {
+  it.each([
+    { bufferBefore: 0, bufferAfter: 15 },
+    { bufferAfter: 0 },
+  ])('a resource with %o keeps the buffers', async (own) => {
+    const refused = await make({ snapMinutes: 5, resources: [{ id: 'r', title: 'Room', ...own }], events: [event('a', at(9), at(10), own.bufferAfter ? {} : { bufferAfter: 15 }), events[1]!] });
+    expect(drag('b', -175)).toBe(false);
+    expect(rules(refused)).toEqual(['buffer']);
+  });
+
+  it('keeps everything that places a position-only locked event', async () => {
+    await make({ lockMode: 'position-only', events: [event('a', at(9), at(10), { locked: true })] });
+    for (const patch of [{ allDay: true }, { duration: 60 }, { recurrence: { freq: 'daily' as const } }, { rrule: 'FREQ=DAILY' }, { exdates: [at(9)] }, { resourceIds: ['x'] }, { extendedProps: { locked: true, rrule: 'FREQ=DAILY' } }]) {
+      expect([patch, calendar.updateEvent('a', patch)]).toEqual([patch, null]);
+    }
+    expect(calendar.updateEvent('a', { title: 'New', color: 'CanvasText' })!.title).toBe('New');
+  });
+
+  it('shades a blackout at the time the zone shows', async () => {
+    await make({ timeZone: 'Asia/Tokyo', date: '2025-03-12', events: [], blackouts: [{ start: '2025-03-12T00:00:00Z', end: '2025-03-12T01:00:00Z', label: 'X' }] });
+    const cells = [...host.querySelectorAll<HTMLElement>('.war-calendar__cell--blackout')].map((c) => `${c.dataset['date']} ${c.dataset['minutes']}`);
+    expect(cells).toEqual(['2025-03-12 540', '2025-03-12 570']);
   });
 });

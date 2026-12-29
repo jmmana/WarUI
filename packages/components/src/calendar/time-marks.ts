@@ -4,9 +4,10 @@
  */
 import type { EventApi } from './events.js';
 import type { CalendarRuleGuardHost } from './rule-types.js';
-import { getAway, getBlackouts, getBuffers, isLocked } from './time-rules.js';
+import { getAway, getBlackouts, getBuffers, getWall, isLocked, type CalendarBlocked } from './time-rules.js';
 
 const MINUTE = 60_000;
+const DAY = 86_400_000;
 const DRAWN = 'war-calendar__rule-mark';
 let count = 0;
 
@@ -77,10 +78,20 @@ function renderEventMarks(host: CalendarRuleGuardHost, element: HTMLElement, eve
 /** Shades the slots of the blackouts that cover every resource and names each blocked run once. */
 function renderBlackoutCells(host: CalendarRuleGuardHost, root: HTMLElement): void {
   const named = new Set<string>();
+  const days = new Map<string, CalendarBlocked[]>();
+  // Cells are wall clock times of the shown zone, so the blackouts are compared as shown too.
+  const getShownOn = (date: Date): CalendarBlocked[] =>
+    getBlackouts(host, { start: new Date(date.getTime() - 2 * DAY), end: new Date(date.getTime() + 3 * DAY) })
+      .filter((b) => !b.resourceIds)
+      .map((b) => ({ ...b, start: getWall(host, b.start), end: getWall(host, b.end) }));
   for (const cell of root.querySelectorAll<HTMLElement>('[data-date][data-minutes]')) {
     const [year, month, day] = cell.dataset['date']!.split('-').map(Number) as [number, number, number];
     const start = new Date(year, month - 1, day, 0, Number(cell.dataset['minutes']));
-    const hit = getBlackouts(host, { start, end: new Date(start.getTime() + MINUTE) }).find((b) => !b.resourceIds);
+    const iso = cell.dataset['date']!;
+    const shown = days.get(iso) ?? getShownOn(new Date(year, month - 1, day));
+    days.set(iso, shown);
+    const end = new Date(start.getTime() + MINUTE);
+    const hit = shown.find((b) => b.start < end && b.end > start);
     cell.classList.toggle('war-calendar__cell--blackout', !!hit);
     cell.style.backgroundImage = hit ? 'repeating-linear-gradient(45deg, transparent 0 4px, color-mix(in srgb, currentColor 18%, transparent) 4px 8px)' : '';
     const run = hit && `${cell.dataset['date']!} ${hit.start.getTime()} ${hit.label}`;

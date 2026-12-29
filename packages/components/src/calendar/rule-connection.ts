@@ -6,6 +6,9 @@ import type { CalendarRuleGuard } from './rule-guard.js';
 import type { CalendarRuleGuardHost } from './rule-types.js';
 import type { ExtraOptions } from './extra-options.js';
 
+/** The fields that say when or where an event is. */
+const PLACING = ['start', 'end', 'allDay', 'duration', 'recurrence', 'rrule', 'exdates', 'resourceId', 'resourceIds'];
+
 export class CalendarRuleConnection {
   private guard: CalendarRuleGuard | undefined;
 
@@ -34,10 +37,13 @@ export class CalendarRuleConnection {
     return !!this.host.options().lockMode && this.host.getEvent(id)?.extendedProps['locked'] === true;
   }
 
-  /** Whether code may not change this event without `force`; `position-only` lets the rest be edited. */
-  isProtected(id: string, patch: { start?: unknown; end?: unknown; resourceIds?: unknown } | null): boolean {
+  /** Whether code may not change this event without `force`; `position-only` lets what does not place it be edited. */
+  isProtected(id: string, patch: Readonly<Record<string, unknown>> | null): boolean {
     if (!this.isEventLocked(id)) return false;
-    return this.host.options().lockMode === 'full' || !patch || ['start', 'end', 'resourceIds'].some((key) => key in patch);
+    if (this.host.options().lockMode === 'full' || !patch) return true;
+    const props = patch['extendedProps'] as Record<string, unknown> | undefined;
+    const held = this.host.getEvent(id)!.extendedProps;
+    return PLACING.some((key) => key in patch) || (!!props && ['rrule', 'exdates'].some((key) => props[key] !== held[key]));
   }
 
   getOptions<T extends ExtraOptions>(options: T): T {

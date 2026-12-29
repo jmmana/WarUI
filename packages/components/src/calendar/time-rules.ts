@@ -43,7 +43,7 @@ export function getBuffers(host: CalendarRuleGuardHost, event: EventApi | null, 
 /** Whether a buffer of one of two events is in the way of the other. */
 function getBufferBreak(host: CalendarRuleGuardHost, change: CalendarAttemptedChange, source: EventApi | null): CalendarBroken | null {
   const o = host.options();
-  if (o.bufferBefore === null && o.bufferAfter === null && !host.resources().some((r) => r.bufferBefore ?? r.bufferAfter)) return null;
+  if (o.bufferBefore === null && o.bufferAfter === null && !host.resources().some((r) => r.bufferBefore !== undefined || r.bufferAfter !== undefined)) return null;
   const own = getBuffers(host, source, change.resourceIds);
   const start = change.start.getTime();
   const end = change.end.getTime();
@@ -84,11 +84,13 @@ function getWindows(availability: NonNullable<CalendarResource['availability']>,
   }, []);
 }
 
+/** The wall clock the grid shows for an instant, in the calendar's `timeZone`. */
+export const getWall = (host: CalendarRuleGuardHost, date: Date): Date => host.getShown({ start: date, end: date, renderEnd: date } as EventApi).start;
+
 /** The first resource of the change that is not available for all of it. */
 export function getAway(host: CalendarRuleGuardHost, change: Pick<CalendarAttemptedChange, 'start' | 'end' | 'resourceIds'>): CalendarResource | null {
-  const wall = (date: Date): Date => host.getShown({ start: date, end: date, renderEnd: date } as EventApi).start;
-  const start = wall(change.start);
-  const end = wall(change.end);
+  const start = getWall(host, change.start);
+  const end = getWall(host, change.end);
   const from = start.getHours() * 60 + start.getMinutes();
   const days = Math.round((new Date(end).setHours(0, 0, 0, 0) - new Date(start).setHours(0, 0, 0, 0)) / (DAY * MINUTE));
   const to = days * DAY + end.getHours() * 60 + end.getMinutes();

@@ -90,7 +90,7 @@ export class CalendarRuleGuard {
     if (type === 'beforeeventdelete') return this.handleDelete(detail['event'] as EventApi);
     if (type !== 'beforeeventcreate' && type !== 'beforeeventupdate') return true;
     const event = (detail['event'] as EventApi | undefined) ?? null;
-    const next = (detail['patch'] ?? detail) as { start: Date; end: Date; allDay: boolean };
+    const next = (detail['patch'] ?? detail) as { start: Date; end: Date; allDay: boolean; resourceIds?: readonly unknown[] };
     const change: CalendarAttemptedChange = {
       kind: event ? 'update' : 'create',
       id: event?.id ?? null,
@@ -100,7 +100,7 @@ export class CalendarRuleGuard {
       resourceIds: event?.resourceIds ?? [],
     };
     const { lockMode } = this.host.options();
-    const isSameTime = !!event && event.start.getTime() === change.start.getTime() && event.renderEnd.getTime() === change.end.getTime();
+    const isSameTime = !!event && event.start.getTime() === change.start.getTime() && event.renderEnd.getTime() === change.end.getTime() && (next.allDay ?? event.allDay) === event.allDay && (!next.resourceIds || next.resourceIds.join() === event.resourceIds.join());
     if (event && lockMode !== null && isLocked(event) && (lockMode === 'full' || !isSameTime)) {
       this.renderRefusal({ change, event, reasons: [this.createReason('locked', { who: event.title })] });
       return false;
