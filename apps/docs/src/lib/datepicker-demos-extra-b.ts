@@ -1,5 +1,6 @@
 import type { Feature } from './datetime-feature.js';
 import type { Harness } from './datetime-example.js';
+import { directionDemos } from './datepicker-demos-direction.js';
 
 const now = () => Date.UTC(2024, 2, 15, 10, 0);
 const watch = (h: Harness, names: readonly string[]) => {
@@ -20,26 +21,7 @@ const direction = (h: Harness) => {
 };
 
 export const extraDemosB: Record<string, Feature> = {
-  'DATE-A14-F01': {
-    title: 'Explicit RTL mode via the dir option',
-    behaviour: 'The dir attribute mirrors the calendar layout.',
-    props: { display: 'inline', locale: 'ar-EG', now },
-    setup: (h) => {
-      direction(h);
-      h.el.setAttribute('dir', 'rtl');
-    },
-  },
-  'DATE-A14-F02': {
-    title: 'Automatic direction detection from the document',
-    behaviour: 'Without dir the picker follows the surrounding direction.',
-    props: { display: 'inline', now },
-    setup: (h) => {
-      const wrapper = h.doc.createElement('div');
-      wrapper.setAttribute('dir', 'rtl');
-      h.el.replaceWith(wrapper);
-      wrapper.append(h.el);
-    },
-  },
+  ...directionDemos,
   'DATE-A14-F04': {
     title: 'Mirrored navigation arrows',
     behaviour: 'In RTL the previous and next arrows swap sides.',
@@ -47,16 +29,6 @@ export const extraDemosB: Record<string, Feature> = {
     setup: (h) => {
       direction(h);
       watch(h, ['navigation']);
-      h.el.setAttribute('dir', 'rtl');
-    },
-  },
-  'DATE-A14-F06': {
-    title: 'Keyboard arrow semantics follow reading direction',
-    behaviour:
-      'In RTL the left arrow moves to the next day and the right arrow to the previous one.',
-    props: { display: 'inline', locale: 'ar', defaultValue: '2024-03-15', now },
-    setup: (h) => {
-      direction(h);
       h.el.setAttribute('dir', 'rtl');
     },
   },
@@ -88,24 +60,6 @@ export const extraDemosB: Record<string, Feature> = {
       'The trigger and clear buttons sit at the end of the field in both directions.',
     props: { clearable: true, now },
     setup: (h) => direction(h),
-  },
-  'DATE-A14-F17': {
-    title: 'Runtime direction switching without remount',
-    behaviour: 'Changing dir or locale keeps the chosen date.',
-    props: { display: 'inline', now },
-    setup: (h) => {
-      direction(h);
-      options(h, 'locale', ['en-US', 'ar-EG', 'he-IL']);
-    },
-  },
-  'DATE-A14-F20': {
-    title: 'Localised screen reader labelling in RTL',
-    behaviour: 'UI text and announcements come from uiLocale.',
-    props: { display: 'popup', uiLocale: 'ar', locale: 'ar', now },
-    setup: (h) => {
-      watch(h, ['announce']);
-      h.el.setAttribute('dir', 'rtl');
-    },
   },
   'DATE-A16-F18': {
     title: 'Reduced motion respect',

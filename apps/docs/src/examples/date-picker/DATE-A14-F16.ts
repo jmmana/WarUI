@@ -1,4 +1,4 @@
-import { navigationDemos } from '../../lib/datepicker-demos-navigation.js';
+import { directionDemos } from '../../lib/datepicker-demos-direction.js';
 import { featureExample } from '../../lib/datetime-feature.js';
 
-export default featureExample('DATE-A14-F16', navigationDemos['DATE-A14-F16']!);
+export default featureExample('DATE-A14-F16', directionDemos['DATE-A14-F16']!);

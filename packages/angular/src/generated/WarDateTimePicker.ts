@@ -455,7 +455,7 @@ type NativeElement = HTMLElement & {
   highContrast?: boolean | undefined;
   directionSource?: 'dom' | 'locale' | undefined;
   observeDirection?: boolean | undefined;
-  bidiIsolation?: boolean | undefined;
+  bidiIsolation?: boolean | 'auto' | 'on' | 'off' | undefined;
   inputDir?: 'ltr' | 'rtl' | 'auto' | undefined;
   comparison?: boolean | undefined;
   comparisonMode?: 'previousPeriod' | 'previousYear' | 'custom' | undefined;
@@ -1367,7 +1367,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly highContrast = input<boolean | undefined>();
   readonly directionSource = input<'dom' | 'locale' | undefined>();
   readonly observeDirection = input<boolean | undefined>();
-  readonly bidiIsolation = input<boolean | undefined>();
+  readonly bidiIsolation = input<boolean | 'auto' | 'on' | 'off' | undefined>();
   readonly inputDir = input<'ltr' | 'rtl' | 'auto' | undefined>();
   readonly comparison = input<boolean | undefined>();
   readonly comparisonMode = input<

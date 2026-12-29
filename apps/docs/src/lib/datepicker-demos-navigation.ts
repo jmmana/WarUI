@@ -97,16 +97,4 @@ export const navigationDemos: Record<string, Feature> = {
       });
     },
   },
-  'DATE-A14-F16': {
-    title: 'Multi-month view ordering in RTL',
-    behaviour:
-      'In right-to-left the first month sits on the right and focus crosses panels leftward.',
-    props: months({ locale: 'he-IL' }),
-    setup: (h) => {
-      h.el.setAttribute('dir', 'rtl');
-      h.button('Toggle direction', () => {
-        h.el.setAttribute('dir', h.el.dir === 'rtl' ? 'ltr' : 'rtl');
-      });
-    },
-  },
 };

@@ -2,6 +2,12 @@ import { type WarDateTimePickerTimeError } from './time-rules.js';
 import { type PropertyDeclarations } from 'lit';
 import { DateTimePickerAnnouncePropertiesBase } from './date-time-picker-base-announce-properties.js';
 
+/** Reads `bidi-isolation`: `auto`, `on`, `off`, or a bare attribute for on. */
+function parseIsolationMode(value: string | null): boolean | 'auto' | 'on' | 'off' | undefined {
+  if (value === null) return undefined;
+  return value === 'auto' || value === 'on' || value === 'off' ? value : true;
+}
+
 /** Declares the clock input mode and popup height properties of the date-time picker. */
 export class DateTimePickerClockPropertiesBase extends DateTimePickerAnnouncePropertiesBase {
   static override properties: PropertyDeclarations = {
@@ -64,7 +70,7 @@ export class DateTimePickerClockPropertiesBase extends DateTimePickerAnnouncePro
     highContrast: { type: Boolean, attribute: 'high-contrast', reflect: true },
     directionSource: { attribute: 'direction-source' },
     observeDirection: { type: Boolean, attribute: 'observe-direction' },
-    bidiIsolation: { type: Boolean, attribute: 'bidi-isolation' },
+    bidiIsolation: { attribute: 'bidi-isolation', converter: parseIsolationMode },
     inputDir: { attribute: 'input-dir' },
     comparison: { type: Boolean },
     comparisonMode: { attribute: 'comparison-mode' },
@@ -206,7 +212,7 @@ export class DateTimePickerClockPropertiesBase extends DateTimePickerAnnouncePro
   declare observeDirection: boolean | undefined;
 
   /** Isolates the input text so mixed-direction values do not reorder neighbours. */
-  declare bidiIsolation: boolean | undefined;
+  declare bidiIsolation: boolean | 'auto' | 'on' | 'off' | undefined;
 
   declare inputDir: 'ltr' | 'rtl' | 'auto' | undefined;
 

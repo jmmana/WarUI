@@ -175,6 +175,7 @@ export class WarDateTimePicker extends DateTimePickerAliasPropertiesBase {
 
   /** Loaded when one of their properties is set; `date-time-picker/full` loads all. */
   static override features = defineFeatures({
+    direction: { props: ['directionSource', 'observeDirection', 'bidiIsolation'], load: () => import('./features/direction.js') },
     theme: {
       props: THEME_OPTIONS,
       load: () => import('./features/theme.js'),
@@ -296,5 +297,4 @@ export class WarDateTimePicker extends DateTimePickerAliasPropertiesBase {
     this.addEventListener('war-close', this.onOverlayClose);
   }
 }
-
 defineWarElement('date-time-picker', WarDateTimePicker);

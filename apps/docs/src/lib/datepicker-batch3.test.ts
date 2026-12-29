@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import type { WarDateTimePicker } from '@warlockcode/warui';
 import type { Example } from './examples.js';
 import { warmUpExample } from './warm-up-example.js';
@@ -141,6 +141,11 @@ test('A14 examples render days', async () => {
   for (const id of ids) {
     document.body.innerHTML = '';
     const c = await open(`DATE-A14-${id}`);
+    // F19 shows two popups: the days are there once it is open.
+    if (id === 'F19') {
+      c.el.show();
+      await vi.waitFor(() => expect(c.all('[data-cell]').length).toBeGreaterThan(0));
+    }
     expect(c.all('[data-cell]').length, id).toBeGreaterThan(0);
   }
 });

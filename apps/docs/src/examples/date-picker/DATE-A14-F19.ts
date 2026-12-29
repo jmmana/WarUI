@@ -1,4 +1,4 @@
-import { batch3Demos } from '../../lib/datepicker-demos-batch3.js';
+import { directionDemos } from '../../lib/datepicker-demos-direction.js';
 import { featureExample } from '../../lib/datetime-feature.js';
 
-export default featureExample('DATE-A14-F19', batch3Demos['DATE-A14-F19']!);
+export default featureExample('DATE-A14-F19', directionDemos['DATE-A14-F19']!);

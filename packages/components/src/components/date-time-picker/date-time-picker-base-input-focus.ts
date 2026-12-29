@@ -1,3 +1,4 @@
+import { featureModule } from '../../base/features.js';
 import { nothing } from 'lit';
 import { focusDate, getFocusedDateValue } from './date-time-picker-month-navigation.js';
 import { getDateTimePickerHost } from './date-time-picker-host.js';
@@ -9,7 +10,6 @@ import { handleNativeChange } from './date-time-picker-native-input.js';
 import { type ViewName } from '@warlockcode/warui-core/datetime/period';
 import { getCurrentView, setCurrentView, setView } from './date-time-picker-periods.js';
 import { handleBlocked } from './date-time-picker-time-limits.js';
-import { getFormatLocale } from './date-time-picker-locale.js';
 import { getResolvedDirection, getComputedDirection, getResolvedPlacement } from './date-time-picker-popup-position.js';
 import { type TimeParts, type WarDateTimePickerTimeView } from './time-panel.js';
 import { handlePickTime, setTimeView } from './date-time-picker-time-panel.js';
@@ -88,12 +88,8 @@ export class DateTimePickerInputFocusBase extends DateTimePickerOpenEventsBase {
   protected readonly onGridKey = (event: KeyboardEvent): void => getPanelModule(getDateTimePickerHost(this))?.handleGridKey(getDateTimePickerHost(this), event);
 
   protected override get direction(): 'ltr' | 'rtl' {
-    if (getDateTimePickerHost(this).directionSource === 'locale') {
-      const lang = (getFormatLocale(getDateTimePickerHost(this)) ?? 'en').split('-')[0]!.toLowerCase();
-      return ['ar', 'he', 'fa', 'ur', 'ps', 'yi', 'dv'].includes(lang)
-        ? 'rtl'
-        : 'ltr';
-    }
+    const forced = featureModule<typeof import('./features/direction.js')>(this, 'direction')?.resolveDirection(getDateTimePickerHost(this));
+    if (forced) return forced;
     const attr = this.closest('[dir]')?.getAttribute('dir');
     return attr === 'rtl' || attr === 'ltr' ? attr : super.direction;
   }
