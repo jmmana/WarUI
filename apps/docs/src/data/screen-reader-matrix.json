@@ -313,7 +313,7 @@
         {
           "action": "Browse mode: read line by line from the start of the page region (swipe right on touch).",
           "target": "text",
-          "expected": "Intent: announces the line text of the document. Record a failure when the page is silent."
+          "expected": "Announces the line text of the document. Record a failure when the page is silent."
         },
         {
           "action": "Focus mode: press Tab once after the last button.",
@@ -331,12 +331,12 @@
         {
           "action": "Load the document again while the screen reader is running.",
           "target": "status",
-          "expected": "Intent: announces that the document is loading, then that it is loaded, once each, without moving focus."
+          "expected": "Announces that the document is loading, then that it is loaded, once each, without moving focus."
         },
         {
           "action": "Repeat in focus mode with focus on a viewer button.",
           "target": "status",
-          "expected": "Intent: the same announcements, and focus stays on the button."
+          "expected": "The same announcements, and focus stays on the button."
         }
       ]
     },
