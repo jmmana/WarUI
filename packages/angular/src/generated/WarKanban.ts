@@ -182,6 +182,10 @@ type NativeElement = HTMLElement & {
       (war-card-drag-over)="handleonCardDragOver($event)"
       (war-card-drag-end)="handleonCardDragEnd($event)"
       (war-swimlanes-built)="handleonSwimlanesBuilt($event)"
+      (war-command)="handleonCommand($event)"
+      (war-move-menu-open)="handleonMoveMenuOpen($event)"
+      (war-move-menu-close)="handleonMoveMenuClose($event)"
+      (war-keymap-conflict)="handleonKeymapConflict($event)"
       (war-focus-restored)="handleonFocusRestored($event)"
       (war-move-blocked)="handleonMoveBlocked($event)"
       (war-move-timeout)="handleonMoveTimeout($event)"
@@ -324,6 +328,10 @@ export class WarKanban {
   readonly cardDragOver = output<CustomEvent>();
   readonly cardDragEnd = output<CustomEvent>();
   readonly swimlanesBuilt = output<CustomEvent>();
+  readonly command = output<CustomEvent>();
+  readonly moveMenuOpen = output<CustomEvent>();
+  readonly moveMenuClose = output<CustomEvent>();
+  readonly keymapConflict = output<CustomEvent>();
   readonly focusRestored = output<CustomEvent>();
   readonly moveBlocked = output<CustomEvent>();
   readonly moveTimeoutEvent = output<CustomEvent>();
@@ -635,6 +643,30 @@ export class WarKanban {
     const customEvent = event as CustomEvent;
 
     this.swimlanesBuilt.emit(customEvent);
+  }
+
+  protected handleonCommand(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.command.emit(customEvent);
+  }
+
+  protected handleonMoveMenuOpen(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.moveMenuOpen.emit(customEvent);
+  }
+
+  protected handleonMoveMenuClose(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.moveMenuClose.emit(customEvent);
+  }
+
+  protected handleonKeymapConflict(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.keymapConflict.emit(customEvent);
   }
 
   protected handleonFocusRestored(event: Event): void {

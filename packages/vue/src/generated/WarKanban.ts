@@ -376,6 +376,10 @@ export const WarKanban = defineComponent({
     'card-drag-over': (event: CustomEvent) => event instanceof CustomEvent,
     'card-drag-end': (event: CustomEvent) => event instanceof CustomEvent,
     'swimlanes-built': (event: CustomEvent) => event instanceof CustomEvent,
+    command: (event: CustomEvent) => event instanceof CustomEvent,
+    'move-menu-open': (event: CustomEvent) => event instanceof CustomEvent,
+    'move-menu-close': (event: CustomEvent) => event instanceof CustomEvent,
+    'keymap-conflict': (event: CustomEvent) => event instanceof CustomEvent,
     'focus-restored': (event: CustomEvent) => event instanceof CustomEvent,
     'move-blocked': (event: CustomEvent) => event instanceof CustomEvent,
     'move-timeout': (event: CustomEvent) => event instanceof CustomEvent,
@@ -601,6 +605,18 @@ export const WarKanban = defineComponent({
           },
           'on:war-swimlanes-built': (event: CustomEvent) => {
             emit('swimlanes-built', event);
+          },
+          'on:war-command': (event: CustomEvent) => {
+            emit('command', event);
+          },
+          'on:war-move-menu-open': (event: CustomEvent) => {
+            emit('move-menu-open', event);
+          },
+          'on:war-move-menu-close': (event: CustomEvent) => {
+            emit('move-menu-close', event);
+          },
+          'on:war-keymap-conflict': (event: CustomEvent) => {
+            emit('keymap-conflict', event);
           },
           'on:war-focus-restored': (event: CustomEvent) => {
             emit('focus-restored', event);

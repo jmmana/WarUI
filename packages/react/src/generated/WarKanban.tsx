@@ -261,6 +261,10 @@ export interface WarKanbanProps extends Omit<
   | 'onCardDragOver'
   | 'onCardDragEnd'
   | 'onSwimlanesBuilt'
+  | 'onCommand'
+  | 'onMoveMenuOpen'
+  | 'onMoveMenuClose'
+  | 'onKeymapConflict'
   | 'onFocusRestored'
   | 'onMoveBlocked'
   | 'onMoveTimeout'
@@ -389,6 +393,10 @@ export interface WarKanbanProps extends Omit<
   onCardDragOver?: (event: CustomEvent) => void;
   onCardDragEnd?: (event: CustomEvent) => void;
   onSwimlanesBuilt?: (event: CustomEvent) => void;
+  onCommand?: (event: CustomEvent) => void;
+  onMoveMenuOpen?: (event: CustomEvent) => void;
+  onMoveMenuClose?: (event: CustomEvent) => void;
+  onKeymapConflict?: (event: CustomEvent) => void;
   onFocusRestored?: (event: CustomEvent) => void;
   onMoveBlocked?: (event: CustomEvent) => void;
   onMoveTimeout?: (event: CustomEvent) => void;
@@ -517,6 +525,10 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
       onCardDragOver,
       onCardDragEnd,
       onSwimlanesBuilt,
+      onCommand,
+      onMoveMenuOpen,
+      onMoveMenuClose,
+      onKeymapConflict,
       onFocusRestored,
       onMoveBlocked,
       onMoveTimeout,
@@ -770,6 +782,22 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
         onSwimlanesBuilt?.(event as CustomEvent);
       };
       node.addEventListener('war-swimlanes-built', handleonSwimlanesBuilt);
+      const handleonCommand = (event: Event) => {
+        onCommand?.(event as CustomEvent);
+      };
+      node.addEventListener('war-command', handleonCommand);
+      const handleonMoveMenuOpen = (event: Event) => {
+        onMoveMenuOpen?.(event as CustomEvent);
+      };
+      node.addEventListener('war-move-menu-open', handleonMoveMenuOpen);
+      const handleonMoveMenuClose = (event: Event) => {
+        onMoveMenuClose?.(event as CustomEvent);
+      };
+      node.addEventListener('war-move-menu-close', handleonMoveMenuClose);
+      const handleonKeymapConflict = (event: Event) => {
+        onKeymapConflict?.(event as CustomEvent);
+      };
+      node.addEventListener('war-keymap-conflict', handleonKeymapConflict);
       const handleonFocusRestored = (event: Event) => {
         onFocusRestored?.(event as CustomEvent);
       };
@@ -843,6 +871,10 @@ export const WarKanban = forwardRef<HTMLElement, WarKanbanProps>(
         node.removeEventListener('war-card-drag-over', handleonCardDragOver);
         node.removeEventListener('war-card-drag-end', handleonCardDragEnd);
         node.removeEventListener('war-swimlanes-built', handleonSwimlanesBuilt);
+        node.removeEventListener('war-command', handleonCommand);
+        node.removeEventListener('war-move-menu-open', handleonMoveMenuOpen);
+        node.removeEventListener('war-move-menu-close', handleonMoveMenuClose);
+        node.removeEventListener('war-keymap-conflict', handleonKeymapConflict);
         node.removeEventListener('war-focus-restored', handleonFocusRestored);
         node.removeEventListener('war-move-blocked', handleonMoveBlocked);
         node.removeEventListener('war-move-timeout', handleonMoveTimeout);
