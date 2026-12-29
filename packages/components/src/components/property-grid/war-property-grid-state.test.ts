@@ -41,6 +41,11 @@ describe('war-property-grid sort state', () => {
       categorySortMode: 'firstAppearance',
       pinned: ['height'],
       categoryExpanded: { Look: false, Pinned: true, Size: true },
+      expandedCategories: ['Pinned', 'Size'],
+      expandedPaths: [],
+      splitterWidth: 40,
+      searchText: '',
+      scroll: { top: 0 },
     });
     const other = await createGrid({ value, descriptors });
     const restored: unknown[] = [];

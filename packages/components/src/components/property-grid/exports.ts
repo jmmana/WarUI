@@ -123,6 +123,10 @@ export type {
   WarPropertySorting,
 } from './sort-types.js';
 export type {
+  WarPropertyGridState,
+  WarPropertySetStateOptions,
+} from './view-state-types.js';
+export type {
   WarPropertyIndicator,
   WarPropertyIndicatorRenderer,
   WarPropertyModifiedFilter,

@@ -31,6 +31,7 @@ import { handleSortAnnouncement } from './sort-announce.js';
 import { handleSortModeChange } from './sort-mode.js';
 import { handleMovedRow } from './sort-hold.js';
 import { handleStateSave, handleStoredState } from './sort-state.js';
+import { handleWaitingState } from './view-state.js';
 import { emitValidityChanges } from './validity.js';
 import { emitResolvedDescriptors } from './resolved.js';
 import { applyVisibility, type Seen } from './visibility.js';
@@ -243,6 +244,7 @@ function renderContent(context: GridContext): TemplateResult {
   if (handleResolution(context.host).isFailed)
     return renderSchemaError(context);
   handleStoredState(context);
+  handleWaitingState(context);
   const seen: Seen = new Map();
   const rows = createRows({ ...context, state, seen });
   handleDrawnRows(context, rows, seen);

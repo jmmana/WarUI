@@ -24,6 +24,7 @@ export { applyPropertyRemoval, createProperty } from '../dynamic-properties.js';
 export { applySortMode, getSortModeName } from '../sort-mode.js';
 export { applySortRefresh } from '../sort-hold.js';
 export { applySortState, getSortState } from '../sort-state.js';
+export { getViewState } from '../view-state.js';
 export { getResolvedDescriptors } from '../resolved.js';
 export * from '../descriptor-updates.js';
 import type {

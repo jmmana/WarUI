@@ -22,8 +22,11 @@ import type {
 import type { WarPropertyDescriptor } from './property-descriptor-types.js';
 import type {
   WarPropertySortModeName,
-  WarPropertySortState,
 } from './sort-types.js';
+import type {
+  WarPropertyGridState,
+  WarPropertySetStateOptions,
+} from './view-state-types.js';
 import { PropertyGridDescriptionApi } from './description-api.js';
 import type { WarPropertyFocused } from './description-types.js';
 import type { WarPropertyReplaceOptions } from './guard-types.js';
@@ -134,7 +137,10 @@ export interface PropertyGridForwardedApi {
     descriptor?: WarPropertyDescriptor,
   ): Promise<boolean>;
   removeProperty(key: string): Promise<boolean>;
-  setState(state: WarPropertySortState): Promise<boolean>;
+  setState(
+    state: WarPropertyGridState,
+    options?: WarPropertySetStateOptions,
+  ): Promise<boolean>;
   updateSource(
     data: object,
     options?: WarPropertyUpdateOptions,
