@@ -7,6 +7,8 @@ import { getDomain } from '../line-chart-point-data.js';
 import { getYLabel } from '../line-chart-label-text.js';
 import { getTickReach, getTickSize } from './value-axis-axes.js';
 import { getTitle, getTitleLines } from './value-axis-title-text.js';
+import { getMovedRoom, setPlainPosition } from './value-axis-position.js';
+import { isAxisMoved } from './value-axis-sides.js';
 
 const LINE_HEIGHT = 14;
 /** Room the plot box already leaves for the labels of the second axis. */
@@ -67,7 +69,7 @@ export function getAxisRoom(
     title?.rotation === 0 ? 0 : getThickness(title, height - 60);
   const above = (title: WarLineChartAxisTitle | undefined) =>
     title?.rotation === 0 ? getThickness(title, width / 2) : 0;
-  return {
+  const room = {
     left: y + side(first),
     right: y2 + side(second) + (hasSecond ? getSecondLabelRoom(chart) : 0),
     top: Math.max(above(first), above(second)),
@@ -76,6 +78,9 @@ export function getAxisRoom(
     y2,
     x,
   };
+  if (isAxisMoved(chart)) return getMovedRoom(chart, room, hasSecond);
+  setPlainPosition(chart);
+  return room;
 }
 
 /** The colour of the first visible series of an axis, for `colorLink`. */
@@ -124,13 +129,14 @@ export function renderValueTitle(
   scene: LineScene,
   title: WarLineChartAxisTitle,
   isEnd: boolean,
+  inset = 0,
 ) {
   const { top, ph, pw, width } = scene;
-  const x = isEnd ? width - 6 : 10;
+  const x = isEnd ? width - 6 - inset : 10 + inset;
   if (title.rotation === 0) {
     const lines = getTitleLines(title, width / 2).length;
     return renderText(title, width / 2, {
-      x: isEnd ? width - 4 : 4,
+      x: isEnd ? width - 4 - inset : 4 + inset,
       y: top - 8 - (lines - 1) * LINE_HEIGHT,
       anchor: isEnd ? 'end' : 'start',
       turn: 0,
@@ -159,11 +165,12 @@ export function renderCategoryTitle(scene: LineScene) {
   const title = getTitle(scene.chart.xAxis?.title);
   if (!title) return nothing;
   const { left, pw, height } = scene;
+  const isTop = scene.chart.xAxis?.position === 'top';
   const { pos, anchor } = getAlignment(title.align, left, left + pw, false);
   const lines = getTitleLines(title, pw).length;
   return renderText(title, pw, {
     x: pos,
-    y: height - 4 - (lines - 1) * LINE_HEIGHT,
+    y: isTop ? LINE_HEIGHT : height - 4 - (lines - 1) * LINE_HEIGHT,
     anchor,
     turn: 0,
     name: 'axis-title axis-title-x',

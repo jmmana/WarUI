@@ -2,6 +2,7 @@
 import { html, nothing, svg } from 'lit';
 import type { LineScene } from '../line-chart-scene.js';
 import { getBandPadding } from './band-padding.js';
+import { applyPosition, getPositionRules } from './value-axis-position.js';
 
 const LABEL_CHAR = 6.4;
 
@@ -22,6 +23,7 @@ function applyBandPadding(scene: LineScene, padding: number): void {
 
 /** Applies the axis options that move what the scene already placed. */
 export function applyScene(scene: LineScene): void {
+  applyPosition(scene);
   const padding = getBandPadding(scene.chart.xAxis?.bandPadding);
   if (padding !== undefined && !scene.time && scene.cats.length)
     applyBandPadding(scene, padding);
@@ -35,14 +37,20 @@ export function renderPlotClip(scene: LineScene) {
   return svg`<clipPath id=${`${chart.uid}-plot`}><rect x=${left} y=${top} width=${pw} height=${ph}></rect></clipPath>`;
 }
 
-/** The rule that applies that clip; in HTML, where a style takes a binding. */
-export function renderClipStyle(chart: LineScene['chart']) {
-  if (![chart.yAxis, chart.y2Axis].some((axis) => axis?.overflow === 'clip'))
-    return nothing;
-  return html`<style>
-    .series,
-    .fill-group {
-      clip-path: url(#${chart.uid}-plot);
-    }
-  </style>`;
+/** The rules of the clip and the axis sides; in HTML, where a style takes a binding. */
+export function renderSceneStyle(chart: LineScene['chart']) {
+  const isClipped = [chart.yAxis, chart.y2Axis].some(
+    (axis) => axis?.overflow === 'clip',
+  );
+  const clip = isClipped
+    ? `.series,.fill-group{clip-path:url(#${chart.uid}-plot)}`
+    : '';
+  // Read right to left, SVG would anchor the labels on the side of the plot.
+  const writing = chart.direction === 'rtl' ? '.axis text{direction:ltr}' : '';
+  const rules = clip + writing + getPositionRules(chart);
+  return rules
+    ? html`<style>
+        ${rules}
+      </style>`
+    : nothing;
 }

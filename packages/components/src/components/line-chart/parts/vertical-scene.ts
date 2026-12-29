@@ -11,6 +11,7 @@ import { getXLabel, getYLabel } from '../line-chart-label-text.js';
 import { getLinePart } from '../line-chart-parts.js';
 import { getLinearPath, getRuns } from '../line-chart-path-text.js';
 import { getDomain } from '../line-chart-point-data.js';
+import { getTimePart } from '../line-chart-parts.js';
 
 /** The room the legend takes under the drawing, as in the upright chart. */
 const LEGEND_HEIGHT = 28;
@@ -28,7 +29,8 @@ export interface VerticalScene {
   /** Down the plot, from a category index. */
   yOf: (index: number) => number;
   valueTexts: string[];
-  categoryTexts: string[];
+  /** The names down the side: a category each, or the ticks of a time axis. */
+  sideLabels: { y: number; text: string }[];
   title: string;
 }
 
@@ -44,28 +46,39 @@ export function createVerticalScene(chart: LineChartHost): VerticalScene {
   const showLegend = chart.legendVisible && chart.resolved.series.length > 0;
   const height = chart.chartHeight - (showLegend ? LEGEND_HEIGHT : 0);
   const domain = getDomain(chart);
-  const categoryTexts = chart.resolved.categories.map((c, i) =>
-    getXLabel(chart, c, i),
-  );
   const title = getTitle(chart);
-  const longest = categoryTexts.reduce((n, t) => Math.max(n, t.length), 0);
-  const left = Math.min(width / 3, 12 + longest * 7);
   const top = 8;
-  const pw = Math.max(0, width - left - 24);
   const ph = Math.max(0, height - top - (title ? 40 : 24));
+  // A time axis runs down the side too: places and ticks by instant.
+  const time = getTimePart(chart)?.createTimeScale(chart, top, ph);
+  const count = chart.resolved.categories.length;
+  const isEdge = chart.xAxis?.placement === 'edge' && count > 1;
+  const yOf =
+    time?.xAt ??
+    ((i: number) =>
+      top +
+      (isEdge ? (i * ph) / (count - 1) : ((i + 0.5) * ph) / (count || 1)));
+  const sideLabels =
+    time?.ticks?.map(({ x, text }) => ({ y: x, text })) ??
+    chart.resolved.categories.map((c, i) => ({
+      y: yOf(i),
+      text: getXLabel(chart, c, i),
+    }));
+  const longest = sideLabels.reduce(
+    (n, { text }) => Math.max(n, text.length),
+    0,
+  );
+  const left = Math.min(width / 3, 12 + longest * 7);
+  const pw = Math.max(0, width - left - 24);
   const map = domain.map ?? ((v: number) => v);
   const [low, high] = [map(domain.min), map(domain.max)];
   const xOf = (value: number) => {
     const share = (map(value) - low) / (high - low);
     return left + pw * (domain.reverse ? 1 - share : share);
   };
-  const count = categoryTexts.length;
-  const isEdge = chart.xAxis?.placement === 'edge' && count > 1;
-  const yOf = (i: number) =>
-    top + (isEdge ? (i * ph) / (count - 1) : ((i + 0.5) * ph) / (count || 1));
   const valueTexts = domain.ticks.map((t, i) => getYLabel(chart, t, i, domain));
   const box = { width, height, left, top, pw, ph };
-  return { ...box, domain, xOf, yOf, valueTexts, categoryTexts, title };
+  return { ...box, domain, xOf, yOf, valueTexts, sideLabels, title };
 }
 
 /** Says what this orientation leaves out, once per option in development. */
@@ -87,8 +100,8 @@ export function handleUnsupported(chart: LineChartHost): void {
     ) && 'ranges, threshold, bands, gradients and segment()',
     series.some((s) => s.markers.visible && s.markers.shape !== 'circle') &&
       'marker shapes',
-    (chart.xAxis?.type === 'time' || chart.xAxis?.labels?.rotation) &&
-      'the time axis and label layout',
+    chart.xAxis?.labels?.rotation && 'label layout',
+    (chart.xAxis?.position || chart.yAxis?.position) && 'axis positions',
     axis?.type === 'log' && 'log scales',
   ].filter(Boolean);
   for (const what of found)

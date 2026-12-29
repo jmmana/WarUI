@@ -1,4 +1,5 @@
 /** Tick marks and titles of the axes, over the gridlines. */
+import { getAxisBlocks } from './value-axis-position.js';
 import { nothing, svg } from 'lit';
 import type { LineScene } from '../line-chart-scene.js';
 import { getYLabel } from '../line-chart-label-text.js';
@@ -22,6 +23,13 @@ function renderMinorLabels(scene: LineScene, axis: DrawnAxis) {
   );
 }
 
+/** How far in the title of the first axis steps, when the second shares its side. */
+function getTitleInset(scene: LineScene, axis: DrawnAxis): number {
+  const held = getAxisBlocks(scene.chart);
+  const isShared = held && held.isFirstRight === held.isSecondRight;
+  return isShared && axis.options !== scene.chart.y2Axis ? held.second : 0;
+}
+
 /** Tick marks and axis titles. */
 export function renderAxisOver(scene: LineScene) {
   const values = getDrawnAxes(scene).map((axis) => {
@@ -29,7 +37,7 @@ export function renderAxisOver(scene: LineScene) {
     const marks = svg`<g aria-hidden="true">${renderValueMarks(scene, axis)}${renderMinorLabels(scene, axis)}</g>`;
     return renderGroup(
       title && getTitleName(title),
-      svg`${marks}${title ? renderValueTitle(scene, title, axis.isEnd) : nothing}`,
+      svg`${marks}${title ? renderValueTitle(scene, title, axis.isEnd, getTitleInset(scene, axis)) : nothing}`,
     );
   });
   const title = getTitle(scene.chart.xAxis?.title);

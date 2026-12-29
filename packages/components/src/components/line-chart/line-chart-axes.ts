@@ -95,7 +95,7 @@ function renderXAxis(scene: LineScene) {
       }</g>`;
 }
 
-/** Both value axes and the category axis. */
+/** The category axis, then both value axes: the order they are read in. */
 export function renderAxes(scene: LineScene) {
-  return [renderYAxis(scene), renderSecondYAxis(scene), renderXAxis(scene)];
+  return [renderXAxis(scene), renderYAxis(scene), renderSecondYAxis(scene)];
 }

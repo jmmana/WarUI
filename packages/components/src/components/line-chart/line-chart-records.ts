@@ -56,36 +56,16 @@ export function isLineStyled(chart: LineChartHost): boolean {
 }
 
 /** Axis options that move the points. */
-const SCALE_KEYS = [
-  'nice',
-  'padding',
-  'softMin',
-  'softMax',
-  'tickInterval',
-  'tickOffset',
-  'maxTickCount',
-  'tickValues',
-  'extendToTicks',
-  'reverse',
-  'nonPositive',
-  'minTickSpacing',
-  'overflow',
-  'baseline',
-] as const;
+const SCALE_KEYS =
+  'nice padding softMin softMax tickInterval tickOffset maxTickCount tickValues extendToTicks reverse nonPositive minTickSpacing overflow baseline'.split(
+    ' ',
+  ) as (keyof WarLineChartYAxis)[];
 
 /** Axis options that only add to the drawing. */
-const DECORATION_KEYS = [
-  'tickSize',
-  'tickStyle',
-  'minorTicks',
-  'minorGrid',
-  'stripes',
-  'zeroLine',
-  'title',
-  'colorLink',
-  'reverse',
-  'bandPadding',
-] as const;
+const DECORATION_KEYS =
+  'tickSize tickStyle minorTicks minorGrid stripes zeroLine title colorLink reverse bandPadding position offset'.split(
+    ' ',
+  ) as (keyof WarLineChartYAxis)[];
 
 /** True when a value axis option changes where the points go. */
 function isScaleChanged(chart: LineChartHost): boolean {
@@ -103,7 +83,11 @@ function isLayoutChanged(chart: LineChartHost): boolean {
   const axes = [chart.xAxis, chart.yAxis, chart.y2Axis];
   const labels = chart.xAxis?.labels ?? {};
   return (
-    axes.some((axis) => axis?.title || axis?.tickSize !== undefined) ||
+    axes.some((axis) =>
+      'title tickSize position offset bandPadding'
+        .split(' ')
+        .some((key) => (axis as Record<string, unknown>)?.[key] !== undefined),
+    ) ||
     ['overflow', 'maxWidth', 'maxLines', 'autoSkip'].some(
       (key) => key in labels,
     ) ||
@@ -121,7 +105,7 @@ export function isAxisStyled(chart: LineChartHost): boolean {
       (axis) =>
         (axis as WarLineChartYAxis | undefined)?.grid?.emphasize?.length ||
         DECORATION_KEYS.some(
-          (key) => (axis as Record<string, unknown>)?.[key] !== undefined,
+          (key) => (axis as WarLineChartYAxis | undefined)?.[key] !== undefined,
         ),
     )
   );

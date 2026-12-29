@@ -26,15 +26,15 @@ export interface SharedRenderers {
 
 /** Grid lines, tick texts, category names and the title of the value axis. */
 function renderAxes(chart: LineChartHost, scene: VerticalScene) {
-  const { left, top, pw, ph, domain, xOf, yOf, title } = scene;
+  const { left, top, pw, ph, domain, xOf, title } = scene;
   const bottom = top + ph;
   const hasGrid = chart.yAxis?.grid?.visible !== false;
   return svg`<g class="axis" part="axis" aria-hidden="true">${domain.ticks.map(
     (t, i) =>
       svg`${hasGrid ? svg`<line class="grid-line" x1=${xOf(t)} x2=${xOf(t)} y1=${top} y2=${bottom}></line>` : nothing}<text x=${xOf(t)} y=${bottom + 16} text-anchor="middle">${scene.valueTexts[i]}</text>`,
-  )}${scene.categoryTexts.map(
-    (text, i) =>
-      svg`<text x=${left - 8} y=${yOf(i)} dy="0.35em" text-anchor="end">${text}</text>`,
+  )}${scene.sideLabels.map(
+    ({ y, text }) =>
+      svg`<text x=${left - 8} y=${y} dy="0.35em" text-anchor="end">${text}</text>`,
   )}${title ? svg`<text class="axis-title" x=${left + pw / 2} y=${bottom + 32} text-anchor="middle">${title}</text>` : nothing}</g>`;
 }
 

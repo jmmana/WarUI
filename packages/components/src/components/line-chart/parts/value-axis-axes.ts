@@ -1,6 +1,7 @@
 /** The value axes on screen and the size of their tick marks. */
 import type { Domain } from '../line-chart-core-types.js';
 import type { LineScene } from '../line-chart-scene.js';
+import { isAxisOnRight } from './value-axis-sides.js';
 import type {
   WarLineChartTickStyle,
   WarLineChartYAxis,
@@ -18,14 +19,19 @@ export interface DrawnAxis {
 export function getDrawnAxes(scene: LineScene): DrawnAxis[] {
   const { chart, domain, domain2, yAt, yAt2 } = scene;
   const out: DrawnAxis[] = [
-    { options: chart.yAxis ?? {}, domain, at: yAt, isEnd: false },
+    {
+      options: chart.yAxis ?? {},
+      domain,
+      at: yAt,
+      isEnd: isAxisOnRight(chart, 'y'),
+    },
   ];
   if (domain2)
     out.push({
       options: chart.y2Axis ?? {},
       domain: domain2,
       at: yAt2,
-      isEnd: true,
+      isEnd: isAxisOnRight(chart, 'y2'),
     });
   return out;
 }

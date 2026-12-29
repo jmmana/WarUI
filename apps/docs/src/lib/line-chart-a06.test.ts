@@ -3,6 +3,7 @@ import type { WarLineChart } from '@warlockcode/warui';
 import f03 from '../examples/line-chart/LINE-A06-F03.js';
 import f05 from '../examples/line-chart/LINE-A06-F05.js';
 import f06 from '../examples/line-chart/LINE-A06-F06.js';
+import f16 from '../examples/line-chart/LINE-A06-F16.js';
 import f17 from '../examples/line-chart/LINE-A06-F17.js';
 
 vi.mock('lit', async (original) => ({
@@ -76,6 +77,19 @@ describe('LINE-A06 examples', () => {
     expect(demo.x()).toContain('Islands');
     await demo.set('bandPadding', '1');
     expect(demo.chart.xAxis?.bandPadding).toBe(1);
+  });
+
+  it('F16 moves the axes to each side', async () => {
+    const demo = await open(f16);
+    await demo.set('X position', 'top');
+    await demo.set('Y position', 'right');
+    await demo.set('offset', '20');
+    expect(demo.chart.xAxis?.position).toBe('top');
+    expect(demo.chart.yAxis).toEqual({ position: 'right', offset: 20 });
+    await demo.set('orientation', 'horizontal');
+    await demo.set('direction', 'rtl');
+    expect(demo.chart.orientation).toBe('horizontal');
+    expect(demo.chart.dir).toBe('rtl');
   });
 
   it('F17 reverses each axis of each type', async () => {

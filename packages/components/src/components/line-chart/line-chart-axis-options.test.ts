@@ -154,7 +154,20 @@ describe('reversed axes (LINE-A06-F17)', () => {
   it('moves the arrow keys in data order on a reversed axis', async () => {
     const chart = await mount({ xAxis: { reverse: true } });
     expect(await spoken(chart, 'ArrowRight', 'ArrowUp')).toBe('value, a: 10');
-    expect(await spoken(chart, 'ArrowRight')).toContain('a');
+    // The next category of the data, which a reversed axis draws to the left.
+    expect(await spoken(chart, 'ArrowRight')).toBe('value, b: 200');
+    expect(await spoken(chart, 'ArrowLeft')).toBe('value, a: 10');
+  });
+
+  it('does not mirror twice on a reversed axis that reads right to left', async () => {
+    const chart = await mount({
+      xAxis: { reverse: true },
+      style: 'direction: rtl',
+    });
+    expect(getComputedStyle(chart).direction).toBe('rtl');
+    expect(await spoken(chart, 'ArrowRight', 'ArrowUp')).toBe('value, c: 30');
+    expect(await spoken(chart, 'ArrowRight')).toBe('value, b: 200');
+    expect(await spoken(chart, 'ArrowLeft')).toBe('value, c: 30');
   });
 });
 

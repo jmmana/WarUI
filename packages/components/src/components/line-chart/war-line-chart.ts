@@ -22,6 +22,7 @@ import { registerMessages } from '../../base/messages.js';
 import { render } from './line-chart-template.js';
 
 export type * from './line-chart-types.js';
+export type * from './line-chart-position-types.js';
 
 registerMessages('line-chart', 'en', lineChartEnglish);
 
