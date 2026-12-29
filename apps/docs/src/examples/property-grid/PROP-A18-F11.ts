@@ -9,7 +9,7 @@ const example: Example = {
   featureId: 'PROP-A18-F11',
   title: 'Safe links in help texts',
   description:
-    'Links open in a new tab without access to this page, can be limited to domains, and a handler can take them over.',
+    'External links open in a new tab without access to this page, can be limited to domains, and a handler can take them over.',
   expectedBehavior:
     'A blocked domain is text with its address as title. With cancel on, the log shows the address and nothing opens.',
   element: 'war-property-grid',
@@ -19,8 +19,8 @@ const example: Example = {
       name: 'target',
       label: 'help.links.target',
       type: 'select',
-      options: ['_blank', '_self'],
-      default: '_blank',
+      options: ['default', '_blank', '_self'],
+      default: 'default',
     },
     {
       name: 'domains',
@@ -49,7 +49,8 @@ const example: Example = {
       help: {
         format: 'markdown',
         links: {
-          target: values['target'] === '_self' ? '_self' : '_blank',
+          ...((values['target'] === '_blank' ||
+            values['target'] === '_self') && { target: values['target'] }),
           allowedDomains: [
             location.hostname,
             ...String(values['domains'] ?? 'example.com').split(' '),

@@ -1,7 +1,9 @@
 /** A help text as its format draws it, and the link to its documentation. */
 import { html, nothing, render } from 'lit';
 import { guard } from 'lit/directives/guard.js';
-import { renderHelpLink, setHelpLinks } from './help-link.js';
+import { isLinkable, renderHelpLink, setHelpLinks } from './help-link.js';
+import { getWords } from './help-words.js';
+import { devWarn } from '../../base/dev-warn.js';
 import { formatBlocks, formatInline } from './help-markdown.js';
 import { parseHelpHtml } from './help-sanitize.js';
 import type { WarPropertyMarkdownFeature } from './help-types.js';
@@ -67,26 +69,17 @@ export function isRichHelp(
   );
 }
 
-/** A description as `descriptionRenderer`, or its format, draws it. */
-export function renderDescriptionText(
+/** The nodes of a description in its format. */
+function createText(
   context: GridContext,
   { id, description, descriptor, level = 3, isInline }: HelpText,
 ): unknown {
   const { host } = context;
-  if (host.descriptionRenderer)
-    try {
-      return host.descriptionRenderer(description, descriptor);
-    } catch {
-      return description;
-    }
-  if (isHtmlHelp(context, descriptor))
-    return guard([description, descriptor.descriptionFormat, host.help], () => {
-      const { nodes, removed } = parseHelpHtml(description, host.help);
-      handleRemoved(context, id, removed);
-      return setHelpLinks(context, id, nodes);
-    });
-  if ((descriptor.descriptionFormat ?? host.help?.format) !== 'markdown')
-    return description;
+  if (isHtmlHelp(context, descriptor)) {
+    const { nodes, removed } = parseHelpHtml(description, host.help);
+    handleRemoved(context, id, removed);
+    return setHelpLinks(context, id, nodes);
+  }
   const options = {
     features: new Set(host.help?.markdownFeatures ?? FEATURES),
     level,
@@ -98,60 +91,97 @@ export function renderDescriptionText(
     : formatBlocks(description, options);
 }
 
+/** A description as `descriptionRenderer`, or its format, draws it. */
+export function renderDescriptionText(
+  context: GridContext,
+  text: HelpText,
+): unknown {
+  const { host } = context;
+  const { id, description, descriptor, level, isInline } = text;
+  if (host.descriptionRenderer)
+    try {
+      return host.descriptionRenderer(description, descriptor);
+    } catch {
+      return description;
+    }
+  if (!isRichHelp(context, descriptor)) return description;
+  // Read again only when something it depends on is not what it was.
+  return guard(
+    [
+      id,
+      description,
+      descriptor.descriptionFormat,
+      level,
+      isInline,
+      host.help,
+      context.locale,
+    ],
+    () => createText(context, text),
+  );
+}
+
 /** The words of a description as it is drawn, for screen readers. */
 export function getPlainDescription(
   context: GridContext,
   description: string,
   descriptor: WarPropertyDescriptor,
 ): string {
-  if (isHtmlHelp(context, descriptor) && !context.host.descriptionRenderer)
-    return parseHelpHtml(description, context.host.help)
-      .nodes.map((node) => node.textContent)
-      .join(' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-  if (!isRichHelp(context, descriptor) && !context.host.descriptionRenderer)
-    return description;
+  const { host } = context;
+  if (!host.descriptionRenderer) {
+    if (isHtmlHelp(context, descriptor))
+      return getWords(parseHelpHtml(description, host.help).nodes);
+    if (!isRichHelp(context, descriptor)) return description;
+  }
   const content = renderDescriptionText(context, {
     id: '',
     description,
     descriptor,
   });
   // A node of the app is read where it is: drawing it here would move it.
-  if (content instanceof Node) return content.textContent ?? '';
+  if (content instanceof Node) return getWords([content]);
   const box = document.createElement('div');
   render(content, box);
-  return box.textContent.replace(/\s+/g, ' ').trim();
+  return getWords([box]);
 }
 
-/** `Learn more`, when the property or the builder has an address. */
-export function renderLearnMore(
-  context: GridContext,
-  {
-    id,
-    label,
-    category,
-    descriptor,
-  }: {
-    readonly id: string;
-    readonly label: string;
-    readonly category: string;
-    readonly descriptor: WarPropertyDescriptor;
-  },
-): unknown {
-  const { host, text } = context;
+/** The address of the documentation of a property, when it can be linked. */
+function getDocAddress(
+  { host }: GridContext,
+  { id, category, descriptor }: LearnMore,
+): string | undefined {
   let address = descriptor.docUrl;
   try {
     address ??= host.help?.docUrlBuilder?.({ id, category });
   } catch {
-    return nothing;
+    devWarn(host.localName, `docUrlBuilder failed for "${id}".`);
+    return undefined;
   }
+  if (!address) return undefined;
+  if (isLinkable(host, address)) return address;
+  devWarn(host.localName, `the docUrl of "${id}" cannot be linked.`);
+  return undefined;
+}
+
+interface LearnMore {
+  readonly id: string;
+  readonly label: string;
+  readonly category: string;
+  readonly descriptor: WarPropertyDescriptor;
+}
+
+/** `Learn more`, when the property or the builder has a usable address. */
+export function renderLearnMore(
+  context: GridContext,
+  property: LearnMore,
+): unknown {
+  const { host, text } = context;
+  const address = getDocAddress(context, property);
   if (!address) return nothing;
   const content = html`${
       host.help?.learnMoreLabel ?? text('propertyGridLearnMore')
-    }<span class="hidden"> (${label})</span>`;
+    }<span class="hidden"> (${property.label})</span>`;
   return html`<p part="learn-more">
-    ${renderHelpLink(context, id, address, content)}
+    ${renderHelpLink(context, property.id, address, content)}
   </p>`;
 }
 

@@ -17,14 +17,15 @@ const DROPPED = new Set(
 );
 /** Never kept, whatever the app allows. */
 const BANNED =
-  /^(?:on.*|style|id|name|class|srcdoc|srcset|action|formaction|ping|background|is|part|slot)$/;
+  /^(?:on.*|xmlns.*|.*:.*|style|id|name|class|srcdoc|srcset|action|formaction|formtarget|ping|background|is|part|slot|data|poster|cite|longdesc|lowsrc|dynsrc|manifest|profile|codebase|code|archive|usemap|popover|popovertarget|command|commandfor|autofocus)$/;
 
-/** HTML help beyond this many characters is cut. */
+/** A Markdown or HTML help text is cut at this many characters. */
 export const HELP_LENGTH = 20_000;
 
 interface Rules {
-  readonly tags: ReadonlySet<string>;
-  readonly attributes: ReadonlySet<string>;
+  /** Unset, any element or attribute that the floor lets through. */
+  readonly tags: ReadonlySet<string> | undefined;
+  readonly attributes: ReadonlySet<string> | undefined;
   readonly removed: string[];
 }
 
@@ -37,7 +38,11 @@ export interface Sanitized {
 /** True for an address the attribute of this element may hold. */
 function isSafeAddress(tag: string, name: string, value: string): boolean {
   if (name === 'href') return tag === 'a' && !!parseSafeUrl(value);
-  if (name !== 'src') return true;
+  if (name !== 'src')
+    // No other attribute may hold an address that runs.
+    return !/^(?:javascript|vbscript|data):/i.test(
+      value.replace(/[\u0000-\u0020]/g, ''),
+    );
   if (tag !== 'img') return false;
   if (/^data:image\/(?:png|jpe?g|gif|webp|avif)[;,]/i.test(value.trim()))
     return true;
@@ -49,7 +54,7 @@ function setSafeAttributes(from: Element, to: Element, rules: Rules): void {
   const tag = to.localName;
   for (const { name, value } of from.attributes) {
     const isKept =
-      rules.attributes.has(name) &&
+      (rules.attributes?.has(name) ?? true) &&
       !BANNED.test(name) &&
       isSafeAddress(tag, name, value);
     if (isKept) to.setAttribute(name, value);
@@ -72,7 +77,7 @@ function createSafeNodes(node: Node, rules: Rules): Node[] {
   const inside = [...element.childNodes].flatMap((child) =>
     createSafeNodes(child, rules),
   );
-  if (!rules.tags.has(tag) || !/^[a-z][a-z0-9]*$/.test(tag)) {
+  if (!(rules.tags?.has(tag) ?? true) || !/^[a-z][a-z0-9]*$/.test(tag)) {
     rules.removed.push(tag);
     return inside;
   }
@@ -120,9 +125,14 @@ export function parseHelpHtml(
   }: WarPropertyHelp = {},
 ): Sanitized {
   const removed: string[] = [];
+  // Your sanitizer takes the place of the default lists, never of the floor.
+  const getSet = (list: readonly string[] | undefined, unset: string) => {
+    const used = list ?? (sanitizer ? undefined : unset.split(' '));
+    return used && new Set(used);
+  };
   const rules: Rules = {
-    tags: new Set(allowedTags ?? TAGS.split(' ')),
-    attributes: new Set(allowedAttributes ?? ATTRIBUTES.split(' ')),
+    tags: getSet(allowedTags, TAGS),
+    attributes: getSet(allowedAttributes, ATTRIBUTES),
     removed,
   };
   try {

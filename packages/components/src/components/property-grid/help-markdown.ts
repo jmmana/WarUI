@@ -3,6 +3,7 @@
  * element made here: no HTML of the source is ever read.
  */
 import { html, type TemplateResult } from 'lit';
+import { HELP_LENGTH } from './help-sanitize.js';
 import type { WarPropertyMarkdownFeature } from './help-types.js';
 
 export interface MarkdownOptions {
@@ -12,8 +13,10 @@ export interface MarkdownOptions {
   readonly renderLink: (address: string, content: unknown) => unknown;
 }
 
+// No expression here or below may read one character more than a few times:
+// a label stops at the next `[`, and so does an address.
 const INLINE =
-  /(`[^`\n]+`|\*\*[^*\n]+\*\*|\*[^*\n]+\*|\[[^\]\n]+\]\([^\s)]+\))/g;
+  /(`[^`\n]+`|\*\*[^*\n]+\*\*|\*[^*\n]+\*|\[[^[\]\n]+\]\([^\s)[]+\))/g;
 
 function formatPiece(piece: string, options: MarkdownOptions): unknown {
   const { features } = options;
@@ -37,6 +40,7 @@ export function formatInline(
   options: MarkdownOptions,
 ): unknown[] {
   return text
+    .slice(0, HELP_LENGTH)
     .split(INLINE)
     .map((piece, i) => (i % 2 ? formatPiece(piece, options) : piece));
 }
@@ -179,7 +183,8 @@ function parseBlock(
   if (
     features.has('tables') &&
     line.includes('|') &&
-    /^\s*\|?[\s:|-]*-[\s:|-]*$/.test(rule)
+    rule.includes('-') &&
+    /^[\s:|-]*$/.test(rule)
   ) {
     const table = getRun(lines, at, (one) => one.includes('|'));
     return { view: renderTable(table, options), size: table.length };
@@ -192,7 +197,7 @@ export function formatBlocks(
   source: string,
   options: MarkdownOptions,
 ): unknown[] {
-  const lines = source.split(/\r?\n/);
+  const lines = source.slice(0, HELP_LENGTH).split(/\r?\n/);
   const out: unknown[] = [];
   let text: string[] = [];
   const close = (): void => {

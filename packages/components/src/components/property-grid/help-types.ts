@@ -11,13 +11,19 @@ export type WarPropertyMarkdownFeature =
   | 'tables';
 
 export interface WarPropertyHelpLinks {
-  /** `_blank` unset. */
+  /**
+   * For every link. Unset, web pages of another origin open in `_blank` and
+   * the rest in `_self`.
+   */
   readonly target?: '_blank' | '_self';
   /** Unset, a link to a new tab has `noopener noreferrer`. */
   readonly rel?: string;
-  /** Hosts that may be linked, with their subdomains; unset allows all. */
+  /**
+   * Hosts of other origins that may be linked, with their subdomains; unset
+   * allows all. `mailto:`, `tel:` and your own origin are always linked.
+   */
   readonly allowedDomains?: readonly string[];
-  /** Marks links that open in a new tab, for the eye and the ear. */
+  /** `false` leaves links that open a new tab unmarked. */
   readonly externalIndicator?: boolean;
 }
 
@@ -34,9 +40,17 @@ export interface WarPropertyHelp {
   readonly markdownFeatures?: readonly WarPropertyMarkdownFeature[];
   /** Reads the descriptions that are not Markdown as sanitized HTML. */
   readonly allowHtml?: boolean;
-  /** Runs before the built-in cleaning, which cannot be turned off. */
+  /**
+   * Replaces the default lists of elements and attributes: what it returns
+   * keeps all of them, unless `allowedTags` or `allowedAttributes` say less.
+   * The floor stays: no scripts, frames, forms, SVG or MathML, no event,
+   * `style`, `id` or `class` attributes, no address that runs.
+   */
   readonly sanitizer?: (html: string) => string;
-  /** Your Trusted Types policy; one is made when this is unset. */
+  /**
+   * Your Trusted Types policy. Unset, one named `war-property-grid-help` is
+   * made; when the CSP forbids it, HTML help is shown as plain text.
+   */
   readonly sanitizerPolicy?: { createHTML(source: string): unknown };
   /** The elements HTML may keep. */
   readonly allowedTags?: readonly string[];

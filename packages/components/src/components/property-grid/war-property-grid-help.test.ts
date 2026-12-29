@@ -86,6 +86,8 @@ describe('war-property-grid: help content', () => {
     };
     for (const source of HOSTILE) {
       assertSafe(parseHelpHtml(source).nodes);
+      // A sanitizer of the app replaces the lists: the floor alone.
+      assertSafe(parseHelpHtml(source, { sanitizer: (text) => text }).nodes);
       assertSafe(parseHelpHtml(source, anyRule).nodes);
       assertSafe(
         parseHelpHtml('', { sanitizer: () => source, ...anyRule }).nodes,
@@ -139,14 +141,13 @@ describe('war-property-grid: help content', () => {
 
   it('PROP-A18-F11 applies the link rules to HTML links', async () => {
     const grid = await open(
-      '<p><a href="/a" target="_top" rel="opener">in</a> <a href="https://b.test/"><b>no</b></a></p>',
+      '<p><a href="https://a.test/" target="_top" rel="opener">in</a> <a href="https://b.test/"><b>no</b></a></p>',
       {
         help: {
           allowHtml: true,
           allowedAttributes: ['href', 'target', 'rel'],
           links: {
-            allowedDomains: [location.hostname],
-            externalIndicator: true,
+            allowedDomains: ['a.test'],
           },
         },
       },
@@ -213,8 +214,9 @@ describe('war-property-grid: help content', () => {
       '/a',
       'https://docs.a.test/x',
     ]);
-    expect(links[0]!.rel).toBe('noopener noreferrer');
-    expect(links[0]!.textContent).toContain('(opens in new tab)');
+    expect(links[0]!.target).toBe('_self');
+    expect(links[1]!.rel).toBe('noopener noreferrer');
+    expect(links[1]!.textContent).toContain('(opens in new tab)');
     expect(
       getPanel(grid).querySelector<HTMLElement>('[part="blocked-link"]')!.title,
     ).toBe('https://b.test/');

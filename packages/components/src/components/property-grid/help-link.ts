@@ -14,13 +14,19 @@ export function parseSafeUrl(value: string): URL | undefined {
   }
 }
 
-/** True when `allowedDomains` lets the address through. */
+/** True for a web page that is not of this origin. */
+const isExternal = (url: URL): boolean =>
+  /^https?:$/.test(url.protocol) &&
+  url.origin !== new URL(document.baseURI).origin;
+
+/** True when `allowedDomains` lets an external address through. */
 function isAllowedHost(url: URL, domains?: readonly string[]): boolean {
   return (
     !domains ||
-    domains.some(
-      (one) => url.hostname === one || url.hostname.endsWith(`.${one}`),
-    )
+    domains.some((domain) => {
+      const one = domain.toLowerCase();
+      return url.hostname === one || url.hostname.endsWith(`.${one}`);
+    })
   );
 }
 
@@ -35,13 +41,15 @@ function getLinkRules(
 ) {
   const url = parseSafeUrl(address);
   if (!url) return undefined;
-  const { target = '_blank', rel, ...links } = host.help?.links ?? {};
+  const links = host.help?.links ?? {};
+  const external = isExternal(url);
+  const target = links.target ?? (external ? '_blank' : '_self');
   const isNewTab = target === '_blank';
   return {
-    isAllowed: isAllowedHost(url, links.allowedDomains),
+    isAllowed: !external || isAllowedHost(url, links.allowedDomains),
     target,
-    rel: rel ?? (isNewTab ? 'noopener noreferrer' : ''),
-    isMarked: isNewTab && links.externalIndicator === true,
+    rel: links.rel ?? (isNewTab ? 'noopener noreferrer' : ''),
+    isMarked: isNewTab && links.externalIndicator !== false,
     handleClick: (event: Event): void => {
       const detail = { url: url.href, path: id };
       if (!emit('help-link-click', detail, { cancelable: true }))
@@ -50,10 +58,22 @@ function getLinkRules(
   };
 }
 
+/** True when a link to the address would be drawn. */
+export function isLinkable(
+  host: GridContext['host'],
+  address: string,
+): boolean {
+  const url = parseSafeUrl(address);
+  return (
+    !!url &&
+    (!isExternal(url) || isAllowedHost(url, host.help?.links?.allowedDomains))
+  );
+}
+
 /** The mark of a link that opens a new tab, for the eye and the ear. */
 const renderMark = ({ text }: GridContext) =>
   html`<span aria-hidden="true">↗</span
-    ><span class="hidden">${text('propertyGridNewTab')}</span>`;
+    ><span class="hidden"> ${text('propertyGridNewTab')}</span>`;
 
 /** A link, or its text alone when the address is not allowed. */
 export function renderHelpLink(
