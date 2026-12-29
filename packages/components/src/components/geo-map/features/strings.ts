@@ -14,7 +14,7 @@ const getLanguageCode = (tag: string): string =>
   tag.split(/[-_]/)[0]!.toLowerCase();
 
 /** Tells the application once about a text its language does not have. */
-function reportMissing(host: GeoMapHost, key: string): void {
+function handleMissing(host: GeoMapHost, key: string): void {
   const locale = host.resolvedLocale;
   const report = host.onMissingTranslation;
   if (!report || getLanguageCode(locale) === 'en') return;
@@ -37,7 +37,7 @@ export function formatText(
   const messages = host.a11yMessages;
   if (messages && Object.hasOwn(messages, key))
     return renderMessage(messages[key]!, values, host.resolvedLocale);
-  reportMissing(host, key);
+  handleMissing(host, key);
   return lookupMessage(key, host.resolvedLocale, values);
 }
 
