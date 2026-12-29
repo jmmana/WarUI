@@ -78,3 +78,26 @@ test('text drawn as DOM is read once, never again from the text layer', async ()
   await settle(el);
   expect(layer(el, 'text').hasAttribute('aria-hidden')).toBe(false);
 });
+
+const labelled = (markup: string) => ({
+  render: (host: HTMLElement) => {
+    host.append(document.createElement('canvas'));
+    host.insertAdjacentHTML('beforeend', markup);
+  },
+  getTextItems: items,
+});
+
+test('a label over a picture does not hide the text of the page', async () => {
+  const el = await openPages([labelled('<span>Confidential</span>')]);
+  expect(layer(el, 'text').hasAttribute('aria-hidden')).toBe(false);
+  expect(layer(el, 'canvas').getAttribute('aria-hidden')).toBe('true');
+  el.layers = { text: false };
+  await settle(el);
+  expect(layer(el, 'canvas').hasAttribute('aria-hidden')).toBe(false);
+});
+
+test('a link over a picture is exposed, and so is the text of the page', async () => {
+  const el = await openPages([labelled('<a href="#source">Source</a>')]);
+  expect(isHidden(layer(el, 'canvas').querySelector('a')!)).toBe(false);
+  expect(isHidden(layer(el, 'text').querySelector('span')!)).toBe(false);
+});
