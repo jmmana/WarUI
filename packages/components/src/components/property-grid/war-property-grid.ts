@@ -19,7 +19,6 @@ import type {
 } from './property-grid-types.js';
 registerMessages('propertyGrid', 'en', en);
 export type * from './property-grid-types.js';
-
 /**
  * Two-column editor of the properties of an object, as in design tools and
  * IDEs. Spanish texts: `@warlockcode/warui/locales/es`.
@@ -61,6 +60,7 @@ export type * from './property-grid-types.js';
  * @fires {CustomEvent<{key: string}>} war-row-collapsed - The user closed it.
  * @fires {CustomEvent<WarPropertyOperationFailure>} war-history-operation-failed - `setValueAsync` refused a write.
  * @fires {CustomEvent<WarPropertyHistoryConflict>} war-history-conflict - An undo or redo would overwrite an outside change; cancelable.
+ * @fires {CustomEvent<WarPropertyGuardRequest>} war-before-data-replace - `replaceData` is about to bind; cancelable.
  * @fires {CustomEvent<WarPropertySourceConflict>} war-conflict - `updateSource` found a property edited here and changed there too.
  * @fires {CustomEvent<WarPropertyCollectionChange>} war-collection-change - An item was added, removed, moved or replaced.
  * @fires {CustomEvent<{key: string, index: number, value: unknown}>} war-item-added - An item joined an array.

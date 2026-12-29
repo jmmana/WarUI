@@ -60,6 +60,17 @@ export const en = {
   propertyGridKeepMine: 'Keep mine ({value})',
   propertyGridTakeTheirs: 'Take theirs ({value})',
   propertyGridRestored: '{name} is back to its original value',
+  propertyGridGuardQuestion: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: {
+      one: '# property has unsaved changes. Save it first?',
+      other: '# properties have unsaved changes. Save them first?',
+    },
+  },
+  propertyGridGuardSave: 'Save',
+  propertyGridGuardDiscard: 'Discard',
+  propertyGridGuardCancel: 'Cancel',
 };
 
 export const es = {
@@ -132,4 +143,15 @@ export const es = {
   propertyGridKeepMine: 'Conservar lo mío ({value})',
   propertyGridTakeTheirs: 'Tomar lo del origen ({value})',
   propertyGridRestored: '{name} volvió a su valor original',
+  propertyGridGuardQuestion: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: {
+      one: '# propiedad tiene cambios sin guardar. ¿Guardarla antes?',
+      other: '# propiedades tienen cambios sin guardar. ¿Guardarlas antes?',
+    },
+  },
+  propertyGridGuardSave: 'Guardar',
+  propertyGridGuardDiscard: 'Descartar',
+  propertyGridGuardCancel: 'Cancelar',
 };

@@ -5,6 +5,7 @@ import type { Clash } from './mark-set.js';
 import { renderSourceConflict } from './source-render.js';
 import { getAlertRegion } from './async-write.js';
 import { updateRebased } from './external.js';
+import { applyReplacement } from './guard.js';
 import { applyConflictPolicy } from './history-conflict.js';
 import { getRowId, getState, type Edit } from './grid-state.js';
 import { isNewKey } from './key-removal.js';
@@ -195,7 +196,7 @@ export function applySource(
   context: GridContext,
   data: object,
   { policy = 'rebaseClean' }: WarPropertyUpdateOptions = {},
-): boolean {
+): boolean | Promise<boolean> {
   const { host } = context;
   const state = getState(host);
   if (typeof data !== 'object' || data === null) return false;
@@ -203,10 +204,7 @@ export function applySource(
     devWarn(host.localName, 'updateSource: it takes one bound object.');
     return false;
   }
-  if (policy === 'replaceAll') {
-    host.value = data;
-    return true;
-  }
+  if (policy === 'replaceAll') return applyReplacement(context, data);
   const plan = getPlan(host, data, policy === 'keepLocal');
   sourceHooks.set(host, {
     render: renderSourceConflict,

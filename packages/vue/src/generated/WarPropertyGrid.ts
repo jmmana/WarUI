@@ -19,6 +19,8 @@ import type {
   WarPropertyDiscovery,
   WarPropertyEditor,
   WarPropertyGridView,
+  WarPropertyGuardPrompt,
+  WarPropertyGuardRequest,
   WarPropertyHistoryConflict,
   WarPropertyHistoryEntry,
   WarPropertyHistoryOptions,
@@ -162,6 +164,8 @@ type NativeElement = HTMLElement & {
   showRevertButton?: boolean | undefined;
   resetShortcut?: string | false | undefined;
   confirmReset?: WarPropertyResetAll['confirm'];
+  guardUnsavedChanges?: boolean | undefined;
+  guardPrompt?: WarPropertyGuardPrompt | undefined;
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
   defaultContext?: unknown;
   resetMode?: 'assignDefault' | 'unset' | undefined;
@@ -448,6 +452,12 @@ export const WarPropertyGrid = defineComponent({
     confirmReset: {
       type: null as unknown as PropType<WarPropertyResetAll['confirm']>,
     },
+    guardUnsavedChanges: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    guardPrompt: {
+      type: null as unknown as PropType<WarPropertyGuardPrompt | undefined>,
+    },
     modifiedFilter: {
       type: null as unknown as PropType<WarPropertyModifiedFilter | undefined>,
     },
@@ -573,6 +583,8 @@ export const WarPropertyGrid = defineComponent({
       event: CustomEvent<WarPropertyOperationFailure>,
     ) => event instanceof CustomEvent,
     'history-conflict': (event: CustomEvent<WarPropertyHistoryConflict>) =>
+      event instanceof CustomEvent,
+    'before-data-replace': (event: CustomEvent<WarPropertyGuardRequest>) =>
       event instanceof CustomEvent,
     conflict: (event: CustomEvent<WarPropertySourceConflict>) =>
       event instanceof CustomEvent,
@@ -784,6 +796,8 @@ export const WarPropertyGrid = defineComponent({
         syncProp(node, 'showRevertButton', props.showRevertButton);
         syncProp(node, 'resetShortcut', props.resetShortcut);
         syncProp(node, 'confirmReset', props.confirmReset);
+        syncProp(node, 'guardUnsavedChanges', props.guardUnsavedChanges);
+        syncProp(node, 'guardPrompt', props.guardPrompt);
         syncProp(node, 'modifiedFilter', props.modifiedFilter);
         syncProp(node, 'defaultContext', props.defaultContext);
         syncProp(node, 'resetMode', props.resetMode);
@@ -901,6 +915,11 @@ export const WarPropertyGrid = defineComponent({
             event: CustomEvent<WarPropertyHistoryConflict>,
           ) => {
             emit('history-conflict', event);
+          },
+          'on:war-before-data-replace': (
+            event: CustomEvent<WarPropertyGuardRequest>,
+          ) => {
+            emit('before-data-replace', event);
           },
           'on:war-conflict': (
             event: CustomEvent<WarPropertySourceConflict>,

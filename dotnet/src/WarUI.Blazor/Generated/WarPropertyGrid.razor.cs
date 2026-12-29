@@ -125,6 +125,8 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public JsonElement? ShowRevertButton { get; set; }
     [Parameter] public JsonElement? ResetShortcut { get; set; }
     [Parameter] public JsonElement? ConfirmReset { get; set; }
+    [Parameter] public JsonElement? GuardUnsavedChanges { get; set; }
+    [Parameter] public JsonElement? GuardPrompt { get; set; }
     [Parameter] public JsonElement? ModifiedFilter { get; set; }
     [Parameter] public JsonElement? DefaultContext { get; set; }
     [Parameter] public string? ResetMode { get; set; }
@@ -160,6 +162,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public EventCallback<WarPropertyGridRowCollapsedDetail> OnRowCollapsed { get; set; }
     [Parameter] public EventCallback<JsonElement> OnHistoryOperationFailed { get; set; }
     [Parameter] public EventCallback<JsonElement> OnHistoryConflict { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBeforeDataReplace { get; set; }
     [Parameter] public EventCallback<JsonElement> OnConflict { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCollectionChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemAdded { get; set; }
@@ -240,6 +243,7 @@ public partial class WarPropertyGrid : IAsyncDisposable
                 ["war-row-collapsed"] = nameof(ReceiveOnRowCollapsed),
                 ["war-history-operation-failed"] = nameof(ReceiveOnHistoryOperationFailed),
                 ["war-history-conflict"] = nameof(ReceiveOnHistoryConflict),
+                ["war-before-data-replace"] = nameof(ReceiveOnBeforeDataReplace),
                 ["war-conflict"] = nameof(ReceiveOnConflict),
                 ["war-collection-change"] = nameof(ReceiveOnCollectionChange),
                 ["war-item-added"] = nameof(ReceiveOnItemAdded),
@@ -372,6 +376,8 @@ public partial class WarPropertyGrid : IAsyncDisposable
             ["showRevertButton"] = ShowRevertButton,
             ["resetShortcut"] = ResetShortcut,
             ["confirmReset"] = ConfirmReset,
+            ["guardUnsavedChanges"] = GuardUnsavedChanges,
+            ["guardPrompt"] = GuardPrompt,
             ["modifiedFilter"] = ModifiedFilter,
             ["defaultContext"] = DefaultContext,
             ["resetMode"] = ResetMode,
@@ -478,6 +484,12 @@ public partial class WarPropertyGrid : IAsyncDisposable
     public async Task ReceiveOnHistoryConflict(JsonElement detail)
     {
         await OnHistoryConflict.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBeforeDataReplace(JsonElement detail)
+    {
+        await OnBeforeDataReplace.InvokeAsync(detail);
     }
 
     [JSInvokable]

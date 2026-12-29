@@ -131,6 +131,7 @@ const bindingStyles = css`
   .pending button,
   [part='conflict'] button,
   [part='source-conflict'] button,
+  [part='guard'] button,
   [part='retry'] {
     padding-inline: var(--war-space-2, 0.5rem);
   }
@@ -149,6 +150,16 @@ const bindingStyles = css`
     background: var(--war-color-surface);
     color: inherit;
     font: inherit;
+  }
+  [part='guard'] {
+    border: 1px solid var(--war-color-border);
+    border-radius: var(--war-radius-md, 0.375rem);
+    background: var(--war-color-surface);
+    color: var(--war-color-text);
+  }
+  [part='guard'] button {
+    margin-inline-end: var(--war-space-2, 0.5rem);
+    min-block-size: 2rem;
   }
   [part='conflict'],
   [part='source-conflict'] {

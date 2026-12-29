@@ -22,6 +22,8 @@ import type {
   WarPropertyDiscovery,
   WarPropertyEditor,
   WarPropertyGridView,
+  WarPropertyGuardPrompt,
+  WarPropertyGuardRequest,
   WarPropertyHistoryConflict,
   WarPropertyHistoryEntry,
   WarPropertyHistoryOptions,
@@ -166,6 +168,8 @@ type NativeElement = HTMLElement & {
   showRevertButton?: boolean | undefined;
   resetShortcut?: string | false | undefined;
   confirmReset?: WarPropertyResetAll['confirm'];
+  guardUnsavedChanges?: boolean | undefined;
+  guardPrompt?: WarPropertyGuardPrompt | undefined;
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
   defaultContext?: unknown;
   resetMode?: 'assignDefault' | 'unset' | undefined;
@@ -286,6 +290,8 @@ export interface WarPropertyGridProps extends Omit<
   | 'showRevertButton'
   | 'resetShortcut'
   | 'confirmReset'
+  | 'guardUnsavedChanges'
+  | 'guardPrompt'
   | 'modifiedFilter'
   | 'defaultContext'
   | 'resetMode'
@@ -321,6 +327,7 @@ export interface WarPropertyGridProps extends Omit<
   | 'onRowCollapsed'
   | 'onHistoryOperationFailed'
   | 'onHistoryConflict'
+  | 'onBeforeDataReplace'
   | 'onConflict'
   | 'onCollectionChange'
   | 'onItemAdded'
@@ -464,6 +471,8 @@ export interface WarPropertyGridProps extends Omit<
   showRevertButton?: boolean | undefined;
   resetShortcut?: string | false | undefined;
   confirmReset?: WarPropertyResetAll['confirm'];
+  guardUnsavedChanges?: boolean | undefined;
+  guardPrompt?: WarPropertyGuardPrompt | undefined;
   modifiedFilter?: WarPropertyModifiedFilter | undefined;
   defaultContext?: unknown;
   resetMode?: 'assignDefault' | 'unset' | undefined;
@@ -537,6 +546,7 @@ export interface WarPropertyGridProps extends Omit<
     event: CustomEvent<WarPropertyOperationFailure>,
   ) => void;
   onHistoryConflict?: (event: CustomEvent<WarPropertyHistoryConflict>) => void;
+  onBeforeDataReplace?: (event: CustomEvent<WarPropertyGuardRequest>) => void;
   onConflict?: (event: CustomEvent<WarPropertySourceConflict>) => void;
   onCollectionChange?: (
     event: CustomEvent<WarPropertyCollectionChange>,
@@ -723,6 +733,8 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       showRevertButton,
       resetShortcut,
       confirmReset,
+      guardUnsavedChanges,
+      guardPrompt,
       modifiedFilter,
       defaultContext,
       resetMode,
@@ -758,6 +770,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       onRowCollapsed,
       onHistoryOperationFailed,
       onHistoryConflict,
+      onBeforeDataReplace,
       onConflict,
       onCollectionChange,
       onItemAdded,
@@ -896,6 +909,8 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'showRevertButton', showRevertButton);
       syncProp(node, 'resetShortcut', resetShortcut);
       syncProp(node, 'confirmReset', confirmReset);
+      syncProp(node, 'guardUnsavedChanges', guardUnsavedChanges);
+      syncProp(node, 'guardPrompt', guardPrompt);
       syncProp(node, 'modifiedFilter', modifiedFilter);
       syncProp(node, 'defaultContext', defaultContext);
       syncProp(node, 'resetMode', resetMode);
@@ -1016,6 +1031,13 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         onHistoryConflict?.(event as CustomEvent<WarPropertyHistoryConflict>);
       };
       node.addEventListener('war-history-conflict', handleonHistoryConflict);
+      const handleonBeforeDataReplace = (event: Event) => {
+        onBeforeDataReplace?.(event as CustomEvent<WarPropertyGuardRequest>);
+      };
+      node.addEventListener(
+        'war-before-data-replace',
+        handleonBeforeDataReplace,
+      );
       const handleonConflict = (event: Event) => {
         onConflict?.(event as CustomEvent<WarPropertySourceConflict>);
       };
@@ -1260,6 +1282,10 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         node.removeEventListener(
           'war-history-conflict',
           handleonHistoryConflict,
+        );
+        node.removeEventListener(
+          'war-before-data-replace',
+          handleonBeforeDataReplace,
         );
         node.removeEventListener('war-conflict', handleonConflict);
         node.removeEventListener(
