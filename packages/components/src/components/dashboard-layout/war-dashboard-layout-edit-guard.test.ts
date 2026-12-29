@@ -123,3 +123,47 @@ describe('war-dashboard-layout: warnings and drag cancel zones', () => {
     );
   });
 });
+
+describe('war-dashboard-layout: what an edit session and a removal end', () => {
+  it('reverts a layout materialized during the session', async () => {
+    const el = await makeDashboard();
+    el.beginEdit();
+    el.materializeLayout(el.activeBreakpoint);
+    el.revertEdit();
+    await settleDashboard(el);
+    expect(el.getResponsiveState().layouts).toEqual({});
+  });
+
+  it.each(['commitEdit', 'revertEdit'] as const)(
+    '%s ends a running drag before its event, which carries what stays',
+    async (end) => {
+      const el = await makeDashboard();
+      el.beginEdit();
+      await settleDashboard(el);
+      await holdPanel(el);
+      expect(el.getPanel('a')).toBeTruthy();
+      expect(el.getLayout()[0]!.y).not.toBe(0);
+      const sent: number[] = [];
+      const name = end === 'commitEdit' ? 'war-edit-commit' : 'war-edit-revert';
+      el.addEventListener(name, (event) =>
+        sent.push(
+          (event as CustomEvent<{ layout: { y: number }[] }>).detail.layout[0]!
+            .y,
+        ),
+      );
+      el[end]();
+      expect(sent).toEqual([0]);
+      await settleDashboard(el);
+      expect(el.getLayout()[0]!.y).toBe(0);
+    },
+  );
+
+  it('ends the drag of a panel that is removed', async () => {
+    const el = await makeDashboard({ editable: true });
+    await holdPanel(el);
+    el.removeItem('a');
+    await settleDashboard(el);
+    expect(el.getLayout().map((p) => p.id)).toEqual(['b', 'c']);
+    expect(part(el, '.placeholder')).toBeNull();
+  });
+});

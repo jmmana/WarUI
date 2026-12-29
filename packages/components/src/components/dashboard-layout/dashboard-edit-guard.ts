@@ -26,10 +26,10 @@ interface Internals {
 function handleSessionEnds(host: WarDashboardLayout): void {
   const self = host as unknown as Internals;
   for (const name of ['commitEdit', 'revertEdit'] as const) {
-    const end = self[name];
+    const end = self[name].bind(host);
     self[name] = () => {
       closeDrag(host as unknown as DragHost, false);
-      end.call(host);
+      end();
     };
   }
 }

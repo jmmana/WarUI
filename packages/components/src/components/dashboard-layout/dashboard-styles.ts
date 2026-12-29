@@ -176,19 +176,6 @@ export const dashboardStyles = css`
   :host(:not([editable])) .grip {
     display: none;
   }
-  :host([handle-visibility='hover']) .tile:not(:hover):not(:focus-within) .grip,
-  :host([handle-visibility='hover'])
-    .tile:not(:hover):not(:focus-within)
-    .handle {
-    opacity: 0;
-  }
-  :host([handle-visibility='focus']) .tile:not(:focus-within) .grip,
-  :host([handle-visibility='focus']) .tile:not(:focus-within) .handle {
-    opacity: 0;
-  }
-  :host([handle-visibility='never']) .handle {
-    display: none;
-  }
   .body {
     flex: 1;
     min-block-size: 0;
