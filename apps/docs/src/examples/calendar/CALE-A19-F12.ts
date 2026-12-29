@@ -1,32 +1,29 @@
-import type { Example } from '../../lib/examples.js';
-import { WarCalendar } from '@warlockcode/warui';
-import { mountCalendar, sampleEvents } from '../../lib/calendar-demo.js';
+import { createThemeExample } from '../../lib/calendar-theme-demo.js';
+import { choice, toggle } from '../../lib/calendar-demo.js';
 
-const source = "td[data-today] { outline: 2px solid; }";
-
-export default {
-  featureId: "CALE-A19-F12",
-  title: "State attribute styling hooks",
-  description: "Day cells carry data-today, data-weekend, data-outside and data-has-events; selection and drag add data-selected and data-dragging.",
-  expectedBehavior: "Inspect a day cell and style it with attribute selectors.",
-  status: 'experimental',
-  controls: [],
-  api: [
-    { kind: "Attribute", name: "data-today / data-weekend / data-outside / data-has-events / data-selected / data-dragging", type: "boolean attribute", description: "Styling hooks." },
-  ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript module for Blazor interop\n' + source,
+export default createThemeExample({
+  id: 'CALE-A19-F12',
+  title: 'State attributes',
+  description: 'data-today, -selected, -weekend, -outside-month, -disabled, -dragging, -past and -all-day.',
+  expected: 'Your CSS applies live; ARIA states stay as they were.',
+  source: 'const calendar = new WarCalendar(host, { classNames: {} });\n// .war-calendar [data-past] { opacity: 0.6 }',
+  api: [{ kind: 'Prop', name: 'data-*', description: 'today, past, weekend on dated parts; outside-month and disabled on day cells; selected on cells and slots; dragging and all-day on events. Semver covers them.', type: 'attribute' }],
+  options: { selectable: true, classNames: {} },
+  controls: ({ doc, scope }) => {
+    const style = doc.createElement('style');
+    const area = doc.createElement('textarea');
+    area.setAttribute('aria-label', 'CSS of the states');
+    area.rows = 4;
+    area.value = style.textContent = '[data-past] { opacity: 0.6; } [data-weekend] { background: #fff7ed !important; }';
+    area.addEventListener('input', () => (style.textContent = area.value));
+    const states = ['today', 'past', 'weekend', 'outside-month', 'selected', 'dragging'];
+    return [
+      area,
+      style,
+      choice(doc, 'Preview state', ['none', ...states], 'none', (state) => {
+        style.textContent = state === 'none' ? area.value : `${area.value} [data-${state}] { outline: 2px solid #d946ef; }`;
+      }),
+      toggle(doc, 'Emulate drag', false, (on) => scope.querySelector('[data-part="event"]')?.toggleAttribute('data-dragging', on)),
+    ];
   },
-  render(target) {
-    const doc = target.ownerDocument;
-    const { calendar } = mountCalendar(doc, target, (host) => new WarCalendar(host, { events: sampleEvents(), selectable: true, editable: true }));
-    const style = doc.createElement('p');
-    style.textContent = 'Inspect any day: data-today, data-weekend, data-outside, data-has-events.';
-    calendar.on('select', ({ start }) => { style.textContent = `selected from ${start.toDateString()} (data-selected)`; });
-    target.append(style);
-  },
-} satisfies Example;
+});
