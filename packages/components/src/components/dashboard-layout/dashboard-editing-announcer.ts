@@ -12,7 +12,8 @@ import type {
 } from './dashboard-editing-types.js';
 import type { WarDashboardLayout } from './war-dashboard-layout.js';
 
-type OwnKey = 'editOn' | 'editOff' | 'lock' | 'unlock' | 'denied' | 'deniedPanel';
+type OwnKey =
+  'editOn' | 'editOff' | 'lock' | 'unlock' | 'denied' | 'deniedPanel';
 
 /** The element's own texts a page may replace too. */
 const ELEMENT_KEYS: Record<string, DashboardMessageKey> = {
@@ -73,9 +74,7 @@ export function createDashboardAnnouncer(
   speaker.text = (key, values) => {
     const name = ELEMENT_KEYS[key];
     const text = name && announcer.messages?.[name];
-    return text === undefined
-      ? base(key, values)
-      : fill(text, values ?? {});
+    return text === undefined ? base(key, values) : fill(text, values ?? {});
   };
   const format = (key: OwnKey, id?: string) => {
     const panels = host.getLayout();

@@ -1,5 +1,11 @@
 import type { DashboardItem, Drag } from './dashboard-layout-types.js';
-import { canStretch, createDrag, closeDrag, updateDrag, type DragHost } from './drag-session.js';
+import {
+  canStretch,
+  createDrag,
+  closeDrag,
+  updateDrag,
+  type DragHost,
+} from './drag-session.js';
 
 /** Picks up a panel with the keyboard and says where it is. */
 export function handleFocusedGrab(host: DragHost, item: DashboardItem): void {

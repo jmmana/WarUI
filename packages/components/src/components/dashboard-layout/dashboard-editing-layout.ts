@@ -76,7 +76,9 @@ export function parseDashboardDocument(
       return { error: `not JSON: ${(error as Error).message}` };
     }
   const document = (
-    Array.isArray(data) ? { schemaVersion: 0, layout: data as DashboardItem[] } : data
+    Array.isArray(data)
+      ? { schemaVersion: 0, layout: data as DashboardItem[] }
+      : data
   ) as DashboardDocument | null;
   const version = document?.schemaVersion ?? 0;
   if (!document || typeof document !== 'object')

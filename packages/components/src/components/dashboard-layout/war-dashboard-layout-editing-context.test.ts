@@ -3,7 +3,10 @@ import {
   makeDashboard,
   settleDashboard,
 } from './__fixtures__/dashboard-layout-test-kit.js';
-import { createDashboardEditing, useDashboardMode } from './dashboard-editing.js';
+import {
+  createDashboardEditing,
+  useDashboardMode,
+} from './dashboard-editing.js';
 
 afterEach(() => document.body.replaceChildren());
 
