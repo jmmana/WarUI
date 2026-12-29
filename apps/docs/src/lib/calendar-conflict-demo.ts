@@ -96,6 +96,7 @@ function renderDemo(demo: ConflictDemo, target: HTMLElement): void {
     const made = new WarCalendar(host, {
       view: 'week',
       date: at(0),
+      editable: true,
       events: BOOKINGS,
       resources: roomsWith(demo.capacity),
       toolbarLayout: { start: ['prev', 'next'], center: ['title'], end: ['views'] },

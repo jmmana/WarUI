@@ -1,34 +1,15 @@
-import type { Example } from '../../lib/examples.js';
-import { WarCalendar } from '@warlockcode/warui';
-import { mountCalendar, sampleEvents } from '../../lib/calendar-demo.js';
+import { rejectionExample } from '../../lib/calendar-rejection-demo.js';
 
-const source = "import { WarCalendar } from '@warlockcode/warui';\n\nconst calendar = new WarCalendar(document.querySelector('#host'), { periodView: null });\ncalendar.mount();";
-
-export default {
-  featureId: "CALE-A15-F04",
-  title: "Rejection Feedback Messages",
-  description: "Rejected changes show a customizable message as a toast or inline text.",
-  expectedBehavior: "Each rejection reason has a default message, overridable per reason.",
-  status: 'experimental',
-  controls: [],
+export default rejectionExample({
+  featureId: 'CALE-A15-F04',
+  title: 'Rejection Feedback Messages',
+  description: 'A refused change says which rule refused it and what is in the way.',
+  expectedBehavior: 'The message is announced and shown as a toast or beside the event; messages and formatRejection replace its text.',
   api: [
-    {
-      kind: "Function",
-      name: "calendarRejectionFeedback",
-      description: "Message, mode and duration.",
-      type: "(reason, options?) => WarCalendarRejectionFeedback",
-    },
+    { kind: 'Option', name: 'rejectionFeedback', type: "{ mode?: 'toast' | 'tooltip' | 'none', duration? }", description: 'What is seen.' },
+    { kind: 'Option', name: 'messages', type: 'Record<rule, string>', description: 'Texts with {who}, {from}, {to}, {minutes}.' },
+    { kind: 'Option', name: 'formatRejection', type: '(reason) => string | null', description: 'null keeps the message.' },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript module for Blazor interop\n' + source,
-  },
-  render(target) {
-    const doc = target.ownerDocument;
-    const { calendar } = mountCalendar(doc, target, (host) => new WarCalendar(host, { ...{ periodView: null }, toolbarLayout: { start: ['prev', 'next', 'today'], center: ['title'], end: ['views'] }, events: sampleEvents() }));
-
-  },
-} satisfies Example;
+  options: { rejectionFeedback: { mode: 'toast' } },
+  controls: 'feedback',
+});

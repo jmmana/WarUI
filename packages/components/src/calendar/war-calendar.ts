@@ -31,9 +31,10 @@ import {
 } from './options.js';
 import type { WarCalendarEventMap } from './event-map.js';
 import { annotateGrid } from './a11y.js';
+import { CalendarRuleConnection } from './rule-connection.js';
 import { extraInputs } from './extra-options.js';
-import { Editor, type EditorEventMap, type EditorTarget } from './editor.js';
-import { Interactions, type InteractionEventMap } from './interactions.js';
+import { Editor, type EditorTarget } from './editor.js';
+import { Interactions } from './interactions.js';
 import type { SelectionRange } from './extra-options.js';
 import { normalizeBreakpoints, pickBreakpoint, type Breakpoint } from './breakpoints.js';
 import { parseLength } from './length.js';
@@ -301,6 +302,11 @@ export class WarCalendar {
   private fetchedResources: readonly import('./resources.js').CalendarResource[] = [];
   private resourceLoad = 0;
   private conflictKey = '';
+  private readonly rules = new CalendarRuleConnection({
+    root: () => this.root, options: () => this.resolved, getEvent: (id) => this.getEventById(id), getEvents: (range) => this.store.getEvents(range),
+    resources: () => [...(this.resolved.resources ?? []), ...this.fetchedResources], getShown: (event) => this.getShownEvent(event),
+    emit: (type, detail) => !this.emitter.emit(type, detail).cancelled, pixelsPerMinute: () => this.geometry.slotHeight / this.geometry.slotMinutes,
+  });
   private pickerPending: string[] = [];
   private pickerCommitted: string[] = [];
   private pickerAnchor: string | null = null;
@@ -354,7 +360,7 @@ export class WarCalendar {
       get root() {
         return self.root;
       },
-      options: () => this.resolved,
+      options: () => this.rules.getOptions(this.resolved),
       rtl: () => this.direction() === 'rtl',
       view: () => this.resolved.view,
       slotMinutes: () => this.geometry.slotMinutes,
@@ -364,10 +370,9 @@ export class WarCalendar {
       getEvents: () => this.getEvents(),
       updateEvent: (id, patch) => this.updateEvent(id, patch),
       addEvent: (input) => this.addEvent(input),
-      fire: (type, detail) =>
-        !(this.emitter as unknown as Emitter<InteractionEventMap>).emit(type, detail).cancelled,
+      fire: (type, detail) => this.handleHostFire(type, detail),
       announce: (text) => {
-        if (this.live) this.live.textContent = text;
+        if (this.live && !this.rules.isMuting()) this.live.textContent = text;
       },
       goTo: (date) => this.goTo(date),
       step: (delta) => (delta > 0 ? this.next() : this.prev()),
@@ -385,10 +390,9 @@ export class WarCalendar {
       addEvent: (input) => this.addEvent(input),
       updateEvent: (id, patch) => this.updateEvent(id, patch),
       removeEvent: (id) => this.removeEvent(id),
-      fire: (type, detail) =>
-        !(this.emitter as unknown as Emitter<EditorEventMap>).emit(type, detail).cancelled,
+      fire: (type, detail) => this.handleHostFire(type, detail),
       announce: (text) => {
-        if (this.live) this.live.textContent = text;
+        if (this.live && !this.rules.isMuting()) this.live.textContent = text;
       },
       pushUndo: (revert) => this.interactions.pushUndo(revert),
     });
@@ -2062,11 +2066,25 @@ export class WarCalendar {
     if (!this.resolved.conflictDetection?.enabled && !this.conflictKey) return;
     const rules = await import('./conflict-layer.js');
     if (!this.root || this.destroyed) return;
-    const found = rules.syncConflictMarks(this.root, this.getRuleData(), this.resolved, this.conflictKey);
+    const found = rules.syncConflictMarks(this.root, this.getRuleData(), { ...this.resolved, shown: (event) => this.getShownEvent(event) }, this.conflictKey);
     if (!found) return;
     this.conflictKey = found.key;
     this.emit('conflictsdetected', { conflicts: found.conflicts });
     for (const load of found.exceeded) this.emit('capacityexceeded', load);
+  }
+  /** Adds a rule, or replaces the one with its id. */
+  addConstraint(constraint: import('./rule-types.js').CalendarConstraint): void {
+    this.setOptions({ constraints: [...(this.resolved.constraints ?? []).filter((c) => c.id !== constraint.id), constraint] });
+  }
+  removeConstraint(id: string): void {
+    this.setOptions({ constraints: (this.resolved.constraints ?? []).filter((c) => c.id !== id) });
+  }
+  private getShownEvent(event: EventApi): EventApi {
+    return this.projectEvents([event])[0] ?? event;
+  }
+  private handleHostFire(type: string, detail: unknown): boolean {
+    if (!this.rules.handleFire(type, detail as Record<string, unknown>)) return false;
+    return !(this.emitter as unknown as Emitter<Record<string, unknown>>).emit(type, detail).cancelled;
   }
   getEventById(id: string | number): EventApi | null {
     return this.store.getEventById(String(id));
@@ -2165,6 +2183,7 @@ export class WarCalendar {
 
   private emitDatesSet(): void {
     void this.syncConflicts(); // runs after every layout, so the marks follow what is drawn
+    void this.rules.load();
     if (this.resolved.view !== 'month') return;
     const { start, end } = monthRange(
       this.viewDate,

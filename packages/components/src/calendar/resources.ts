@@ -5,7 +5,7 @@ export interface CalendarResource {
   parentId?: string | null;
   group?: string;
   order?: number;
-  capacityMinutes?: number;
+  capacityMinutes?: number; eventOverlap?: boolean; // overrides the calendar's `eventOverlap`
   capacity?: number; // load it takes at the same moment before it conflicts
   /** Working window `HH:MM-HH:MM` for this resource; the lane marks time outside it. */
   hours?: string;

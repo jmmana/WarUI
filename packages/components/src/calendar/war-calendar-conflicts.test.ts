@@ -151,3 +151,21 @@ describe('capacity', () => {
     await shows(['a', 'b']);
   });
 });
+
+describe('the text of a conflict', () => {
+  const day = (hour: number): Date => new Date(Date.UTC(2025, 2, 12, hour));
+  const text = (): string => host.querySelector('[data-event-id="a"] .war-calendar__conflict-text')!.textContent;
+
+  it('names only the real days of an all-day event', async () => {
+    make({ view: 'month', events: [{ ...event('a', at(0), at(0), 'r2'), end: undefined, allDay: true }, { ...event('b', at(0), at(0), 'r2'), end: undefined, allDay: true }] });
+    await shows(['a', 'b']);
+    expect(text()).toBe('Conflicts with 1 event: Event b (b, Mar 12)');
+  });
+
+  it('gives the times in the time zone of the calendar, as the event does', async () => {
+    make({ timeZone: 'Asia/Tokyo', date: day(0), events: [event('a', day(1), day(2), 'r2'), event('b', day(1), day(2), 'r2')] });
+    await shows(['a', 'b']);
+    expect(host.querySelector('[data-event-id="a"]')!.getAttribute('aria-label')).toContain('10:00');
+    expect(text()).toMatch(/10:00.*11:00/);
+  });
+});

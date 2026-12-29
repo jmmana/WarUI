@@ -1,4 +1,5 @@
 import { parseTime } from './time-grid.js';
+import { getRuleChecks, RULE_DEFAULTS, type RuleOptions } from './rule-options.js';
 
 /**
  * Option model for the WarCalendar grid, selection, drag, editing and
@@ -68,7 +69,7 @@ export interface EditorContext {
   close(): void;
 }
 
-export interface ExtraOptions {
+export interface ExtraOptions extends RuleOptions {
   /** Columns of the week view: `null` is a calendar week, any other count starts at the focused date. */
   dayCount: number | null;
   /** Days a navigation step moves: `'view'` moves by the visible span. */
@@ -115,14 +116,6 @@ export interface ExtraOptions {
   eventConstrainToBusinessHours: boolean;
   /** Moving or resizing is rejected when it overlaps another event. */
   eventOverlap: boolean;
-  /** Finds events that overlap on a resource; the marks and `conflictsdetected` cover the visible range. */
-  conflictDetection: import('./conflict-layer.js').CalendarConflictDetection | null;
-  /** Marks the events that conflict; on by default while detection is on. */
-  conflictIndicator: import('./conflict-layer.js').CalendarConflictMarks | null;
-  /** Text of a conflict mark, from the events it clashes with; the default is English, so use this to translate it. */
-  conflictTooltip: ((others: import('./events.js').EventApi[]) => string) | null;
-  /** Property of `extendedProps` with the capacity an event takes; 1 when missing. */
-  loadField: string;
   /** Return `false` (or a promise of `false`) to reject a change. */
   eventAllow: ((change: EditChange) => boolean | Promise<boolean>) | null;
   /** Modifier key that turns a drag into a copy. */
@@ -151,6 +144,7 @@ export interface ExtraOptions {
 }
 
 export const EXTRA_DEFAULTS: ExtraOptions = {
+  ...RULE_DEFAULTS,
   dayCount: null,
   dateIncrement: 'view',
   slotMinTime: '00:00',
@@ -185,10 +179,6 @@ export const EXTRA_DEFAULTS: ExtraOptions = {
   eventMaxDuration: null,
   eventConstrainToBusinessHours: false,
   eventOverlap: true,
-  conflictDetection: null,
-  conflictIndicator: null,
-  conflictTooltip: null,
-  loadField: 'load',
   eventAllow: null,
   copyModifier: null,
   readOnly: false,
@@ -205,7 +195,7 @@ export const EXTRA_DEFAULTS: ExtraOptions = {
   tokens: {},
 };
 
-type Check = (value: unknown) => { value: unknown } | string;
+export type Check = (value: unknown) => { value: unknown } | string;
 const ok = (value: unknown) => ({ value });
 const bool: Check = (v) => ok(Boolean(v));
 const fnOrNull: Check = (v) =>
@@ -221,7 +211,14 @@ const oneOf =
   (v) =>
     allowed.includes(v) ? ok(v) : `must be one of ${allowed.map(String).join(', ')}`;
 
+export interface CheckHelpers {
+  ok: (value: unknown) => { value: unknown };
+  fnOrNull: Check;
+  oneOf: (...allowed: unknown[]) => Check;
+}
+
 export const EXTRA_CHECKS: Readonly<Record<string, Check>> = {
+  ...getRuleChecks({ ok, fnOrNull, oneOf }),
   dayCount: (v) =>
     v === null || (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 14)
       ? ok(v)
@@ -269,10 +266,6 @@ export const EXTRA_CHECKS: Readonly<Record<string, Check>> = {
   eventMaxDuration: minutesOrNull,
   eventConstrainToBusinessHours: bool,
   eventOverlap: bool,
-  conflictDetection: (v) => (typeof v === 'object' ? ok(v) : 'must be an object'),
-  conflictIndicator: (v) => (typeof v === 'object' ? ok(v) : 'must be an object'),
-  conflictTooltip: fnOrNull,
-  loadField: (v) => (typeof v === 'string' && v ? ok(v) : 'must be a property name'),
   eventAllow: fnOrNull,
   copyModifier: oneOf(null, 'ctrl', 'alt', 'meta', 'shift'),
   readOnly: bool,
