@@ -58,10 +58,11 @@ export class Persistence {
     const { storageKey, version } = this.host.persistExpansion!;
     try {
       const text = this.#getStorage().getItem(storageKey);
-      const state = text ? JSON.parse(text) : undefined;
+      const state = (text ? JSON.parse(text) : undefined) as
+        { version?: unknown; keys?: unknown } | undefined;
       if (state?.version !== (version ?? 1) || !Array.isArray(state.keys))
         return undefined;
-      return state.keys.map(String);
+      return (state.keys as unknown[]).map(String);
     } catch {
       devWarn('war-tree-view', 'the saved open nodes could not be read.');
       return undefined;

@@ -62,7 +62,7 @@ class Expansion implements ExpansionFeature {
     this.#persistence = new Persistence(host);
     // Children that arrive under an open node move in too.
     host.addEventListener('war-load', (event) => {
-      const { key } = (event as CustomEvent).detail;
+      const { key } = (event as CustomEvent<{ key: string }>).detail;
       if (host.isExpanded(key)) void this.#motion.applyChange(key, true);
     });
     if (host.searchQuery) this.#search.handleQuery();

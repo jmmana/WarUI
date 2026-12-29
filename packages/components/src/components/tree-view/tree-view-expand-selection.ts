@@ -13,7 +13,9 @@ export class SelectionFollower {
 
   constructor(private readonly host: TreeViewHost) {
     host.addEventListener('war-selection-change', (event) => {
-      const { selectedKeys } = (event as CustomEvent).detail;
+      const { selectedKeys } = (
+        event as CustomEvent<{ selectedKeys: string[] }>
+      ).detail;
       this.#own = new Set(selectedKeys);
     });
   }
