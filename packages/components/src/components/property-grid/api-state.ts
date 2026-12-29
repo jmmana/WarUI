@@ -81,6 +81,7 @@ export function createState(core: Core) {
       reset(parts);
       await core.draw();
     },
+    restoreScroll: snapshot.restoreScroll,
     setSortMode: snapshot.setSortMode,
     registerSortComparator: snapshot.registerSortComparator,
     clearSearch(): void {

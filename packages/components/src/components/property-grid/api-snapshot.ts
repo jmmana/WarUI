@@ -36,6 +36,17 @@ export function createSnapshot(core: Core) {
     return [...comparators].find(([, fn]) => fn === used)?.[0] ?? mode;
   };
 
+  /** The position last asked for. */
+  let position: WarPropertyApiState['scroll'];
+
+  /** Goes back to `scroll`, else to the one applied last. */
+  async function restoreScroll(scroll = position): Promise<void> {
+    if (!Number.isFinite(scroll?.top)) return;
+    position = scroll;
+    await core.grid.updateComplete;
+    await applyScroll(core, scroll!);
+  }
+
   /** A copy of the view; no property values are in it. */
   function getState(filter: WarPropertyPartFilter = {}): WarPropertyApiState {
     const { categoryExpanded, sortMode, ...view } = getViewState(
@@ -101,8 +112,7 @@ export function createSnapshot(core: Core) {
       },
       { merge },
     );
-    if (Number.isFinite(scroll?.top))
-      void core.grid.updateComplete.then(() => applyScroll(core, scroll!));
+    void restoreScroll(scroll ?? { top: Number.NaN });
     return taken;
   }
 
@@ -133,6 +143,7 @@ export function createSnapshot(core: Core) {
     setSortMode,
     registerSortComparator,
     handleWaitingWidth,
+    restoreScroll,
   };
 }
 

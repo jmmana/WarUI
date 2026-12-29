@@ -42,8 +42,12 @@ export function createCore(
     emitter,
     context,
     rows,
+    /** What the write made now says it comes from. */
+    valueSource: '',
     /** Who the next change seen comes from. */
     source: 'user',
+    /** What opens or closes rows now, when it is not the user. */
+    trigger: '' as '' | 'api' | 'restore',
     add: (hook: Hooks) => void hooks.push(hook),
     /** True once there are objects and a draw. */
     isReady: () => getState(grid).targets.length > 0,
@@ -58,6 +62,8 @@ export function createCore(
     async draw(): Promise<void> {
       grid.requestUpdate();
       await grid.updateComplete;
+      // The grid moves the focus after its own draw.
+      await new Promise((done) => setTimeout(done));
     },
     destroy(): void {
       hooks.forEach((hook) => hook.destroyed?.());
