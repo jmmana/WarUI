@@ -96,3 +96,17 @@ it('keeps every code theme at 4.5:1 or more', () => {
   for (const { background, text } of Object.values(codeThemes))
     expect(contrastRatio(text, background)).toBeGreaterThanOrEqual(4.5);
 });
+
+it('takes density from the attribute, else from war-ui-config', async () => {
+  const config = document.createElement('war-ui-config');
+  config.setAttribute('density', 'compact');
+  const el = document.createElement('war-markdown-editor');
+  config.append(el);
+  document.body.append(config);
+  await el.updateComplete;
+  await settle();
+  expect(base(el).dataset['density']).toBe('compact');
+  el.density = 'comfortable';
+  await el.updateComplete;
+  expect(base(el).dataset['density']).toBeUndefined();
+});

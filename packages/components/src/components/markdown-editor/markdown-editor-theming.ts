@@ -1,6 +1,10 @@
-/** Writes on the base what `theme="auto"` finds around the editor, and keeps it up to date. */
+/** Writes on the base the theme and density in effect around the editor, and keeps them up to date. */
 import type { ReactiveController } from 'lit';
 import { nearestAncestor, type ResolvedTheme } from '../../base/theme-scope.js';
+import {
+  getRatingProviderValues,
+  syncUiConfig,
+} from '../../base/ui-config-providers.js';
 import type { WarMarkdownEditor } from './war-markdown-editor.js';
 
 const NAMES: readonly string[] = ['light', 'dark', 'high-contrast'];
@@ -40,8 +44,12 @@ export function createController(
     const theme = resolveEditorTheme(editor);
     if (theme) base.dataset['theme'] = theme;
     else delete base.dataset['theme'];
+    const density = editor.density ?? getRatingProviderValues(editor).density;
+    if (density === 'compact') base.dataset['density'] = density;
+    else delete base.dataset['density'];
   };
   const observer = new MutationObserver(apply);
+  let stop: (() => void) | undefined;
   return {
     hostConnected() {
       for (
@@ -53,10 +61,12 @@ export function createController(
           attributeFilter: ['data-theme', 'data-war-theme', 'class', 'style'],
         });
       media()?.addEventListener('change', apply);
+      stop = syncUiConfig(apply);
       apply();
     },
     hostDisconnected() {
       observer.disconnect();
+      stop?.();
       media()?.removeEventListener('change', apply);
     },
     hostUpdated: apply,

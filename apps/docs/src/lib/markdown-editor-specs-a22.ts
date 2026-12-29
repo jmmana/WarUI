@@ -139,4 +139,24 @@ export const markdownSpecsA22: Record<string, MarkdownSpec> = {
       actions: { 'Render without the editor': renderStandalone },
     },
   ],
+  'MARK-A22-F06': [
+    'Density',
+    '`density="compact"` tightens the mode switcher, toolbar, text padding and status line; unset, the editor takes the density of `war-ui-config`. On a touch screen buttons stay at least 44px.',
+    {
+      attributes: [
+        ['mode', 'split'],
+        ['show-status', true],
+        ['toolbar', 'bold italic link'],
+      ],
+      controls: [select('density', 'comfortable', 'compact')],
+      apply: (element, values) => {
+        element.density = values['density'];
+      },
+      state: (element) => {
+        const bar = element.shadowRoot?.querySelector('[part~="toolbar"]');
+        return `toolbar height: ${bar?.getBoundingClientRect().height ?? 0}px`;
+      },
+      actions: { 'Read the toolbar height': () => undefined },
+    },
+  ],
 };

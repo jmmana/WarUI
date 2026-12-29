@@ -100,6 +100,7 @@ export class WarMarkdownEditor extends MarkdownEditorNavigateBase {
   static override properties = {
     theme: { reflect: true },
     variant: { reflect: true },
+    density: { reflect: true },
     previewTheme: { reflect: true, attribute: 'preview-theme' },
     codeTheme: { reflect: true, attribute: 'code-theme' },
   };
@@ -109,6 +110,8 @@ export class WarMarkdownEditor extends MarkdownEditorNavigateBase {
   /** The frame: `default`, `bordered`, `borderless` or `elevated`. */
   declare variant:
     'default' | 'bordered' | 'borderless' | 'elevated' | undefined;
+  /** The spacing; unset, it follows `war-ui-config`, then `comfortable`. */
+  declare density: 'compact' | 'comfortable' | undefined;
   /** The prose style of the preview and rich panes. */
   declare previewTheme:
     'default' | 'github' | 'editorial' | 'compact' | undefined;

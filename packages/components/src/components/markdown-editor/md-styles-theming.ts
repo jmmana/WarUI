@@ -141,3 +141,16 @@ export const mdProseRules = unsafeCSS(
     ),
   ].join(''),
 );
+
+/** `density="compact"`: less room around text and controls; fingers keep 44px. */
+export const mdDensityRules = unsafeCSS(`
+  .base[data-density='compact'] { --_pad: 0.375rem 0.5rem; }
+  .base[data-density='compact'] .modes { padding: 0.125rem; gap: 0.125rem; }
+  .base[data-density='compact'] .mode { padding: 0.0625rem 0.375rem; }
+  .base[data-density='compact'] [part~='toolbar'] { padding-block: 0.125rem; gap: 0.125rem; }
+  .base[data-density='compact'] [part~='toolbar-button'] { min-block-size: 1.5rem; padding-block: 0; }
+  .base[data-density='compact'] .status { padding: 0 0.5rem; }
+  @media (pointer: coarse) {
+    .base .mode, .base [part~='toolbar-button'] { min-inline-size: 44px; min-block-size: 44px; }
+  }
+`);
