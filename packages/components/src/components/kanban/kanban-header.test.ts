@@ -104,3 +104,30 @@ it('draws columns as grids whose rows say if they are selected', async () => {
   await settle(board);
   expect(row.getAttribute('aria-selected')).toBe('true');
 });
+
+it('is one Tab stop with headers reachable, and Enter goes into a header', async () => {
+  const board = await mount({
+    editable: true,
+    keyboard: { headerFocusable: true },
+  });
+  const readStops = () =>
+    findAll(board, '[part="board"] *').filter(
+      (item) =>
+        item.matches('button, input, select, a[href], [tabindex]') &&
+        item.tabIndex >= 0 &&
+        // A board action with no column of its own keeps its Tab stop.
+        item.dataset['action'] !== 'add-column' &&
+        !item.closest('[hidden]'),
+    );
+  expect(readStops().map((item) => item.dataset['cardId'])).toEqual(['a']);
+  findAll(board, '[data-card-id="a"]')[0]!.focus();
+  await key(board, 'ArrowUp');
+  await key(board, 'Enter');
+  expect(readActive(board).matches('button')).toBe(true);
+  await key(board, 'Escape');
+  expect(readActive(board).dataset['columnId']).toBe('todo');
+  expect(readStops().map((item) => item.dataset['cardId'])).toEqual(['a']);
+  board.keyboard = { headerFocusable: false };
+  await settle(board);
+  expect(readStops().length).toBeGreaterThan(1);
+});

@@ -9,6 +9,7 @@ import {
 } from '../interact-actions.js';
 import { applyHistoryStep } from '../interact-commit.js';
 import { getCardElement, syncTabStop } from '../interact-focus.js';
+import { syncColumnStops } from '../interact-column-stops.js';
 import { applyCommand } from '../interact-commands.js';
 import { getKeymap } from '../interact-keymap.js';
 import { closeMenu } from '../interact-menu.js';
@@ -116,6 +117,7 @@ export function createController(host: KanbanHost): WarFeatureController {
       handleFocusRestore(host, memory);
       memory = undefined;
       syncTabStop(host);
+      syncColumnStops(host);
     },
   };
 }

@@ -2,6 +2,7 @@ import { getAxisKey } from './board-axis.js';
 import type { KanbanHost } from './kanban-host.js';
 import { getColumnElement, focusCard } from './interact-focus.js';
 import { applyColumnMove } from './interact-move.js';
+import { handleEnterCard } from './interact-interior.js';
 
 /** Where the column being moved from its handle started. */
 const starts = new WeakMap<KanbanHost, { id: string; index: number }>();
@@ -59,6 +60,14 @@ export function handleColumnKey(
     if ((event.target as HTMLElement).matches('.war-kanban-column')) return;
     if (handleSideColumn(host, columnId, step)) event.preventDefault();
     return;
+  }
+  const target = event.target as HTMLElement;
+  if (
+    (event.key === 'Enter' || event.key === 'F2') &&
+    target.matches('.war-kanban-column')
+  ) {
+    event.preventDefault();
+    return handleEnterCard(host, target);
   }
   if (getAxisKey(host, event.key) !== 'ArrowDown') return;
   const first = getColumnElement(host, columnId)?.querySelector<HTMLElement>(
