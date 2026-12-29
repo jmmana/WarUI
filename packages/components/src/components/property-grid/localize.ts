@@ -252,11 +252,12 @@ function handleLocale(host: WarPropertyGrid): void {
     newLocale: host.locale,
   });
   const next = resolveGridLocale(host, 'en');
-  for (const [id, draft] of getState(host).drafts)
-    getState(host).drafts.set(id, {
-      ...draft,
-      message: applyTranslation(host, draft.message, next),
-    });
+  const { drafts } = getState(host);
+  for (const [id, draft] of drafts) {
+    if (!draft.message) continue;
+    const message = applyTranslation(host, draft.message, next);
+    drafts.set(id, { ...draft, message });
+  }
   getRegion(host).announce(
     getText(host, 'propertyGridLocaleChanged', next, {
       language:
