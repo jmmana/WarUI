@@ -51,7 +51,7 @@ const items = (board: WarKanban) =>
   findAll(board, '[role="menuitem"]');
 const choose = async (board: WarKanban, label: string) => {
   items(board)
-    .find((item) => item.textContent!.trim() === label)!
+    .find((item) => item.textContent.trim() === label)!
     .click();
   await settle(board);
 };
