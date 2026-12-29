@@ -74,6 +74,21 @@ export const mdPanelStyles = css`
   .panes[data-layout='stacked'] > .divider {
     cursor: row-resize;
   }
+  /* A finger needs 24px: a clear strip around the thin line, over the pane edges. */
+  @media (pointer: coarse) {
+    .divider {
+      position: relative;
+    }
+    .divider::after {
+      content: '';
+      position: absolute;
+      inset: 0 -9px;
+      z-index: 1;
+    }
+    .panes[data-layout='stacked'] > .divider::after {
+      inset: -9px 0;
+    }
+  }
   .divider:focus-visible {
     outline: 2px solid var(--_accent);
   }

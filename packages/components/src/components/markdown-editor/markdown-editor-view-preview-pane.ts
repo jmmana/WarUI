@@ -34,6 +34,8 @@ aria-disabled=${editor.disabled || !editor.resizable ? 'true' : nothing}
 @pointerdown=${(e: PointerEvent) => handleDividerDown(editor, e)}
 @pointermove=${(e: PointerEvent) => handleDividerMove(editor, e)}
 @pointerup=${() => handleDividerUp(editor)}
+@pointercancel=${() => handleDividerUp(editor)}
+@lostpointercapture=${() => handleDividerUp(editor)}
 ></div>`;
 }
 
