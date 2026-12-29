@@ -4,6 +4,8 @@ import type {
   WarPropertyBindingMode,
   WarPropertyConverter,
 } from './property-grid-types.js';
+import type { WarPropertyValidateOutcome } from './validation-types.js';
+export type * from './validation-types.js';
 
 /** The kind of a property, which picks its editor. */
 export type WarPropertyType =
@@ -195,11 +197,11 @@ export interface WarPropertyDescriptor<Meta = Record<string, unknown>> {
   readonly load?: (signal: AbortSignal) => PromiseLike<unknown>;
   /** Another name for `load`, for a property whose value is a group. */
   readonly lazyChildren?: (signal: AbortSignal) => PromiseLike<unknown>;
-  /** Returns a message when the value is not valid. */
+  /** Returns a message, or results, when the value has something wrong. */
   readonly validate?: (
     value: unknown,
     object: object,
-  ) => string | null | undefined;
+  ) => WarPropertyValidateOutcome;
   /**
    * What "reset" restores; without it, the value the grid was given. A
    * function is called for a fresh value each time. One with parameters, or
