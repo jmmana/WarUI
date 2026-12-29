@@ -81,7 +81,7 @@ test('F04, F05, F16 popup placement, direction and isolation', async ({ page }) 
 });
 
 test('F09, F10, F15, F17 and F25 period order, months per row, preview switch and labels', async ({ page }) => {
-  await mount(page, { mode: 'datetime', locale: 'ko-KR', hourCycle: 'h12' });
+  await mount(page, { mode: 'datetime', locale: 'ko-KR', hourCycle: 'h12', columnOrder: 'locale' });
   await expect.poll(() => page.locator(`${PICKER} [role=listbox]`).first().locator('[role=option]').count()).toBe(2);
   await mount(page, { numberOfMonths: 3, monthsPerRow: 2 });
   const months = page.locator(`${PICKER} .month`);

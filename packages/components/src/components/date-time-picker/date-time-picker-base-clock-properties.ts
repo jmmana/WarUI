@@ -142,8 +142,8 @@ export class DateTimePickerClockPropertiesBase extends DateTimePickerAnnouncePro
   /** Selects the segment text when a segment receives focus. */
   declare selectOnFocus: boolean | undefined;
 
-  /** Order of the time columns: `match-segments` (default) or `mirror` them. */
-  declare columnOrder: 'match-segments' | 'mirror' | undefined;
+  /** Order of the time columns: `match-segments` (default), `mirror` them, or `locale` to put AM/PM where the locale does. */
+  declare columnOrder: 'match-segments' | 'mirror' | 'locale' | undefined;
 
   /** Replacement text or glyphs for the built-in icons. */
   declare icons: { trigger?: string; clear?: string; previous?: string; next?: string } | undefined;

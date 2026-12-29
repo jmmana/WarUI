@@ -148,6 +148,8 @@ export function renderTimeView(host: DateTimePickerHost, view: WarDateTimePicker
   const panel = host.timePanel();
   if (view === 'clock' && panel) return panel.clock();
   if ((view === 'stepper' || view === 'spin') && panel) return panel.stepper();
+  // Opt-in: in 2.0.0 the AM/PM column always came last.
+  const hasPeriodFirst = h12 && host.columnOrder === 'locale' && isPeriodFirst(getFormatLocale(host));
   return html`<div
     class="time"
     part="time"
@@ -157,7 +159,7 @@ export function renderTimeView(host: DateTimePickerHost, view: WarDateTimePicker
       handleEarlyColumnKey(host, event);
     })}
   >
-    ${h12 && isPeriodFirst(getFormatLocale(host)) ? renderPeriodColumn(host, t, pm) : nothing}
+    ${hasPeriodFirst ? renderPeriodColumn(host, t, pm) : nothing}
     ${host.column(
       host.getUi('hours', 'Hours'),
       hours,
@@ -176,7 +178,7 @@ export function renderTimeView(host: DateTimePickerHost, view: WarDateTimePicker
       'minute',
     )}
     ${renderSubMinuteColumns(host, seconds, millis)}
-    ${h12 && !isPeriodFirst(getFormatLocale(host)) ? renderPeriodColumn(host, t, pm) : nothing}
+    ${h12 && !hasPeriodFirst ? renderPeriodColumn(host, t, pm) : nothing}
   </div>`;
 }
 

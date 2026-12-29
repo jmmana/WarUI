@@ -414,7 +414,7 @@ type NativeElement = HTMLElement & {
   segmentNavigation?: 'visual' | 'logical' | undefined;
   keyboardMode?: 'visual' | 'logical' | undefined;
   selectOnFocus?: boolean | undefined;
-  columnOrder?: 'match-segments' | 'mirror' | undefined;
+  columnOrder?: 'match-segments' | 'mirror' | 'locale' | undefined;
   icons?:
     | { trigger?: string; clear?: string; previous?: string; next?: string }
     | undefined;
@@ -1680,7 +1680,7 @@ export const WarDateTimePicker = defineComponent({
     selectOnFocus: { type: null as unknown as PropType<boolean | undefined> },
     columnOrder: {
       type: null as unknown as PropType<
-        'match-segments' | 'mirror' | undefined
+        'match-segments' | 'mirror' | 'locale' | undefined
       >,
     },
     icons: {

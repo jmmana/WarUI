@@ -67,9 +67,10 @@ export const rtlDemos: Record<string, Feature> = {
   ),
   'DATE-A15-F09': rtl(
     'Time column order',
-    'The columns run from the reading start, and the day period sits where the locale writes it: before the hour in ko-KR.',
-    { display: 'inline', locale: 'ur-PK', hourCycle: 'h12' },
+    'The columns run from the reading start. With columnOrder="locale" the day period sits where the locale writes it: before the hour in ko-KR.',
+    { display: 'inline', locale: 'ur-PK', hourCycle: 'h12', columnOrder: 'locale' },
     (h) => {
+      offer(h, 'columnOrder', ['locale', 'match-segments', 'mirror']);
       offer(h, 'locale', ['ur-PK', 'ar-EG', 'he-IL', 'ko-KR']);
       offer(h, 'hourCycle', ['h12', 'h23']);
       offer(h, 'withSeconds', [true, false]);

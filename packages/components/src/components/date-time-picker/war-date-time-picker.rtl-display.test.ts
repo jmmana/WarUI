@@ -27,8 +27,8 @@ describe('F05 popup dir and lang', () => {
 });
 
 describe('F09 day period', () => {
-  it.each([['ko-KR', 0], ['he-IL', 2]])('sits where %s writes it', async (locale, at) => {
-    const el = await create({ mode: 'datetime', display: 'inline', locale, hourCycle: 'h12' });
+  it.each([['ko-KR', 'locale', 0], ['he-IL', 'locale', 2], ['ko-KR', undefined, 2]])('%s with columnOrder %s puts it at %s', async (locale, columnOrder, at) => {
+    const el = await create({ mode: 'datetime', display: 'inline', locale, hourCycle: 'h12', columnOrder });
     const period = () => all(el, '[role=listbox]').findIndex((column) => column.querySelectorAll('[role=option]').length === 2);
     await vi.waitFor(() => expect(period()).toBe(at));
   });

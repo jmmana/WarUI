@@ -419,7 +419,7 @@ type NativeElement = HTMLElement & {
   segmentNavigation?: 'visual' | 'logical' | undefined;
   keyboardMode?: 'visual' | 'logical' | undefined;
   selectOnFocus?: boolean | undefined;
-  columnOrder?: 'match-segments' | 'mirror' | undefined;
+  columnOrder?: 'match-segments' | 'mirror' | 'locale' | undefined;
   icons?:
     | { trigger?: string; clear?: string; previous?: string; next?: string }
     | undefined;
@@ -1895,7 +1895,7 @@ export interface WarDateTimePickerProps extends Omit<
   segmentNavigation?: 'visual' | 'logical' | undefined;
   keyboardMode?: 'visual' | 'logical' | undefined;
   selectOnFocus?: boolean | undefined;
-  columnOrder?: 'match-segments' | 'mirror' | undefined;
+  columnOrder?: 'match-segments' | 'mirror' | 'locale' | undefined;
   icons?:
     | { trigger?: string; clear?: string; previous?: string; next?: string }
     | undefined;
