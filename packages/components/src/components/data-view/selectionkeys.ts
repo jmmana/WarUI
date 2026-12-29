@@ -43,15 +43,33 @@ const keyboardMoves = new WeakSet<object>();
 export const focusedKeyOf = (host: object): Key | undefined =>
   focusedKeys.get(host);
 
+const renderOrders = new WeakMap<object, Key[]>();
+
+/**
+ * The shown order, read once per render: every row asks for it, and reading it
+ * filters and sorts every row, which takes seconds with 100,000 rows.
+ */
+function getRenderOrder(host: KeysHost): Key[] {
+  let order = renderOrders.get(host);
+  if (!order) {
+    renderOrders.set(host, (order = host.visibleKeys()));
+    queueMicrotask(() => renderOrders.delete(host));
+  }
+  return order;
+}
+
 /** Roving tabindex: only the focused (or, failing that, first) row is 0. */
-export function rowTabindex(host: KeysHost, key: Key): '0' | '-1' {
-  const order = host.visibleKeys();
+export function getRowTabindex(host: KeysHost, key: Key): '0' | '-1' {
+  const order = getRenderOrder(host);
   const current = focusedKeys.get(host);
   return key ===
     (current !== undefined && order.includes(current) ? current : order[0])
     ? '0'
     : '-1';
 }
+
+/** The name the feature table and earlier imports use. */
+export const rowTabindex = getRowTabindex;
 
 const focusRow = (host: KeysHost, key: Key): void => {
   focusedKeys.set(host, key);

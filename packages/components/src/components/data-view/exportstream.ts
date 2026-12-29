@@ -59,11 +59,12 @@ export function createCsvSink(
 ) {
   const eol = csv.lineEnding ?? '\r\n';
   const writer = writable?.getWriter();
-  const kept: string[] = [];
+  // Appended part by part: joining at the end makes one large allocation that stops the page.
+  let kept = '';
   let isFirst = true;
   const write = async (text: string): Promise<void> => {
     if (writer) await writer.write(text);
-    else kept.push(text);
+    else kept += text;
   };
   const getLine = (row: unknown[]): string => row.map((cell) => getCsvField(cell, csv)).join(csv.delimiter ?? ',');
   const getLines = (rows: unknown[][]): string[] => rows.map(getLine);
@@ -79,7 +80,7 @@ export function createCsvSink(
     async close(): Promise<string> {
       worker?.stop();
       await writer?.close();
-      return kept.join('');
+      return kept;
     },
     async abort(): Promise<void> {
       worker?.stop();

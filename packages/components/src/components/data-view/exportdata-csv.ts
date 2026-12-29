@@ -66,7 +66,7 @@ export interface WarDataViewExportResult {
   format: string;
 }
 
-/** The row object behind each exported row. */
+/** The row object behind each exported row, kept only for the outline, which may group by a field that is no column. */
 export const rowItems = new WeakMap<unknown[], Record<string, unknown>>();
 
 export interface ExportTable {
@@ -196,9 +196,11 @@ export function createTable(
       column.field,
   );
   const failed: WarDataViewExportFailures = failures ?? new Map<string, { message: string; rowCount: number }>();
+  // 100,000 weak entries make the garbage collector hold the page, so none is made unasked.
+  const isOutlined = options.xlsxOptions?.outlineGroups;
   const rows = items.map((item) => {
     const row = columns.map((column) => getExportCell(host, options, item, column, failed));
-    rowItems.set(row, item);
+    if (isOutlined) rowItems.set(row, item);
     return row;
   });
   // A caller that gathers several parts reports once itself.
