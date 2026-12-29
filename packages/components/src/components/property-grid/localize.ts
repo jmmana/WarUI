@@ -7,6 +7,7 @@ import {
 } from './grid-language.js';
 import { computeChain } from './locale-bundles.js';
 import { applyTranslation, getText } from './grid-language.js';
+import { applyDraftLocale } from './draft-locale.js';
 import { getRegion } from './binding.js';
 import { getState } from './grid-state.js';
 import type { WarPropertyText } from './language-types.js';
@@ -252,6 +253,7 @@ function handleLocale(host: WarPropertyGrid): void {
     newLocale: host.locale,
   });
   const next = resolveGridLocale(host, 'en');
+  applyDraftLocale(host, previous || getPageLocale(host), next);
   const { drafts } = getState(host);
   for (const [id, draft] of drafts) {
     if (!draft.message) continue;

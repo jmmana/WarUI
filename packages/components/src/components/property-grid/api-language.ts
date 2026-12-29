@@ -19,6 +19,7 @@ import {
 } from './locale-bundles.js';
 import { getResolvedDirection } from './localize.js';
 import { formatDisplay } from './localized-editors.js';
+import { setLocaleError } from './locale-error.js';
 import { getRegion } from './binding.js';
 import type { WarPropertyMessages } from './locale-bundles.js';
 import type { MessageValues } from '@warlockcode/warui-core';
@@ -50,6 +51,7 @@ function createLoader(core: Core) {
     const { grid } = core;
     const next = parseLocale(tag) ?? tag;
     const mine = ++turn;
+    setLocaleError(grid);
     const isNeeded =
       grid.loadMessages && !hasBundle(next) && !loaded.get(grid)?.has(next);
     if (isNeeded) {
@@ -62,9 +64,11 @@ function createLoader(core: Core) {
         grid.removeAttribute('aria-busy');
         emitLanguage(grid, 'locale-load-error', { locale: next, error });
         const context = core.context();
-        getRegion(grid).announce(
-          context.text('propertyGridLocaleFailed', { locale: next }),
-        );
+        const message = context.text('propertyGridLocaleFailed', {
+          locale: next,
+        });
+        getRegion(grid).announce(message);
+        setLocaleError(grid, message);
         throw error;
       }
       if (mine !== turn) return;

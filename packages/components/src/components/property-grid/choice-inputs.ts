@@ -1,4 +1,5 @@
 /** Radio buttons, segmented buttons and the list that can be searched. */
+import { getDirection } from './value-direction.js';
 import { html, type TemplateResult } from 'lit';
 import { live } from 'lit/directives/live.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
@@ -21,6 +22,8 @@ function renderRadios(props: EditorProps, shape: string): TemplateResult {
   return html`<span
     class=${shape}
     role="radiogroup"
+    dir=${ifDefined(row.descriptor.textDirection)}
+    lang=${ifDefined(row.descriptor.valueLang)}
     aria-label=${row.label}
     aria-labelledby=${props.labelId}
     aria-describedby=${ifDefined(props.describedBy)}
@@ -95,7 +98,8 @@ export function renderCombo(props: EditorProps): TemplateResult {
       part="editor"
       type="text"
       list=${id}
-      dir="auto"
+      dir=${getDirection(row, 'auto')}
+      lang=${ifDefined(row.descriptor.valueLang)}
       tabindex=${tab}
       aria-label=${row.label}
       aria-labelledby=${props.labelId}

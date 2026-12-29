@@ -11,6 +11,7 @@ import { loadOptional, type GridContext } from './features/grid.js';
 import { getPreviousId } from './row-diff.js';
 import { renderConverted } from './converted-editor.js';
 import { isLocalized, renderLocalized } from './localized-editors.js';
+import { isPicked, renderPicker } from './date-picker-editor.js';
 import { renderSummary } from './summary-editor.js';
 import { getDirection } from './value-direction.js';
 import { getEditorChoice } from './editor-choice.js';
@@ -237,7 +238,9 @@ export function renderEditor(
     !row.descriptor.options &&
     isLocalized(context, row)
   )
-    return renderLocalized(props);
+    return isPicked(context, row)
+      ? renderPicker(props)
+      : renderLocalized(props);
   if (!custom && !provided && Object.hasOwn(basic, name))
     return basic[name]!(props);
   const editors = loadOptional<typeof Editors>(context.host, 'editors');

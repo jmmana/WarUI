@@ -114,3 +114,55 @@ describe('languages (PROP-A24)', () => {
     expect(getText(grid)).toContain('⟨U+202E⟩');
   });
 });
+
+describe('the rest of the rows', () => {
+  it('draws the empty text from messages, or as its key', async () => {
+    const grid = await createGrid({
+      messages: { propertyGridEmpty: 'Vide' },
+    });
+    expect(getText(grid)).toContain('Vide');
+  });
+
+  it('rewrites a refused number, picks dates and walks cells', async () => {
+    const value = { count: 1, due: '2025-01-15', font: { size: 2 } };
+    const grid = await createGrid({
+      value,
+      locale: 'en-US',
+      navigationMode: 'cell',
+      descriptors: {
+        count: { numberFormat: {}, max: 10 },
+        due: { type: 'date' },
+      },
+    });
+    await wait();
+    const input = getEditor(grid);
+    input.value = '1,234.5';
+    input.dispatchEvent(new Event('change'));
+    grid.locale = 'de-DE';
+    await wait();
+    expect(input.value).toBe('1.234,5');
+    const picker = getRoot(grid).querySelector('war-date-picker')!;
+    expect(picker.value).toBe('2025-01-15');
+    expect(picker.getAttribute('lang')).toBe('de-DE');
+    const row = picker.closest<HTMLElement>('[data-row]')!;
+    const press = (key: string) => {
+      const from = (getRoot(grid).activeElement ?? row) as HTMLElement;
+      from.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    };
+    row.focus();
+    press('ArrowRight');
+    press('ArrowRight');
+    expect(getRoot(grid).activeElement?.getAttribute('part')).toBe('value');
+    press('ArrowLeft');
+    expect(getRoot(grid).activeElement?.getAttribute('part')).toBe('name');
+  });
+
+  it('types a date of another calendar', () => {
+    const format = getDateFormat('2025-01-15', 'en-US', {
+      calendar: 'buddhist',
+    });
+    expect(parseDate('01/15/2568', format)?.toISOString()).toContain(
+      '2025-01-15',
+    );
+  });
+});

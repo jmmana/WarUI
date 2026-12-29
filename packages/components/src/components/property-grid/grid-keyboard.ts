@@ -14,7 +14,7 @@ import { isLockedRow, toggleRow } from './row-render.js';
 import { getRegion } from './binding.js';
 import { handleTipClose } from './description-tip.js';
 import { formatScalar } from './property-infer.js';
-import { getSideAction } from './side-keys.js';
+import { getSideAction, handleCellStep } from './side-keys.js';
 import { loadOptional, type GridContext } from './features/grid.js';
 import type * as Collections from './features/collections.js';
 
@@ -63,7 +63,8 @@ function handleSideways(press: Press, open: boolean): void {
 function handleSideAction(press: Press, action: 'expand' | 'collapse'): void {
   const { context, row, event } = press;
   context.emit('key-action', { key: event.key, action, row: row.id });
-  handleSideways(press, action === 'expand');
+  if (!handleCellStep(press, action === 'expand'))
+    handleSideways(press, action === 'expand');
 }
 
 /** Puts the focus in the editor of the row; false when it has none. */
@@ -284,7 +285,7 @@ export function handleKeydown(
   if (event.key === 'Escape' && handleTipClose(element))
     return event.preventDefault();
   const press = { context, rows, row, element, event };
-  const onRow = from === element;
+  const onRow = from === element || from.matches('[data-cell]');
   // A custom editor keeps the keys it handles; only Escape leaves it.
   const isKept = !onRow && !from.matches(EDITOR) && event.key !== 'Escape';
   if (isKept && !hasOwnUndo(event.composedPath()[0] as Element)) return;

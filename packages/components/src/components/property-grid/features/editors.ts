@@ -68,7 +68,8 @@ function renderColor(props: EditorProps): TemplateResult {
     /><input
       part="editor"
       type="text"
-      dir="ltr"
+      dir=${getDirection(row, 'ltr')}
+      lang=${ifDefined(row.descriptor.valueLang)}
       spellcheck="false"
       tabindex=${tab}
       aria-label=${row.label}
@@ -114,6 +115,7 @@ function renderDate(props: EditorProps): TemplateResult {
   return html`<input
     part="editor"
     type="date"
+    dir=${ifDefined(row.descriptor.textDirection)}
     tabindex=${tab}
     aria-label=${row.label}
     aria-labelledby=${props.labelId}

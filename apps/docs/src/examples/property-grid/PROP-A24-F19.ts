@@ -10,6 +10,12 @@ export default createLanguageExample({
   locales: ['he-IL', 'en-US'],
   controls: [
     choice('direction', 'layoutDirection', 'auto', ['auto', 'ltr', 'rtl']),
+    choice('placement', 'popupPlacement', 'start', [
+      'start',
+      'end',
+      'start-top',
+      'end-bottom',
+    ]),
   ],
   grid: (values) => ({
     value: { align: 'start', color: '#3366ff', date: '2025-01-15', count: 3 },
@@ -18,6 +24,7 @@ export default createLanguageExample({
       color: { type: 'color' },
       date: { type: 'date' },
     },
+    popupPlacement: values['placement'] as 'start' | 'end',
     layoutDirection: values['direction'] as 'auto' | 'ltr' | 'rtl',
   }),
 });

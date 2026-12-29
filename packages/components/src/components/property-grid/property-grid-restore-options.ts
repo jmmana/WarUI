@@ -1,4 +1,5 @@
 /** The options of the reset and revert actions. */
+import type { WarPropertyPopupPlacement } from './popup-place.js';
 import { PropertyGridForwardedApi } from './forwarded-api.js';
 import type { WarPropertyLanguageSettings } from './language-types.js';
 import type { WarPropertyGuardPrompt } from './guard-types.js';
@@ -44,6 +45,14 @@ export abstract class PropertyGridRestoreOptions extends PropertyGridForwardedAp
   declare revealBidiControls: boolean | undefined;
   declare valueRenderer: WarPropertyLanguageSettings['valueRenderer'];
   /** The narrowest either column gets, in pixels. */
+  /** Where popovers open, in inline terms; `start` by default. */
+  declare popupPlacement: WarPropertyPopupPlacement | undefined;
+  /** Where the description tooltips open. */
+  declare tooltipPlacement: WarPropertyPopupPlacement | undefined;
+  /** `cell` moves between the name and the value with the side arrows. */
+  declare navigationMode: 'row' | 'cell' | undefined;
+  /** First column of the date picker, 0 (Sunday) to 6; else the locale's. */
+  declare firstDayOfWeek: number | undefined;
   declare minColumnWidth: number | undefined;
   /** Keys by action; arrows are `InlineStart` and `InlineEnd`. */
   declare keyboardMap: WarPropertyLanguageSettings['keyboardMap'];

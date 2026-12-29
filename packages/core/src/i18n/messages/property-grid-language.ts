@@ -10,6 +10,46 @@ export const en = {
   propertyGridOpened: '{name} expanded',
   propertyGridClosed: '{name} collapsed',
   propertyGridSplitterText: 'Name column: {percent} percent',
+  propertyGridMinLength: {
+    type: 'plural' as const,
+    argument: 'min',
+    variants: {
+      one: 'At least # is required',
+      other: 'At least # are required',
+    },
+  },
+  propertyGridMaxLength: {
+    type: 'plural' as const,
+    argument: 'max',
+    variants: {
+      one: 'At most # is allowed',
+      other: 'At most # are allowed',
+    },
+  },
+  propertyGridObjects: {
+    type: 'plural' as const,
+    argument: 'total',
+    variants: {
+      one: '{count} of # object: {message}',
+      other: '{count} of # objects: {message}',
+    },
+  },
+  propertyGridPartial: {
+    type: 'plural' as const,
+    argument: 'total',
+    variants: {
+      one: 'Changed {count} of # object.',
+      other: 'Changed {count} of # objects.',
+    },
+  },
+  propertyGridOnObjects: {
+    type: 'plural' as const,
+    argument: 'total',
+    variants: {
+      one: 'modified on {count} of # object',
+      other: 'modified on {count} of # objects',
+    },
+  },
 };
 
 export const es = {
@@ -23,4 +63,44 @@ export const es = {
   propertyGridOpened: '{name} expandido',
   propertyGridClosed: '{name} contraído',
   propertyGridSplitterText: 'Columna de nombres: {percent} por ciento',
+  propertyGridMinLength: {
+    type: 'plural' as const,
+    argument: 'min',
+    variants: {
+      one: 'Se requiere al menos #',
+      other: 'Se requieren al menos #',
+    },
+  },
+  propertyGridMaxLength: {
+    type: 'plural' as const,
+    argument: 'max',
+    variants: {
+      one: 'Se permite como máximo #',
+      other: 'Se permiten como máximo #',
+    },
+  },
+  propertyGridObjects: {
+    type: 'plural' as const,
+    argument: 'total',
+    variants: {
+      one: '{count} de # objeto: {message}',
+      other: '{count} de # objetos: {message}',
+    },
+  },
+  propertyGridPartial: {
+    type: 'plural' as const,
+    argument: 'total',
+    variants: {
+      one: 'Cambiado {count} de # objeto.',
+      other: 'Cambiados {count} de # objetos.',
+    },
+  },
+  propertyGridOnObjects: {
+    type: 'plural' as const,
+    argument: 'total',
+    variants: {
+      one: 'modificada en {count} de # objeto',
+      other: 'modificada en {count} de # objetos',
+    },
+  },
 };

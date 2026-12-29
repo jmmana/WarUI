@@ -2,6 +2,8 @@
  * The tooltips of a row, description and old value: after 500 ms over it or
  * with the focus on it, until both leave or Escape is pressed.
  */
+import { applyPlacement, getPlacement } from './popup-place.js';
+
 const DELAY = 500;
 
 const timers = new WeakMap<EventTarget, ReturnType<typeof setTimeout>>();
@@ -15,14 +17,15 @@ export function setTipPosition(
   row: Element,
   tips: readonly HTMLElement[],
 ): void {
-  const box = row.getBoundingClientRect();
-  let top = box.bottom;
+  let anchor: Element | { getBoundingClientRect(): DOMRect } = row;
+  const isPopup = tips[0]?.matches('.bubble');
+  const placement = getPlacement(
+    row,
+    isPopup ? 'popupPlacement' : 'tooltipPlacement',
+  );
   for (const tip of tips) {
-    const room = tip.ownerDocument.documentElement.clientWidth;
-    const left = Math.min(box.left, room - tip.offsetWidth);
-    tip.style.left = `${Math.max(0, left)}px`;
-    tip.style.top = `${top}px`;
-    top += tip.offsetHeight;
+    applyPlacement(anchor as Element, tip, placement);
+    anchor = tip;
   }
 }
 

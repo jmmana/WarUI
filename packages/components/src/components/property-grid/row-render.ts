@@ -98,9 +98,18 @@ export function renderCategory(
 export const isLockedRow = (context: GridContext, row: PropertyRow): boolean =>
   row.readOnly || context.isDisabled || context.host.readOnly;
 
+/** A cell takes the focus only with `navigationMode: 'cell'`. */
+const getCell = ({ host }: GridContext, name: string) =>
+  host.navigationMode === 'cell' ? name : nothing;
+
 function renderName(context: GridContext, row: PropertyRow): TemplateResult {
   const required = row.descriptor.required;
-  return html`<div part="name" role="rowheader">
+  return html`<div
+    part="name"
+    role="rowheader"
+    data-cell=${getCell(context, 'name')}
+    tabindex=${getCell(context, 'name') ? -1 : nothing}
+  >
     ${row.expandable ? renderChevron(context, row) : html`<span class="gap"></span>`}
     ${
       isRenamable(context, row) && !isLockedRow(context, row)
@@ -220,6 +229,8 @@ function renderValue(
   return html`<div
     part="value"
     role="gridcell"
+    data-cell=${getCell(context, 'value')}
+    tabindex=${getCell(context, 'value') ? -1 : nothing}
     aria-readonly=${isLockedRow(context, row) ? 'true' : nothing}
     aria-required=${row.descriptor.required ? 'true' : nothing}
     aria-busy=${row.busy ? 'true' : nothing}

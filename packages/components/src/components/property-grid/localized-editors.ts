@@ -37,7 +37,13 @@ export function isLocalized({ host }: GridContext, row: PropertyRow): boolean {
     );
   return (
     DATES.test(row.type) &&
-    Boolean(dateFormat || host.timeZone || host.calendar || host.locale)
+    Boolean(
+      dateFormat ||
+      host.timeZone ||
+      host.calendar ||
+      host.locale ||
+      host.firstDayOfWeek !== undefined,
+    )
   );
 }
 

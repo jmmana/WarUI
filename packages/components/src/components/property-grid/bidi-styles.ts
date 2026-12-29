@@ -22,4 +22,11 @@ export const bidiStyles = css`
     display: block;
     color: var(--war-color-text-muted, GrayText);
   }
+  .picker war-date-picker::part(label) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 `;

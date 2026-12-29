@@ -1,3 +1,4 @@
+import { choice } from '../../lib/element-example.js';
 import { createLanguageExample } from '../../lib/property-grid-language-example.js';
 
 export default createLanguageExample({
@@ -7,8 +8,10 @@ export default createLanguageExample({
     'In right-to-left the left arrow expands; keyboardMap is in inline terms.',
   code: "grid.keyboardMap = { InlineEnd: 'expand', InlineStart: 'collapse' };",
   locales: ['fa-IR', 'en-US'],
-  grid: () => ({
+  controls: [choice('mode', 'navigationMode', 'row', ['row', 'cell'])],
+  grid: (values) => ({
     value: { font: { size: { value: 2 } } },
+    navigationMode: values['mode'] as 'row' | 'cell',
     keyboardMap: { '+': 'expand', '-': 'collapse' },
   }),
 });

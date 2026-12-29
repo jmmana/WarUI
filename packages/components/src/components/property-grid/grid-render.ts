@@ -1,4 +1,5 @@
 /** The layout: toolbar, rows, name splitter and description panel. */
+import { renderLocaleError } from './locale-error.js';
 import { handleFilterNews, isFiltering } from './modified-filter.js';
 import { handleResolution, renderDiagnostics } from './report-diagnostics.js';
 import { formatKeyShortcuts } from './history-keys.js';
@@ -290,6 +291,6 @@ function renderContent(context: GridContext): TemplateResult {
   return html`${toolbar?.renderToolbar(context, found) ?? nothing}
   ${renderProviderState(context)} ${renderVariants(context)}
   ${renderHistory(context, main)}
-  ${renderPending(context)}${beside ? nothing : panel}
+  ${renderLocaleError(context.host)}${renderPending(context)}${beside ? nothing : panel}
   ${overlay?.renderOverlay(context) ?? nothing} ${renderDiagnostics(context)}`;
 }

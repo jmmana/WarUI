@@ -58,7 +58,7 @@ export function formatPattern(format: Intl.DateTimeFormat): string {
 }
 
 /** The wall clock of an instant in the zone of a formatter. */
-function getWallTime(date: Date, timeZone: string): number {
+export function getWallTime(date: Date, timeZone: string): number {
   const parts = new Intl.DateTimeFormat('en-US-u-ca-gregory', {
     timeZone,
     hourCycle: 'h23',
@@ -92,18 +92,24 @@ function parseFields(
 }
 
 /**
- * What was typed, as an instant. Only the Gregorian calendar is read: other
- * calendars need `dateParser`.
+ * What was typed, as an instant, in the calendar of the formatter. Two-digit
+ * years are completed in the Gregorian calendar only.
  */
 export function parseDate(
   text: string,
   format: Intl.DateTimeFormat,
 ): Date | undefined {
   const { calendar, timeZone } = format.resolvedOptions();
-  const fields = calendar === 'gregory' ? parseFields(text, format) : undefined;
+  const fields = parseFields(text, format);
   if (!fields) return undefined;
   const { month = 0, day = 0, hour = 0, minute = 0 } = fields;
   let { year = 0 } = fields;
+  if (calendar !== 'gregory') {
+    const found = parseCalendarDay([year, month, day], format);
+    return found === undefined
+      ? undefined
+      : computeInstant(found + hour * 3_600_000 + minute * 60_000, timeZone);
+  }
   // Two digits are the nearest year, 50 back and 49 ahead.
   if (year < 100) {
     const now = new Date().getUTCFullYear();
@@ -114,6 +120,45 @@ export function parseDate(
   const check = new Date(wall);
   if (check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day)
     return undefined;
-  const first = wall - (getWallTime(check, timeZone) - wall);
+  return computeInstant(wall, timeZone);
+}
+
+/** The instant that a wall clock of a zone stands for. */
+export function computeInstant(wall: number, timeZone: string): Date {
+  const first = wall - (getWallTime(new Date(wall), timeZone) - wall);
   return new Date(wall - (getWallTime(new Date(first), timeZone) - first));
+}
+
+const DAY_LENGTH = 86_400_000;
+
+/** `[year, month, day]` of a day in the calendar of a formatter. */
+function getCalendarDay(time: number, format: Intl.DateTimeFormat): number[] {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    calendar: format.resolvedOptions().calendar,
+    timeZone: 'UTC',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+  }).formatToParts(time);
+  return ['year', 'month', 'day'].map((type) =>
+    parseInt(parts.find((one) => one.type === type)?.value ?? '', 10),
+  );
+}
+
+/** The Gregorian day of a date of another calendar, found by halving. */
+function parseCalendarDay(
+  wanted: readonly number[],
+  format: Intl.DateTimeFormat,
+): number | undefined {
+  let low = Math.floor(Date.UTC(1000, 0, 1) / DAY_LENGTH);
+  let high = Math.floor(Date.UTC(3000, 0, 1) / DAY_LENGTH);
+  while (low <= high) {
+    const middle = Math.floor((low + high) / 2);
+    const found = getCalendarDay(middle * DAY_LENGTH, format);
+    const at = found.findIndex((one, index) => one !== wanted[index]);
+    if (at < 0) return middle * DAY_LENGTH;
+    if (found[at]! < wanted[at]!) low = middle + 1;
+    else high = middle - 1;
+  }
+  return undefined;
 }
