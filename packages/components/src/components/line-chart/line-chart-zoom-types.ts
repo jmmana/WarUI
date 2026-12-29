@@ -81,6 +81,69 @@ export interface WarLineChartZoomToolbar {
   renderItem?: (item: WarLineChartToolbarItem) => Node | string;
 }
 
+/** "From" and "To" fields that show and set the window. Off until set. */
+export interface WarLineChartRangeInputs {
+  enabled?: boolean;
+  /** `date` and `datetime` are read as UTC; the default is `date` on a time axis, else `text`. */
+  format?: 'date' | 'datetime' | 'number' | 'text';
+  position?: 'top' | 'bottom';
+  /** Reads what was typed; null is refused. */
+  parse?: (text: string, side: 'from' | 'to') => number | string | null;
+  /** For numbers; the default is the locale of the chart. */
+  locale?: string;
+}
+
+/** A button of its own: `range` gets the anchor and the first value. */
+export interface WarLineChartRangePreset {
+  label: string;
+  /** What a screen reader says; the label by default. */
+  name?: string;
+  range: (
+    end: number,
+    first: number,
+  ) => readonly [from: number | string, to: number | string];
+}
+
+/** Buttons for relative ranges such as `1M`, `YTD` and `All`. Off until set. */
+export interface WarLineChartRangePresets {
+  enabled?: boolean;
+  /** `3D`, `1W`, `6M`, `1Y`, `YTD`, `All` or a preset of your own. */
+  items?: readonly (string | WarLineChartRangePreset)[];
+  /** Where ranges end: the last value, the clock, or a date. */
+  anchor?: 'last' | 'now' | (string & {}) | number;
+  /** Label applied on the first render. */
+  selected?: string;
+  position?: 'top' | 'bottom';
+  /** A preset longer than the data is cut to it (`clamp`) or `disable`d. */
+  overflow?: 'clamp' | 'disable';
+}
+
+/** Detail of `war-preset-select`. */
+export interface WarLineChartPresetSelect {
+  label: string;
+}
+
+/** An overview of the whole x axis with the window on it. Off until set. */
+export interface WarLineChartNavigator {
+  enabled?: boolean;
+  /** 40 to 120 px; 60 by default. */
+  height?: number;
+  /** Id of the series drawn; the first one by default. */
+  series?: string;
+  /** Dims what is outside the window. */
+  maskStyle?: { fill?: string; opacity?: number };
+  position?: 'top' | 'bottom';
+  /** Grips that resize the window; on unless `enabled` is false. */
+  handles?: {
+    enabled?: boolean;
+    style?: 'bar' | 'circle';
+    /** Of one arrow key: categories, or milliseconds on a time axis. */
+    step?: number;
+  };
+  /** False moves the chart only when a drag is released. */
+  liveUpdate?: boolean;
+}
+
 /** How the x axis is zoomed. Off until `zoom` is set. */
 export interface WarLineChartZoom {
   enabled?: boolean;
@@ -108,6 +171,9 @@ export interface WarLineChartZoom {
    */
   events?: { debounceMs?: number };
   toolbar?: WarLineChartZoomToolbar;
+  rangeInputs?: WarLineChartRangeInputs;
+  rangePresets?: WarLineChartRangePresets;
+  navigator?: WarLineChartNavigator;
   /** What a plain drag does; the mode button of the toolbar switches it. */
   dragMode?: 'pan' | 'box';
   /** Gestures and methods only report the window asked for; the app sets `viewport`. */

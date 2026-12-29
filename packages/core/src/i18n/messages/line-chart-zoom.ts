@@ -1,4 +1,9 @@
 export const en = {
+  lineChartFrom: 'From',
+  lineChartTo: 'To',
+  lineChartRangeInvalid: 'Enter a valid value',
+  lineChartRangeReversed: 'From must not be after To',
+  lineChartRangeClamped: 'Adjusted to the available range',
   lineChartToolbar: 'Zoom tools',
   lineChartZoomIn: 'Zoom in',
   lineChartZoomOut: 'Zoom out',
@@ -19,6 +24,11 @@ export const en = {
 };
 
 export const es = {
+  lineChartFrom: 'Desde',
+  lineChartTo: 'Hasta',
+  lineChartRangeInvalid: 'Escribe un valor válido',
+  lineChartRangeReversed: 'Desde no puede ser posterior a Hasta',
+  lineChartRangeClamped: 'Ajustado al rango disponible',
   lineChartToolbar: 'Herramientas de zoom',
   lineChartZoomIn: 'Acercar',
   lineChartZoomOut: 'Alejar',

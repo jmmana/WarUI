@@ -29,7 +29,7 @@ export default lineChartExample({
             .filter((item) => ['zoomIn', 'zoomOut', 'mode', 'reset'].includes(item)) as 'reset'[],
         }),
       );
-      toggle(target, 'custom icons', (on) =>
+      toggle(target, 'custom icons', false, (on) =>
         apply({
           renderItem: on
             ? (item) => ({ zoomIn: '🔍', zoomOut: '🔭', mode: '⬚', reset: '↺' })[item]
