@@ -5,6 +5,9 @@ import { getGeoMapHost } from './geo-map-host.js';
 import { createInteractions } from './geo-map-keyboard-facade.js';
 import type {
   WarGeoA11y,
+  WarGeoAnnouncementFormatter,
+  WarGeoMessages,
+  WarGeoUnitSystem,
   WarGeoCameraSequence,
   WarGeoCameraStep,
   WarGeoClassMethod,
@@ -64,6 +67,11 @@ export abstract class GeoMapProps extends WarElement {
     error: { type: String },
     emptyText: { type: String, attribute: 'empty-text' },
     locale: { type: String },
+    a11yMessages: { attribute: false },
+    unitSystem: { type: String, attribute: 'unit-system' },
+    mirrorToolbarKeys: { attribute: false },
+    formatAnnouncement: { attribute: false },
+    onMissingTranslation: { attribute: false },
     interactionOptions: { state: true },
     a11y: { attribute: false },
   };
@@ -151,6 +159,17 @@ export abstract class GeoMapProps extends WarElement {
   declare error: string;
   declare emptyText: string;
   declare locale: string;
+  /** Own texts by catalogue key; the others come from the language. */
+  declare a11yMessages: WarGeoMessages | undefined;
+  /** Units of announced distances; `auto` follows the locale. */
+  declare unitSystem: WarGeoUnitSystem | undefined;
+  /** Right-to-left toolbar arrows follow what is seen; on by default. */
+  declare mirrorToolbarKeys: boolean;
+  /** Rewords what the live region says. */
+  declare formatAnnouncement: WarGeoAnnouncementFormatter | undefined;
+  /** Called once for each text the language of the map does not have. */
+  declare onMissingTranslation:
+    ((key: string, locale: string) => void) | undefined;
 
   constructor() {
     super();
@@ -187,5 +206,6 @@ export abstract class GeoMapProps extends WarElement {
     this.error = '';
     this.emptyText = '';
     this.locale = '';
+    this.mirrorToolbarKeys = true;
   }
 }

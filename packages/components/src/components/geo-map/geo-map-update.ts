@@ -40,6 +40,7 @@ const COLORS = [
   'valueFormat',
   'formatter',
   'locale',
+  'a11yMessages',
 ];
 
 /** Joins the values to the regions and builds their colour scale. */
@@ -85,6 +86,8 @@ export function updateMap(host: GeoMapHost, changed: PropertyValues): void {
       getProjector(host),
     );
   if (changed.get('points') !== undefined) host.stack = null;
+  // What was said in the old language is not said again in the new one.
+  if (changed.get('locale') !== undefined) host.announcement = '';
   if (!host.colorScale || has(COLORS)) updateColors(host);
   if ([...changed.keys()].some((name) => !LIGHT.has(name))) host.version++;
 }

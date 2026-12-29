@@ -53,3 +53,19 @@ export function getCamera(host: GeoMapHost): WarGeoCamera {
     },
   };
 }
+
+/** How far the shown area reaches from west to east, along its middle. */
+export function getViewWidthKm(host: GeoMapHost): number {
+  const { width, height } = host.getSize();
+  const { k, x, y } = host.view;
+  const { scale, dx, dy } = host.getFit();
+  const readPoint = (screenX: number) =>
+    computeLonLat(
+      host.model.project,
+      [((screenX - x) / k - dx) / scale, ((height / 2 - y) / k - dy) / scale],
+      host.model.central,
+    );
+  const [west, latitude] = readPoint(0);
+  const [east] = readPoint(width);
+  return Math.abs(east - west) * 111.32 * Math.cos((latitude * Math.PI) / 180);
+}

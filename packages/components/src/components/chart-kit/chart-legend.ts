@@ -10,14 +10,20 @@ export interface ChartLegendOptions {
   format?: (label: string, index: number) => string;
   select: (index: number) => void;
   highlight: (index: number | undefined) => void;
+  /** Accessible name of the group; `Legend` when unset. */
+  name?: string;
 }
 
 /** Renders one entry, as a toggle button unless toggling is off. */
-function renderChartLegendEntry(entry: LegendEntry, options: ChartLegendOptions) {
+function renderChartLegendEntry(
+  entry: LegendEntry,
+  options: ChartLegendOptions,
+) {
   const content = html`<span
       class="swatch square"
       style=${cssomStyle({ background: entry.color })}
-    ></span><span class="legend-text"
+    ></span
+    ><span class="legend-text"
       >${options.format?.(entry.label, entry.index) ?? entry.label}</span
     >${
       entry.value === undefined
@@ -46,12 +52,15 @@ function renderChartLegendEntry(entry: LegendEntry, options: ChartLegendOptions)
 }
 
 /** Renders the legend; more than twelve entries scroll. */
-export function renderChartLegend(entries: readonly LegendEntry[], options: ChartLegendOptions) {
+export function renderChartLegend(
+  entries: readonly LegendEntry[],
+  options: ChartLegendOptions,
+) {
   return html`<div
     class="legend center ${options.isVertical ? 'vertical' : ''} ${entries.length > 12 ? 'scroll' : ''}"
     part="legend"
     role="group"
-    aria-label="Legend"
+    aria-label=${options.name ?? 'Legend'}
     @keydown=${handleLegendKey}
   >
     <ul>

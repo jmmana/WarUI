@@ -4,6 +4,7 @@ import '@warlockcode/warui/components/geo-map/war-geo-map';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarGeoA11y,
+  WarGeoAnnouncementFormatter,
   WarGeoClassMethod,
   WarGeoInteractions,
   WarGeoMapFlow,
@@ -12,8 +13,10 @@ import type {
   WarGeoMapRegion,
   WarGeoMapSource,
   WarGeoMapTable,
+  WarGeoMessages,
   WarGeoProjection,
   WarGeoScale,
+  WarGeoUnitSystem,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -67,6 +70,11 @@ type NativeElement = HTMLElement & {
   error?: string;
   emptyText?: string;
   locale?: string;
+  a11yMessages?: WarGeoMessages | undefined;
+  unitSystem?: WarGeoUnitSystem | undefined;
+  mirrorToolbarKeys?: boolean;
+  formatAnnouncement?: WarGeoAnnouncementFormatter | undefined;
+  onMissingTranslation?: ((key: string, locale: string) => void) | undefined;
   interactionOptions?: unknown;
 };
 
@@ -114,6 +122,11 @@ export interface WarGeoMapProps extends Omit<
   | 'error'
   | 'emptyText'
   | 'locale'
+  | 'a11yMessages'
+  | 'unitSystem'
+  | 'mirrorToolbarKeys'
+  | 'formatAnnouncement'
+  | 'onMissingTranslation'
   | 'interactionOptions'
   | 'onRegionClick'
   | 'onPointClick'
@@ -169,6 +182,11 @@ export interface WarGeoMapProps extends Omit<
   error?: string;
   emptyText?: string;
   locale?: string;
+  a11yMessages?: WarGeoMessages | undefined;
+  unitSystem?: WarGeoUnitSystem | undefined;
+  mirrorToolbarKeys?: boolean;
+  formatAnnouncement?: WarGeoAnnouncementFormatter | undefined;
+  onMissingTranslation?: ((key: string, locale: string) => void) | undefined;
   interactionOptions?: unknown;
   onRegionClick?: (event: CustomEvent) => void;
   onPointClick?: (event: CustomEvent) => void;
@@ -228,6 +246,11 @@ export const WarGeoMap = forwardRef<HTMLElement, WarGeoMapProps>(
       error,
       emptyText,
       locale,
+      a11yMessages,
+      unitSystem,
+      mirrorToolbarKeys,
+      formatAnnouncement,
+      onMissingTranslation,
       interactionOptions,
       onRegionClick,
       onPointClick,
@@ -292,6 +315,11 @@ export const WarGeoMap = forwardRef<HTMLElement, WarGeoMapProps>(
       syncProp(node, 'error', error);
       syncProp(node, 'emptyText', emptyText);
       syncProp(node, 'locale', locale);
+      syncProp(node, 'a11yMessages', a11yMessages);
+      syncProp(node, 'unitSystem', unitSystem);
+      syncProp(node, 'mirrorToolbarKeys', mirrorToolbarKeys);
+      syncProp(node, 'formatAnnouncement', formatAnnouncement);
+      syncProp(node, 'onMissingTranslation', onMissingTranslation);
       syncProp(node, 'interactionOptions', interactionOptions);
       const handleonRegionClick = (event: Event) => {
         onRegionClick?.(event as CustomEvent);

@@ -1,0 +1,66 @@
+/* Japanese texts of the map. Machine-made and not reviewed by a native
+   speaker. Import once, before the first render:
+   import '@warlockcode/warui/components/geo-map/geo-map-messages-ja.js'; */
+import { registerMessages } from '../../base/messages.js';
+
+/** The Japanese catalogue of `war-geo-map`. */
+export const geoMapMessagesJa = {
+  geoMapLabel: '地図',
+  geoMapHelp:
+    '矢印キーで移動、プラスとマイナスで拡大と縮小、0 で地図全体を表示します。Tab キーで地域に移り、矢印キーで隣の地域へ移動します。',
+  geoMapRegions: '地域',
+  geoMapPlaces: '地点',
+  geoMapZoomIn: '拡大',
+  geoMapZoomOut: '縮小',
+  geoMapReset: '地図全体を表示',
+  geoMapBack: '戻る',
+  geoMapNoData: 'データなし',
+  geoMapLoading: '地図を読み込んでいます…',
+  geoMapEmpty: '表示する地域や地点がありません',
+  geoMapError: '地図を読み込めませんでした。',
+  geoMapFeatureError: '地図の一部を読み込めませんでした。',
+  geoMapRetry: '再試行',
+  geoMapClose: '閉じる',
+  geoMapShowTable: 'データ表を表示',
+  geoMapHideTable: 'データ表を隠す',
+  geoMapName: '名前',
+  geoMapKind: '種類',
+  geoMapValue: '値',
+  geoMapKindRegion: '地域',
+  geoMapKindPlace: '地点',
+  geoMapKindFlow: 'フロー',
+  geoMapMore: 'さらに行を表示',
+  geoMapZoomLevel: 'ズーム {zoom}',
+  geoMapLegend: '凡例',
+  geoMapCluster: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: { other: '# 件の地点' },
+  },
+  geoMapKey_panLeft: '左へ移動',
+  geoMapKey_panRight: '右へ移動',
+  geoMapKey_panUp: '上へ移動',
+  geoMapKey_panDown: '下へ移動',
+  geoMapKey_zoomIn: '拡大',
+  geoMapKey_zoomOut: '縮小',
+  geoMapKey_reset: '地図全体を表示',
+  geoMapKey_back: '戻る',
+  geoMapKey_dismiss: '閉じる',
+  geoMapKey_activate: '選択',
+  geoMapKey_zoomToSelection: '選択範囲を拡大',
+  geoMapKeyReserved: '{keys} は予約されているため割り当てられませんでした。',
+  geoMapKeyReplaced: '{keys} には別の操作があったため置き換えました。',
+  geoMapNoKeys: 'この地図にはキーボードショートカットがありません。',
+  geoMapSingleKeys: '単一キーのショートカット',
+  geoMapPlay: '再生',
+  geoMapPause: '一時停止',
+  geoMapPrevious: '前へ',
+  geoMapNext: '次へ',
+  geoMapStep: 'ステップ {at} / {total}',
+  geoMapNear: '中心は{place}付近',
+  geoMapNorthUp: '北が上',
+  geoMapFlat: '平面表示',
+  geoMapAcross: '幅は約 {distance}',
+};
+
+registerMessages('geo-map', 'ja', geoMapMessagesJa);
