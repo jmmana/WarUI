@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setDevMode } from '../../index.js';
 import { createGrid } from './property-grid-test-utils.js';
+import {
+  formatBlocks,
+  formatInline,
+  type MarkdownOptions,
+} from './help-markdown.js';
 import { parseHelpHtml } from './help-sanitize.js';
 import type { WarPropertyHelp } from './help-types.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
@@ -140,27 +145,30 @@ describe('war-property-grid: limits of help content', () => {
     expect(getSpoken(grid)).toContain('see docs (opens in new tab) now');
   });
 
+  // The reading alone is timed: drawing thousands of nodes in the test DOM
+  // says nothing about the expressions.
   it.each([
     ['[', 100_000],
     ['- ', 30_000],
     ['*a', 50_000],
     ['[a](', 25_000],
     ['-', 50_000],
-  ])('PROP-A18-F09 reads hostile %s in time', async (piece, count) => {
+  ])('PROP-A18-F09 reads hostile %s in time', (piece, count) => {
+    const source = `a|b\n${piece.repeat(count)}x`;
+    const options: MarkdownOptions = {
+      features: new Set(['tables', 'lists', 'code', 'links', 'emphasis']),
+      level: 3,
+      renderLink: (_address, content) => content,
+    };
     const before = performance.now();
-    await open(
-      { width: { description: `a|b\n${piece.repeat(count)}x` } },
-      {
-        format: 'markdown',
-        markdownFeatures: ['tables', 'lists', 'code', 'links', 'emphasis'],
-      },
-    );
-    expect(performance.now() - before).toBeLessThan(1000);
+    formatBlocks(source, options);
+    formatInline(source, options);
+    expect(performance.now() - before).toBeLessThan(500);
   });
 
-  it('PROP-A18-F09 reads at most 20,000 characters', async () => {
+  it('PROP-A18-F09 draws a hostile text, cut at 20,000 characters', async () => {
     const grid = await open(
-      { width: { description: 'a'.repeat(30_000) } },
+      { width: { description: '['.repeat(100_000) } },
       { format: 'markdown' },
     );
     expect(getPanel(grid).querySelector('p')!.textContent).toHaveLength(20_000);
