@@ -4,9 +4,22 @@ import type { WarDateTimePickerCellContext } from './cell-content.js';
 import type { CellStatus } from './date-time-picker-cell-facts.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { getQuarterMonths } from './date-time-picker-period-cells.js';
+import { handleWarnOnce } from './date-time-picker-validation.js';
 import { isoDay } from './day-rules.js';
 
 const failed = new WeakSet<DateTimePickerHost>();
+
+/** The names `cellClass` adds to a cell, with a leading space. */
+export function getExtraNames(host: DateTimePickerHost, view: ViewName, wall: number, label: string, outside: boolean, status: CellStatus): string {
+  if (!host.cellClass) return '';
+  try {
+    const names = host.cellClass(getCellContext(host, view, wall, label, outside, status));
+    return names ? ` ${names}` : '';
+  } catch (error) {
+    handleWarnOnce(host, 'cellClass', `war-date-time-picker: cellClass threw: ${String(error)}`);
+    return '';
+  }
+}
 
 /** What `renderMonthCell` and `cellClass` are told about a cell. */
 export function getCellContext(host: DateTimePickerHost, view: ViewName, wall: number, label: string, outside: boolean, status: CellStatus): WarDateTimePickerCellContext {

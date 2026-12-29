@@ -18,6 +18,7 @@ export class DateTimePickerPeriodPropertiesBase extends DateTimePickerValuePrope
     yearWindowAlign: { attribute: 'year-window-align' },
     yearWindowStart: { type: Number, attribute: 'year-window-start' },
     renderMonthCell: { attribute: false },
+    cellClass: { attribute: false },
     isMonthDisabled: { attribute: false },
     isQuarterDisabled: { attribute: false },
     isYearDisabled: { attribute: false },
@@ -50,6 +51,9 @@ export class DateTimePickerPeriodPropertiesBase extends DateTimePickerValuePrope
   /** Content of a month cell; the cell keeps its states and ARIA. */
   declare renderMonthCell:
     ((context: WarDateTimePickerCellContext) => unknown) | undefined;
+  /** Extra class and part names of a cell, beside its states. */
+  declare cellClass:
+    ((context: WarDateTimePickerCellContext) => string | undefined) | undefined;
   /** Disable periods, beside `min` and `max`; each gets the first day of the period. */
   declare isMonthDisabled:
     ((date: Date) => boolean | { disabled: boolean; reason?: string }) | undefined;

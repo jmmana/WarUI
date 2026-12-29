@@ -113,4 +113,17 @@ describe('war-date-time-picker terminal views and period states', () => {
     });
     expect(cells(other)[0]!.hasAttribute('aria-disabled')).toBe(false);
   });
+
+  it('F27: cellClass adds names beside the states, and the indicator can be turned off', async () => {
+    const el = await mount({ viewDate: march(), cellClass: (c) => (c.label === 'Mar' ? 'busy' : undefined) });
+    await pick(el, 2);
+    const cell = cells(el)[2]!;
+    expect(cell.classList.contains('busy')).toBe(true);
+    expect(cell.classList.contains('cell')).toBe(true);
+    expect(cell.part.contains('busy')).toBe(true);
+    expect(cell.hasAttribute('data-selected')).toBe(true);
+    const today = await mount({ mode: 'year', showTodayIndicator: false });
+    expect(today.shadowRoot!.querySelector('[data-today]')).toBeNull();
+    expect(today.shadowRoot!.querySelector('[aria-current=date]')).not.toBeNull();
+  });
 });

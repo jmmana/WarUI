@@ -1,5 +1,5 @@
 import { loadFeature } from '../../base/features.js';
-import { renderContent } from './date-time-picker-period-content.js';
+import { getExtraNames, renderContent } from './date-time-picker-period-content.js';
 import { startOfDay } from '@warlockcode/warui-core/datetime/period';
 import type { ViewName } from '@warlockcode/warui-core/datetime/period';
 import type { WarDateTimePickerCellContext } from './cell-content.js';
@@ -43,15 +43,16 @@ export function handleCell(host: DateTimePickerHost, view: ViewName, wall: numbe
   const { dayIso, meta, heat, markers, marks } = ann;
   const name = computeCellName(host, view, wall, label, status, meta);
   const custom = view === 'day' ? host.dayStyle?.(new Date(wall)) : undefined;
+  const extra = getExtraNames(host, view, wall, label, outside, status);
   const { context, described } = computeCellDescription(host, view, wall, label, outside, { status, ann });
   const { reachable, why, whyId, describedBy } = getDisabledFacts(host, view, wall, outside, status, ann.dayIso ?? label);
   return html`<button
     aria-description=${ifDefined(described || undefined)}
-    part=${getCellPart(host, view, wall, custom, ranged?.part)}
+    part=${getCellPart(host, view, wall, custom, ranged?.part) + extra}
     style=${ifDefined(custom?.style)}
     ?data-weekend=${isWeekendCell(host, view, wall)} ?data-badged=${view === 'day' && !!host.dayBadges?.length}
     @pointerdown=${(e: PointerEvent) => host.handleDragStart(view, wall, e)}
-    type="button" role="gridcell" data-cell class="cell"
+    type="button" role="gridcell" data-cell class="cell${extra}"
     ?data-outside=${outside} ?data-selected=${selected}
     ?data-today=${today && host.showTodayIndicator}
     ?data-outside-month=${view === 'day' && outside}
