@@ -79,6 +79,8 @@ function getDefaults(
   for (const [id, keys] of Object.entries(KANBAN_DEFAULT_KEYS)) {
     const commandId = id as KanbanCommandId;
     if (getAsked(options, commandId) !== undefined) continue;
+    // Unless the page asks for the move menu, the browser keeps its own.
+    if (commandId === 'card.moveMenu' && !options.moveMenu?.button) continue;
     for (const text of keys)
       for (const binding of getBindings(text, mods))
         commands.set(binding, commandId);

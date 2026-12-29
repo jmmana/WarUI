@@ -115,3 +115,30 @@ it('says why a target refuses a move, or passes it with skip', async () => {
   expect(find('[data-move-target]')!.dataset['columnId']).toBe('done');
   expect(await said()).toContain('Doing is full');
 });
+
+it('leaves typed letters and Shift+F10 alone until the page asks', async () => {
+  const board = await mount();
+  card(board, 'a').focus();
+  const isKept = async (name: string, shiftKey = false): Promise<boolean> => {
+    const event = new KeyboardEvent('keydown', {
+      key: name,
+      shiftKey,
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+    });
+    card(board, 'a').dispatchEvent(event);
+    await board.updateComplete;
+    return event.defaultPrevented;
+  };
+  expect(await isKept('b')).toBe(false);
+  expect(await isKept('F10', true)).toBe(false);
+  board.keyboard = { typeahead: true, moveMenu: { button: true } };
+  await board.updateComplete;
+  expect(await isKept('b')).toBe(true);
+  card(board, 'a').focus();
+  // Still inside the typing pause, so the query is now "bz": no match.
+  expect(await isKept('z')).toBe(false);
+  card(board, 'a').focus();
+  expect(await isKept('F10', true)).toBe(true);
+});

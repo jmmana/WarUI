@@ -1,6 +1,9 @@
 import type { KanbanCommandId } from './keyboard-types.js';
 
-/** The keys of each command; `Mod` is Cmd on macOS and Ctrl elsewhere. */
+/**
+ * The keys of each command; `Mod` is Cmd on macOS and Ctrl elsewhere. Those of
+ * `card.moveMenu` work once `keyboard.moveMenu.button` is on.
+ */
 export const KANBAN_DEFAULT_KEYS: Readonly<
   Record<KanbanCommandId, readonly string[]>
 > = {

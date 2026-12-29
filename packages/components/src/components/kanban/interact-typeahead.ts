@@ -21,14 +21,14 @@ function isTyped(event: KeyboardEvent): boolean {
   return key.length === 1 && key !== ' ' && !ctrlKey && !metaKey && !altKey;
 }
 
-/** Jumps to the next card that matches what was typed; false when not a letter. */
+/** Jumps to the next card that matches what was typed; false when nothing matched. */
 export function handleTypeahead(
   host: KanbanHost,
   event: KeyboardEvent,
   cardId: string,
 ): boolean {
   const options = host.keyboard?.typeahead;
-  if (options === false || host.keyboard?.navigation === false) return false;
+  if (!options || host.keyboard?.navigation === false) return false;
   if (!isTyped(event)) return false;
   const settings = typeof options === 'object' ? options : {};
   const previous = buffers.get(host);
@@ -48,6 +48,7 @@ export function handleTypeahead(
       text,
     ),
   );
-  if (found !== undefined) void focusCard(host, found);
+  if (found === undefined) return false;
+  void focusCard(host, found);
   return true;
 }

@@ -32,7 +32,10 @@ export default {
     const bar = document.createElement('p');
     target.append(bar);
     const board = createWorkBoard(target, { reorderable: true });
-    board.keyboard = { restoreFocusOnClose: values.restore !== false };
+    board.keyboard = {
+      restoreFocusOnClose: values.restore !== false,
+      moveMenu: { button: true },
+    };
     const log = createLog(target);
     const add = (label: string, change: (id: string) => void): void => {
       const button = document.createElement('button');

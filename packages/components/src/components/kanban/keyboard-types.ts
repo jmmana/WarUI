@@ -27,9 +27,9 @@ export interface KanbanKeyboardOptions {
   readonly targetColumnHighlight?: boolean;
   /** Your own card commands: each pointer action of yours with its keys. */
   readonly commands?: readonly KanbanCustomCommand[];
-  /** The menu that moves a card. */
+  /** The menu that moves a card; `button` also gives it Shift+F10. */
   readonly moveMenu?: KanbanMoveMenuOptions;
-  /** Typing on a card jumps to the next match; `false` turns it off. */
+  /** Lets typing on a card jump to the next match; off unless set. */
   readonly typeahead?: boolean | KanbanTypeaheadOptions;
   /** False leaves arrows and Tab to the browser: every card is a tab stop. */
   readonly navigation?: boolean;
