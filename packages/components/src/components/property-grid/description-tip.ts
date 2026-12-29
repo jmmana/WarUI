@@ -11,7 +11,7 @@ const getTips = (row: Element): HTMLElement[] => [
 ];
 
 /** Below the row; a popover is not clipped by the scrolling rows. */
-function setTipPosition(row: Element, tips: readonly HTMLElement[]): void {
+export function setTipPosition(row: Element, tips: readonly HTMLElement[]): void {
   const box = row.getBoundingClientRect();
   let top = box.bottom;
   for (const tip of tips) {

@@ -53,10 +53,8 @@ import { applyReset } from './reset.js';
 import { applyDefaultReset, applyRevertRequest } from './row-reset.js';
 import { getResolvedDescriptors } from './resolved.js';
 import { applyReplacement, applyUnloadRequest } from './guard.js';
-import {
-  applyFocusRemoval,
-  getFocusedProperty,
-} from './description-focus.js';
+import { applyFocusRemoval, getFocusedProperty } from './description-focus.js';
+import { applyPanelFocus, applyPanelToggle } from './panel-frame.js';
 import { applySortMode, getSortModeName } from './sort-mode.js';
 import { applySortState } from './sort-state.js';
 import {
@@ -88,6 +86,8 @@ export {
   applySourceResolution as resolveConflict,
   getConflicts,
   applyFocusRemoval as clearFocus,
+  applyPanelToggle as toggleDescriptionPanel,
+  applyPanelFocus as focusDescriptionPanel,
   getFocusedProperty,
   applyPending as apply,
   applyDiscard as discard,

@@ -16,6 +16,7 @@ import { renderCategory, renderRow } from './row-render.js';
 import { handleKeydown } from './grid-keyboard.js';
 import { handleRowsScroll, renderRows } from './virtual-rows.js';
 import { renderHelpPanel } from './help-panel.js';
+import { handleHelpKey } from './panel-frame.js';
 import { renderWithSummary } from './summary-panel.js';
 import { renderHistory } from './history-panel.js';
 import { handleTip } from './description-tip.js';
@@ -140,7 +141,10 @@ function renderGrid(
         @focusout=${handleTip}
         @pointerover=${handleTip}
         @pointerout=${handleTip}
-        @keydown=${(event: KeyboardEvent) => handleKeydown(context, rows, event)}
+        @keydown=${(event: KeyboardEvent) => {
+          handleHelpKey(context, event);
+          handleKeydown(context, rows, event);
+        }}
       >
         ${renderColumns(context, sort)}
         ${renderRows(context, rows, active, createRowRender(context, active))}

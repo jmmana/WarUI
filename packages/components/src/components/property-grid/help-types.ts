@@ -27,6 +27,17 @@ export interface WarPropertyHelpLinks {
   readonly externalIndicator?: boolean;
 }
 
+/** The info button of a row and its tooltip. */
+export interface WarPropertyInfoTooltip {
+  /** Off unset. */
+  readonly enabled?: boolean;
+  /**
+   * Unset, the `tooltip` of the property, else the first sentence of its
+   * description.
+   */
+  readonly source?: 'tooltip' | 'firstSentence' | 'description';
+}
+
 /** What a link to the documentation is built from. */
 export interface WarPropertyDocTarget {
   readonly id: string;

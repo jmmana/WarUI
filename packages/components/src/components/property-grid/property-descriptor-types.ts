@@ -121,6 +121,8 @@ export interface WarPropertyDescriptor<Meta = Record<string, unknown>> {
   readonly labelKey?: string;
   readonly descriptionKey?: string;
   readonly categoryKey?: string;
+  /** The short text of the info button. */
+  readonly tooltip?: string;
   /** A page of documentation, linked from the description panel. */
   readonly docUrl?: string;
   /** `markdown` reads what `help.markdownFeatures` names; else `help.format`. */
@@ -244,10 +246,7 @@ export interface WarPropertyDescriptorEntry<
   readonly key: string;
 }
 
-/**
- * `order` follows `descriptor.order`; `declaration` leaves the given order;
- * `custom` uses `sorting.comparator`.
- */
+/** `order`: by `descriptor.order`; `custom`: `sorting.comparator`. */
 export type WarPropertySortMode =
   'order' | 'alphabetical' | 'declaration' | 'custom';
 

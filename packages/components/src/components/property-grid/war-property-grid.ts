@@ -20,10 +20,9 @@ import type {
 registerMessages('propertyGrid', 'en', en);
 export type * from './property-grid-types.js';
 /**
- * Two-column editor of the properties of an object, as in design tools and
- * IDEs. Spanish texts: `@warlockcode/warui/locales/es`.
+ * Two-column editor of the properties of an object. Spanish texts:
+ * `@warlockcode/warui/locales/es`.
  * @tag war-property-grid
- *
  * @cssprop --war-property-grid-row-height - Minimum height of a row.
  * @cssprop --war-property-grid-indent - Indentation of each nesting level.
  * @slot empty - Shown when there is nothing to edit.
@@ -49,6 +48,11 @@ export type * from './property-grid-types.js';
  * @fires {CustomEvent<{key: string, pinned: boolean}>} war-pin-change - A property was pinned or unpinned from its row menu.
  * @fires {CustomEvent<{url: string, path: string}>} war-help-link-click - Cancelable; a link of a help text was activated.
  * @fires {CustomEvent<{path: string, removed: string[]}>} war-content-sanitized - Something was taken out of HTML help.
+ * @fires {CustomEvent<{size: number}>} war-description-panel-resize - The panel is being resized.
+ * @fires {CustomEvent<{size: number}>} war-description-panel-resize-end - A resize ended.
+ * @fires {CustomEvent<{collapsed: boolean}>} war-description-panel-collapsed-change - The panel was asked to close or open.
+ * @fires {CustomEvent<{path: string}>} war-tooltip-open - The tooltip of an info button opened.
+ * @fires {CustomEvent<{path: string}>} war-tooltip-close - It closed.
  * @fires {CustomEvent<{state: WarPropertySortState}>} war-state-restored - A saved view was applied.
  * @fires {CustomEvent<WarPropertyChangeDetail>} war-change - Cancelable; a value is about to change.
  * @fires {CustomEvent<{value: unknown, path: WarPropertyPath, key: string, oldValue: unknown, newValue: unknown, source: WarPropertyChangeSource, targets: object[], oldValues: unknown[]}>} war-value-change - A value changed; `value` is the new root (or the new `objects`).
@@ -155,10 +159,7 @@ export class WarPropertyGrid extends PropertyGridOptions {
   /** Width of the name column, in percent. */
   declare nameWidth: number;
   declare hideDescription: boolean;
-  /**
-   * `copyOnWrite` (or `copy`, the default) leaves the given object untouched;
-   * `mutate` writes into it. A controlled grid always copies.
-   */
+  /** `mutate` writes into the object; the default copies, as controlled does. */
   declare updateStrategy: 'copy' | 'copyOnWrite' | 'mutate';
   /** Accessible name of the grid. */
   declare label: string;

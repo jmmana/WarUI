@@ -24,6 +24,7 @@ import type {
   WarPropertyGuardPrompt,
   WarPropertyGuardRequest,
   WarPropertyHelp,
+  WarPropertyHelpKeyboard,
   WarPropertyHistoryConflict,
   WarPropertyHistoryEntry,
   WarPropertyHistoryOptions,
@@ -31,6 +32,7 @@ import type {
   WarPropertyIndicator,
   WarPropertyIndicatorRenderer,
   WarPropertyInferenceRules,
+  WarPropertyInfoTooltip,
   WarPropertyInlineDiff,
   WarPropertyMergeStrategy,
   WarPropertyModifiedFilter,
@@ -165,6 +167,8 @@ type NativeElement = HTMLElement & {
   showDescriptionTooltips?: boolean | undefined;
   descriptionPanel?: WarPropertyDescriptionPanel | undefined;
   help?: WarPropertyHelp | undefined;
+  infoTooltip?: WarPropertyInfoTooltip | undefined;
+  keyboard?: WarPropertyHelpKeyboard | undefined;
   a11y?: WarPropertyDescriptionA11y | undefined;
   showResetButton?: 'hover' | 'always' | 'never' | undefined;
   showRevertButton?: boolean | undefined;
@@ -450,6 +454,12 @@ export const WarPropertyGrid = defineComponent({
       >,
     },
     help: { type: null as unknown as PropType<WarPropertyHelp | undefined> },
+    infoTooltip: {
+      type: null as unknown as PropType<WarPropertyInfoTooltip | undefined>,
+    },
+    keyboard: {
+      type: null as unknown as PropType<WarPropertyHelpKeyboard | undefined>,
+    },
     a11y: {
       type: null as unknown as PropType<WarPropertyDescriptionA11y | undefined>,
     },
@@ -549,6 +559,17 @@ export const WarPropertyGrid = defineComponent({
     'content-sanitized': (
       event: CustomEvent<{ path: string; removed: string[] }>,
     ) => event instanceof CustomEvent,
+    'description-panel-resize': (event: CustomEvent<{ size: number }>) =>
+      event instanceof CustomEvent,
+    'description-panel-resize-end': (event: CustomEvent<{ size: number }>) =>
+      event instanceof CustomEvent,
+    'description-panel-collapsed-change': (
+      event: CustomEvent<{ collapsed: boolean }>,
+    ) => event instanceof CustomEvent,
+    'tooltip-open': (event: CustomEvent<{ path: string }>) =>
+      event instanceof CustomEvent,
+    'tooltip-close': (event: CustomEvent<{ path: string }>) =>
+      event instanceof CustomEvent,
     'state-restored': (event: CustomEvent<{ state: WarPropertySortState }>) =>
       event instanceof CustomEvent,
     change: (event: CustomEvent<WarPropertyChangeDetail>) =>
@@ -814,6 +835,8 @@ export const WarPropertyGrid = defineComponent({
         );
         syncProp(node, 'descriptionPanel', props.descriptionPanel);
         syncProp(node, 'help', props.help);
+        syncProp(node, 'infoTooltip', props.infoTooltip);
+        syncProp(node, 'keyboard', props.keyboard);
         syncProp(node, 'a11y', props.a11y);
         syncProp(node, 'showResetButton', props.showResetButton);
         syncProp(node, 'showRevertButton', props.showRevertButton);
@@ -866,6 +889,27 @@ export const WarPropertyGrid = defineComponent({
             event: CustomEvent<{ path: string; removed: string[] }>,
           ) => {
             emit('content-sanitized', event);
+          },
+          'on:war-description-panel-resize': (
+            event: CustomEvent<{ size: number }>,
+          ) => {
+            emit('description-panel-resize', event);
+          },
+          'on:war-description-panel-resize-end': (
+            event: CustomEvent<{ size: number }>,
+          ) => {
+            emit('description-panel-resize-end', event);
+          },
+          'on:war-description-panel-collapsed-change': (
+            event: CustomEvent<{ collapsed: boolean }>,
+          ) => {
+            emit('description-panel-collapsed-change', event);
+          },
+          'on:war-tooltip-open': (event: CustomEvent<{ path: string }>) => {
+            emit('tooltip-open', event);
+          },
+          'on:war-tooltip-close': (event: CustomEvent<{ path: string }>) => {
+            emit('tooltip-close', event);
           },
           'on:war-state-restored': (
             event: CustomEvent<{ state: WarPropertySortState }>,

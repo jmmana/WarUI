@@ -93,6 +93,7 @@ export type {
   WarPropertyDocTarget,
   WarPropertyHelp,
   WarPropertyHelpLinks,
+  WarPropertyInfoTooltip,
   WarPropertyMarkdownFeature,
 } from './help-types.js';
 export type {
@@ -109,6 +110,7 @@ export type {
 export type {
   WarPropertyDescriptionA11y,
   WarPropertyDescriptionPanel,
+  WarPropertyHelpKeyboard,
   WarPropertyFocused,
 } from './description-types.js';
 export { invalidateOptions } from './async-options.js';

@@ -1,5 +1,6 @@
 /** `history.keyboard`: the keys that undo and redo. */
 import { devWarn } from '../../base/dev-warn.js';
+import { getHelpShortcuts } from './help-shortcuts.js';
 import { getHistoryOptions, hasHistory } from './history-options.js';
 import type { WarPropertyKeyMap } from './property-grid-types.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
@@ -113,7 +114,12 @@ export function formatKeyShortcuts(host: WarPropertyGrid): string {
         ? key.toUpperCase()
         : key[0]!.toUpperCase() + key.slice(1),
     ].join('+');
-  return [...getShortcuts(host, 'undo'), ...getShortcuts(host, 'redo')]
+  const help = getHelpShortcuts(host).map(([, keys]) => parseShortcut(keys));
+  return [
+    ...getShortcuts(host, 'undo'),
+    ...getShortcuts(host, 'redo'),
+    ...help.filter((one) => one !== undefined),
+  ]
     .map(format)
     .join(' ');
 }
