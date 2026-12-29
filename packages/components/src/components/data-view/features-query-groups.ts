@@ -245,9 +245,10 @@ export interface WarDataViewQueryGroupFeatures {
   isMovingRow?: (host: HTMLElement) => boolean;
   syncPrefetch?: (host: never) => void;
   drawnColumns?: (host: never) => WarDataViewDrawnColumn[] | undefined;
-  /** The order the cells of a table with virtual columns are numbered in. */
   orderedColumns?: (host: HTMLElement) => { field: string }[] | undefined;
   drawRow?: (host: HTMLElement, key: string | number) => void;
+  getLargeList?: (host: DataViewHost) => [string | number, Record<string, unknown>][] | undefined;
+  setItemsChanged?: (host: object) => void;
   defaultSkeleton?: typeof defaultSkeleton;
   syncMotion2?: typeof syncMotion2;
   resolveMotion?: typeof resolveMotion;

@@ -88,6 +88,8 @@ function searchEntries(
 function getVisibleEntries(
   host: DataViewHost,
 ): [WarDataViewKey, WarDataViewItem][] {
+  const large = F.getLargeList?.(host);
+  if (large) return large;
   let entries = [...host.keyed];
   if (host.mode === 'server') return entries;
   const { needle, fieldList, trimmed, fold, entries: folded } = computeFold(host, entries);

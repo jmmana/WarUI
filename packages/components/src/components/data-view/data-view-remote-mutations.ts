@@ -155,6 +155,7 @@ export function setItemField(
     return;
   }
   item[field] = value;
+  F.setItemsChanged?.(host);
   host.notifyChanged(key);
   reindex(host);
 }
