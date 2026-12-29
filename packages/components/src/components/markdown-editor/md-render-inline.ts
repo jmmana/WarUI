@@ -71,7 +71,11 @@ export function renderLinkHtml(
       : '';
   const rel =
     ctx.opts.linkRel ?? (ctx.opts.linkTarget ? 'noopener noreferrer' : '');
-  return `<a href="${mdEscape(href)}"${title}${target}${rel ? ` rel="${mdEscape(rel)}"` : ''}>${inner}</a>`;
+  const html = `<a href="${mdEscape(href)}"${title}${target}${rel ? ` rel="${mdEscape(rel)}"` : ''}>${inner}</a>`;
+  return (
+    ctx.opts.linkRenderer?.({ href, ...(n.title && { title: n.title }) }, html) ??
+    html
+  );
 }
 
 /** Renders a footnote reference and records its order and count. */

@@ -5,6 +5,8 @@ import {
   getRatingProviderValues,
   syncUiConfig,
 } from '../../base/ui-config-providers.js';
+import { getMarkdownEditorHost } from './markdown-editor-host.js';
+import { getMarkdownEditorInternals } from './markdown-editor-internals.js';
 import type { WarMarkdownEditor } from './war-markdown-editor.js';
 
 const NAMES: readonly string[] = ['light', 'dark', 'high-contrast'];
@@ -50,7 +52,21 @@ export function createController(
   };
   const observer = new MutationObserver(apply);
   let stop: (() => void) | undefined;
+  let renderers = editor.previewRenderers;
+  let alerts = false;
   return {
+    hostUpdate() {
+      if (renderers !== editor.previewRenderers) {
+        renderers = editor.previewRenderers;
+        getMarkdownEditorInternals(getMarkdownEditorHost(editor))
+          .containerVersion++;
+      }
+      const wanted = !!editor.enableGitHubAlerts;
+      if (wanted === alerts) return;
+      alerts = wanted;
+      const { admonitions: _, ...others } = editor.extensions ?? {};
+      editor.extensions = wanted ? { ...others, admonitions: true } : others;
+    },
     hostConnected() {
       for (
         let node: Node | null = editor.parentNode;

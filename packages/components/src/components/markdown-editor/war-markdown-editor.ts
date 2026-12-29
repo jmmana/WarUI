@@ -21,6 +21,7 @@ import { getMarkdownEditorHost } from './markdown-editor-host.js';
 import { getMarkdownEditorInternals } from './markdown-editor-internals.js';
 import type * as ViewsFeature from './features/views.js';
 import type * as ThemingFeature from './features/theming.js';
+import type { WarMarkdownEditorPreviewRenderers } from './markdown-editor-preview-renderers.js';
 import { mdStyles } from './md-styles.js';
 import { render as renderTemplate } from './markdown-editor-template.js';
 
@@ -101,6 +102,8 @@ export class WarMarkdownEditor extends MarkdownEditorNavigateBase {
     theme: { reflect: true },
     variant: { reflect: true },
     density: { reflect: true },
+    enableGitHubAlerts: { type: Boolean, attribute: 'enable-github-alerts' },
+    previewRenderers: { attribute: false },
     previewTheme: { reflect: true, attribute: 'preview-theme' },
     codeTheme: { reflect: true, attribute: 'code-theme' },
   };
@@ -112,6 +115,10 @@ export class WarMarkdownEditor extends MarkdownEditorNavigateBase {
     'default' | 'bordered' | 'borderless' | 'elevated' | undefined;
   /** The spacing; unset, it follows `war-ui-config`, then `comfortable`. */
   declare density: 'compact' | 'comfortable' | undefined;
+  /** Turns `> [!NOTE]` quotes into callouts whatever the dialect. */
+  declare enableGitHubAlerts: boolean | undefined;
+  /** Own HTML for preview nodes, by node type; it is sanitized. */
+  declare previewRenderers: WarMarkdownEditorPreviewRenderers | undefined;
   /** The prose style of the preview and rich panes. */
   declare previewTheme:
     'default' | 'github' | 'editorial' | 'compact' | undefined;

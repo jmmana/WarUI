@@ -110,3 +110,32 @@ it('takes density from the attribute, else from war-ui-config', async () => {
   await el.updateComplete;
   expect(base(el).dataset['density']).toBeUndefined();
 });
+
+it('renders own nodes sanitized, keeps the source line and survives a throw', async () => {
+  const el = await mdMake({
+    mode: 'preview',
+    defaultValue: '> [!TIP]\n> a\n\n[x](https://example.com)\n\n```js\n1\n```',
+  });
+  el.enableGitHubAlerts = true;
+  el.previewRenderers = {
+    blockquote: (node) =>
+      `<div class="own" onclick="x()">${node.kind}</div><script>x()</script>`,
+    link: (node) => `<a href="${node.href}">[${node.text}]</a>`,
+    code: () => {
+      throw new Error('broken');
+    },
+  };
+  await el.updateComplete;
+  await settle();
+  const html = el.getHtml();
+  expect(html).toContain('class="own"');
+  expect(html).not.toContain('onclick');
+  expect(html).not.toContain('<script');
+  expect(html).toContain('>[x]</a>');
+  expect(html).toContain('<pre');
+  const preview = el.shadowRoot!.querySelector('[part="preview"]')!;
+  expect(preview.querySelector('.own')!.hasAttribute('data-line')).toBe(true);
+  el.previewRenderers = undefined;
+  await el.updateComplete;
+  expect(preview.querySelector('[role="note"]')).not.toBeNull();
+});

@@ -13,4 +13,5 @@ export const styles = css`
 `;
 
 export { getPreviewCSS } from '../markdown-editor-preview-css.js';
+export { getRendererOptions } from '../markdown-editor-preview-renderers.js';
 export { createController } from '../markdown-editor-theming.js';

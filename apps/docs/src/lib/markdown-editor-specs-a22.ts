@@ -146,7 +146,7 @@ export const markdownSpecsA22: Record<string, MarkdownSpec> = {
       attributes: [
         ['mode', 'split'],
         ['show-status', true],
-        ['toolbar', 'bold italic link'],
+        ['toolbar', ''],
       ],
       controls: [select('density', 'comfortable', 'compact')],
       apply: (element, values) => {
@@ -157,6 +157,42 @@ export const markdownSpecsA22: Record<string, MarkdownSpec> = {
         return `toolbar height: ${bar?.getBoundingClientRect().height ?? 0}px`;
       },
       actions: { 'Read the toolbar height': () => undefined },
+    },
+  ],
+  'MARK-A22-F11': [
+    'Callouts and Own Renderers',
+    '`enable-github-alerts` shows `> [!NOTE]`, TIP, IMPORTANT, WARNING and CAUTION as callouts. `previewRenderers` replaces the HTML of a node type; it is sanitized, and a renderer that throws keeps the default.',
+    {
+      value: [
+        '> [!NOTE]',
+        '> Read this first.',
+        '',
+        '> [!WARNING]',
+        '> This cannot be undone.',
+        '',
+        'See the [guide](https://example.com/guide).',
+      ].join('\n'),
+      attributes: [
+        ['mode', 'split'],
+        ['enable-github-alerts', true],
+        ['preview-class-name', 'article'],
+      ],
+      controls: [
+        {
+          name: 'linkRenderer',
+          label: 'linkRenderer',
+          type: 'checkbox',
+          default: false,
+        },
+      ],
+      apply: (element, values) => {
+        element.previewRenderers = values['linkRenderer']
+          ? {
+              link: (node: { href?: string; text?: string }) =>
+                `<a href="${node.href}">${node.text} (external)</a>`,
+            }
+          : undefined;
+      },
     },
   ],
 };

@@ -35,6 +35,7 @@ export function renderRich(
   const out = mdRenderDoc(editor.parsed, {
     ...getRenderOptions(editor),
     html: 'escape',
+    linkRenderer: undefined,
     keepAll: true,
     nodeRenderer: (b, rendered) =>
       [
