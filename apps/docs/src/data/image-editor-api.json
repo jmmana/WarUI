@@ -1,0 +1,745 @@
+{
+  "component": "image-editor",
+  "entries": {
+    "event:war-image-editor.war-change": {
+      "kind": "event",
+      "type": ["WarImageEditorChangeDetail"],
+      "optional": false,
+      "direction": "output"
+    },
+    "event:war-image-editor.war-error": {
+      "kind": "event",
+      "type": ["WarImageEditorErrorDetail"],
+      "optional": false,
+      "direction": "output"
+    },
+    "event:war-image-editor.war-export": {
+      "kind": "event",
+      "type": ["WarImageEditorExportDetail"],
+      "optional": false,
+      "direction": "output"
+    },
+    "event:war-image-editor.war-load": {
+      "kind": "event",
+      "type": ["WarImageEditorLoadDetail"],
+      "optional": false,
+      "direction": "output"
+    },
+    "event:war-image-editor.war-tool-change": {
+      "kind": "event",
+      "type": ["{tool:string}"],
+      "optional": false,
+      "direction": "output"
+    },
+    "method:war-image-editor.export": {
+      "kind": "method",
+      "parameters": [
+        {
+          "type": ["WarImageEditorExportOptions"],
+          "optional": true
+        }
+      ],
+      "type": ["Promise<Blob>"],
+      "optional": false,
+      "direction": "output"
+    },
+    "method:war-image-editor.getState": {
+      "kind": "method",
+      "parameters": [],
+      "type": ["Promise<ImageEditState | null>"],
+      "optional": false,
+      "direction": "output"
+    },
+    "method:war-image-editor.load": {
+      "kind": "method",
+      "parameters": [
+        {
+          "type": ["Blob", "string"],
+          "optional": false
+        }
+      ],
+      "type": ["Promise<boolean>"],
+      "optional": false,
+      "direction": "output"
+    },
+    "method:war-image-editor.redo": {
+      "kind": "method",
+      "parameters": [],
+      "type": ["Promise<void>"],
+      "optional": false,
+      "direction": "output"
+    },
+    "method:war-image-editor.reset": {
+      "kind": "method",
+      "parameters": [],
+      "type": ["Promise<void>"],
+      "optional": false,
+      "direction": "output"
+    },
+    "method:war-image-editor.setState": {
+      "kind": "method",
+      "parameters": [
+        {
+          "type": ["ImageEditState", "string"],
+          "optional": false
+        }
+      ],
+      "type": ["Promise<boolean>"],
+      "optional": false,
+      "direction": "output"
+    },
+    "method:war-image-editor.undo": {
+      "kind": "method",
+      "parameters": [],
+      "type": ["Promise<void>"],
+      "optional": false,
+      "direction": "output"
+    },
+    "property:war-image-editor.aspect": {
+      "kind": "property",
+      "type": ["string"],
+      "optional": false,
+      "direction": "input",
+      "default": "'free'"
+    },
+    "property:war-image-editor.aspects": {
+      "kind": "property",
+      "type": ["string[]"],
+      "optional": false,
+      "direction": "input",
+      "default": "['free','original','1:1','4:3','3:2','16:9','3:4','9:16',]"
+    },
+    "property:war-image-editor.crossOrigin": {
+      "kind": "property",
+      "type": ["string"],
+      "optional": false,
+      "direction": "input",
+      "default": "'anonymous'"
+    },
+    "property:war-image-editor.editState": {
+      "kind": "property",
+      "type": ["ImageEditState", "null"],
+      "optional": false,
+      "direction": "input",
+      "default": "null"
+    },
+    "property:war-image-editor.label": {
+      "kind": "property",
+      "type": ["string"],
+      "optional": false,
+      "direction": "input",
+      "default": "''"
+    },
+    "property:war-image-editor.maxFileSize": {
+      "kind": "property",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input",
+      "default": "50_000_000"
+    },
+    "property:war-image-editor.maxPixels": {
+      "kind": "property",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input",
+      "default": "40_000_000"
+    },
+    "property:war-image-editor.previewSize": {
+      "kind": "property",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input",
+      "default": "1600"
+    },
+    "property:war-image-editor.src": {
+      "kind": "property",
+      "type": ["Blob", "string"],
+      "optional": false,
+      "direction": "input",
+      "default": "''"
+    },
+    "property:war-image-editor.tool": {
+      "kind": "property",
+      "type": ["''", "'adjust'", "'annotate'", "'crop'", "'export'"],
+      "optional": false,
+      "direction": "input",
+      "default": "''"
+    },
+    "property:war-image-editor.tools": {
+      "kind": "property",
+      "type": ["WarImageEditorTool[]"],
+      "optional": false,
+      "direction": "input",
+      "default": "['crop','adjust','annotate','export']"
+    },
+    "recipe:WarImageEditorState": {
+      "kind": "type",
+      "type": ["object"],
+      "optional": false,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.adjust": {
+      "kind": "member",
+      "type": ["EditAdjustments"],
+      "optional": false,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.adjust.blur": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.adjust.brightness": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.adjust.contrast": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.adjust.grayscale": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.adjust.saturation": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.adjust.sharpen": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.annotations": {
+      "kind": "member",
+      "type": ["EditAnnotation[]"],
+      "optional": false,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.annotations.color": {
+      "kind": "member",
+      "type": ["string"],
+      "optional": false,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.annotations.fontSize": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": true,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.annotations.id": {
+      "kind": "member",
+      "type": ["string"],
+      "optional": false,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.annotations.mode": {
+      "kind": "member",
+      "type": ["'pixelate'", "'solid'"],
+      "optional": true,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.annotations.points": {
+      "kind": "member",
+      "type": ["[number, number][]"],
+      "optional": true,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.annotations.text": {
+      "kind": "member",
+      "type": ["string"],
+      "optional": true,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.annotations.type": {
+      "kind": "member",
+      "type": [
+        "'arrow'",
+        "'ellipse'",
+        "'freehand'",
+        "'highlight'",
+        "'line'",
+        "'rect'",
+        "'redact'",
+        "'text'"
+      ],
+      "optional": false,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.annotations.width": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.annotations.x1": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.annotations.x2": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.annotations.y1": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.annotations.y2": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.crop": {
+      "kind": "member",
+      "type": ["EditRect", "null"],
+      "optional": false,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.crop.height": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.crop.width": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.crop.x": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.crop.y": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.flip": {
+      "kind": "member",
+      "type": ["false", "true"],
+      "optional": false,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.resize": {
+      "kind": "member",
+      "type": ["EditSize", "null"],
+      "optional": false,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.resize.height": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.resize.width": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.rotate": {
+      "kind": "member",
+      "type": ["0", "180", "270", "90"],
+      "optional": false,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.straighten": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "recipe:WarImageEditorState.version": {
+      "kind": "member",
+      "type": ["1"],
+      "optional": false,
+      "direction": "input"
+    },
+    "type:WarImageEditorAdjustments": {
+      "kind": "type",
+      "type": ["object"],
+      "optional": false,
+      "direction": "input"
+    },
+    "type:WarImageEditorAdjustments.blur": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "type:WarImageEditorAdjustments.brightness": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "type:WarImageEditorAdjustments.contrast": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "type:WarImageEditorAdjustments.grayscale": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "type:WarImageEditorAdjustments.saturation": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "type:WarImageEditorAdjustments.sharpen": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "type:WarImageEditorAnnotation": {
+      "kind": "type",
+      "type": ["object"],
+      "optional": false,
+      "direction": "input"
+    },
+    "type:WarImageEditorAnnotation.color": {
+      "kind": "member",
+      "type": ["string"],
+      "optional": false,
+      "direction": "input"
+    },
+    "type:WarImageEditorAnnotation.fontSize": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": true,
+      "direction": "input"
+    },
+    "type:WarImageEditorAnnotation.id": {
+      "kind": "member",
+      "type": ["string"],
+      "optional": false,
+      "direction": "input"
+    },
+    "type:WarImageEditorAnnotation.mode": {
+      "kind": "member",
+      "type": ["'pixelate'", "'solid'"],
+      "optional": true,
+      "direction": "input"
+    },
+    "type:WarImageEditorAnnotation.points": {
+      "kind": "member",
+      "type": ["[number, number][]"],
+      "optional": true,
+      "direction": "input"
+    },
+    "type:WarImageEditorAnnotation.text": {
+      "kind": "member",
+      "type": ["string"],
+      "optional": true,
+      "direction": "input"
+    },
+    "type:WarImageEditorAnnotation.type": {
+      "kind": "member",
+      "type": [
+        "'arrow'",
+        "'ellipse'",
+        "'freehand'",
+        "'highlight'",
+        "'line'",
+        "'rect'",
+        "'redact'",
+        "'text'"
+      ],
+      "optional": false,
+      "direction": "input"
+    },
+    "type:WarImageEditorAnnotation.width": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "type:WarImageEditorAnnotation.x1": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "type:WarImageEditorAnnotation.x2": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "type:WarImageEditorAnnotation.y1": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "type:WarImageEditorAnnotation.y2": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "type:WarImageEditorAnnotationType": {
+      "kind": "type",
+      "type": [
+        "'arrow'",
+        "'ellipse'",
+        "'freehand'",
+        "'highlight'",
+        "'line'",
+        "'rect'",
+        "'redact'",
+        "'text'"
+      ],
+      "optional": false,
+      "direction": "input"
+    },
+    "type:WarImageEditorChangeDetail": {
+      "kind": "type",
+      "type": ["object"],
+      "optional": false,
+      "direction": "output"
+    },
+    "type:WarImageEditorChangeDetail.canRedo": {
+      "kind": "member",
+      "type": ["false", "true"],
+      "optional": false,
+      "direction": "output"
+    },
+    "type:WarImageEditorChangeDetail.canUndo": {
+      "kind": "member",
+      "type": ["false", "true"],
+      "optional": false,
+      "direction": "output"
+    },
+    "type:WarImageEditorChangeDetail.state": {
+      "kind": "member",
+      "type": ["ImageEditState"],
+      "optional": false,
+      "direction": "output"
+    },
+    "type:WarImageEditorErrorCode": {
+      "kind": "type",
+      "type": [
+        "'decode'",
+        "'export'",
+        "'file-size'",
+        "'load'",
+        "'pixels'",
+        "'tainted'"
+      ],
+      "optional": false,
+      "direction": "output"
+    },
+    "type:WarImageEditorErrorDetail": {
+      "kind": "type",
+      "type": ["object"],
+      "optional": false,
+      "direction": "output"
+    },
+    "type:WarImageEditorErrorDetail.code": {
+      "kind": "member",
+      "type": [
+        "'decode'",
+        "'export'",
+        "'file-size'",
+        "'load'",
+        "'pixels'",
+        "'tainted'"
+      ],
+      "optional": false,
+      "direction": "output"
+    },
+    "type:WarImageEditorErrorDetail.message": {
+      "kind": "member",
+      "type": ["string"],
+      "optional": false,
+      "direction": "output"
+    },
+    "type:WarImageEditorExportDetail": {
+      "kind": "type",
+      "type": ["object"],
+      "optional": false,
+      "direction": "output"
+    },
+    "type:WarImageEditorExportDetail.blob": {
+      "kind": "member",
+      "type": ["Blob"],
+      "optional": false,
+      "direction": "output"
+    },
+    "type:WarImageEditorExportDetail.duration": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "output"
+    },
+    "type:WarImageEditorExportDetail.height": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "output"
+    },
+    "type:WarImageEditorExportDetail.width": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "output"
+    },
+    "type:WarImageEditorExportDetail.worker": {
+      "kind": "member",
+      "type": ["false", "true"],
+      "optional": false,
+      "direction": "output"
+    },
+    "type:WarImageEditorExportOptions": {
+      "kind": "type",
+      "type": ["object"],
+      "optional": false,
+      "direction": "input"
+    },
+    "type:WarImageEditorExportOptions.background": {
+      "kind": "member",
+      "type": ["string"],
+      "optional": true,
+      "direction": "input"
+    },
+    "type:WarImageEditorExportOptions.maxBytes": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": true,
+      "direction": "input"
+    },
+    "type:WarImageEditorExportOptions.maxHeight": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": true,
+      "direction": "input"
+    },
+    "type:WarImageEditorExportOptions.maxWidth": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": true,
+      "direction": "input"
+    },
+    "type:WarImageEditorExportOptions.quality": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": true,
+      "direction": "input"
+    },
+    "type:WarImageEditorExportOptions.type": {
+      "kind": "member",
+      "type": ["'image/jpeg'", "'image/png'", "'image/webp'"],
+      "optional": true,
+      "direction": "input"
+    },
+    "type:WarImageEditorLoadDetail": {
+      "kind": "type",
+      "type": ["object"],
+      "optional": false,
+      "direction": "output"
+    },
+    "type:WarImageEditorLoadDetail.height": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "output"
+    },
+    "type:WarImageEditorLoadDetail.width": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "output"
+    },
+    "type:WarImageEditorRect": {
+      "kind": "type",
+      "type": ["object"],
+      "optional": false,
+      "direction": "input"
+    },
+    "type:WarImageEditorRect.height": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "type:WarImageEditorRect.width": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "type:WarImageEditorRect.x": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "type:WarImageEditorRect.y": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "type:WarImageEditorSize": {
+      "kind": "type",
+      "type": ["object"],
+      "optional": false,
+      "direction": "input"
+    },
+    "type:WarImageEditorSize.height": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "type:WarImageEditorSize.width": {
+      "kind": "member",
+      "type": ["number"],
+      "optional": false,
+      "direction": "input"
+    },
+    "type:WarImageEditorSource": {
+      "kind": "type",
+      "type": ["Blob", "string"],
+      "optional": false,
+      "direction": "input"
+    },
+    "type:WarImageEditorTool": {
+      "kind": "type",
+      "type": ["'adjust'", "'annotate'", "'crop'", "'export'"],
+      "optional": false,
+      "direction": "input"
+    }
+  }
+}
