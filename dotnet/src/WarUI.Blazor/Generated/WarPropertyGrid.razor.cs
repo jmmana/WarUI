@@ -25,7 +25,7 @@ public sealed record WarPropertyGridHistoryEvictedDetail([property: JsonProperty
 public sealed record WarPropertyGridVariantChangeDetail([property: JsonPropertyName("from")] string From, [property: JsonPropertyName("to")] string To);
 public sealed record WarPropertyGridSelectionChangeDetail([property: JsonPropertyName("selectedProperty")] string SelectedProperty);
 public sealed record WarPropertyGridNonDefaultChangeDetail([property: JsonPropertyName("path")] string Path, [property: JsonPropertyName("nonDefault")] bool NonDefault);
-public sealed record WarPropertyGridLocaleChangeDetail([property: JsonPropertyName("locale")] string Locale);
+public sealed record WarPropertyGridLocaleChangeDetail([property: JsonPropertyName("locale")] string Locale, [property: JsonPropertyName("oldLocale")] string OldLocale, [property: JsonPropertyName("newLocale")] string NewLocale);
 public sealed record WarPropertyGridNameWidthChangeDetail([property: JsonPropertyName("nameWidth")] double NameWidth);
 public sealed record WarPropertyGridDirtyChangeDetail([property: JsonPropertyName("dirty")] bool Dirty);
 
@@ -133,6 +133,31 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public JsonElement? InfoTooltip { get; set; }
     [Parameter] public JsonElement? Keyboard { get; set; }
     [Parameter] public JsonElement? A11y { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? ShowMessageKeys { get; set; }
+    [Parameter] public JsonElement? FallbackLocales { get; set; }
+    [Parameter] public string? MissingMessageStrategy { get; set; }
+    [Parameter] public JsonElement? PluralRules { get; set; }
+    [Parameter] public string? LayoutDirection { get; set; }
+    [Parameter] public JsonElement? LabelResolver { get; set; }
+    [Parameter] public JsonElement? LoadMessages { get; set; }
+    [Parameter] public JsonElement? NumberFormatter { get; set; }
+    [Parameter] public JsonElement? NumberParser { get; set; }
+    [Parameter] public JsonElement? AcceptLatinDigits { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public JsonElement? DateParser { get; set; }
+    [Parameter] public JsonElement? IndentSize { get; set; }
+    [Parameter] public JsonElement? CaretIcon { get; set; }
+    [Parameter] public JsonElement? BidiIsolation { get; set; }
+    [Parameter] public JsonElement? RevealBidiControls { get; set; }
+    [Parameter] public JsonElement? ValueRenderer { get; set; }
+    [Parameter] public JsonElement? PopupPlacement { get; set; }
+    [Parameter] public JsonElement? TooltipPlacement { get; set; }
+    [Parameter] public string? NavigationMode { get; set; }
+    [Parameter] public JsonElement? FirstDayOfWeek { get; set; }
+    [Parameter] public JsonElement? MinColumnWidth { get; set; }
+    [Parameter] public JsonElement? KeyboardMap { get; set; }
     [Parameter] public string? ShowResetButton { get; set; }
     [Parameter] public JsonElement? ShowRevertButton { get; set; }
     [Parameter] public JsonElement? ResetShortcut { get; set; }
@@ -404,6 +429,31 @@ public partial class WarPropertyGrid : IAsyncDisposable
             ["infoTooltip"] = InfoTooltip,
             ["keyboard"] = Keyboard,
             ["a11y"] = A11y,
+            ["messages"] = Messages,
+            ["showMessageKeys"] = ShowMessageKeys,
+            ["fallbackLocales"] = FallbackLocales,
+            ["missingMessageStrategy"] = MissingMessageStrategy,
+            ["pluralRules"] = PluralRules,
+            ["layoutDirection"] = LayoutDirection,
+            ["labelResolver"] = LabelResolver,
+            ["loadMessages"] = LoadMessages,
+            ["numberFormatter"] = NumberFormatter,
+            ["numberParser"] = NumberParser,
+            ["acceptLatinDigits"] = AcceptLatinDigits,
+            ["timeZone"] = TimeZone,
+            ["calendar"] = Calendar,
+            ["dateParser"] = DateParser,
+            ["indentSize"] = IndentSize,
+            ["caretIcon"] = CaretIcon,
+            ["bidiIsolation"] = BidiIsolation,
+            ["revealBidiControls"] = RevealBidiControls,
+            ["valueRenderer"] = ValueRenderer,
+            ["popupPlacement"] = PopupPlacement,
+            ["tooltipPlacement"] = TooltipPlacement,
+            ["navigationMode"] = NavigationMode,
+            ["firstDayOfWeek"] = FirstDayOfWeek,
+            ["minColumnWidth"] = MinColumnWidth,
+            ["keyboardMap"] = KeyboardMap,
             ["showResetButton"] = ShowResetButton,
             ["showRevertButton"] = ShowRevertButton,
             ["resetShortcut"] = ResetShortcut,

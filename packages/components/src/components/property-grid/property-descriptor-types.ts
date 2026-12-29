@@ -1,4 +1,5 @@
 /** The metadata that describes a property, and the editor contract. */
+import type { WarPropertyFormatFields } from './language-types.js';
 import type { WarPropertyAsyncSetter } from './history-types.js';
 import type {
   WarPropertyBindingMode,
@@ -102,7 +103,9 @@ export interface WarPropertyEditorContext {
 export type WarPropertyEditor = (context: WarPropertyEditorContext) => unknown;
 
 /** Optional metadata of one property. Without it the type comes from the value. */
-export interface WarPropertyDescriptor<Meta = Record<string, unknown>> {
+export interface WarPropertyDescriptor<
+  Meta = Record<string, unknown>,
+> extends WarPropertyFormatFields {
   /**
    * Data of your own: units, icons, permission tags. It reaches editors,
    * predicates and `war-value-change`; the grid never reads it.
@@ -114,15 +117,8 @@ export interface WarPropertyDescriptor<Meta = Record<string, unknown>> {
   readonly historyMerge?: 'auto' | 'never' | number;
   /** Saves the value elsewhere before the grid writes it. */
   readonly setValueAsync?: WarPropertyAsyncSetter;
-  readonly label?: string;
   /** A built-in type, or a name registered in `editors`. */
   readonly type?: WarPropertyType | (string & {});
-  readonly category?: string;
-  readonly description?: string;
-  /** Translation keys; the literal text is the fallback. */
-  readonly labelKey?: string;
-  readonly descriptionKey?: string;
-  readonly categoryKey?: string;
   /** The short text of the info button. */
   readonly tooltip?: string;
   /** A page of documentation, linked from the description panel. */

@@ -4,6 +4,7 @@ import { indicatorStyles } from './indicator-styles.js';
 import { infoStyles } from './info-styles.js';
 import { panelStyles } from './panel-styles.js';
 import { rowStyles } from './row-styles.js';
+import { bidiStyles } from './bidi-styles.js';
 
 const layoutStyles = css`
   .columns {
@@ -219,7 +220,7 @@ const bindingStyles = css`
 
 export const gridStyles = css`
   ${layoutStyles}
-  ${rowStyles} ${indicatorStyles} ${infoStyles} ${panelStyles}
+  ${rowStyles} ${bidiStyles} ${indicatorStyles} ${infoStyles} ${panelStyles}
   ${bindingStyles}
   .variants {
     display: flex;

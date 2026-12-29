@@ -44,10 +44,12 @@ import type {
   WarPropertyInferenceRules,
   WarPropertyInfoTooltip,
   WarPropertyInlineDiff,
+  WarPropertyLanguageSettings,
   WarPropertyMergeStrategy,
   WarPropertyModifiedFilter,
   WarPropertyOperationFailure,
   WarPropertyPath,
+  WarPropertyPopupPlacement,
   WarPropertyProposedChange,
   WarPropertyResetAll,
   WarPropertyResolvedDescriptor,
@@ -174,6 +176,31 @@ type NativeElement = HTMLElement & {
   infoTooltip?: WarPropertyInfoTooltip | undefined;
   keyboard?: WarPropertyHelpKeyboard | undefined;
   a11y?: WarPropertyDescriptionA11y | undefined;
+  messages?: WarPropertyLanguageSettings['messages'];
+  showMessageKeys?: boolean | undefined;
+  fallbackLocales?: readonly string[] | undefined;
+  missingMessageStrategy?: 'fallback' | 'key' | 'empty' | undefined;
+  pluralRules?: WarPropertyLanguageSettings['pluralRules'];
+  layoutDirection?: 'ltr' | 'rtl' | 'auto' | undefined;
+  labelResolver?: WarPropertyLanguageSettings['labelResolver'];
+  loadMessages?: WarPropertyLanguageSettings['loadMessages'];
+  numberFormatter?: WarPropertyLanguageSettings['numberFormatter'];
+  numberParser?: WarPropertyLanguageSettings['numberParser'];
+  acceptLatinDigits?: boolean | undefined;
+  timeZone?: string | undefined;
+  calendar?: string | undefined;
+  dateParser?: WarPropertyLanguageSettings['dateParser'];
+  indentSize?: number | undefined;
+  caretIcon?: WarPropertyLanguageSettings['caretIcon'];
+  bidiIsolation?: boolean | undefined;
+  revealBidiControls?: boolean | undefined;
+  valueRenderer?: WarPropertyLanguageSettings['valueRenderer'];
+  popupPlacement?: WarPropertyPopupPlacement | undefined;
+  tooltipPlacement?: WarPropertyPopupPlacement | undefined;
+  navigationMode?: 'row' | 'cell' | undefined;
+  firstDayOfWeek?: number | undefined;
+  minColumnWidth?: number | undefined;
+  keyboardMap?: WarPropertyLanguageSettings['keyboardMap'];
   showResetButton?: 'hover' | 'always' | 'never' | undefined;
   showRevertButton?: boolean | undefined;
   resetShortcut?: string | false | undefined;
@@ -412,6 +439,36 @@ export class WarPropertyGrid {
   readonly infoTooltip = input<WarPropertyInfoTooltip | undefined>();
   readonly keyboard = input<WarPropertyHelpKeyboard | undefined>();
   readonly a11y = input<WarPropertyDescriptionA11y | undefined>();
+  readonly messages = input<WarPropertyLanguageSettings['messages']>();
+  readonly showMessageKeys = input<boolean | undefined>();
+  readonly fallbackLocales = input<readonly string[] | undefined>();
+  readonly missingMessageStrategy = input<
+    'fallback' | 'key' | 'empty' | undefined
+  >();
+  readonly pluralRules = input<WarPropertyLanguageSettings['pluralRules']>();
+  readonly layoutDirection = input<'ltr' | 'rtl' | 'auto' | undefined>();
+  readonly labelResolver =
+    input<WarPropertyLanguageSettings['labelResolver']>();
+  readonly loadMessages = input<WarPropertyLanguageSettings['loadMessages']>();
+  readonly numberFormatter =
+    input<WarPropertyLanguageSettings['numberFormatter']>();
+  readonly numberParser = input<WarPropertyLanguageSettings['numberParser']>();
+  readonly acceptLatinDigits = input<boolean | undefined>();
+  readonly timeZone = input<string | undefined>();
+  readonly calendar = input<string | undefined>();
+  readonly dateParser = input<WarPropertyLanguageSettings['dateParser']>();
+  readonly indentSize = input<number | undefined>();
+  readonly caretIcon = input<WarPropertyLanguageSettings['caretIcon']>();
+  readonly bidiIsolation = input<boolean | undefined>();
+  readonly revealBidiControls = input<boolean | undefined>();
+  readonly valueRenderer =
+    input<WarPropertyLanguageSettings['valueRenderer']>();
+  readonly popupPlacement = input<WarPropertyPopupPlacement | undefined>();
+  readonly tooltipPlacement = input<WarPropertyPopupPlacement | undefined>();
+  readonly navigationMode = input<'row' | 'cell' | undefined>();
+  readonly firstDayOfWeek = input<number | undefined>();
+  readonly minColumnWidth = input<number | undefined>();
+  readonly keyboardMap = input<WarPropertyLanguageSettings['keyboardMap']>();
   readonly showResetButton = input<'hover' | 'always' | 'never' | undefined>();
   readonly showRevertButton = input<boolean | undefined>();
   readonly resetShortcut = input<string | false | undefined>();
@@ -574,7 +631,10 @@ export class WarPropertyGrid {
     output<CustomEvent<{ scope: string; paths: string[] }>>();
   readonly resetResult =
     output<CustomEvent<{ reset: string[]; skipped: string[] }>>();
-  readonly localeChange = output<CustomEvent<{ locale: string }>>();
+  readonly localeChange =
+    output<
+      CustomEvent<{ locale: string; oldLocale: string; newLocale: string }>
+    >();
   readonly nameWidthChange = output<CustomEvent<{ nameWidth: number }>>();
   readonly dirtyChange = output<CustomEvent<{ dirty: boolean }>>();
 
@@ -704,6 +764,35 @@ export class WarPropertyGrid {
       syncProp(control, 'infoTooltip', this.infoTooltip());
       syncProp(control, 'keyboard', this.keyboard());
       syncProp(control, 'a11y', this.a11y());
+      syncProp(control, 'messages', this.messages());
+      syncProp(control, 'showMessageKeys', this.showMessageKeys());
+      syncProp(control, 'fallbackLocales', this.fallbackLocales());
+      syncProp(
+        control,
+        'missingMessageStrategy',
+        this.missingMessageStrategy(),
+      );
+      syncProp(control, 'pluralRules', this.pluralRules());
+      syncProp(control, 'layoutDirection', this.layoutDirection());
+      syncProp(control, 'labelResolver', this.labelResolver());
+      syncProp(control, 'loadMessages', this.loadMessages());
+      syncProp(control, 'numberFormatter', this.numberFormatter());
+      syncProp(control, 'numberParser', this.numberParser());
+      syncProp(control, 'acceptLatinDigits', this.acceptLatinDigits());
+      syncProp(control, 'timeZone', this.timeZone());
+      syncProp(control, 'calendar', this.calendar());
+      syncProp(control, 'dateParser', this.dateParser());
+      syncProp(control, 'indentSize', this.indentSize());
+      syncProp(control, 'caretIcon', this.caretIcon());
+      syncProp(control, 'bidiIsolation', this.bidiIsolation());
+      syncProp(control, 'revealBidiControls', this.revealBidiControls());
+      syncProp(control, 'valueRenderer', this.valueRenderer());
+      syncProp(control, 'popupPlacement', this.popupPlacement());
+      syncProp(control, 'tooltipPlacement', this.tooltipPlacement());
+      syncProp(control, 'navigationMode', this.navigationMode());
+      syncProp(control, 'firstDayOfWeek', this.firstDayOfWeek());
+      syncProp(control, 'minColumnWidth', this.minColumnWidth());
+      syncProp(control, 'keyboardMap', this.keyboardMap());
       syncProp(control, 'showResetButton', this.showResetButton());
       syncProp(control, 'showRevertButton', this.showRevertButton());
       syncProp(control, 'resetShortcut', this.resetShortcut());
@@ -1134,7 +1223,11 @@ export class WarPropertyGrid {
   }
 
   protected handleonLocaleChange(event: Event): void {
-    const customEvent = event as CustomEvent<{ locale: string }>;
+    const customEvent = event as CustomEvent<{
+      locale: string;
+      oldLocale: string;
+      newLocale: string;
+    }>;
 
     this.localeChange.emit(customEvent);
   }

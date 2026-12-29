@@ -20,9 +20,7 @@ import type {
   WarPropertySetOptions,
 } from './property-grid-types.js';
 import type { WarPropertyDescriptor } from './property-descriptor-types.js';
-import type {
-  WarPropertySortModeName,
-} from './sort-types.js';
+import type { WarPropertySortModeName } from './sort-types.js';
 import type {
   WarPropertyGridState,
   WarPropertySetStateOptions,

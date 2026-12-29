@@ -144,3 +144,5 @@ export type {
   WarPropertyResetPlan,
   WarPropertySummaryEntry,
 } from './reset-types.js';
+export type * from './language-types.js';
+export type { WarPropertyPopupPlacement } from './popup-place.js';

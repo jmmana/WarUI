@@ -34,10 +34,12 @@ import type {
   WarPropertyInferenceRules,
   WarPropertyInfoTooltip,
   WarPropertyInlineDiff,
+  WarPropertyLanguageSettings,
   WarPropertyMergeStrategy,
   WarPropertyModifiedFilter,
   WarPropertyOperationFailure,
   WarPropertyPath,
+  WarPropertyPopupPlacement,
   WarPropertyProposedChange,
   WarPropertyResetAll,
   WarPropertyResolvedDescriptor,
@@ -172,6 +174,31 @@ type NativeElement = HTMLElement & {
   infoTooltip?: WarPropertyInfoTooltip | undefined;
   keyboard?: WarPropertyHelpKeyboard | undefined;
   a11y?: WarPropertyDescriptionA11y | undefined;
+  messages?: WarPropertyLanguageSettings['messages'];
+  showMessageKeys?: boolean | undefined;
+  fallbackLocales?: readonly string[] | undefined;
+  missingMessageStrategy?: 'fallback' | 'key' | 'empty' | undefined;
+  pluralRules?: WarPropertyLanguageSettings['pluralRules'];
+  layoutDirection?: 'ltr' | 'rtl' | 'auto' | undefined;
+  labelResolver?: WarPropertyLanguageSettings['labelResolver'];
+  loadMessages?: WarPropertyLanguageSettings['loadMessages'];
+  numberFormatter?: WarPropertyLanguageSettings['numberFormatter'];
+  numberParser?: WarPropertyLanguageSettings['numberParser'];
+  acceptLatinDigits?: boolean | undefined;
+  timeZone?: string | undefined;
+  calendar?: string | undefined;
+  dateParser?: WarPropertyLanguageSettings['dateParser'];
+  indentSize?: number | undefined;
+  caretIcon?: WarPropertyLanguageSettings['caretIcon'];
+  bidiIsolation?: boolean | undefined;
+  revealBidiControls?: boolean | undefined;
+  valueRenderer?: WarPropertyLanguageSettings['valueRenderer'];
+  popupPlacement?: WarPropertyPopupPlacement | undefined;
+  tooltipPlacement?: WarPropertyPopupPlacement | undefined;
+  navigationMode?: 'row' | 'cell' | undefined;
+  firstDayOfWeek?: number | undefined;
+  minColumnWidth?: number | undefined;
+  keyboardMap?: WarPropertyLanguageSettings['keyboardMap'];
   showResetButton?: 'hover' | 'always' | 'never' | undefined;
   showRevertButton?: boolean | undefined;
   resetShortcut?: string | false | undefined;
@@ -468,6 +495,89 @@ export const WarPropertyGrid = defineComponent({
     a11y: {
       type: null as unknown as PropType<WarPropertyDescriptionA11y | undefined>,
     },
+    messages: {
+      type: null as unknown as PropType<
+        WarPropertyLanguageSettings['messages']
+      >,
+    },
+    showMessageKeys: { type: null as unknown as PropType<boolean | undefined> },
+    fallbackLocales: {
+      type: null as unknown as PropType<readonly string[] | undefined>,
+    },
+    missingMessageStrategy: {
+      type: null as unknown as PropType<
+        'fallback' | 'key' | 'empty' | undefined
+      >,
+    },
+    pluralRules: {
+      type: null as unknown as PropType<
+        WarPropertyLanguageSettings['pluralRules']
+      >,
+    },
+    layoutDirection: {
+      type: null as unknown as PropType<'ltr' | 'rtl' | 'auto' | undefined>,
+    },
+    labelResolver: {
+      type: null as unknown as PropType<
+        WarPropertyLanguageSettings['labelResolver']
+      >,
+    },
+    loadMessages: {
+      type: null as unknown as PropType<
+        WarPropertyLanguageSettings['loadMessages']
+      >,
+    },
+    numberFormatter: {
+      type: null as unknown as PropType<
+        WarPropertyLanguageSettings['numberFormatter']
+      >,
+    },
+    numberParser: {
+      type: null as unknown as PropType<
+        WarPropertyLanguageSettings['numberParser']
+      >,
+    },
+    acceptLatinDigits: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    timeZone: { type: null as unknown as PropType<string | undefined> },
+    calendar: { type: null as unknown as PropType<string | undefined> },
+    dateParser: {
+      type: null as unknown as PropType<
+        WarPropertyLanguageSettings['dateParser']
+      >,
+    },
+    indentSize: { type: null as unknown as PropType<number | undefined> },
+    caretIcon: {
+      type: null as unknown as PropType<
+        WarPropertyLanguageSettings['caretIcon']
+      >,
+    },
+    bidiIsolation: { type: null as unknown as PropType<boolean | undefined> },
+    revealBidiControls: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    valueRenderer: {
+      type: null as unknown as PropType<
+        WarPropertyLanguageSettings['valueRenderer']
+      >,
+    },
+    popupPlacement: {
+      type: null as unknown as PropType<WarPropertyPopupPlacement | undefined>,
+    },
+    tooltipPlacement: {
+      type: null as unknown as PropType<WarPropertyPopupPlacement | undefined>,
+    },
+    navigationMode: {
+      type: null as unknown as PropType<'row' | 'cell' | undefined>,
+    },
+    firstDayOfWeek: { type: null as unknown as PropType<number | undefined> },
+    minColumnWidth: { type: null as unknown as PropType<number | undefined> },
+    keyboardMap: {
+      type: null as unknown as PropType<
+        WarPropertyLanguageSettings['keyboardMap']
+      >,
+    },
     showResetButton: {
       type: null as unknown as PropType<
         'hover' | 'always' | 'never' | undefined
@@ -727,8 +837,13 @@ export const WarPropertyGrid = defineComponent({
     'reset-result': (
       event: CustomEvent<{ reset: string[]; skipped: string[] }>,
     ) => event instanceof CustomEvent,
-    'locale-change': (event: CustomEvent<{ locale: string }>) =>
-      event instanceof CustomEvent,
+    'locale-change': (
+      event: CustomEvent<{
+        locale: string;
+        oldLocale: string;
+        newLocale: string;
+      }>,
+    ) => event instanceof CustomEvent,
     'name-width-change': (event: CustomEvent<{ nameWidth: number }>) =>
       event instanceof CustomEvent,
     'dirty-change': (event: CustomEvent<{ dirty: boolean }>) =>
@@ -844,6 +959,31 @@ export const WarPropertyGrid = defineComponent({
         syncProp(node, 'infoTooltip', props.infoTooltip);
         syncProp(node, 'keyboard', props.keyboard);
         syncProp(node, 'a11y', props.a11y);
+        syncProp(node, 'messages', props.messages);
+        syncProp(node, 'showMessageKeys', props.showMessageKeys);
+        syncProp(node, 'fallbackLocales', props.fallbackLocales);
+        syncProp(node, 'missingMessageStrategy', props.missingMessageStrategy);
+        syncProp(node, 'pluralRules', props.pluralRules);
+        syncProp(node, 'layoutDirection', props.layoutDirection);
+        syncProp(node, 'labelResolver', props.labelResolver);
+        syncProp(node, 'loadMessages', props.loadMessages);
+        syncProp(node, 'numberFormatter', props.numberFormatter);
+        syncProp(node, 'numberParser', props.numberParser);
+        syncProp(node, 'acceptLatinDigits', props.acceptLatinDigits);
+        syncProp(node, 'timeZone', props.timeZone);
+        syncProp(node, 'calendar', props.calendar);
+        syncProp(node, 'dateParser', props.dateParser);
+        syncProp(node, 'indentSize', props.indentSize);
+        syncProp(node, 'caretIcon', props.caretIcon);
+        syncProp(node, 'bidiIsolation', props.bidiIsolation);
+        syncProp(node, 'revealBidiControls', props.revealBidiControls);
+        syncProp(node, 'valueRenderer', props.valueRenderer);
+        syncProp(node, 'popupPlacement', props.popupPlacement);
+        syncProp(node, 'tooltipPlacement', props.tooltipPlacement);
+        syncProp(node, 'navigationMode', props.navigationMode);
+        syncProp(node, 'firstDayOfWeek', props.firstDayOfWeek);
+        syncProp(node, 'minColumnWidth', props.minColumnWidth);
+        syncProp(node, 'keyboardMap', props.keyboardMap);
         syncProp(node, 'showResetButton', props.showResetButton);
         syncProp(node, 'showRevertButton', props.showRevertButton);
         syncProp(node, 'resetShortcut', props.resetShortcut);
@@ -1179,7 +1319,13 @@ export const WarPropertyGrid = defineComponent({
           ) => {
             emit('reset-result', event);
           },
-          'on:war-locale-change': (event: CustomEvent<{ locale: string }>) => {
+          'on:war-locale-change': (
+            event: CustomEvent<{
+              locale: string;
+              oldLocale: string;
+              newLocale: string;
+            }>,
+          ) => {
             emit('locale-change', event);
           },
           'on:war-name-width-change': (

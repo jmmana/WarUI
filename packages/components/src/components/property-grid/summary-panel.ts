@@ -1,4 +1,5 @@
 /** `showChangeSummary`: the pending changes, with a way back for each. */
+import { applyPlacement, getPlacement } from './popup-place.js';
 import { html, nothing, type TemplateResult } from 'lit';
 import { createEntry, getPending, type Pending } from './change-summary.js';
 import { emitFormatterWarning } from './change-text.js';
@@ -102,11 +103,8 @@ function handleToggle(event: Event): void {
   const panel = event.target as HTMLElement;
   if ((event as Event & { newState?: string }).newState !== 'open') return;
   const button = panel.previousElementSibling!;
-  const box = button.getBoundingClientRect();
-  const room = panel.ownerDocument.documentElement.clientWidth;
-  const left = Math.min(box.left, room - panel.offsetWidth);
-  panel.style.left = `${Math.max(0, left)}px`;
-  panel.style.top = `${box.bottom}px`;
+  const placement = getPlacement(button, 'popupPlacement');
+  applyPlacement(button, panel, placement);
 }
 
 /** The panel as a labelled region, or behind a button as a popover. */

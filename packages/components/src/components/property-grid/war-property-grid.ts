@@ -96,7 +96,7 @@ export type * from './property-grid-types.js';
  * @fires {CustomEvent<{paths: string[]}>} war-defaults-change - Computed defaults changed.
  * @fires {CustomEvent<{scope: string, paths: string[]}>} war-before-reset - Cancelable.
  * @fires {CustomEvent<{reset: string[], skipped: string[]}>} war-reset-result - A reset ended.
- * @fires {CustomEvent<{locale: string}>} war-locale-change - `locale` changed.
+ * @fires {CustomEvent<{locale: string, oldLocale: string, newLocale: string}>} war-locale-change - `locale` changed.
  * @fires {CustomEvent<{nameWidth: number}>} war-name-width-change - The user resized the name column.
  * @fires {CustomEvent<{dirty: boolean}>} war-dirty-change - `isDirty` became true or false.
  */
@@ -143,7 +143,6 @@ export class WarPropertyGrid extends PropertyGridOptions {
     hasFailed: { state: true },
     isFormDisabled: { state: true },
   };
-
   /** Several objects edited at once; when set, `value` is not used. */
   declare objects: readonly object[] | undefined;
   declare descriptors:
@@ -167,7 +166,6 @@ export class WarPropertyGrid extends PropertyGridOptions {
   declare disabled: boolean;
   declare readOnly: boolean;
   declare protected isFormDisabled: boolean;
-
   // Optional call: DOM test environments without ElementInternals can still construct the class.
   readonly #internals = this.attachInternals?.();
 
@@ -191,7 +189,6 @@ export class WarPropertyGrid extends PropertyGridOptions {
     this.hasFailed = false;
     this.isFormDisabled = false;
   }
-
   /** Adds an editor by name; with `types`, only for those types. */
   registerEditor(
     name: string,
@@ -203,7 +200,6 @@ export class WarPropertyGrid extends PropertyGridOptions {
       [name]: types ? Object.assign(editor.bind(null), { types }) : editor,
     };
   }
-
   /** True once a frozen or sealed object was bound: it is copied, never written. */
   get isFrozenAware(): boolean {
     return (
@@ -275,7 +271,11 @@ export class WarPropertyGrid extends PropertyGridOptions {
     this.feature<typeof Grid>('grid')?.focusPendingRow(this);
   }
   override render() {
-    const text = (key: string) => lookupMessage(key, this.getLocale());
+    const text = (key: string) =>
+      this.showMessageKeys
+        ? key
+        : ((this.messages?.[key] as string) ??
+          lookupMessage(key, this.getLocale()));
     if (!this.store && !this.getValue() && !this.#getList().length)
       return html`<slot name="empty"
         ><p part="status">${text('propertyGridEmpty')}</p></slot

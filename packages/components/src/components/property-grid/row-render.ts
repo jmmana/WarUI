@@ -19,6 +19,8 @@ import {
   type GridContext,
 } from './features/grid.js';
 import { closeLoad } from './lazy-values.js';
+import { renderControls } from './value-direction.js';
+import { emitToggleNews, renderLabel } from './row-label.js';
 import { renderRestoreButtons } from './row-reset.js';
 import { getPreviousId, renderStruck, renderUnder } from './row-diff.js';
 import { openPinMenu, renderPinMenu } from './pinning.js';
@@ -33,10 +35,13 @@ export function toggleRow(
   context: GridContext,
   row: CategoryRow | PropertyRow,
 ): void {
-  if (row.kind === 'category')
+  if (row.kind === 'category') {
+    emitToggleNews(context, row.label, !row.expanded);
     return setCategory(context, row.name, !row.expanded);
+  }
   const { open } = getState(context.host);
   const opened = !open.delete(row.id);
+  emitToggleNews(context, row.label, opened);
   if (opened) open.add(row.id);
   else closeLoad(context.host, row.id);
   context.emit(`row-${opened ? 'expanded' : 'collapsed'}`, {
@@ -45,13 +50,18 @@ export function toggleRow(
   context.host.requestUpdate();
 }
 
-const renderChevron = (context: GridContext, row: CategoryRow | PropertyRow) =>
-  html`<span
-    class="chevron"
+function renderChevron(context: GridContext, row: CategoryRow | PropertyRow) {
+  const icon = context.host.caretIcon?.(row.expanded);
+  const isKept = row.kind === 'property' && row.descriptor.mirrorIcon === false;
+  return html`<span
+    class=${icon === undefined ? 'chevron' : 'chevron custom'}
     data-open=${row.expanded}
+    data-mirror=${isKept ? 'false' : 'true'}
     aria-hidden="true"
     @click=${() => toggleRow(context, row)}
-  ></span>`;
+    >${icon ?? nothing}</span
+  >`;
+}
 
 /** Renders a category heading row. */
 export function renderCategory(
@@ -76,7 +86,7 @@ export function renderCategory(
         class="heading"
         dir="auto"
         title=${row.label}
-        >${row.label}</span
+        >${renderLabel(context, row.label)}</span
       >
       <span class="count">${row.count}</span>
       ${renderCategoryBadge(context, row, active)}
@@ -88,9 +98,18 @@ export function renderCategory(
 export const isLockedRow = (context: GridContext, row: PropertyRow): boolean =>
   row.readOnly || context.isDisabled || context.host.readOnly;
 
+/** A cell takes the focus only with `navigationMode: 'cell'`. */
+const getCell = ({ host }: GridContext, name: string) =>
+  host.navigationMode === 'cell' ? name : nothing;
+
 function renderName(context: GridContext, row: PropertyRow): TemplateResult {
   const required = row.descriptor.required;
-  return html`<div part="name" role="rowheader">
+  return html`<div
+    part="name"
+    role="rowheader"
+    data-cell=${getCell(context, 'name')}
+    tabindex=${getCell(context, 'name') ? -1 : nothing}
+  >
     ${row.expandable ? renderChevron(context, row) : html`<span class="gap"></span>`}
     ${
       isRenamable(context, row) && !isLockedRow(context, row)
@@ -104,7 +123,7 @@ function renderName(context: GridContext, row: PropertyRow): TemplateResult {
             id=${getLabelId(row)}
             dir="auto"
             title=${row.label}
-            >${row.label}</span
+            >${renderLabel(context, row.label)}</span
           >`
     }
     ${renderBadges(context, row)}${renderRowDescription(context, row)}
@@ -210,6 +229,8 @@ function renderValue(
   return html`<div
     part="value"
     role="gridcell"
+    data-cell=${getCell(context, 'value')}
+    tabindex=${getCell(context, 'value') ? -1 : nothing}
     aria-readonly=${isLockedRow(context, row) ? 'true' : nothing}
     aria-required=${row.descriptor.required ? 'true' : nothing}
     aria-busy=${row.busy ? 'true' : nothing}
@@ -226,7 +247,7 @@ function renderValue(
     <div class="line">
       ${renderStruck(context, row)}${renderEditor(context, row, tab)}${renderActions(context, row, tab)}
     </div>
-    ${renderUnder(context, row)}
+    ${renderControls(context, row)} ${renderUnder(context, row)}
     ${row.message ? renderError(context, row) : nothing}
     ${conflict ? renderConflict(context, row) : nothing}
     ${sourceHooks.get(context.host)?.render(context, row)}

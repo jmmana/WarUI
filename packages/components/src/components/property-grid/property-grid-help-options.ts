@@ -6,10 +6,7 @@ import type {
   WarPropertyDescriptionPanel,
   WarPropertyHelpKeyboard,
 } from './description-types.js';
-import type {
-  WarPropertyHelp,
-  WarPropertyInfoTooltip,
-} from './help-types.js';
+import type { WarPropertyHelp, WarPropertyInfoTooltip } from './help-types.js';
 
 export abstract class PropertyGridHelpOptions extends PropertyGridRestoreOptions {
   /** `false` takes the description panel away; so does `hideDescription`. */

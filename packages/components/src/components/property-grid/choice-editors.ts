@@ -34,6 +34,8 @@ export function renderSelect(props: EditorProps): TemplateResult {
   const found = getChoiceIndex(props, choices);
   return html`<select
     part="editor"
+    dir=${ifDefined(row.descriptor.textDirection)}
+    lang=${ifDefined(row.descriptor.valueLang)}
     tabindex=${tab}
     aria-label=${row.label}
     aria-labelledby=${props.labelId}

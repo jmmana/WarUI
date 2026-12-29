@@ -1,4 +1,5 @@
 /** What a validator of a property says. */
+import type { WarPropertyKeyedMessage } from './language-types.js';
 
 /** One thing a validator says; a warning does not reject the value. */
 export interface WarPropertyValidationResult {
@@ -10,6 +11,7 @@ export interface WarPropertyValidationResult {
 /** A message, results, or nothing when all is well. */
 export type WarPropertyValidateOutcome =
   | string
+  | WarPropertyKeyedMessage
   | WarPropertyValidationResult
   | readonly WarPropertyValidationResult[]
   | null

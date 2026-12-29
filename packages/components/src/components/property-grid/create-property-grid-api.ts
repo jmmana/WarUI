@@ -5,6 +5,7 @@
 import { createChanges } from './api-change.js';
 import { createCore } from './api-core.js';
 import { createEditing } from './api-edit.js';
+import { createLanguage } from './api-language.js';
 import { createExpansion } from './api-expand.js';
 import { createRefresh } from './api-refresh.js';
 import { createSelection } from './api-select.js';
@@ -16,6 +17,8 @@ import { createValues } from './api-values.js';
 import type { WarPropertyGridApiOptions } from './api-types.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 
+export { applyLocaleMessages, closeLocaleMessages } from './locale-bundles.js';
+export type * from './language-types.js';
 export { memoryStateStorage } from './api-storage.js';
 export { WarPropertyPathError } from './api-write.js';
 export type { RefreshOptions } from './api-refresh.js';
@@ -56,6 +59,7 @@ export function createPropertyGridApi(
     ...editing,
     ...createValidation(core, navigation),
     ...createValues(core),
+    ...createLanguage(core),
     ...navigation,
     /** Saves what waits, stops listening and drops every listener. */
     destroy: () => core.destroy(),

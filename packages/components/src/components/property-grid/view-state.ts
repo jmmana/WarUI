@@ -39,8 +39,7 @@ const CHECKS: Record<string, (value: unknown) => boolean> = {
   expandedPaths: isStrings,
   splitterWidth: (value) => Number.isFinite(value),
   searchText: (value) => typeof value === 'string',
-  scroll: (value) =>
-    Number.isFinite((value as { top?: unknown } | null)?.top),
+  scroll: (value) => Number.isFinite((value as { top?: unknown } | null)?.top),
 };
 
 /** States set before there were rows to set them on. */
@@ -88,10 +87,7 @@ function getUsable(
 }
 
 /** Opens the listed objects and no other one. */
-function applyOpenPaths(
-  context: GridContext,
-  paths: readonly string[],
-): void {
+function applyOpenPaths(context: GridContext, paths: readonly string[]): void {
   const state = getState(context.host);
   // A row already seen keeps its `expanded` default out of the way.
   for (const row of createRows({ ...context, state, all: true }))

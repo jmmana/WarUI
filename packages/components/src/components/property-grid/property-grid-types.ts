@@ -257,4 +257,12 @@ export type WarPropertyChangeDecision = ChangeDecision;
 export interface WarPropertySearchOptions {
   readonly caseSensitive?: boolean;
   readonly descriptions?: boolean;
+  /** What differs: nothing (`base`, the default), accents, case or both. */
+  readonly sensitivity?: 'base' | 'accent' | 'case' | 'variant';
+  /** Where to look; all four by default. */
+  readonly matchFields?: readonly (
+    'label' | 'identifier' | 'description' | 'value'
+  )[];
+  /** Replaces the built-in comparison. */
+  readonly matcher?: (path: string, term: string) => boolean;
 }

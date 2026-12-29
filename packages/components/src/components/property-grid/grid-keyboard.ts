@@ -14,6 +14,7 @@ import { isLockedRow, toggleRow } from './row-render.js';
 import { getRegion } from './binding.js';
 import { handleTipClose } from './description-tip.js';
 import { formatScalar } from './property-infer.js';
+import { getSideAction, handleCellStep } from './side-keys.js';
 import { loadOptional, type GridContext } from './features/grid.js';
 import type * as Collections from './features/collections.js';
 
@@ -57,6 +58,13 @@ function handleSideways(press: Press, open: boolean): void {
   }
   for (let i = index - 1; i >= 0; i--)
     if (rows[i]!.level < row.level) return focusRow(press, rows[i]!.id);
+}
+
+function handleSideAction(press: Press, action: 'expand' | 'collapse'): void {
+  const { context, row, event } = press;
+  context.emit('key-action', { key: event.key, action, row: row.id });
+  if (!handleCellStep(press, action === 'expand'))
+    handleSideways(press, action === 'expand');
 }
 
 /** Puts the focus in the editor of the row; false when it has none. */
@@ -201,8 +209,8 @@ function handleRowKey(press: Press): boolean {
   }
   if (/^(ArrowUp|ArrowDown|Home|End|PageUp|PageDown)$/.test(key))
     focusRow(press, rows[getTargetIndex(press)]!.id);
-  else if (key === 'ArrowLeft' || key === 'ArrowRight')
-    handleSideways(press, (key === 'ArrowRight') !== context.isRtl());
+  else if (getSideAction(context, key))
+    handleSideAction(press, getSideAction(context, key)!);
   else if (Object.hasOwn(actions, key)) actions[key]!(press);
   else return handleTypeAhead(press);
   return true;
@@ -277,7 +285,7 @@ export function handleKeydown(
   if (event.key === 'Escape' && handleTipClose(element))
     return event.preventDefault();
   const press = { context, rows, row, element, event };
-  const onRow = from === element;
+  const onRow = from === element || from.matches('[data-cell]');
   // A custom editor keeps the keys it handles; only Escape leaves it.
   const isKept = !onRow && !from.matches(EDITOR) && event.key !== 'Escape';
   if (isKept && !hasOwnUndo(event.composedPath()[0] as Element)) return;
