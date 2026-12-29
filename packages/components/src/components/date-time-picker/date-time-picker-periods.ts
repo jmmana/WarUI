@@ -99,24 +99,47 @@ export function getCurrentView(host: DateTimePickerHost): ViewName {
 
 /** Executes setView for WarDateTimePicker. */
 export function setView(host: DateTimePickerHost, view: ViewName): boolean {
-  const views = resolveViews(host.mode, handleViewConfig(host));
-  const ladder = viewLadder(host.mode);
-  if (
-    !ladder.includes(view) ||
-    ladder.indexOf(view) < ladder.indexOf(views.minView) ||
-    ladder.indexOf(view) > ladder.indexOf(views.maxView)
-  )
-    return false;
+  if (!isViewAllowed(host, view)) return false;
   handleChangeView(host, view, 'api');
   return true;
 }
 
-/** Executes changeView for WarDateTimePicker. */
+/** What a view change says; `from` and `to` are `previousView` and `view`. */
+function getViewDetail(host: DateTimePickerHost, view: ViewName, reason: string) {
+  const from = host.view;
+  return { view, previousView: from, from, to: view, activeDate: new Date(host.cursor), reason };
+}
+
+/** Asks for a view. A controlled picker stays until `currentView` is set. */
 export function handleChangeView(host: DateTimePickerHost, view: ViewName, reason: string): void {
   if (view === host.view) return;
-  const previous = host.view;
+  const detail = getViewDetail(host, view, reason);
+  host.emit('current-view-change', detail);
+  if (host.controlledView !== undefined) return;
   host.view = view;
-  host.emit('view-change', { view, previousView: previous, reason });
+  host.emit('view-change', detail);
+}
+
+/** Executes the `currentView` setter: takes the view over, or gives it back. */
+export function setCurrentView(host: DateTimePickerHost, view: ViewName | undefined): void {
+  // Before the first render `mode` and the limits may still be on their way.
+  if (view !== undefined && host.hasUpdated && !isViewAllowed(host, view)) {
+    handleWarnOnce(host, `view:${view}`, `war-date-time-picker: currentView "${view}" is outside minView..maxView.`);
+    return;
+  }
+  host.controlledView = view;
+  if (view === undefined || view === host.view) return;
+  const detail = getViewDetail(host, view, 'api');
+  host.view = view;
+  if (host.hasUpdated) host.emit('view-change', detail);
+}
+
+/** Whether the mode has the view and `minView`..`maxView` let it show. */
+function isViewAllowed(host: DateTimePickerHost, view: ViewName): boolean {
+  const views = resolveViews(host.mode, handleViewConfig(host));
+  const ladder = viewLadder(host.mode);
+  const at = ladder.indexOf(view);
+  return at >= 0 && at >= ladder.indexOf(views.minView) && at <= ladder.indexOf(views.maxView);
 }
 
 /** Computes multiplePeriods for WarDateTimePicker. */
@@ -205,7 +228,8 @@ function getViewWall(host: DateTimePickerHost): number | undefined {
 /** Executes resetView for WarDateTimePicker. */
 export function handleResetView(host: DateTimePickerHost): void {
   const views = resolveViews(host.mode, handleViewConfig(host));
-  host.view = views.startView;
+  const own = host.controlledView;
+  host.view = own !== undefined && isViewAllowed(host, own) ? own : views.startView;
   // With nothing selected, `viewDate` says which month to show, not today.
   host.cursor = handleSelectedWall(host) ?? getViewWall(host) ?? handleNowWall(host);
   host.tab = 'date';

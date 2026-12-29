@@ -7,7 +7,7 @@ import { focusSegment } from './date-time-picker-segments.js';
 import { handleInput, handleKeydown, handleBlurValue, handleLabelClick, handleInputFocus, handleInputClick, handleClearValue } from './date-time-picker-text-input.js';
 import { handleNativeChange } from './date-time-picker-native-input.js';
 import { type ViewName } from '@warlockcode/warui-core/datetime/period';
-import { getCurrentView, setView } from './date-time-picker-periods.js';
+import { getCurrentView, setCurrentView, setView } from './date-time-picker-periods.js';
 import { handleBlocked } from './date-time-picker-time-limits.js';
 import { getFormatLocale } from './date-time-picker-locale.js';
 import { getResolvedDirection, getComputedDirection, getResolvedPlacement } from './date-time-picker-popup-position.js';
@@ -27,8 +27,16 @@ import { render } from './date-time-picker-render.js';
 import { DateTimePickerOpenEventsBase } from './date-time-picker-base-open-events.js';
 import type { WarDateTimePicker } from './war-date-time-picker.js';
 
-/** Segments, input handlers, direction and cell picks of the date-time picker. */
+/**
+ * Segments, input handlers, direction and cell picks of the date-time picker.
+ *
+ * @fires {CustomEvent<{view: string, previousView: string, from: string, to: string, activeDate: Date, reason: string}>} war-current-view-change - A view was asked for.
+ * @fires {CustomEvent<{activeDate: Date}>} war-active-date-change - The active day moved.
+ */
 export class DateTimePickerInputFocusBase extends DateTimePickerOpenEventsBase {
+  /** The view `currentView` was set to; unset while the picker owns it. */
+  declare protected controlledView?: ViewName | undefined;
+
   /** Moves the grid cursor and focus to a day (ISO string or Date). */
   focusDate(date: Date | number | string): boolean { return focusDate(getDateTimePickerHost(this), date); }
 
@@ -64,8 +72,13 @@ export class DateTimePickerInputFocusBase extends DateTimePickerOpenEventsBase {
 
   protected readonly onNativeChange = (event: Event): void => handleNativeChange(getDateTimePickerHost(this), event);
 
-  /** The view currently shown by the panel. */
-  get currentView(): ViewName { return getCurrentView(getDateTimePickerHost(this)); }
+  /**
+   * The view currently shown by the panel. Setting it controls the view: a title
+   * click, a drill or a key then only raises `current-view-change`, and the
+   * panel moves when this is set again. `undefined` gives the view back.
+   */
+  get currentView(): 'day' | 'month' | 'quarter' | 'year' | 'decade' { return getCurrentView(getDateTimePickerHost(this)); }
+  set currentView(view: 'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined) { setCurrentView(getDateTimePickerHost(this), view); }
 
   /** Moves the panel to a view (clamped to minView..maxView). */
   setView(view: ViewName): boolean { return setView(getDateTimePickerHost(this), view); }

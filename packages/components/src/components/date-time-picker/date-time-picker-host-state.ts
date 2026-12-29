@@ -30,6 +30,7 @@ export interface DateTimePickerHostState {
   speaks?: boolean | undefined;
   segTick: number;
   view: ViewName;
+  controlledView?: ViewName | undefined;
   cursor: number;
   focusRingApplied: Set<string>;
   lastEmitted: WarDateTimePickerRange | undefined;

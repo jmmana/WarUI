@@ -647,6 +647,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? ClearTarget { get; set; }
     [Parameter] public string? MobileMode { get; set; }
     [Parameter] public JsonElement? UseNativeInput { get; set; }
+    [Parameter] public string? CurrentView { get; set; }
     [Parameter] public string? ParsedWith { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueChange { get; set; }
@@ -663,6 +664,8 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnExternalUpdateConflict { get; set; }
     [Parameter] public EventCallback<JsonElement> OnResetRequest { get; set; }
     [Parameter] public EventCallback<WarDateTimePickerCalendarUpdateDetail> OnCalendarUpdate { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCurrentViewChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnActiveDateChange { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
     [Parameter] public RenderFragment? NavigationContent { get; set; }
     [Parameter] public RenderFragment? FooterContent { get; set; }
@@ -966,6 +969,8 @@ public partial class WarDateTimePicker : IAsyncDisposable
                 ["war-external-update-conflict"] = nameof(ReceiveOnExternalUpdateConflict),
                 ["war-reset-request"] = nameof(ReceiveOnResetRequest),
                 ["war-calendar-update"] = nameof(ReceiveOnCalendarUpdate),
+                ["war-current-view-change"] = nameof(ReceiveOnCurrentViewChange),
+                ["war-active-date-change"] = nameof(ReceiveOnActiveDateChange),
             }, new Dictionary<string, string> { ["war-value-change"] = nameof(ReceiveValue1) });
         }
 
@@ -1595,6 +1600,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["clearTarget"] = ClearTarget,
             ["mobileMode"] = MobileMode,
             ["useNativeInput"] = UseNativeInput,
+            ["currentView"] = CurrentView,
             ["parsedWith"] = ParsedWith,
         });
         await FieldValidity.WatchAsync(module, element);
@@ -1688,6 +1694,18 @@ public partial class WarDateTimePicker : IAsyncDisposable
     public async Task ReceiveOnCalendarUpdate(WarDateTimePickerCalendarUpdateDetail detail)
     {
         await OnCalendarUpdate.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCurrentViewChange(JsonElement detail)
+    {
+        await OnCurrentViewChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnActiveDateChange(JsonElement detail)
+    {
+        await OnActiveDateChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

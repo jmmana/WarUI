@@ -844,6 +844,7 @@ type NativeElement = HTMLElement & {
   clearTarget?: 'all' | 'timeOnly' | undefined;
   mobileMode?: 'auto' | 'sheet' | 'popup' | 'native' | undefined;
   useNativeInput?: boolean | undefined;
+  currentView?: 'day' | 'month' | 'quarter' | 'year' | 'decade';
   parsedWith?: string | undefined;
 };
 
@@ -2544,6 +2545,11 @@ export const WarDateTimePicker = defineComponent({
       >,
     },
     useNativeInput: { type: null as unknown as PropType<boolean | undefined> },
+    currentView: {
+      type: null as unknown as PropType<
+        'day' | 'month' | 'quarter' | 'year' | 'decade'
+      >,
+    },
     parsedWith: { type: null as unknown as PropType<string | undefined> },
   },
   emits: {
@@ -2619,6 +2625,18 @@ export const WarDateTimePicker = defineComponent({
     'calendar-update': (
       event: CustomEvent<{ viewDate: string; view: string }>,
     ) => event instanceof CustomEvent,
+    'current-view-change': (
+      event: CustomEvent<{
+        view: string;
+        previousView: string;
+        from: string;
+        to: string;
+        activeDate: Date;
+        reason: string;
+      }>,
+    ) => event instanceof CustomEvent,
+    'active-date-change': (event: CustomEvent<{ activeDate: Date }>) =>
+      event instanceof CustomEvent,
     'update:modelValue': (value: unknown) => value !== undefined,
   },
   setup(props, { attrs, slots, emit }) {
@@ -3274,6 +3292,7 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'clearTarget', props.clearTarget);
         syncProp(node, 'mobileMode', props.mobileMode);
         syncProp(node, 'useNativeInput', props.useNativeInput);
+        syncProp(node, 'currentView', props.currentView);
         syncProp(node, 'parsedWith', props.parsedWith);
       },
       { flush: 'post' },
@@ -3395,6 +3414,23 @@ export const WarDateTimePicker = defineComponent({
             event: CustomEvent<{ viewDate: string; view: string }>,
           ) => {
             emit('calendar-update', event);
+          },
+          'on:war-current-view-change': (
+            event: CustomEvent<{
+              view: string;
+              previousView: string;
+              from: string;
+              to: string;
+              activeDate: Date;
+              reason: string;
+            }>,
+          ) => {
+            emit('current-view-change', event);
+          },
+          'on:war-active-date-change': (
+            event: CustomEvent<{ activeDate: Date }>,
+          ) => {
+            emit('active-date-change', event);
           },
         },
         [

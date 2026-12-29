@@ -859,6 +859,7 @@ type NativeElement = HTMLElement & {
   clearTarget?: 'all' | 'timeOnly' | undefined;
   mobileMode?: 'auto' | 'sheet' | 'popup' | 'native' | undefined;
   useNativeInput?: boolean | undefined;
+  currentView?: 'day' | 'month' | 'quarter' | 'year' | 'decade';
   parsedWith?: string | undefined;
 };
 
@@ -896,6 +897,8 @@ type NativeElement = HTMLElement & {
       (war-external-update-conflict)="handleonExternalUpdateConflict($event)"
       (war-reset-request)="handleonResetRequest($event)"
       (war-calendar-update)="handleonCalendarUpdate($event)"
+      (war-current-view-change)="handleonCurrentViewChange($event)"
+      (war-active-date-change)="handleonActiveDateChange($event)"
       (focusout)="onTouched()"
     >
       <ng-content select="[slot='header']"></ng-content>
@@ -1860,6 +1863,9 @@ export class WarDateTimePicker implements ControlValueAccessor {
     'auto' | 'sheet' | 'popup' | 'native' | undefined
   >();
   readonly useNativeInput = input<boolean | undefined>();
+  readonly currentView = input<
+    'day' | 'month' | 'quarter' | 'year' | 'decade'
+  >();
   readonly parsedWith = input<string | undefined>();
   readonly valueInput =
     output<
@@ -1921,6 +1927,17 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly resetRequest = output<CustomEvent<void>>();
   readonly calendarUpdate =
     output<CustomEvent<{ viewDate: string; view: string }>>();
+  readonly currentViewChange = output<
+    CustomEvent<{
+      view: string;
+      previousView: string;
+      from: string;
+      to: string;
+      activeDate: Date;
+      reason: string;
+    }>
+  >();
+  readonly activeDateChange = output<CustomEvent<{ activeDate: Date }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -2587,6 +2604,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'clearTarget', this.clearTarget());
       syncProp(control, 'mobileMode', this.mobileMode());
       syncProp(control, 'useNativeInput', this.useNativeInput());
+      syncProp(control, 'currentView', this.currentView());
       syncProp(control, 'parsedWith', this.parsedWith());
       this.formValidity.refresh();
     });
@@ -2755,5 +2773,24 @@ export class WarDateTimePicker implements ControlValueAccessor {
     }>;
 
     this.calendarUpdate.emit(customEvent);
+  }
+
+  protected handleonCurrentViewChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      view: string;
+      previousView: string;
+      from: string;
+      to: string;
+      activeDate: Date;
+      reason: string;
+    }>;
+
+    this.currentViewChange.emit(customEvent);
+  }
+
+  protected handleonActiveDateChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ activeDate: Date }>;
+
+    this.activeDateChange.emit(customEvent);
   }
 }

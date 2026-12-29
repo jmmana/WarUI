@@ -12,13 +12,19 @@ export default pickerExample({
   description: 'Clicking the header title moves up one view until maxView.',
   expectedBehavior:
     'Each title click goes day, month, year, decade and emits header-title-click and view-change.',
-  controls: [],
+  controls: [check('log', 'Event log', true)],
   api: [
     {
       kind: 'Event',
       name: 'war-header-title-click',
       type: '{ view }',
       description: 'Fires on a title click.',
+    },
+    {
+      kind: 'Event',
+      name: 'war-view-change',
+      type: '{ view, previousView, from, to, activeDate, reason }',
+      description: 'Fires once per change of view.',
     },
     {
       kind: 'Property',
@@ -30,8 +36,8 @@ export default pickerExample({
   attributes: [['variant', 'inline']],
   props: (v) => ({ valueType: 'date', ...{ mode: 'date' } }),
   setup(h, v) {
-    void v;
     h.el.show();
+    if (!v.log) return;
     h.el.addEventListener('war-header-title-click', (e) => {
       h.log(`header-title-click ${show((e as CustomEvent).detail)}`);
     });
