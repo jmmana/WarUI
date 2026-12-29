@@ -11,6 +11,7 @@ import {
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarGeoA11y,
+  WarGeoAnnouncementFormatter,
   WarGeoClassMethod,
   WarGeoInteractions,
   WarGeoMapFlow,
@@ -19,8 +20,10 @@ import type {
   WarGeoMapRegion,
   WarGeoMapSource,
   WarGeoMapTable,
+  WarGeoMessages,
   WarGeoProjection,
   WarGeoScale,
+  WarGeoUnitSystem,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -66,6 +69,11 @@ type NativeElement = HTMLElement & {
   error?: string;
   emptyText?: string;
   locale?: string;
+  a11yMessages?: WarGeoMessages | undefined;
+  unitSystem?: WarGeoUnitSystem | undefined;
+  mirrorToolbarKeys?: boolean;
+  formatAnnouncement?: WarGeoAnnouncementFormatter | undefined;
+  onMissingTranslation?: ((key: string, locale: string) => void) | undefined;
   interactionOptions?: unknown;
 };
 
@@ -137,6 +145,15 @@ export class WarGeoMap {
   readonly error = input<string>();
   readonly emptyText = input<string>();
   readonly locale = input<string>();
+  readonly a11yMessages = input<WarGeoMessages | undefined>();
+  readonly unitSystem = input<WarGeoUnitSystem | undefined>();
+  readonly mirrorToolbarKeys = input<boolean>();
+  readonly formatAnnouncement = input<
+    WarGeoAnnouncementFormatter | undefined
+  >();
+  readonly onMissingTranslation = input<
+    ((key: string, locale: string) => void) | undefined
+  >();
   readonly interactionOptions = input<unknown>();
   readonly regionClick = output<CustomEvent>();
   readonly pointClick = output<CustomEvent>();
@@ -198,6 +215,11 @@ export class WarGeoMap {
       syncProp(control, 'error', this.error());
       syncProp(control, 'emptyText', this.emptyText());
       syncProp(control, 'locale', this.locale());
+      syncProp(control, 'a11yMessages', this.a11yMessages());
+      syncProp(control, 'unitSystem', this.unitSystem());
+      syncProp(control, 'mirrorToolbarKeys', this.mirrorToolbarKeys());
+      syncProp(control, 'formatAnnouncement', this.formatAnnouncement());
+      syncProp(control, 'onMissingTranslation', this.onMissingTranslation());
       syncProp(control, 'interactionOptions', this.interactionOptions());
     });
   }
