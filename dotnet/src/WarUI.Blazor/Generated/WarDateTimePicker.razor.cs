@@ -592,6 +592,12 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? PartialPeriodPolicy { get; set; }
     [Parameter] public string? YearWindowAlign { get; set; }
     [Parameter] public JsonElement? YearWindowStart { get; set; }
+    [Parameter] public JsonElement? RenderMonthCell { get; set; }
+    [Parameter] public JsonElement? CellClass { get; set; }
+    [Parameter] public JsonElement? IsMonthDisabled { get; set; }
+    [Parameter] public JsonElement? IsQuarterDisabled { get; set; }
+    [Parameter] public JsonElement? IsYearDisabled { get; set; }
+    [Parameter] public JsonElement? IsDecadeDisabled { get; set; }
     [Parameter] public JsonElement? Value { get; set; }
     [Parameter] public JsonElement? DefaultValue { get; set; }
     [Parameter] public string? ValueType { get; set; }
@@ -1559,6 +1565,12 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["partialPeriodPolicy"] = PartialPeriodPolicy,
             ["yearWindowAlign"] = YearWindowAlign,
             ["yearWindowStart"] = YearWindowStart,
+            ["renderMonthCell"] = RenderMonthCell,
+            ["cellClass"] = CellClass,
+            ["isMonthDisabled"] = IsMonthDisabled,
+            ["isQuarterDisabled"] = IsQuarterDisabled,
+            ["isYearDisabled"] = IsYearDisabled,
+            ["isDecadeDisabled"] = IsDecadeDisabled,
             ["value"] = Value,
             ["defaultValue"] = DefaultValue,
             ["valueType"] = ValueType,
