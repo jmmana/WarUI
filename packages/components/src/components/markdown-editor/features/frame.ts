@@ -52,6 +52,7 @@ function getListeners(
     applyDock(editor);
   };
   const move = () => {
+    applyOutlineDock(editor);
     applySticky(editor);
     applyDock(editor);
   };

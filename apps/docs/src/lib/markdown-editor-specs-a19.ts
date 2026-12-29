@@ -37,7 +37,11 @@ export const markdownSpecsA19: Record<string, MarkdownSpec> = {
       events: EVENTS,
       actions: {
         'Reset 50/50': (e) =>
-          set(e, { splitRatio: undefined, defaultSplitRatio: 0.5 }),
+          e
+            .shadowRoot!.querySelector('.divider')!
+            .dispatchEvent(
+              new KeyboardEvent('keydown', { key: 'Home', bubbles: true }),
+            ),
       },
       state: (e) =>
         `split: ${Math.round(Number(e['currentSplitRatio']) * 100)}%`,
@@ -73,6 +77,7 @@ export const markdownSpecsA19: Record<string, MarkdownSpec> = {
         viewButtons: 'fullscreen',
       },
       events: EVENTS,
+      state: (e) => `height: ${e.offsetHeight}px`,
     },
   ],
   'MARK-A19-F05': [
@@ -158,11 +163,15 @@ export const markdownSpecsA19: Record<string, MarkdownSpec> = {
       },
       events: EVENTS,
       controls: [
+        check('showOutline', 'showOutline', false),
         choice('outlinePosition', 'outlinePosition', 'start', ['start', 'end']),
         choice('dir', 'dir', 'ltr', ['ltr', 'rtl']),
       ],
       apply: (e, v) => {
-        set(e, { outlinePosition: String(v['outlinePosition']) });
+        set(e, {
+          showOutline: !!v['showOutline'],
+          outlinePosition: String(v['outlinePosition']),
+        });
         e.setAttribute('dir', String(v['dir']));
       },
     },

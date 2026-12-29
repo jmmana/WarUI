@@ -107,13 +107,14 @@ export function applySticky(editor: MarkdownEditorHost): void {
   base.toggleAttribute('data-sticky', editor.stickyToolbar);
   base.style.setProperty('--_sticky-offset', editor.stickyOffset ?? '0px');
   if (!bar) return;
-  const top = parseFloat(getComputedStyle(bar).top) || 0;
+  // Stuck is out of its natural place, in the page or in any scrolling parent.
+  const above = bar.previousElementSibling?.getBoundingClientRect().bottom;
+  const natural = above ?? base.getBoundingClientRect().top + base.clientTop;
   bar.toggleAttribute(
     'data-stuck',
     editor.stickyToolbar &&
       !editor.fullscreen &&
-      base.getBoundingClientRect().top < top &&
-      bar.getBoundingClientRect().top <= top + 0.5,
+      bar.getBoundingClientRect().top > natural + 0.5,
   );
 }
 

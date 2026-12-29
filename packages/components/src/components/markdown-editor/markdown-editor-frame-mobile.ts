@@ -70,7 +70,11 @@ function applyCaretAbove(editor: MarkdownEditorHost, limit: number): void {
   const bottom =
     source.getBoundingClientRect().top + (line + 1) * height - source.scrollTop;
   if (bottom <= limit) return;
+  const before = source.scrollTop;
   source.scrollTop += bottom - limit;
+  // A source that cannot scroll that far moves the page for the rest.
+  const rest = bottom - limit - (source.scrollTop - before);
+  if (rest > 1) source.ownerDocument.defaultView?.scrollBy?.(0, rest);
 }
 
 /** Fixes the bar above the keyboard while there is one, else lets it rest. */
