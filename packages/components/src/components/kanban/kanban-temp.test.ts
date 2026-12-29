@@ -84,3 +84,14 @@ it('KANB-A15-F19 removes a card the server refused and reports it', async () => 
   expect(readColumn(board, 'todo')).toEqual(['a']);
   expect(onRollback).toHaveBeenCalledOnce();
 });
+
+it('KANB-A15-F10 counts the retries of a board that fails again', async () => {
+  const loadColumns = vi.fn(() => Promise.reject(new Error('down')));
+  const board = await mountBoard({
+    dataAdapter: createAdapter({ loadColumns }),
+  });
+  findAll(board, '.war-kanban-state [data-action="retry"]')[0]!.click();
+  await settle(board);
+  expect(loadColumns).toHaveBeenCalledTimes(2);
+  expect(findAll(board, '.war-kanban-state')[0]!.textContent).toContain('1');
+});

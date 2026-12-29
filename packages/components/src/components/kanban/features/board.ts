@@ -53,11 +53,18 @@ function renderStatus(
   if (host.errorText)
     return html`<div class="war-kanban-state" role="alert">
       <p>${host.errorText}</p>
+      ${renderAttempts(host, text)}
       <button type="button" class="war-kanban-button" data-action="retry">
         ${text('kanbanRetry')}
       </button>
     </div>`;
   return host.loading ? renderBoardLoading(host, text) : undefined;
+}
+
+/** Says how many times Retry has failed for the whole board. */
+function renderAttempts(host: KanbanHost, text: KanbanText): unknown {
+  const count = getBoardUi(host).attempts.get('');
+  return count ? html`<p>${text('kanbanAttempts', { count })}</p>` : nothing;
 }
 
 /** Renders the control that adds a column. */

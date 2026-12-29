@@ -81,6 +81,17 @@ export async function loadColumnItems(
   }
 }
 
+/** After a retry that failed again, gives Retry the focus it had. */
+async function focusBoardRetry(host: KanbanHost): Promise<void> {
+  if (!getBoardUi(host).attempts.get('')) return;
+  await host.updateComplete;
+  const active = host.ownerDocument.activeElement;
+  if (active && active !== host.ownerDocument.body && active !== host) return;
+  host.renderRoot
+    .querySelector<HTMLElement>('.war-kanban-state [data-action="retry"]')
+    ?.focus();
+}
+
 /** Loads the columns; false when the answer is no longer wanted or the load failed. */
 async function loadColumnList(
   host: KanbanHost,
@@ -98,6 +109,7 @@ async function loadColumnList(
     if (signal.aborted) return false;
     host.columns = setOwned([...(columns as readonly KanbanColumn[])]);
     host.loading = false;
+    getBoardUi(host).attempts.delete('');
     return true;
   } catch (error) {
     if (signal.aborted) return false;
@@ -110,6 +122,7 @@ async function loadColumnList(
       retryable: true,
       cause: error,
     });
+    void focusBoardRetry(host);
     return false;
   }
 }
@@ -121,7 +134,11 @@ export async function loadBoard(host: KanbanHost): Promise<void> {
   const signal = getSignal(host, 'load');
   host.errorText = undefined;
   host.columnErrors = undefined;
-  getBoardUi(host).attempts.clear();
+  // The board's own count of retries stays until a load succeeds.
+  const { attempts } = getBoardUi(host);
+  const tries = attempts.get('');
+  attempts.clear();
+  if (tries) attempts.set('', tries);
   handlePagingReset(host);
   if (!(await loadColumnList(host, signal))) return;
   if (!host.dataAdapter?.loadItems) return;
