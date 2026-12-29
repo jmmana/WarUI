@@ -128,14 +128,17 @@ export class WarTreeView extends TreeViewEditing {
 
   override willUpdate(changed: Map<string, unknown>): void {
     this.data.formatter = this.labelFormatter;
-    const open = [...this.data.model.expanded];
-    const rows = this.hasUpdated ? this.visibleRows() : undefined;
+    const rows =
+      this.hasUpdated && changed.has('items') ? this.visibleRows() : undefined;
+    const open = rows && [...this.data.model.expanded];
     const dataChanged = this.data.sync(this);
     if (this.expandedKeys && (changed.has('expandedKeys') || dataChanged))
       this.data.setExpandedKeys(this.expandedKeys);
-    if (dataChanged && rows) {
+    if (rows) {
       const focused = this.focusedKey;
-      this.handleWithExpansion((e) => e.applyData({ open, rows, focused }));
+      this.handleWithExpansion((e) =>
+        e.applyData({ open: open!, rows, focused }),
+      );
     }
     this.syncControlled(changed);
     if (!this.hasUpdated && this.defaultSelectedKeys)

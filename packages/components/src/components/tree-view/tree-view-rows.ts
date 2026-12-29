@@ -27,14 +27,15 @@ export function getCurrentKey(
   focused: string | undefined,
   selection: ReadonlySet<string>,
 ): string | undefined {
-  const rows = all.filter((row) => host.canFocus(row));
-  const has = (key: string) => rows.some((row) => row.key === key);
+  // Stops at the first match: a long tree is not walked for every draw.
+  const find = (test: (key: string) => boolean) =>
+    all.find((row) => test(row.key) && host.canFocus(row));
   let node =
     focused === undefined ? undefined : host.data.model.getNode(focused);
-  while (node && !has(node.id)) node = node.parent;
-  return (
-    node?.id ?? rows.find((row) => selection.has(row.key))?.key ?? rows[0]?.key
-  );
+  while (node && !find((key) => key === node!.id)) node = node.parent;
+  if (node) return node.id;
+  const chosen = selection.size && find((key) => selection.has(key));
+  return (chosen || find(() => true))?.key;
 }
 
 /** Rows drawn while the virtual renderer is on its way. */

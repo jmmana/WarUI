@@ -3,6 +3,7 @@ import { css, html, type ReactiveController } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { getRowParts } from '../../../base/row-window.js';
 import type { TreeViewRow } from '../tree-view-data.js';
+import { computePatchedRows } from '../tree-view-expand-rows.js';
 import type { TreeViewHost } from '../tree-view-host.js';
 
 export const styles = css`
@@ -50,6 +51,7 @@ export function createController(host: TreeViewHost): ReactiveController {
     },
   };
   controllers.set(host, controller);
+  host.data.patch = computePatchedRows;
   return controller;
 }
 

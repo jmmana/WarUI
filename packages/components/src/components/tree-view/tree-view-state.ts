@@ -137,9 +137,8 @@ export class TreeViewState extends TreeViewEditProperties {
     key: string,
     options: WarTreeRevealOptions = {},
   ): Promise<WarTreeRevealResult> {
-    return (await this.need('expansion'))
-      ? this.getExpansion()!.openPath(key, options)
-      : { found: false, expandedKeys: [] };
+    await this.need('expansion');
+    return this.getExpansion()!.openPath(key, options);
   }
 
   /** The keys of the ancestors of a node, from the root. */
@@ -163,8 +162,7 @@ export class TreeViewState extends TreeViewEditProperties {
 
   /** Loads again the children of a node that failed. */
   retryLoad(key: string): void {
-    const node = this.model.getNode(key);
-    if (node) void this.model.retryNodeLoad(node.id);
+    void this.model.retryNodeLoad(key);
   }
 
   /** The same as `reload`. */

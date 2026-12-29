@@ -11,6 +11,7 @@ import type {
 import '../tree-view-expand-messages.js';
 import type { ExpansionFeature, TreeViewHost } from '../tree-view-host.js';
 import { treeViewMatchStyles } from '../tree-view-match-styles.js';
+import { getScrollAnchor } from '../tree-view-expand-anchor.js';
 import { handleDataUpdate, setManyOpen } from '../tree-view-expand-bulk.js';
 import { Motion } from '../tree-view-expand-motion.js';
 import { Persistence } from '../tree-view-expand-persist.js';
@@ -119,6 +120,7 @@ class Expansion implements ExpansionFeature {
     const depth = typeof options === 'number' ? options : Infinity;
     if (open && given.includeUnloaded) return void this.loadAll(given);
     const model = host.data.model;
+    const restoreScroll = getScrollAnchor(host);
     const isChanged = setManyOpen(
       host,
       (node) => {
@@ -128,6 +130,7 @@ class Expansion implements ExpansionFeature {
       open ? 'expandAll' : 'collapseAll',
       given,
     );
+    if (isChanged) void restoreScroll();
     if (isChanged && depth === Infinity)
       host.announce(
         host.message(open ? 'treeView.allExpanded' : 'treeView.allCollapsed'),
@@ -148,6 +151,7 @@ class Expansion implements ExpansionFeature {
     const open = () => {
       const model = host.data.model;
       const isAdditive = options.mode === 'additive';
+      const restoreScroll = getScrollAnchor(host);
       setManyOpen(
         host,
         (node) => {
@@ -157,6 +161,7 @@ class Expansion implements ExpansionFeature {
         'expandToDepth',
         options,
       );
+      void restoreScroll();
       host.announce(host.message('treeView.expandedTo', { level }));
     };
     if (options.includeUnloaded)

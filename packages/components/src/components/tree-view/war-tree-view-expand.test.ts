@@ -142,7 +142,9 @@ describe('war-tree-view reveal, selection, search and saved state', () => {
     first.expand('src');
     await settle(first);
     await settle(first);
-    expect(localStorage.getItem('k')).toBe('{"version":1,"keys":["src"]}');
+    await vi.waitFor(() =>
+      expect(localStorage.getItem('k')).toBe('{"version":1,"keys":["src"]}'),
+    );
     first.remove();
     const second = await createTree({ persistExpansion });
     await settle(second);
@@ -180,10 +182,10 @@ describe('war-tree-view data, loading and movement', () => {
       loadChildren,
     });
     tree.expandAll({ includeUnloaded: true });
-    await settle(tree);
-    await settle(tree);
+    await vi.waitFor(() =>
+      expect(getRow(tree, 'a').textContent).toContain('Empty'),
+    );
     expect(loadChildren).toHaveBeenCalledTimes(1);
-    expect(getRow(tree, 'a').textContent).toContain('Empty');
     expect(getRow(tree, 'a').hasAttribute('aria-expanded')).toBe(false);
   });
 

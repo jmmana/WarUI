@@ -96,7 +96,7 @@ export abstract class TreeViewExpansion extends TreeViewExpandProperties {
       this.hasUpdated &&
       (changed.get('expandedKeys') === undefined) !== (keys === undefined)
     )
-      devWarn('war-tree-view', 'expandedKeys changed');
+      devWarn('war-tree-view', 'mode changed');
     const open = new Set(keys && Array.from<string>(keys, String));
     for (const [key, [isWanted, detail]] of this.#pending)
       if (open.has(key) === isWanted) this.#emitNode(false, isWanted, detail);

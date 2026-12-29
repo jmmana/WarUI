@@ -19,6 +19,20 @@ export interface TreeViewRow {
   expandable: boolean;
 }
 
+type ModelRows = ReturnType<TreeViewModel['rows']>;
+
+/** The rows made last time, and what they were made from. */
+export interface TreeRowCache {
+  rows: ModelRows;
+  list: TreeViewRow[];
+}
+
+export type TreeRowPatch = (
+  all: ModelRows,
+  old: TreeRowCache | undefined,
+  make: (entries: ModelRows) => TreeViewRow[],
+) => TreeViewRow[] | undefined;
+
 /** The properties of the element that describe its data. */
 export interface TreeDataConfig {
   items: readonly WarTreeItem[];
@@ -49,7 +63,9 @@ export class TreeViewData {
   #labelField = 'label';
   #source: unknown[] = [];
   #isRuledOut: ((item: WarTreeItem) => boolean) | undefined;
-  #cache: { rows: unknown; list: TreeViewRow[] } | undefined;
+  #cache: TreeRowCache | undefined;
+  /** Set by the virtual renderer: makes again only the rows that changed. */
+  patch: TreeRowPatch | undefined;
 
   readonly #events: DataEvents;
 
@@ -139,26 +155,20 @@ export class TreeViewData {
   /** The nodes whose ancestors are all open, in order. */
   rows(): TreeViewRow[] {
     const all = this.model.rows();
-    if (this.#cache?.rows !== all)
-      this.#cache = {
-        rows: all,
-        list: all
-          .filter((row) => row.kind === 'node')
-          .map(({ node, level, posinset, setsize }) => {
-            const expandable = !this.model.isLeafNode(node);
-            const expanded = expandable && this.model.expanded.has(node.id);
-            return {
-              node,
-              key: node.id,
-              level,
-              posinset,
-              setsize,
-              expanded,
-              expandable,
-            };
-          }),
-      };
-    return this.#cache.list;
+    const old = this.#cache;
+    if (old?.rows === all) return old.list;
+    const make = (entries: typeof all) =>
+      entries
+        .filter((row) => row.kind === 'node')
+        .map(({ node, level, posinset, setsize }) => {
+          const expandable = !this.model.isLeafNode(node);
+          const expanded = expandable && this.model.expanded.has(node.id);
+          const key = node.id;
+          return { node, key, level, posinset, setsize, expanded, expandable };
+        });
+    const list = this.patch?.(all, old, make) ?? make(all);
+    this.#cache = { rows: all, list };
+    return list;
   }
 
   /** The data object of a node. */
