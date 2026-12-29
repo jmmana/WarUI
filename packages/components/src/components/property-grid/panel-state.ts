@@ -19,7 +19,7 @@ export function getPanelState(host: WarPropertyGrid): PanelState {
   if (!state) states.set(host, (state = { isCollapsed: false }));
   const option = host.descriptionPanel?.size;
   // A new configured size takes the place of the one the user chose.
-  if (state.option !== option) {
+  if (!Object.is(state.option, option)) {
     state.option = option;
     delete state.size;
   }
@@ -48,9 +48,10 @@ function parseSize(
   value: number | string | undefined,
   total: number,
 ): number | undefined {
-  if (typeof value !== 'string') return value;
-  const number = Number.parseFloat(value);
-  if (!Number.isFinite(number)) return undefined;
+  const isText = typeof value === 'string';
+  const number = isText ? Number.parseFloat(value) : value;
+  if (number === undefined || Number.isNaN(number)) return undefined;
+  if (!isText) return number;
   return value.trim().endsWith('%') ? (total * number) / 100 : number;
 }
 
