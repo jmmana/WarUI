@@ -126,3 +126,21 @@ The returned object also has `setGrid(next)` (swap the instance, for example aft
    classes only style the chrome around it. A feature the renderer lacks is
    added to `packages/core/src/grid/view/`, never drawn in the docs.
 4. Verify with Playwright screenshots in light and dark before opening the PR.
+
+## Several files per framework
+
+A value of `sources` is one string or a list of files. `sharedSources` follow the
+files of every framework. Names are unique and say what the file holds, and
+`lang` is one of ts, tsx, js, html, css, vue, razor, cs, json or bash; the build
+stops on a bad list and names the module.
+
+```ts
+sources: {
+  html: [
+    { name: 'index.html', lang: 'html', code: page },
+    { name: 'main.ts', lang: 'ts', code: script },
+  ],
+  react, angular, vue, blazor,
+},
+sharedSources: [{ name: 'styles.css', lang: 'css', code: styles }],
+```

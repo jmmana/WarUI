@@ -177,13 +177,8 @@ html.js .nojs-note {
 html:not(.js) .tabbar {
   display: none;
 }
-html:not(.js) [data-docs-panel][hidden],
-html:not(.js) .source [data-group][hidden],
-html:not(.js) .source [data-file][hidden] {
+html:not(.js) [data-docs-panel][hidden] {
   display: block;
-}
-html:not(.js) .source [role='tablist'] {
-  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

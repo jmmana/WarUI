@@ -39,8 +39,8 @@ test.describe('example page', () => {
 
     // Layout v2: source is in the Example tab (frameworks with identical code share a tab) and the API is a collapsed panel.
     await page.getByRole('tab', { name: 'Example', exact: true }).click();
-    await page.getByRole('tab', { name: /React/ }).click();
-    await expect(page.getByRole('tabpanel', { name: /React/ })).toContainText(
+    await page.getByRole('radio', { name: 'React' }).check();
+    await expect(page.locator('[data-group]:not([hidden])')).toContainText(
       '<WarFixture',
     );
     await page.getByText('API reference', { exact: true }).click();

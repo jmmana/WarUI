@@ -1,11 +1,12 @@
 ---
-import CodeViewer from '../../../components/CodeViewer.astro';
-import { codeGroups } from '../../../lib/code-groups.js';
+import CodeActions from '../../../components/code/CodeActions.astro';
+import CodeViewer from '../../../components/code/CodeViewer.astro';
 import CriteriaList from '../../../components/CriteriaList.astro';
 import DocsTabs from '../../../components/tabs/DocsTabs.astro';
 import TabAction from '../../../components/tabs/TabAction.astro';
 import Docs from '../../../layouts/Docs.astro';
 import { apiRows } from '../../../lib/api.js';
+import { normalizeSources } from '../../../lib/source-files.js';
 import { featureNumber } from '../../../lib/numbering.js';
 import { componentNameFor, featureCode, featureHref } from '../../../lib/feature-urls.js';
 import { listCriteria } from '../../../lib/open-criteria.js';
@@ -93,7 +94,7 @@ const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : u
     <DocsTabs>
       {example && (
         <Fragment slot="actions-example">
-          {codeGroups(example).length > 0 && <TabAction action="copy" label="Copy" name="Copy source" />}
+          <CodeActions example={example} />
         </Fragment>
       )}
       {example && (
@@ -261,7 +262,7 @@ const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : u
         </div>
         {sources.map(([key], position) => (
           <div role="tabpanel" id={`panel-${key}`} aria-labelledby={`tab-${key}`} tabindex="0" hidden={position !== 0}>
-            <pre class="code" tabindex="0" data-live={example.sourcesFor ? key : undefined}><code>{example.sources[key]}</code></pre>
+            <pre class="code" tabindex="0" data-live={example.sourcesFor ? key : undefined}><code>{normalizeSources(example, example.module)[key].map((file) => file.code).join('\n\n')}</code></pre>
           </div>
         ))}
         <div class="copy-row">
@@ -406,47 +407,6 @@ const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : u
   }
 
   })();
-
-  // Layout v2 code viewer: file sub-tabs and copy with a fallback for browsers without the async clipboard.
-  for (const list of document.querySelectorAll<HTMLElement>('[data-file-tabs]')) {
-    const buttons = [...list.querySelectorAll<HTMLButtonElement>('[role=tab]')];
-    const choose = (next: HTMLButtonElement, focus = false): void => {
-      for (const button of buttons) {
-        const on = button === next;
-        button.setAttribute('aria-selected', String(on));
-        button.tabIndex = on ? 0 : -1;
-        const panel = document.getElementById(button.getAttribute('aria-controls') ?? '');
-        if (panel) panel.hidden = !on;
-      }
-      if (focus) next.focus();
-    };
-    buttons.forEach((button, index) => {
-      button.addEventListener('click', () => choose(button));
-      button.addEventListener('keydown', (event) => {
-        const rtl = document.documentElement.dir === 'rtl';
-        const target = event.key === 'Home' ? buttons[0] : event.key === 'End' ? buttons[buttons.length - 1]
-          : event.key === 'ArrowRight' ? buttons[(index + (rtl ? -1 : 1) + buttons.length) % buttons.length]
-          : event.key === 'ArrowLeft' ? buttons[(index + (rtl ? 1 : -1) + buttons.length) % buttons.length] : undefined;
-        if (target) { event.preventDefault(); choose(target, true); }
-      });
-    });
-  }
-  document.querySelector('[data-copy-v2]')?.addEventListener('click', () => {
-    const code = [...document.querySelectorAll<HTMLElement>('[data-code-viewer] [data-file] pre')].find((pre) => pre.getClientRects().length)?.textContent;
-    const status = document.querySelector('[data-copy-status]');
-    if (!status || !code) return;
-    const done = (ok: boolean): void => { status.textContent = ok ? 'Source copied.' : 'Copy unavailable. Select the source to copy it.'; };
-    const fallback = (): void => {
-      const area = document.createElement('textarea');
-      area.value = code; area.setAttribute('readonly', ''); area.style.position = 'fixed'; area.style.opacity = '0';
-      document.body.append(area); area.select();
-      let ok = false;
-      try { ok = document.execCommand('copy'); } catch { ok = false; }
-      area.remove(); done(ok);
-    };
-    if (navigator.clipboard) void navigator.clipboard.writeText(code).then(() => done(true), fallback);
-    else fallback();
-  });
 
   const tabs = [...document.querySelectorAll<HTMLButtonElement>('[data-source-tabs] [role=tab]')];
   function select(next: HTMLButtonElement, focus = false): void {
