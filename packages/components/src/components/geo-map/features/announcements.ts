@@ -38,7 +38,7 @@ async function getPlaceName(
 }
 
 /** Places that measure road distances in miles. */
-const IMPERIAL = /-(US|LR|MM)\b/i;
+const IMPERIAL = /-(US|GB|LR|MM)\b/i;
 
 /** The width of the view in the units of the map, in the locale's words. */
 function formatDistance(host: GeoMapHost): string {

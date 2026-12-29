@@ -109,6 +109,15 @@ it('announces the width in the units and words asked for', async () => {
   expect(await said({ locale: 'en-US', unitSystem: 'auto' })).toContain(
     'miles across',
   );
+  expect(await said({ locale: 'en-GB', unitSystem: 'auto' })).toContain(
+    'miles across',
+  );
+  expect(await said({ locale: 'en-CA', unitSystem: 'auto' })).toContain(
+    'kilometres across',
+  );
+  expect(await said({ locale: 'es-CO', unitSystem: 'auto' })).toContain(
+    'kilómetros',
+  );
   expect(await said({ locale: 'en-US', unitSystem: 'metric' })).toContain(
     'kilometers across',
   );
