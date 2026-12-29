@@ -1,7 +1,7 @@
 import { getDatetimeLayout } from './date-time-picker-layout.js';
 import { getSelectionMode } from './date-time-picker-multi-select.js';
-import { formatTokens, monthNames } from '@warlockcode/warui-core/datetime/format';
-import { partsToWall, wallParts } from '@warlockcode/warui-core/datetime/zone';
+import { formatTokens } from '@warlockcode/warui-core/datetime/format';
+import { wallParts } from '@warlockcode/warui-core/datetime/zone';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
@@ -204,67 +204,11 @@ export function handlePeriodTitle(host: DateTimePickerHost): string {
       return String(p.year);
     case 'year': {
       const page = handleYearPage(host, p.year);
-      return `${page.first} – ${page.last}`;
+      return `${Math.max(1, page.first)} – ${Math.min(9999, page.last)}`;
     }
     case 'decade': {
       const c = Math.floor(p.year / 100) * 100;
       return `${c} – ${c + 99}`;
     }
-  }
-}
-
-/** The columns of the period grid, which the arrow keys follow. */
-export function getCellColumns(host: DateTimePickerHost): number {
-  return host.view === 'month' && host.monthColumns === 3 ? 3 : 4;
-}
-
-/** Executes cells for WarDateTimePicker. */
-export function handleCells(host: DateTimePickerHost): { wall: number; label: string; outside?: boolean }[] {
-  const p = wallParts(host.cursor);
-  const make = (year: number, month: number) =>
-    partsToWall({ year, month, day: 1 }) ?? 0;
-  switch (host.view) {
-    case 'month':
-      return monthNames(getFormatLocale(host), host.monthFormat).map(
-        (label, i) => ({
-          wall: make(p.year, i + 1),
-          label,
-        }),
-      );
-    case 'quarter': {
-      const fs = host.fiscalYearStartMonth;
-      const startYear = p.month >= fs ? p.year : p.year - 1;
-      return [0, 1, 2, 3].map((i) => {
-        const m0 = fs - 1 + i * 3;
-        return {
-          wall: make(startYear + Math.floor(m0 / 12), (m0 % 12) + 1),
-          label:
-            host.quarterLabelFormatter?.(
-              i + 1,
-              make(startYear + Math.floor(m0 / 12), (m0 % 12) + 1),
-            ) ?? `Q${i + 1}`,
-        };
-      });
-    }
-    case 'year': {
-      const page = handleYearPage(host, p.year);
-      return Array.from({ length: page.count }, (_, i) => ({
-        wall: make(page.start + i, 1),
-        label: String(page.start + i),
-        outside: page.padded && (i === 0 || i === page.count - 1),
-      }));
-    }
-    case 'decade': {
-      const c = Math.floor(p.year / 100) * 100;
-      return Array.from({ length: 12 }, (_, i) => ({
-        wall: make(c - 10 + i * 10, 1),
-        label:
-          host.decadeLabelFormatter?.(c - 10 + i * 10) ??
-          `${c - 10 + i * 10}s`,
-        outside: i === 0 || i === 11,
-      }));
-    }
-    default:
-      return [];
   }
 }

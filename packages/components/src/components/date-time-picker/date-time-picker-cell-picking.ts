@@ -1,6 +1,6 @@
 import { getDatetimeLayout } from './date-time-picker-layout.js';
 import { getSelectionMode } from './date-time-picker-multi-select.js';
-import { periodBounds, representative, resolveViews, viewLadder } from '@warlockcode/warui-core/datetime/period';
+import { periodBounds, resolveViews } from '@warlockcode/warui-core/datetime/period';
 import type { PickerMode, ViewName } from '@warlockcode/warui-core/datetime/period';
 import { partsToWall, wallParts } from '@warlockcode/warui-core/datetime/zone';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
@@ -11,9 +11,9 @@ import { getTruncatedDay } from './range-limits.js';
 import { EMPTY_RANGE, rangeViolation } from './range-selection.js';
 import { getPickedRange } from './range-picking.js';
 import type { WarDateTimePickerRange } from './range-selection.js';
-import { handleRules, handleViewConfig } from './date-time-picker-constraints.js';
+import { getLadder, handleRules, handleViewConfig } from './date-time-picker-constraints.js';
 import { getMultiplePeriods, getPeriodOptions, handleChangeView, handlePeriodKey } from './date-time-picker-periods.js';
-import { handlePeriodSpan, handlePickPeriodDay, handleSameUnit } from './date-time-picker-period-picking.js';
+import { getPeriodAnchorWall, handlePeriodSpan, handlePickPeriodDay, handleSameUnit } from './date-time-picker-period-picking.js';
 import { handlePickDates } from './date-time-picker-day-selection.js';
 import { handlePickGesture } from './date-time-picker-pick-gestures.js';
 import { handleSelectedWall } from './date-time-picker-formatting.js';
@@ -100,16 +100,8 @@ function getPickedWall(host: DateTimePickerHost, wall: number): number {
 
 /** Commits a picked month, quarter, year or decade period. */
 function applyPeriodCell(host: DateTimePickerHost, wall: number): void {
-  const unit = host.mode;
-  const anchor =
-    (unit === 'month'
-      ? host.monthValueAnchor
-      : unit === 'year'
-        ? host.yearValueAnchor
-        : unit === 'decade'
-          ? host.decadeValueAnchor
-          : undefined) ?? host.periodValue;
-  const target = representative(unit, wall, anchor, getPeriodOptions(host));
+  let target = getPeriodAnchorWall(host, host.mode, wall);
+  if (host.partialPeriodPolicy === 'clamp') target = handleClampWall(host, target);
   if (host.commitMode === 'confirm') host.draft = target;
   else {
     host.applyWall(target, 'selection');
@@ -135,7 +127,7 @@ function getDrillTarget(host: DateTimePickerHost, view: ViewName, before: number
 
 /** Drills from a coarse cell down to the next finer view. */
 function handleDrillDownFromCell(host: DateTimePickerHost, view: ViewName, wall: number): void {
-  const finer = viewLadder(host.mode)[viewLadder(host.mode).indexOf(view) - 1];
+  const finer = getLadder(host)[getLadder(host).indexOf(view) - 1];
   if (!finer) return;
   handleChangeView(host, finer, 'drill-down');
   host.pendingFocus = true;

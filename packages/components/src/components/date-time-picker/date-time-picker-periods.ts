@@ -1,4 +1,4 @@
-import { periodBounds, representative, resolveViews, startOfDay, viewLadder, weekNumber } from '@warlockcode/warui-core/datetime/period';
+import { periodBounds, representative, resolveViews, startOfDay, weekNumber } from '@warlockcode/warui-core/datetime/period';
 import type { PeriodOptions, PickerMode, ViewName } from '@warlockcode/warui-core/datetime/period';
 import { wallParts } from '@warlockcode/warui-core/datetime/zone';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
@@ -7,7 +7,7 @@ import { dayWall, isoDay } from './day-rules.js';
 import { addIsoDays, customPeriod, retailPeriod } from './range-granularity.js';
 import type { WarDateTimePickerPeriod } from './range-granularity.js';
 
-import { handleViewConfig } from './date-time-picker-constraints.js';
+import { getLadder, handleViewConfig } from './date-time-picker-constraints.js';
 import { handleWarnOnce } from './date-time-picker-validation.js';
 import { handleApi, handleSystem } from './date-time-picker-api-events.js';
 import { syncRefresh } from './date-time-picker-form-state.js';
@@ -137,7 +137,7 @@ export function setCurrentView(host: DateTimePickerHost, view: ViewName | undefi
 /** Whether the mode has the view and `minView`..`maxView` let it show. */
 function isViewAllowed(host: DateTimePickerHost, view: ViewName): boolean {
   const views = resolveViews(host.mode, handleViewConfig(host));
-  const ladder = viewLadder(host.mode);
+  const ladder = getLadder(host);
   const at = ladder.indexOf(view);
   return at >= 0 && at >= ladder.indexOf(views.minView) && at <= ladder.indexOf(views.maxView);
 }

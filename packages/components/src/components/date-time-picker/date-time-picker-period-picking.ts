@@ -1,4 +1,5 @@
-import { periodBounds, startOfDay } from '@warlockcode/warui-core/datetime/period';
+import { handleClampWall } from './date-time-picker-time-limits.js';
+import { periodBounds, representative, startOfDay } from '@warlockcode/warui-core/datetime/period';
 import type { PickerMode, ViewName } from '@warlockcode/warui-core/datetime/period';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { DAY_MS, dayProblem, dayWall } from './day-rules.js';
@@ -88,4 +89,24 @@ export function handlePeriodSpan(host: DateTimePickerHost, from: string, to: str
     key = handlePeriodKey(host, startOfDay(end) + DAY_MS);
   }
   return keys;
+}
+
+/** The day a picked period stands for, as its `monthValueAnchor` and the like say. */
+export function getPeriodAnchorWall(host: DateTimePickerHost, unit: PickerMode, wall: number): number {
+  const own =
+    unit === 'month'
+      ? host.monthValueAnchor
+      : unit === 'year'
+        ? host.yearValueAnchor
+        : unit === 'decade'
+          ? host.decadeValueAnchor
+          : undefined;
+  return representative(unit, wall, own ?? host.periodValue, getPeriodOptions(host));
+}
+
+/** With `partialPeriodPolicy="disable"`: the anchor of this period is outside `min`/`max`. */
+export function isAnchorOutside(host: DateTimePickerHost, view: ViewName, wall: number): boolean {
+  if (host.partialPeriodPolicy !== 'disable' || view === 'day' || view !== host.mode) return false;
+  const anchor = startOfDay(getPeriodAnchorWall(host, view, wall));
+  return handleClampWall(host, anchor) !== anchor;
 }
