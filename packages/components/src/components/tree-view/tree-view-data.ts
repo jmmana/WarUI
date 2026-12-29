@@ -6,7 +6,7 @@ import type { WarTreeItem, WarTreeLoader } from './tree-view-types.js';
 export type { TreeNode };
 
 /** The model of war-tree-grid without the saved state, which a view does not use. */
-class TreeViewModel extends TreeModelCache {}
+export class TreeViewModel extends TreeModelCache {}
 
 /** A node on screen, with what ARIA needs to know about its place. */
 export interface TreeViewRow {

@@ -4,12 +4,12 @@
  * events and warnings, and reads `rows()` to render.
  */
 import { TreeModelMove } from './tree-model-move.js';
-import type { TreeModelReading } from './tree-model-reading.js';
+import type { TreeModelCache } from './tree-model-cache.js';
 
 /** The full model: reading, expansion, loading and transactions. */
 export class TreeModel extends TreeModelMove {
-  /** Gives a reading model the transactions, in place; neither class adds state. */
-  static upgrade(model: TreeModelReading): TreeModel {
+  /** Gives a model that only reads the transactions, in place; no class adds state. */
+  static upgrade(model: TreeModelCache): TreeModel {
     if (!(model instanceof TreeModel))
       Object.setPrototypeOf(model, TreeModel.prototype);
     return model as TreeModel;
