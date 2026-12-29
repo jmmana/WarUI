@@ -49,4 +49,16 @@ describe('war-date-time-picker terminal views and period states', () => {
     await pick(el, 1);
     expect(getDay(el)).toEqual([2024, 2, 29]);
   });
+
+  it('F08: year mode commits the anchored day and keeps it', async () => {
+    const el = await mount({ mode: 'year', yearValueAnchor: 'end', viewDate: march() });
+    expect(el.setView('month')).toBe(false);
+    const at = cells(el).findIndex((cell) => cell.textContent!.trim() === '2025');
+    await pick(el, at);
+    expect(getDay(el)).toEqual([2025, 12, 31]);
+    el.hide();
+    el.show();
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('[data-selected]')!.textContent!.trim()).toBe('2025');
+  });
 });
