@@ -139,8 +139,8 @@ export interface ExtraOptions extends RuleOptions, CalendarThemingOptions {
   /** Placeholder shown at the drop target while dragging. */
   dragGhost: boolean;
   /** Per-event style hook. */
-  eventClassNames: ((event: import('./events.js').EventApi) => string | string[] | null | undefined) | null;
-  eventStyle: ((event: import('./events.js').EventApi) => Record<string, string> | null | undefined) | null;
+  eventClassNames: ((event: import('./events.js').EventApi, context: import('./event-render.js').EventRenderContext) => string | string[] | null | undefined) | null;
+  eventStyle: ((event: import('./events.js').EventApi, context: import('./event-render.js').EventRenderContext) => Record<string, string> | null | undefined) | null;
   /** `'high-contrast'` or a name given to `registerCalendarTheme()` too. */
   theme: 'auto' | 'light' | 'dark' | (string & {});
   /** Tokens set as `--war-cal-*` custom properties on the root. */

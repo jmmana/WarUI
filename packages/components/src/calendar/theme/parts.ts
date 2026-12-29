@@ -28,6 +28,12 @@ export const CALENDAR_PARTS: ReadonlyArray<readonly [CalendarPartName, string]> 
   ['empty-state', '.war-calendar__agenda-empty'],
   ['resize-handle', '.war-calendar__resize-handle'],
   ['ghost', '.war-calendar__ghost'],
+  ['agenda-row', '.war-calendar__agenda-row'],
+  ['agenda-heading', '.war-calendar__agenda-heading'],
+  ['resource-label', '.war-calendar__resource-label'],
+  ['resource-lane', '.war-calendar__resource-lane'],
+  ['mini-day', '.war-calendar__mini-day,.war-calendar__jump-day'],
+  ['notice', '.war-calendar__toast,.war-calendar__rejection'],
 ];
 
 export interface PartContext {

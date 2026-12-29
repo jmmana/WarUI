@@ -16,15 +16,22 @@ export function getCalendarTokens(root: HTMLElement): Record<string, string> {
 }
 
 /** A colour token with an invalid value takes its documented default instead of leaving parts transparent. */
-export function syncInvalidTokens(root: HTMLElement): void {
+export function syncInvalidTokens(root: HTMLElement, previous: readonly string[]): string[] {
+  // The earlier replacements go first, so a value fixed on an ancestor shows again.
+  for (const name of previous) root.style.removeProperty(name);
+  const replaced: string[] = [];
   const view = root.ownerDocument.defaultView;
   const supports = view?.CSS?.supports?.bind(view.CSS);
-  if (!supports) return;
+  if (!supports) return replaced;
   const styles = view!.getComputedStyle(root);
   for (const token of CALENDAR_TOKENS) {
     if (token.category !== 'color' && token.category !== 'palette') continue;
     const name = `--war-cal-${token.name}`;
     const value = styles.getPropertyValue(name).trim();
-    if (value && !value.includes('var(') && !supports('color', value)) root.style.setProperty(name, `var(--_war-cal-${token.name})`);
+    if (value && !value.includes('var(') && !supports('color', value)) {
+      root.style.setProperty(name, `var(--_war-cal-${token.name})`);
+      replaced.push(name);
+    }
   }
+  return replaced;
 }

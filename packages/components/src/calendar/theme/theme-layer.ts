@@ -18,6 +18,11 @@ export interface CalendarThemeHost {
   readonly root: HTMLElement | null;
   readonly resolved: ThemeLayerOptions;
   getEventById(id: string): EventApi | null;
+  /** What the developer passed, without the defaults. */
+  readonly baseInput: { theme?: unknown };
+  readonly pinnedInput: { theme?: unknown };
+  /** The private method that decides how programmatic scrolls move. */
+  behavior(requested?: 'auto' | 'smooth' | 'instant'): 'auto' | 'smooth' | 'instant';
   readonly emitter: { emit(type: 'themechange' | 'densitychange' | 'transitionstart' | 'transitionend', detail: object): unknown };
   setOptions(options: { slotHeight: number }): void;
 }
@@ -29,6 +34,7 @@ export class CalendarThemeLayer {
   /** The `slotHeight` option before a `slot-height` token replaced it. */
   private baseSlotHeight: number | undefined;
   private viewTokens: string[] = [];
+  private invalid: string[] = [];
   private viewClass = '';
   private viewStyle: string[] = [];
   private readonly portal = new CalendarPortal();
@@ -42,6 +48,32 @@ export class CalendarThemeLayer {
 
   constructor(calendar: object) {
     this.host = calendar as CalendarThemeHost;
+    this.setScrollBehavior();
+  }
+
+  /** `reducedMotion: 'always'` and `'never'` also decide programmatic scrolls. */
+  private setScrollBehavior(): void {
+    const original = this.host.behavior.bind(this.host);
+    this.host.behavior = (requested = 'auto') => {
+      const mode = this.host.resolved.reducedMotion;
+      if (mode === 'always') return requested === 'smooth' ? 'auto' : requested;
+      return mode === 'never' ? requested : original(requested);
+    };
+  }
+
+  /** With layers and no `theme` given, the light theme applies; `auto` follows the system when asked for. */
+  private getRequestedTheme(o: ThemeLayerOptions): string {
+    const isGiven = this.host.baseInput.theme !== undefined || this.host.pinnedInput.theme !== undefined;
+    return !isGiven && o.styling === 'layers' ? 'light' : o.theme;
+  }
+
+  /** Endless animations (the loading bar) stop when motion is off. */
+  private syncAnimations(root: HTMLElement): void {
+    const motion = computeMotion(root, this.host.resolved);
+    if (!motion.isReduced && motion.duration > 0) return;
+    for (const animation of root.getAnimations?.({ subtree: true }) ?? []) {
+      if (animation.effect?.getTiming().iterations === Infinity) animation.cancel();
+    }
   }
 
   /** `setTheme()` was called: the tokens of the theme are applied from now on. */
@@ -70,7 +102,8 @@ export class CalendarThemeLayer {
     this.applyEvents(root, o);
     applySlots(root, o.slots ?? {}, o.slotProps ?? {}, context, () => getCalendarTokens(root));
     this.applyCascade(root, o);
-    syncInvalidTokens(root);
+    this.invalid = syncInvalidTokens(root, this.invalid);
+    this.syncAnimations(root);
     this.portal.apply(root, o.portalContainer);
     this.syncSlotHeight(root);
     this.observer?.takeRecords();
@@ -124,15 +157,16 @@ export class CalendarThemeLayer {
   }
 
   private applyAttributes(root: HTMLElement, o: ThemeLayerOptions): void {
-    const resolved = o.theme === 'auto' ? (this.query?.matches ? 'dark' : 'light') : o.theme;
+    const requested = this.getRequestedTheme(o);
+    const resolved = requested === 'auto' ? (this.query?.matches ? 'dark' : 'light') : requested;
     const density = o.density === 'normal' ? 'standard' : o.density;
     root.setAttribute('data-war-theme', resolved);
     root.setAttribute('data-war-density', density);
     root.setAttribute('data-war-view', o.view);
     root.toggleAttribute('data-war-reduced', computeMotion(root, o).isReduced);
     root.setAttribute('data-war-motion', o.reducedMotion ?? 'system');
-    const theme = `${o.theme}/${resolved}`;
-    if (this.seen.theme && this.seen.theme !== theme) this.host.emitter.emit('themechange', { requested: o.theme, resolved });
+    const theme = `${requested}/${resolved}`;
+    if (this.seen.theme && this.seen.theme !== theme) this.host.emitter.emit('themechange', { requested, resolved });
     if (this.seen.density && this.seen.density !== density) this.host.emitter.emit('densitychange', { density });
     this.seen.theme = theme;
     this.seen.density = density;
@@ -180,7 +214,6 @@ export class CalendarThemeLayer {
   }
 
   private applyEvents(root: HTMLElement, o: ThemeLayerOptions): void {
-    if (!this.isLayered && o.paletteMap === null) return;
     for (const el of root.querySelectorAll<HTMLElement>('[data-event-id]')) {
       const event = this.host.getEventById(el.dataset.eventId!);
       if (event) applyEventLook(el, event, o.paletteMap ?? {});

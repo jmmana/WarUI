@@ -44,7 +44,7 @@ function createStructure(): string {
     '@layer war.structure{',
     `${where(ROOT)}{display:flex;flex-direction:column;position:relative}`,
     `${where(`${ROOT} [data-part="grid"]`)}{border-collapse:collapse;table-layout:fixed;inline-size:100%}`,
-    `${where(`${ROOT} [data-part="event-title"]`)}{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}`,
+    `${where(`${ROOT} [data-part="event-title"]`)}{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}`,
     `${where(`${ROOT} [data-part="event"]`)}{overflow:var(--war-cal-slot-overflow,hidden)}`,
     '}',
   ].join('\n');
@@ -77,7 +77,7 @@ function createDensities(): string {
 function createStates(): string {
   const part = (name: string, rest = ''): string => where(`${ROOT} [data-part="${name}"]${rest}`);
   return [
-    `${part('day-cell', '[data-today]')}{outline-style:solid;outline-width:2px;outline-offset:-2px}`,
+    `${part('day-cell', '[data-today]')}{outline-style:solid;outline-width:var(--war-cal-focus-ring-width,2px);outline-offset:-2px}`,
     `${where(`${ROOT} :focus-visible`)}{outline-style:solid}`,
     `${part('button')},${part('event')},${part('popover')}{border-style:solid}`,
     `${part('popover')},${part('editor')}{border-width:max(1px,var(--war-cal-border-width,1px))}`,

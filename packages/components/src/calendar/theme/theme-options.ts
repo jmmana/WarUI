@@ -4,7 +4,8 @@ import type { EventApi } from '../events.js';
 export type CalendarPartName =
   | 'root' | 'header' | 'toolbar' | 'body' | 'footer' | 'title' | 'button' | 'grid' | 'header-cell' | 'day-cell' | 'day-number'
   | 'week-number' | 'time-gutter' | 'slot' | 'all-day' | 'event' | 'event-title' | 'event-time' | 'more-link' | 'popover'
-  | 'editor' | 'now-indicator' | 'empty-state' | 'resize-handle' | 'ghost';
+  | 'editor' | 'now-indicator' | 'empty-state' | 'resize-handle' | 'ghost' | 'agenda-row' | 'agenda-heading' | 'resource-label'
+  | 'resource-lane' | 'mini-day' | 'notice';
 
 export interface CalendarPartState {
   readonly part: CalendarPartName;
@@ -44,6 +45,7 @@ export interface CalendarThemingOptions {
   classNames: CalendarClassNames | null;
   slots: CalendarSlots | null;
   slotProps: CalendarSlotProps | null;
+  /** Precedence: library defaults, theme, density, view, event. Your own `--war-cal-*` beat theme and density. */
   viewStyles: CalendarViewStyles | null;
   /** `event.colorKey` to palette slot 1 to 10. */
   paletteMap: Readonly<Record<string, number>> | null;

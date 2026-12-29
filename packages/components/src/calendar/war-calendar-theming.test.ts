@@ -146,3 +146,37 @@ describe('CALENDAR-A19 theming', () => {
     expect(getCalendarStylesheet()).not.toMatch(/(margin|padding|border)-(left|right)|[;{](left|right):/);
   });
 });
+
+describe('CALENDAR-A19 token contrast', () => {
+  const luminance = (hex: string): number => {
+    const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  const ratio = (a: string, b: string): number => {
+    const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (high! + 0.05) / (low! + 0.05);
+  };
+  const value = (name: string, theme: 'light' | 'dark' | 'highContrast'): string => CALENDAR_TOKENS.find((token) => token.name === name)![theme];
+
+  it('F02 F03 F04 F09 meets AA, and AAA in high contrast', () => {
+    for (const [theme, text] of [['light', 4.5], ['dark', 4.5], ['highContrast', 7]] as const) {
+      for (const fg of ['fg', 'muted-fg', 'outside-fg']) expect(ratio(value(fg, theme), value('body-bg', theme)), `${theme} ${fg}`).toBeGreaterThanOrEqual(text);
+      for (const edge of ['border', 'focus-ring', 'today-ring', 'popover-border']) expect(ratio(value(edge, theme), value('body-bg', theme)), `${theme} ${edge}`).toBeGreaterThanOrEqual(3);
+      for (let slot = 0; slot <= 10; slot++) {
+        expect(ratio(value(`palette-${slot}-fg`, theme), value(`palette-${slot}-bg`, theme)), `${theme} slot ${slot}`).toBeGreaterThanOrEqual(text);
+      }
+    }
+  });
+
+  it('F02 applies light with layers and no theme, and F17 scrolls without movement', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('dark'), addEventListener: () => {}, removeEventListener: () => {} }));
+    const { calendar, host } = make({ styling: 'layers', reducedMotion: 'always' });
+    await calendar.getComputedTokens();
+    expect(root(host).dataset.warTheme).toBe('light');
+    expect((calendar as unknown as { behavior(x: string): string }).behavior('smooth')).toBe('auto');
+    calendar.setOptions({ theme: 'auto' });
+    calendar.flush();
+    expect(root(host).dataset.warTheme).toBe('dark');
+    vi.unstubAllGlobals();
+  });
+});
