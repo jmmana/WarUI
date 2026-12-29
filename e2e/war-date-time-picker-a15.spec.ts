@@ -70,12 +70,16 @@ test('F04, F05, F16 popup placement, direction and isolation', async ({ page }) 
   await page.locator(PICKER).evaluate((el) =>
     el.addEventListener('war-placement-change', (event) => (el.dataset['side'] = (event as CustomEvent<{ physical: string }>).detail.physical)),
   );
+  // Room on the left of the field: without it the popup flips to stay on the screen.
+  await page.locator(PICKER).evaluate((el) => (el.style.marginLeft = '30rem'));
   const input = page.locator(`${PICKER} input`);
   await expect.poll(() => input.inputValue()).toContain('\u2068');
   await page.locator(`${PICKER} [part=trigger]`).click();
   await expect(page.locator(`${PICKER} [part=popup]`)).toHaveAttribute('dir', 'rtl');
   await expect(page.locator(`${PICKER} [part=popup]`)).toHaveAttribute('lang', 'he-IL');
   await expect(page.locator(PICKER)).toHaveAttribute('data-side', /-right$/);
+  const rightOf = (part: string) => page.locator(`${PICKER} [part=${part}]`).evaluate((node) => node.getBoundingClientRect().right);
+  await expect.poll(async () => Math.abs((await rightOf('popup')) - (await rightOf('base')))).toBeLessThanOrEqual(1);
   await input.focus();
   await expect.poll(() => input.inputValue()).not.toContain('\u2068');
 });
