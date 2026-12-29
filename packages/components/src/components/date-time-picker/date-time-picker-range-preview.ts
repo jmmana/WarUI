@@ -37,6 +37,7 @@ export function handleSayPreview(host: DateTimePickerHost, wall: number): void {
 /** Executes previewRange for WarDateTimePicker. */
 export function handlePreviewRange(host: DateTimePickerHost, view: ViewName, wall: number): void {
   const range = host.rangeValue;
+  if (host.showRangePreview === false) return;
   if (view !== 'day' || getSelectionMode(host) !== 'range') return;
   if (!range?.start || range.end) return;
   host.hoverWall = wall;

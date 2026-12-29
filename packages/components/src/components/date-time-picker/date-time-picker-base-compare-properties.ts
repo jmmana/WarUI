@@ -43,6 +43,7 @@ export class DateTimePickerComparePropertiesBase extends DateTimePickerPositionP
     dayRenderKey: { attribute: false },
     initialFocus: { attribute: 'initial-focus' },
     showKeyboardPreview: { type: Boolean, attribute: 'show-keyboard-preview' },
+    showRangePreview: { attribute: 'show-range-preview', converter: (value: string | null) => value !== 'false' },
     escapeBehavior: { attribute: 'escape-behavior' },
     focusOnOpen: { type: Boolean, attribute: 'focus-on-open' },
     crossOffset: { type: Number, attribute: 'cross-offset' },
@@ -165,6 +166,9 @@ export class DateTimePickerComparePropertiesBase extends DateTimePickerPositionP
   declare focusOnOpen: boolean | undefined;
 
   declare showKeyboardPreview: boolean | undefined;
+
+  /** The tentative range under the pointer or the focus; `false` draws none. */
+  declare showRangePreview: boolean | undefined;
 
   /** 'layered' lets Escape first cancel a half-picked range, then close. */
   declare escapeBehavior: 'layered' | 'close' | undefined;

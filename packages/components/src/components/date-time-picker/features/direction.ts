@@ -90,9 +90,9 @@ function setPartAttribute(part: Element, name: string, value: string | undefined
   else part.setAttribute(name, before.previous);
 }
 
-/** Writes `dir` and `lang` on the panel and field wrappers of a locale-driven picker. */
+/** Writes `dir` and `lang` on the panel and field wrappers while the picker follows the direction. */
 function setPartDirection(host: DateTimePickerHost, direction: Direction): void {
-  const locale = host.directionSource === 'locale';
+  const locale = host.directionSource === 'locale' || !!host.observeDirection;
   const lang = locale ? getFormatLocale(host) : undefined;
   for (const part of host.renderRoot.querySelectorAll('[part=base], [part=popup]')) {
     setPartAttribute(part, 'dir', locale ? direction : undefined);
@@ -107,11 +107,29 @@ function isIsolated(host: DateTimePickerHost, input: HTMLInputElement, direction
   return mode === 'auto' && direction === 'rtl' && !/\p{L}/u.test(input.value || input.placeholder);
 }
 
+/** The inputs whose isolate characters come off while they are edited. */
+const watched = new WeakSet<HTMLInputElement>();
+
+/** Puts U+2068 and U+2069 around the text of a field that only shows it, with `bidiIsolation="unicode"`. */
+function setUnicodeIsolates(host: DateTimePickerHost, input: HTMLInputElement): void {
+  if (!watched.has(input)) {
+    watched.add(input);
+    input.addEventListener('focus', () => (input.value = input.value.replace(/[\u2068\u2069]/g, '')));
+    input.addEventListener('blur', () => host.requestUpdate());
+  }
+  const text = input.value.replace(/[\u2068\u2069]/g, '');
+  const isShown = host.bidiIsolation === 'unicode' && input.getRootNode() instanceof ShadowRoot
+    && (input.getRootNode() as ShadowRoot).activeElement !== input;
+  const next = isShown && text ? `\u2068${text}\u2069` : text;
+  if (next !== input.value) input.value = next;
+}
+
 /** Isolates the typed value; a numeric one keeps left-to-right order in a right-to-left field. */
 function setInputIsolation(host: DateTimePickerHost, direction: Direction): void {
   for (const input of host.renderRoot.querySelectorAll<HTMLInputElement>('input[part~=input]')) {
     if (host.bidiIsolation === undefined && !isolatedInputs.has(input)) continue;
     isolatedInputs.add(input);
+    setUnicodeIsolates(host, input);
     const isolated = isIsolated(host, input, direction);
     const numeric = !/\p{L}/u.test(input.value || input.placeholder);
     const ordered = isolated && numeric && direction === 'rtl' && !host.inputDir;

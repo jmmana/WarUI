@@ -3,9 +3,9 @@ import { type PropertyDeclarations } from 'lit';
 import { DateTimePickerAnnouncePropertiesBase } from './date-time-picker-base-announce-properties.js';
 
 /** Reads `bidi-isolation`: `auto`, `on`, `off`, or a bare attribute for on. */
-function parseIsolationMode(value: string | null): boolean | 'auto' | 'on' | 'off' | undefined {
+function parseIsolationMode(value: string | null): boolean | 'auto' | 'on' | 'off' | 'unicode' | undefined {
   if (value === null) return undefined;
-  return value === 'auto' || value === 'on' || value === 'off' ? value : true;
+  return value === 'auto' || value === 'on' || value === 'off' || value === 'unicode' ? value : true;
 }
 
 /** Declares the clock input mode and popup height properties of the date-time picker. */
@@ -39,6 +39,7 @@ export class DateTimePickerClockPropertiesBase extends DateTimePickerAnnouncePro
     segmentDirection: { attribute: 'segment-direction' },
     dayPeriodLabels: { attribute: false },
     segmentNavigation: { attribute: 'segment-navigation' },
+    keyboardMode: { attribute: 'keyboard-mode' },
     selectOnFocus: { type: Boolean, attribute: 'select-on-focus' },
     textDir: { attribute: 'text-dir' },
     columnOrder: { attribute: 'column-order', reflect: true },
@@ -135,11 +136,14 @@ export class DateTimePickerClockPropertiesBase extends DateTimePickerAnnouncePro
   /** In RTL, `visual` (default) makes the right arrow move right; `logical` makes it move to the next segment. */
   declare segmentNavigation: 'visual' | 'logical' | undefined;
 
+  /** In RTL, arrow keys follow the screen (`visual`, default) or always mean next to the right (`logical`). */
+  declare keyboardMode: 'visual' | 'logical' | undefined;
+
   /** Selects the segment text when a segment receives focus. */
   declare selectOnFocus: boolean | undefined;
 
-  /** Order of the time columns: `match-segments` (default) or `mirror` them. */
-  declare columnOrder: 'match-segments' | 'mirror' | undefined;
+  /** Order of the time columns: `match-segments` (default), `mirror` them, or `locale` to put AM/PM where the locale does. */
+  declare columnOrder: 'match-segments' | 'mirror' | 'locale' | undefined;
 
   /** Replacement text or glyphs for the built-in icons. */
   declare icons: { trigger?: string; clear?: string; previous?: string; next?: string } | undefined;
@@ -212,7 +216,7 @@ export class DateTimePickerClockPropertiesBase extends DateTimePickerAnnouncePro
   declare observeDirection: boolean | undefined;
 
   /** Isolates the input text so mixed-direction values do not reorder neighbours. */
-  declare bidiIsolation: boolean | 'auto' | 'on' | 'off' | undefined;
+  declare bidiIsolation: boolean | 'auto' | 'on' | 'off' | 'unicode' | undefined;
 
   declare inputDir: 'ltr' | 'rtl' | 'auto' | undefined;
 

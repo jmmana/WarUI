@@ -130,6 +130,13 @@ function renderSubMinuteColumns(host: DateTimePickerHost, seconds: TimeItem[], m
     }`;
 }
 
+/** Whether the locale writes the day period before the hour, as Korean and Chinese do. */
+function isPeriodFirst(locale: string | undefined): boolean {
+  if (!locale) return false;
+  const parts = new Intl.DateTimeFormat(locale, { hour: 'numeric', hourCycle: 'h12' }).formatToParts(0);
+  return parts[0]?.type === 'dayPeriod';
+}
+
 /** Executes renderTimeView for WarDateTimePicker. */
 export function renderTimeView(host: DateTimePickerHost, view: WarDateTimePickerTimeView) {
   const sel = host.draft ?? handleSelectedWall(host);
@@ -141,6 +148,8 @@ export function renderTimeView(host: DateTimePickerHost, view: WarDateTimePicker
   const panel = host.timePanel();
   if (view === 'clock' && panel) return panel.clock();
   if ((view === 'stepper' || view === 'spin') && panel) return panel.stepper();
+  // Opt-in: in 2.0.0 the AM/PM column always came last.
+  const hasPeriodFirst = h12 && host.columnOrder === 'locale' && isPeriodFirst(getFormatLocale(host));
   return html`<div
     class="time"
     part="time"
@@ -150,6 +159,7 @@ export function renderTimeView(host: DateTimePickerHost, view: WarDateTimePicker
       handleEarlyColumnKey(host, event);
     })}
   >
+    ${hasPeriodFirst ? renderPeriodColumn(host, t, pm) : nothing}
     ${host.column(
       host.getUi('hours', 'Hours'),
       hours,
@@ -168,7 +178,7 @@ export function renderTimeView(host: DateTimePickerHost, view: WarDateTimePicker
       'minute',
     )}
     ${renderSubMinuteColumns(host, seconds, millis)}
-    ${h12 ? renderPeriodColumn(host, t, pm) : nothing}
+    ${h12 && !hasPeriodFirst ? renderPeriodColumn(host, t, pm) : nothing}
   </div>`;
 }
 

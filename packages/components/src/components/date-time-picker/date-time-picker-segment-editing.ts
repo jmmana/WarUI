@@ -7,6 +7,7 @@ import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { handleRtlSign } from './date-time-picker-popup-position.js';
 import { handleEnsureEditor, syncEditor } from './date-time-picker-segment-editor.js';
 import { handleEndWaiting, handleLeaveWaiting, isEndingKey, isWaitingDigit } from './date-time-picker-segment-wait.js';
+import { getVisualNeighbour } from './date-time-picker-segment-neighbour.js';
 import { handleSegmentName } from './date-time-picker-segment-speech.js';
 import { getSegmented } from './date-time-picker-segments.js';
 import { handleInvalidBlur } from './date-time-picker-text-input.js';
@@ -97,12 +98,13 @@ function handleSegmentTab(host: DateTimePickerHost, editor: SegmentEditor, event
 
 /** Moves between segments with the left and right arrows. */
 function handleSegmentArrow(host: DateTimePickerHost, editor: SegmentEditor, event: KeyboardEvent): void {
-  const visual = host.segmentNavigation !== 'logical';
-  const forward = visual
-    ? (event.key === 'ArrowRight') !== handleRtlSign(host) < 0
-    : event.key === 'ArrowRight';
+  const visual = host.segmentNavigation !== 'logical' && host.keyboardMode !== 'logical';
+  const right = event.key === 'ArrowRight';
+  const index = visual ? getVisualNeighbour(event.currentTarget as HTMLElement, right) : undefined;
+  const forward = right !== (visual && handleRtlSign(host) < 0);
   event.preventDefault();
-  if (editor.move(forward ? 1 : -1)) host.pendingSegmentFocus = true;
+  const isMoved = index === undefined ? editor.move(forward ? 1 : -1) : index !== null && editor.focus(index);
+  if (isMoved) host.pendingSegmentFocus = true;
   host.segTick++;
 }
 

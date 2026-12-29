@@ -4,6 +4,8 @@ import type { DateTimePickerHost } from './date-time-picker-host.js';
 
 import { fallbackChain, registry, safeLocale, toDigits, translate } from './strings.js';
 
+import { loadRtlTexts } from './strings-rtl-loader.js';
+
 import { handleWarnOnce } from './date-time-picker-validation.js';
 
 /** Computes formatLocale for WarDateTimePicker. */
@@ -15,6 +17,13 @@ export function getFormatLocale(host: DateTimePickerHost): string | undefined {
 /** Computes textLocale for WarDateTimePicker. */
 export function getTextLocale(host: DateTimePickerHost): string {
   return host.uiLocale ?? getFormatLocale(host) ?? host.i18n.locale;
+}
+
+/** The `lang` of dates written in another language than the labels around them. */
+export function getContentLang(host: DateTimePickerHost): string | undefined {
+  const locale = getFormatLocale(host);
+  if (!locale || !host.uiLocale) return undefined;
+  return locale.split('-')[0] === host.uiLocale.split('-')[0] ? undefined : locale;
 }
 
 /** Computes translated for WarDateTimePicker. */
@@ -54,6 +63,7 @@ export function handleUi(host: DateTimePickerHost, key: string, fallback: string
 export function loadPack(host: DateTimePickerHost): void {
   const load = host.loadMessages;
   const locale = getTextLocale(host);
+  if (getTranslated(host)) loadRtlTexts(locale, () => host.requestUpdate());
   if (!load || host.packRequested.has(locale)) return;
   host.packRequested.add(locale);
   void load(locale).then(

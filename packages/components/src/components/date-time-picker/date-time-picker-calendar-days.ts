@@ -7,7 +7,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { getCellColumns, handleCells } from './date-time-picker-period-cells.js';
 import { handleHeaderText, handlePeriodTitle } from './date-time-picker-render-panel.js';
 import { handleSystem } from './date-time-picker-api-events.js';
-import { getFormatLocale } from './date-time-picker-locale.js';
+import { getContentLang, getFormatLocale } from './date-time-picker-locale.js';
 import { handleWeekLabel, handleWeekNumber } from './date-time-picker-week-labels.js';
 import { getMultiple } from './date-time-picker-multi-select.js';
 import { getMultiplePeriods } from './date-time-picker-periods.js';
@@ -161,6 +161,7 @@ export function renderDaysGrid(host: DateTimePickerHost, month: number, multiple
   const grid = getDaysGridWeeks(host, month, multiple, weekStartsOn);
   return html`<div
     role="grid"
+    lang=${ifDefined(getContentLang(host))}
     aria-label=${handleHeaderText(host, month)}
     aria-description=${host.getUi('dayView', 'Day view')}
     aria-multiselectable=${ifDefined(getMultiple(host) ? 'true' : undefined)}
@@ -186,6 +187,7 @@ export function renderCells(host: DateTimePickerHost) {
   return html`<div
     data-columns=${ifDefined(host.view === 'month' || columns !== 4 ? columns : undefined)}
     role="grid"
+    lang=${ifDefined(getContentLang(host))}
     aria-label=${handlePeriodTitle(host)}
     aria-description=${host.getUi(`${host.view}View`, `${host.view[0]!.toUpperCase()}${host.view.slice(1)} view`)}
     aria-multiselectable=${ifDefined(getMultiplePeriods(host) ? 'true' : undefined)}

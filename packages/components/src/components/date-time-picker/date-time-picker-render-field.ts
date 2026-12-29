@@ -1,4 +1,5 @@
 /** Renders the input field, clear button and trigger of the date-time-picker. */
+import { handleCopy } from './date-time-picker-paste.js';
 import { getKeepsDate } from './date-time-picker-text-input.js';
 import { getNativeLimits } from './date-time-picker-native-input.js';
 import { handleCausedOpen } from './date-time-picker-keyboard-open.js';
@@ -106,6 +107,7 @@ function renderTextInput(host: DateTimePickerHost, invalid: boolean, inputId: st
     @keydown=${host.onKeydown}
     @blur=${host.onBlur}
     @paste=${host.onPaste}
+    @copy=${handleCopy}
     @click=${host.onInputClick}
   />`;
 }
