@@ -1,26 +1,24 @@
-import { liveDashboard } from '../../lib/dashboard-live.js';
+import { liveKeyboard } from '../../lib/dashboard-keyboard-example.js';
 
-export default liveDashboard(
+export default liveKeyboard(
   'DASH-A10-F06',
-  'Pick-up, drop and cancel semantics',
-  'Space picks a panel up, Space drops it where it is and Escape returns it to where it started.',
+  'Pick up, drop and cancel',
+  'Space or Enter picks a panel up and drops it; Escape puts it back.',
   {
-    attributes: { editable: '' },
-    code: '// Space, arrows, Space or Escape',
-    async setup({ s, log, button, watch, press }) {
-      watch('drag-start', 'drag-end');
-      button('Pick up, move, drop', () => {
-        press('orders', ' ');
-        press('orders', 'ArrowDown');
-        press('orders', ' ');
-        log('orders y ' + s.getPanel('orders')?.y);
+    code: '{}',
+    isEditing: true,
+    setup({ keys, s, toggle, select, watch }) {
+      select('Grab key', ['both', 'Space', 'Enter'], 'both', (value) => {
+        const list = value === 'both' ? ['Space', 'Enter'] : [value];
+        keys.setShortcuts({ grab: list, drop: list });
       });
-      button('Pick up, move, Escape', () => {
-        press('orders', ' ');
-        press('orders', 'ArrowDown');
-        press('orders', 'Escape');
-        log('orders y ' + s.getPanel('orders')?.y);
-      });
+      toggle('Animate cancel', true, (value) =>
+        s.style.setProperty(
+          '--war-dash-duration-reflow',
+          value ? '200ms' : '0ms',
+        ),
+      );
+      watch('panel-grab', 'panel-drop', 'panel-grab-cancel', 'layout-change');
     },
   },
 );

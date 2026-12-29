@@ -1,24 +1,20 @@
-import { liveDashboard } from '../../lib/dashboard-live.js';
+import { liveKeyboard } from '../../lib/dashboard-keyboard-example.js';
 
-export default liveDashboard(
+export default liveKeyboard(
   'DASH-A10-F21',
-  'RTL-aware arrow key mapping',
-  'In a right-to-left dashboard Arrow Right moves toward the start, so arrows follow what the user sees.',
+  'Arrow keys in right-to-left',
+  'Horizontal arrows follow the screen, or the reading order when asked.',
   {
-    code: '<war-dashboard-layout dir="rtl">',
-    async setup({ s, log, button, toggle, press }) {
-      toggle('Right to left', true, (on) => {
-        s.setAttribute('dir', on ? 'rtl' : 'ltr');
+    code: "{ rtlArrowMapping: 'visual' }",
+    setup({ keys, s, select, watch }) {
+      select('Direction', ['ltr', 'rtl', 'auto'], 'ltr', (value) => {
+        s.style.direction = value === 'auto' ? '' : value;
+        s.requestUpdate();
       });
-      s.setAttribute('dir', 'rtl');
-      button('ArrowRight from revenue', () => {
-        press('revenue', 'ArrowRight');
-        log('focus ' + s.getFocusedPanelId());
-      });
-      button('ArrowLeft from revenue', () => {
-        press('revenue', 'ArrowLeft');
-        log('focus ' + s.getFocusedPanelId());
-      });
+      select('Mapping', ['visual', 'logical'], 'visual', (value) =>
+        keys.setOptions({ rtlArrowMapping: value as never }),
+      );
+      watch('focus-change', 'panel-move-preview');
     },
   },
 );

@@ -9,6 +9,7 @@ const ENTRIES = [
   'dashboard-themes',
   'dashboard-chrome-presets',
   'dashboard-editing',
+  'dashboard-keyboard',
 ];
 
 async function loadEsbuildApp() {
