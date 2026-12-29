@@ -6,21 +6,69 @@ import { formatLength } from './time-rules.js';
 const SVG = 'http://www.w3.org/2000/svg';
 const VIOLATED = 'war-calendar__event--dependency-violated';
 
-/** The links that are part of a circle: their successor leads back to their predecessor. */
-function getCyclic(links: readonly CalendarDependency[]): Set<CalendarDependency> {
-  const leads = (start: string, goal: string): boolean => {
-    const seen = new Set<string>();
-    const open = [start];
-    while (open.length) {
-      const id = open.pop()!;
-      if (id === goal) return true;
-      if (seen.has(id)) continue;
-      seen.add(id);
-      for (const link of links) if (link.from === id) open.push(link.to);
-    }
-    return false;
+export interface CalendarLinkIndex {
+  /** The links that are part of a circle. */
+  cyclic: ReadonlySet<CalendarDependency>;
+  /** The links of each event, as predecessor or successor. */
+  touching: ReadonlyMap<string, readonly CalendarDependency[]>;
+}
+
+const INDEXES = new WeakMap<readonly CalendarDependency[], CalendarLinkIndex>();
+
+const getList = <T>(map: Map<string, T[]>, key: string): T[] => map.get(key) ?? map.set(key, []).get(key)!;
+
+/** Which events reach each other: the strongly connected components (Tarjan, without recursion). */
+function getComponents(next: ReadonlyMap<string, readonly CalendarDependency[]>): Map<string, number> {
+  const order = new Map<string, number>();
+  const low = new Map<string, number>();
+  const component = new Map<string, number>();
+  const stack: string[] = [];
+  const open: { id: string; at: number }[] = [];
+  const visit = (id: string): void => {
+    low.set(id, order.set(id, order.size).get(id)!);
+    stack.push(id);
+    open.push({ id, at: 0 });
   };
-  return new Set(links.filter((link) => leads(link.to, link.from)));
+  for (const root of next.keys()) {
+    if (order.has(root)) continue;
+    visit(root);
+    while (open.length) {
+      const frame = open.at(-1)!;
+      const link = next.get(frame.id)?.[frame.at++];
+      if (link) {
+        if (!order.has(link.to)) visit(link.to);
+        else if (!component.has(link.to)) low.set(frame.id, Math.min(low.get(frame.id)!, order.get(link.to)!));
+        continue;
+      }
+      open.pop();
+      const parent = open.at(-1);
+      if (parent) low.set(parent.id, Math.min(low.get(parent.id)!, low.get(frame.id)!));
+      if (low.get(frame.id) !== order.get(frame.id)) continue;
+      let member: string;
+      do {
+        member = stack.pop()!;
+        component.set(member, order.get(frame.id)!);
+      } while (member !== frame.id);
+    }
+  }
+  return component;
+}
+
+/** Worked out once for each `dependencies` array; a changed list has to be a new array. */
+export function getLinkIndex(links: readonly CalendarDependency[]): CalendarLinkIndex {
+  const held = INDEXES.get(links);
+  if (held) return held;
+  const next = new Map<string, CalendarDependency[]>();
+  const touching = new Map<string, CalendarDependency[]>();
+  for (const link of links) {
+    getList(next, link.from).push(link);
+    getList(touching, link.from).push(link);
+    if (link.to !== link.from) getList(touching, link.to).push(link);
+  }
+  const component = getComponents(next);
+  const index = { cyclic: new Set(links.filter((link) => component.get(link.from) === component.get(link.to))), touching };
+  INDEXES.set(links, index);
+  return index;
 }
 
 /** Milliseconds to spare on a link; negative when it is broken. */
@@ -34,13 +82,13 @@ function computeSpare(link: CalendarDependency, from: { start: Date; end: Date }
 export function getBrokenLinks(host: CalendarRuleGuardHost, change: CalendarAttemptedChange): { link: CalendarDependency; params: Record<string, string> }[] {
   const links = host.options().dependencies ?? [];
   if (change.id === null || !links.length) return [];
-  const cyclic = getCyclic(links);
+  const { cyclic, touching } = getLinkIndex(links);
   const read = (id: string): { title: string; start: Date; end: Date } | null => {
     const event = host.getEvent(id);
     return event && { title: event.title, start: event.start, end: event.renderEnd };
   };
-  return links.flatMap((link) => {
-    if (cyclic.has(link) || (link.from !== change.id && link.to !== change.id)) return [];
+  return (touching.get(change.id) ?? []).flatMap((link) => {
+    if (cyclic.has(link)) return [];
     const from = read(link.from);
     const to = read(link.to);
     if (!from || !to) return [];
@@ -56,7 +104,7 @@ export function getBrokenLinks(host: CalendarRuleGuardHost, change: CalendarAtte
 /** Reports circles and links to events that are not there, once for each change of the data. */
 export function emitLinkProblems(host: CalendarRuleGuardHost, previous: string): string {
   const links = host.options().dependencies ?? [];
-  const cyclic = [...getCyclic(links)];
+  const cyclic = [...getLinkIndex(links).cyclic];
   const missing = host.getEvents(null).length ? links.filter((link) => !host.getEvent(link.from) || !host.getEvent(link.to)) : [];
   const key = JSON.stringify([cyclic, missing]);
   if (key === previous) return key;
@@ -113,12 +161,14 @@ export function renderDependencies(host: CalendarRuleGuardHost): void {
   const links = host.options().dependencies;
   if (!root || !links?.length) return;
   const drawn = new Map<string, HTMLElement>();
+  const { touching } = getLinkIndex(links);
   for (const element of root.querySelectorAll<HTMLElement>('[data-event-id]')) {
     const id = element.dataset['eventId']!;
     if (!drawn.has(id)) drawn.set(id, element);
     const list = (ids: string[]): string => ids.map((other) => host.getEvent(other)?.title).filter(Boolean).join(', ');
-    const before = list(links.filter((l) => l.to === id).map((l) => l.from));
-    const after = list(links.filter((l) => l.from === id).map((l) => l.to));
+    const own = touching.get(id) ?? [];
+    const before = list(own.filter((l) => l.to === id).map((l) => l.from));
+    const after = list(own.filter((l) => l.from === id).map((l) => l.to));
     const text = [before && `Predecessors: ${before}`, after && `Successors: ${after}`].filter(Boolean).join('. ');
     if (text) setDescription(element, text);
   }

@@ -6,7 +6,7 @@ export default dependencyExample({
   description: 'Linked events keep their order: finish-to-start, start-to-start, finish-to-finish or start-to-finish, with a lag or a lead.',
   expectedBehavior: 'Moving Drywall too close to Electrical is refused with a message and the broken link is highlighted.',
   api: [
-    { kind: 'Option', name: 'dependencies', type: '{ from, to, type?, lag? }[] | null', description: 'The links; lag is in minutes and may be negative.' },
+    { kind: 'Option', name: 'dependencies', type: '{ from, to, type?, lag? }[] | null', description: 'The links; lag is in minutes and may be negative. Set a new array to change them.' },
     { kind: 'Option', name: 'showDependencies', type: 'boolean', description: 'Draws the links as arrows.' },
     { kind: 'Event', name: 'dependencyViolation', type: '{ reason, dependencies, change }', description: 'A refused change, or a circle or missing event in the data.' },
   ],

@@ -63,6 +63,7 @@ export interface CalendarConstraint {
   message?: string;
 }
 
+/** Give `dependencies` a new array to change it: the circles are worked out once per array. */
 export interface CalendarDependency {
   /** Id of the predecessor and of the successor. */
   from: string;

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getBrokenLinks, getLinkIndex } from './dependency-rules.js';
 import { WarCalendar, type WarCalendarOptions } from './war-calendar.js';
 
 let host: HTMLElement;
@@ -157,6 +158,9 @@ describe('live feedback', () => {
     answer(false);
     await wait();
     expect(targets.at(-1)!.validity).toBe('invalid');
+    // Destroyed in the middle of the drag, the pointer must come back.
+    calendar.destroy();
+    expect(document.body.style.cursor).toBe('');
   });
 
   it('shades the slots where a new event cannot be created', async () => {
@@ -193,5 +197,56 @@ describe('before the rules have arrived', () => {
     await waitForRules();
     expect(calendar.getEvents()).toHaveLength(2);
     expect(save(15)).toBe(true);
+  });
+});
+
+describe('many links', () => {
+  const chain = (length: number) => Array.from({ length }, (_, i) => ({ from: `e${i}`, to: `e${i + 1}` }));
+  const circle = (...ids: string[]) => ids.map((from, i) => ({ from, to: ids[(i + 1) % ids.length]! }));
+
+  it.each([[['a']], [['a', 'b']], [['a', 'b', 'c']]])('finds the circle of %j', (ids) => {
+    const links = circle(...ids);
+    expect([...getLinkIndex(links).cyclic]).toEqual(links);
+  });
+
+  it('leaves the tails of a circle enforced', () => {
+    const tails = [{ from: 'c', to: 'd' }, { from: 'z', to: 'a' }];
+    const links = [...circle('a', 'b', 'c'), ...tails];
+    const { cyclic } = getLinkIndex(links);
+    expect(cyclic.size).toBe(3);
+    expect(tails.some((tail) => cyclic.has(tail))).toBe(false);
+  });
+
+  it('asks only for the events beside the changed one in a chain of 2,000, and indexes it once', () => {
+    const links = chain(2000);
+    const getEvent = vi.fn((id: string) => ({ id, title: id, start: at(9), renderEnd: at(10) }));
+    const fake = { options: () => ({ dependencies: links }), getEvent } as unknown as Parameters<typeof getBrokenLinks>[0];
+    const change = { kind: 'move' as const, id: 'e1000', start: at(7), end: at(8), allDay: false, resourceIds: [] };
+    expect(getBrokenLinks(fake, change).map((broken) => broken.link.to)).toEqual(['e1000']);
+    expect(getEvent).toHaveBeenCalledTimes(4);
+    expect(getLinkIndex(links)).toBe(getLinkIndex(links));
+    expect(getLinkIndex(links).cyclic.size).toBe(0);
+  });
+});
+
+describe('a gesture the browser takes over', () => {
+  it('clears the feedback, commits nothing and lets the next drag work', async () => {
+    const seen = await make({ dependencies: [{ from: 'a', to: 'b' }], dragFeedback: { shadeInvalid: true, cursor: true } });
+    const { slotHeight, slotMinutes } = (calendar as unknown as { geometry: { slotHeight: number; slotMinutes: number } }).geometry;
+    const gesture = async (by: number, end: string): Promise<void> => {
+      const grabbed = element('b');
+      pointer(grabbed, 'pointerdown', 10, 500);
+      pointer(grabbed, 'pointermove', 10, 500 + by * (slotHeight / slotMinutes));
+      await wait();
+      pointer(document, end, 10, 500);
+    };
+    await gesture(-90, 'pointercancel');
+    expect([shaded(), host.querySelector('.war-calendar__drag-reason'), host.querySelector('.war-calendar__ghost'), host.querySelector('[data-dragging]'), document.body.style.cursor]).toEqual([[], null, null, null, '']);
+    pointer(document, 'pointerup', 10, 500);
+    await wait();
+    expect(calendar.getEventById('b')!.start.getTime()).toBe(at(11).getTime());
+    expect(seen.messages).toEqual([]);
+    await gesture(60, 'pointerup');
+    expect(calendar.getEventById('b')!.start.getTime()).toBe(at(12).getTime());
   });
 });

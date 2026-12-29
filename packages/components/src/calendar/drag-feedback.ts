@@ -39,7 +39,8 @@ export class CalendarDragFeedback {
   private shading = 0;
   private isDropping = false;
   private isAllowAsync = false;
-  private cursorBefore: string | undefined;
+  /** Puts the pointer back, also when the calendar is destroyed during a drag. */
+  private restoreCursor: (() => void) | undefined;
   private release: (() => void) | undefined;
   private readonly listened = new WeakSet<HTMLElement>();
 
@@ -132,10 +133,9 @@ export class CalendarDragFeedback {
     cancelAnimationFrame(this.frame);
     this.frame = 0;
     this.handleShadeReset();
-    const root = this.host.root();
-    root?.querySelector('.war-calendar__drag-reason')?.remove();
-    if (root && this.cursorBefore !== undefined) root.ownerDocument.body.style.cursor = this.cursorBefore;
-    this.cursorBefore = undefined;
+    this.host.root()?.querySelector('.war-calendar__drag-reason')?.remove();
+    this.restoreCursor?.();
+    this.restoreCursor = undefined;
   }
 
   /** The answer the drop would give. `isAsking` also calls `eventAllow`. */
@@ -237,7 +237,8 @@ export class CalendarDragFeedback {
     }
     if (!this.host.options().dragFeedback?.cursor) return;
     const body = root.ownerDocument.body;
-    this.cursorBefore ??= body.style.cursor;
+    const before = body.style.cursor;
+    this.restoreCursor ??= () => void (body.style.cursor = before);
     body.style.cursor = { valid: 'grabbing', invalid: 'not-allowed', checking: 'progress' }[validity];
     let note = root.querySelector<HTMLElement>('.war-calendar__drag-reason');
     if (!reasons.length) return note?.remove();
