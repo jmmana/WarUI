@@ -155,6 +155,19 @@ test('the availability notes match the real viewer', async () => {
   );
   expect(root.querySelector('[role="toolbar"], [role="search"]')).toBeNull();
   expect(root.querySelector('[role="tree"], [role="listbox"]')).toBeNull();
-  // The known issue of F08; change the note when this starts to fail.
-  expect(getExposedText(root.querySelector('.page-text'))).toContain('hidden');
+  // F08: the text of a text page is not hidden from assistive technology.
+  expect(getExposedText(root.querySelector('.page-text'))).toContain(
+    'Second line of the page.',
+  );
+});
+
+test('the page says when rows are checked again and how to submit a result', async () => {
+  const { target } = await mount();
+  const headings = [...target.querySelectorAll('h4')].map((h) => h.textContent);
+  expect(headings).toEqual([
+    'When rows are checked again',
+    'How to submit a result',
+  ]);
+  expect(target.textContent).toContain('next minor release of the viewer');
+  expect(target.textContent).toContain('open a pull request');
 });

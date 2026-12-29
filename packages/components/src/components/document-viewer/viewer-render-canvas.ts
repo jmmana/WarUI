@@ -7,6 +7,7 @@ import type { WarDocumentViewerPaintContext, WarDocumentViewerRegion } from './v
 import type { WarDocumentViewerRenderer } from './viewer-render.js';
 import { ABORT, getRendererInternals, type PageFrame, type RenderSettings } from './viewer-render-internals.js';
 import { ensurePageLayer, resolvePageBackground } from './viewer-render-frames.js';
+import { syncPageExposure } from './viewer-render-exposure.js';
 import { handleOffload, yieldToMainThread } from './viewer-render-offload.js';
 import { createPageTiles, loadTilePaint } from './viewer-render-tiles.js';
 
@@ -139,6 +140,7 @@ async function renderDomPage(host: WarDocumentViewerRenderer, doc: Document, fra
     ? 'on'
     : 'off';
   ensurePageLayer(host, frame, 'canvas').replaceChildren(...buffer.childNodes);
+  syncPageExposure(frame);
   host.layerBuilds['canvas'] = (host.layerBuilds['canvas'] ?? 0) + 1;
 
 }
