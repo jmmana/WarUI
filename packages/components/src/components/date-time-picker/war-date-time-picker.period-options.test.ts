@@ -164,13 +164,13 @@ const getNames = (el: Picker) =>
 describe('accessible names of the period cells', () => {
   it('spells the range of a decade after its label, whatever the format', async () => {
     const el = await create({ startView: 'decade' });
-    expect(getNames(el)[3]).toBe('2020s, 2020 to 2029');
+    expect(getNames(el)[1]).toBe('2000s, 2000 to 2009');
     el.decadeLabelFormat = 'range';
     await el.updateComplete;
-    expect(getNames(el)[3]).toBe('2020-2029, 2020 to 2029');
+    expect(getNames(el)[1]).toBe('2000-2009, 2000 to 2009');
     el.decadeLabelFormatter = (year) => `the ${year}s`;
     await el.updateComplete;
-    expect(getNames(el)[3]).toBe('the 2020s, 2020 to 2029');
+    expect(getNames(el)[1]).toBe('the 2000s, 2000 to 2009');
   });
 
   it('names the months and year of a quarter', async () => {
