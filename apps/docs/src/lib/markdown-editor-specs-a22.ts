@@ -159,6 +159,28 @@ export const markdownSpecsA22: Record<string, MarkdownSpec> = {
       actions: { 'Read the toolbar height': () => undefined },
     },
   ],
+  'MARK-A22-F08': [
+    'Styles Stay Inside',
+    'The editor keeps its styles in its shadow root, so resets of the page do not reach its lists, headings and tables.',
+    {
+      attributes: [['mode', 'preview']],
+      controls: [
+        {
+          name: 'resets',
+          label: 'host resets',
+          type: 'checkbox',
+          default: true,
+        },
+      ],
+      apply: (element, values) => {
+        if (!values['resets']) return;
+        const style = element.ownerDocument.createElement('style');
+        style.textContent =
+          'ul, ol { list-style: none } h1, h2, h3 { font-size: 1em } pre { all: unset } table { border-collapse: separate }';
+        element.ownerDocument.head.append(style);
+      },
+    },
+  ],
   'MARK-A22-F11': [
     'Callouts and Own Renderers',
     '`enable-github-alerts` shows `> [!NOTE]`, TIP, IMPORTANT, WARNING and CAUTION as callouts. `previewRenderers` replaces the HTML of a node type; it is sanitized, and a renderer that throws keeps the default.',

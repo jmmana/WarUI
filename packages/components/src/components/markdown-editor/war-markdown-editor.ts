@@ -99,6 +99,7 @@ export {
 export class WarMarkdownEditor extends MarkdownEditorNavigateBase {
   static formAssociated = true;
   static override properties = {
+    ...MarkdownEditorNavigateBase.properties,
     theme: { reflect: true },
     variant: { reflect: true },
     density: { reflect: true },
@@ -129,8 +130,9 @@ export class WarMarkdownEditor extends MarkdownEditorNavigateBase {
   /** The style sheet of `.preview` around getHtml(); empty until the theming code arrives (await updateComplete). */
   getPreviewCSS(): string {
     return (
-      featureModule<typeof ThemingFeature>(this, 'theming')?.getPreviewCSS(this) ??
-      ''
+      featureModule<typeof ThemingFeature>(this, 'theming')?.getPreviewCSS(
+        this,
+      ) ?? ''
     );
   }
 

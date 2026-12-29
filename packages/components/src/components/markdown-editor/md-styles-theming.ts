@@ -93,7 +93,7 @@ const KEYS = [
   'border',
 ] as const;
 
-const palette = (theme: keyof typeof themes, prefix: string): string =>
+const getPaletteVars = (theme: keyof typeof themes, prefix: string): string =>
   KEYS.map(
     (key) =>
       `--${prefix}-${key}: ${(themes[theme] as Record<string, string>)[key]};`,
@@ -108,8 +108,8 @@ export const mdPaletteRules = unsafeCSS(
     .map((theme) => {
       const scheme = theme === 'light' ? 'light' : 'dark';
       return `
-  .base[data-theme='${theme}'] { ${palette(theme, '_theme')} color-scheme: ${scheme}; }
-  :host([theme='${theme}']) .base { ${palette(theme, 'war-color')}
+  .base[data-theme='${theme}'] { ${getPaletteVars(theme, '_theme')} color-scheme: ${scheme}; }
+  :host([theme='${theme}']) .base { ${getPaletteVars(theme, 'war-color')}
     --war-color-surface-raised: initial; --war-color-on-surface-muted: initial; }`;
     })
     .join('') +

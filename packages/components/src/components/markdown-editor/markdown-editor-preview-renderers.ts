@@ -41,7 +41,7 @@ export type WarMarkdownEditorPreviewRenderers = Partial<
 /** Where the block is in the source, so that a custom block still maps to it. */
 const POSITIONS = / data-(?:line|end|sourcepos)="[^"]*"/g;
 
-function run(
+function getCustomHtml(
   renderer: WarMarkdownEditorPreviewRenderer | undefined,
   node: WarMarkdownEditorPreviewNode,
 ): string | undefined {
@@ -86,13 +86,13 @@ export function getRendererOptions(
         (b.t === 'admonition' && b.syntax === 'quote'
           ? renderers.blockquote
           : undefined);
-      const out = run(renderer, node);
+      const out = getCustomHtml(renderer, node);
       if (out === undefined) return undefined;
       const at = html.slice(0, html.indexOf('>')).match(POSITIONS);
       return at ? out.replace(/^\s*<[a-z][\w-]*/i, `$&${at.join('')}`) : out;
     },
     linkRenderer: (link, html) =>
-      run(renderers.link, {
+      getCustomHtml(renderers.link, {
         type: 'link',
         html,
         href: link.href,

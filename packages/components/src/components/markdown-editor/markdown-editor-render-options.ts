@@ -34,7 +34,7 @@ export function getRenderOptions(
     containers: getMarkdownEditorInternals(editor).containers,
     report,
     ...featureModule<typeof ThemingFeature>(
-      editor as unknown as HTMLElement,
+      editor,
       'theming',
     )?.getRendererOptions(editor as unknown as WarMarkdownEditor),
     protocols: [...new Set([...mdDefaultProtocols, ...schemes])],
