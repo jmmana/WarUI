@@ -464,8 +464,15 @@ function parseBlocks(
 ): MdBlock[] {
   const out: MdBlock[] = [];
   let i = 0;
+  let seen = -1;
   const n = lines.length;
   while (i < n) {
+    // No block may leave the cursor where it was: that would never end.
+    if (i <= seen) {
+      i = seen + 1;
+      continue;
+    }
+    seen = i;
     const line = lines[i]!;
     if (isBlank(line)) {
       i++;
@@ -986,7 +993,8 @@ function parseList(
       body.pop();
       trailing++;
     }
-    j -= trailing;
+    // An empty marker line is popped with the blanks: the item still takes it.
+    j = Math.max(j - trailing, i + 1);
     let task: boolean | null = null;
     if (doc.dialect.taskLists) {
       const t = /^\[([ xX])\](?:\s+|$)/.exec(body[0]!);
