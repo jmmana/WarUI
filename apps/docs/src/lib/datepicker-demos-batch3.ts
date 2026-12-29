@@ -28,8 +28,32 @@ export const batch3Demos: Record<string, Feature> = {
   'DATE-A14-F08': {
     title: 'Mirrored range highlighting',
     behaviour:
-      'The range band flows from the right in rtl: the start cap is on the right edge.',
-    props: { ...rangeBase, locale: 'ar', directionSource: 'locale' },
+      'In rtl the start cap is round on the right, the band runs leftward and wraps to the right of the next row.',
+    props: { ...rangeBase, locale: 'he-IL', defaultRangeValue: { start: '2024-03-06', end: '2024-03-19' } },
+    controls: [
+      { name: 'dir', label: 'dir', type: 'select', default: 'rtl', options: [{ value: 'rtl', label: 'rtl' }, { value: 'ltr', label: 'ltr' }] },
+      { name: 'selection', label: 'Selection', type: 'select', default: 'range', options: [{ value: 'range', label: 'range' }, { value: 'single', label: 'single' }] },
+    ],
+    setup: (h) => {
+      h.button('One-day range', () => {
+        h.el.rangeValue = { start: '2024-03-13', end: '2024-03-13' };
+      });
+    },
+  },
+  'DATE-A14-F09': {
+    title: 'Range hover preview in RTL',
+    behaviour:
+      'With a start picked, hovering or focusing another day previews the band; leaving the days or Escape removes it.',
+    props: { ...rangeBase, defaultRangeValue: { start: '2024-03-13', end: '' } },
+    controls: [
+      { name: 'dir', label: 'dir', type: 'select', default: 'rtl', options: [{ value: 'rtl', label: 'rtl' }, { value: 'ltr', label: 'ltr' }] },
+      { name: 'showKeyboardPreview', label: 'Preview on focus', type: 'checkbox', default: true },
+    ],
+    setup: (h) => {
+      h.el.addEventListener('war-range-preview', (e) => {
+        h.log(`preview ${JSON.stringify((e as CustomEvent).detail)}`);
+      });
+    },
   },
   'DATE-A14-F15': {
     title: 'Mirrored month and year selection views',

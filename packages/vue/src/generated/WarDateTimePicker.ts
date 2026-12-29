@@ -2576,6 +2576,9 @@ export const WarDateTimePicker = defineComponent({
     'before-commit': (
       event: CustomEvent<{ value: { start: string; end: string } }>,
     ) => event instanceof CustomEvent,
+    'range-preview': (
+      event: CustomEvent<{ start: string; end: string } | null>,
+    ) => event instanceof CustomEvent,
     'hydrate-reconcile': (
       event: CustomEvent<{
         serverToday: string;
@@ -3341,6 +3344,11 @@ export const WarDateTimePicker = defineComponent({
             event: CustomEvent<{ value: { start: string; end: string } }>,
           ) => {
             emit('before-commit', event);
+          },
+          'on:war-range-preview': (
+            event: CustomEvent<{ start: string; end: string } | null>,
+          ) => {
+            emit('range-preview', event);
           },
           'on:war-hydrate-reconcile': (
             event: CustomEvent<{

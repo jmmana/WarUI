@@ -886,6 +886,7 @@ type NativeElement = HTMLElement & {
       (war-value-change)="handleonValueChange($event)"
       (war-invalid)="handleonInvalid($event)"
       (war-before-commit)="handleonBeforeCommit($event)"
+      (war-range-preview)="handleonRangePreview($event)"
       (war-hydrate-reconcile)="handleonHydrateReconcile($event)"
       (war-range-violation)="handleonRangeViolation($event)"
       (war-dates-change)="handleonDatesChange($event)"
@@ -1879,6 +1880,8 @@ export class WarDateTimePicker implements ControlValueAccessor {
     output<CustomEvent<{ text: string; reason: string }>>();
   readonly beforeCommit =
     output<CustomEvent<{ value: { start: string; end: string } }>>();
+  readonly rangePreview =
+    output<CustomEvent<{ start: string; end: string } | null>>();
   readonly hydrateReconcile = output<
     CustomEvent<{
       serverToday: string;
@@ -2677,6 +2680,15 @@ export class WarDateTimePicker implements ControlValueAccessor {
     }>;
 
     this.beforeCommit.emit(customEvent);
+  }
+
+  protected handleonRangePreview(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      start: string;
+      end: string;
+    } | null>;
+
+    this.rangePreview.emit(customEvent);
   }
 
   protected handleonHydrateReconcile(event: Event): void {

@@ -132,6 +132,7 @@ export type { WarDateTimePickerOffsetLabelFormat, WarDateTimePickerZoneMessageKe
  * @fires {CustomEvent<{value: unknown, previousValue: unknown, source: string}>} war-value-change - A committed value that differs from the last one.
  * @fires {CustomEvent<{text: string, reason: string}>} war-invalid - The text cannot become a value.
  * @fires {CustomEvent<{value: {start: string, end: string}}>} war-before-commit - Cancelable; fires before a complete range is committed.
+ * @fires {CustomEvent<{start: string, end: string} | null>} war-range-preview - The tentative range of a half-picked range changed; null when it ends.
  * @fires {CustomEvent<{serverToday: string, clientToday: string, reconciled: boolean}>} war-hydrate-reconcile - After hydration of server markup that carried data-ssr-today.
  * @fires {CustomEvent<{attempted: unknown, bound: string, limit: unknown, policy: string}>} war-range-violation - A value broke min or max.
  * @fires {CustomEvent<{value: string[], added: string[], removed: string[], source: string}>} war-dates-change - The multiple selection changed.
@@ -191,18 +192,13 @@ export class WarDateTimePicker extends DateTimePickerAliasPropertiesBase {
       },
       load: () => import('./features/announcer.js'),
     },
-    modal: {
-      props: { modalPopup: undefined },
-      load: () => import('./features/modal-popup.js'),
-    },
+    modal: { props: { modalPopup: undefined }, load: () => import('./features/modal-popup.js') },
     panel: {
       props: { open: false, display: 'popup', mountStrategy: undefined },
       load: () => import('./features/panel.js'),
     },
-    timePanel: {
-      props: {},
-      load: () => import('./features/time-panel.js'),
-    },
+    timePanel: { props: {}, load: () => import('./features/time-panel.js') },
+    rangeBand: { props: {}, load: () => import('./features/range-band.js') },
     zones: {
       props: {
         displayTimeZone: undefined,

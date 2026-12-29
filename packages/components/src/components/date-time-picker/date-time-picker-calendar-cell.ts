@@ -1,8 +1,10 @@
+import { loadFeature } from '../../base/features.js';
 import { startOfDay } from '@warlockcode/warui-core/datetime/period';
 import type { ViewName } from '@warlockcode/warui-core/datetime/period';
 import type { WarDateTimePickerCellContext } from './cell-content.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { isoDay } from './day-rules.js';
+import { getRangeCap } from './date-time-picker-range-position.js';
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { EMPTY_RANGE } from './range-selection.js';
@@ -36,6 +38,7 @@ export function handleCell(host: DateTimePickerHost, view: ViewName, wall: numbe
   const status = computeCellStatus(host, view, wall, outside, handleCellSelected(host, view, wall));
   const ann = computeCellAnnotations(host, view, wall);
   const { selected, today, focusable, disabled, full, reason, ranged } = status;
+  if (ranged?.part || ranged?.preview) void loadFeature(host, 'rangeBand');
   const { dayIso, meta, heat, markers, marks } = ann;
   const name = computeCellName(host, view, wall, label, status, meta);
   const custom = view === 'day' ? host.dayStyle?.(new Date(wall)) : undefined;
@@ -56,7 +59,7 @@ export function handleCell(host: DateTimePickerHost, view: ViewName, wall: numbe
     aria-label=${name} aria-disabled=${ifDefined(reason || full || disabled ? 'true' : undefined)}
     ?data-limit=${full} title=${ifDefined(reason?.message)}
     data-day=${ifDefined(dayIso)} data-reason=${ifDefined(reason?.code)}
-    data-range=${ifDefined(ranged?.part)} data-compare=${ifDefined(markers?.compare)}
+    data-range=${ifDefined(ranged?.part)} data-cap=${ifDefined(ranged?.part && getRangeCap(host))} data-compare=${ifDefined(markers?.compare)}
     data-heat=${ifDefined(heat)} data-category=${ifDefined(meta?.category)}
     ?data-holiday=${!!meta?.holiday}
     data-holiday-display=${ifDefined(meta?.holiday ? (host.holidayDisplay ?? 'dot') : undefined)}
@@ -109,7 +112,7 @@ function getWhy(host: DateTimePickerHost, wall: number, reason: string | undefin
 
 /** Previews the range and shows the reason and tip when a cell gains focus. */
 function handleCellFocus(host: DateTimePickerHost, view: ViewName, wall: number, reasonText: string | undefined, dayIso: string | undefined): void {
-  handlePreviewRange(host, view, wall);
+  if (host.showKeyboardPreview !== false) handlePreviewRange(host, view, wall);
   if (view === 'day') handleSayPreview(host, wall);
   handleShowReason(host, reasonText);
   handleShowTip(host, dayIso);

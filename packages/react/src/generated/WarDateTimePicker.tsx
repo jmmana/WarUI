@@ -1484,6 +1484,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'onValueChange'
   | 'onInvalid'
   | 'onBeforeCommit'
+  | 'onRangePreview'
   | 'onHydrateReconcile'
   | 'onRangeViolation'
   | 'onDatesChange'
@@ -2294,6 +2295,9 @@ export interface WarDateTimePickerProps extends Omit<
   onBeforeCommit?: (
     event: CustomEvent<{ value: { start: string; end: string } }>,
   ) => void;
+  onRangePreview?: (
+    event: CustomEvent<{ start: string; end: string } | null>,
+  ) => void;
   onHydrateReconcile?: (
     event: CustomEvent<{
       serverToday: string;
@@ -2995,6 +2999,7 @@ export const WarDateTimePicker = forwardRef<
     onValueChange,
     onInvalid,
     onBeforeCommit,
+    onRangePreview,
     onHydrateReconcile,
     onRangeViolation,
     onDatesChange,
@@ -3684,6 +3689,12 @@ export const WarDateTimePicker = forwardRef<
       );
     };
     node.addEventListener('war-before-commit', handleonBeforeCommit);
+    const handleonRangePreview = (event: Event) => {
+      onRangePreview?.(
+        event as CustomEvent<{ start: string; end: string } | null>,
+      );
+    };
+    node.addEventListener('war-range-preview', handleonRangePreview);
     const handleonHydrateReconcile = (event: Event) => {
       onHydrateReconcile?.(
         event as CustomEvent<{
@@ -3802,6 +3813,7 @@ export const WarDateTimePicker = forwardRef<
       node.removeEventListener('war-value-change', handleonValueChange);
       node.removeEventListener('war-invalid', handleonInvalid);
       node.removeEventListener('war-before-commit', handleonBeforeCommit);
+      node.removeEventListener('war-range-preview', handleonRangePreview);
       node.removeEventListener(
         'war-hydrate-reconcile',
         handleonHydrateReconcile,
