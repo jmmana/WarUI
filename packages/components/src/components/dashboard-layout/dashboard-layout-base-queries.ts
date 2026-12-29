@@ -77,7 +77,8 @@ export abstract class DashboardLayoutBaseQueries extends DashboardLayoutBaseMode
     const host = getDashboardLayoutHost(this);
     const bp = host.bps.find((b) => b.name === name);
     if (!bp) return;
-    host.edits[name] = this.layoutFor(bp).map((item) => stripDerived(item));
+    // A new object, like commit(): an edit session holds the one before.
+    host.edits = { ...host.edits, [name]: this.layoutFor(bp).map(stripDerived) };
     this.requestUpdate();
   }
 

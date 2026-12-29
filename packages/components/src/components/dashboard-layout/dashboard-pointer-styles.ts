@@ -8,6 +8,23 @@ export const styles = css`
     z-index: 3;
     opacity: var(--war-dash-drag-opacity, 0.9);
   }
+  .tile[data-selected]:not(:focus-within) {
+    outline: var(--war-dash-border-width, 1px) solid
+      var(--war-dash-focus-color);
+  }
+  :host([handle-visibility='hover']) .tile:not(:hover):not(:focus-within) .grip,
+  :host([handle-visibility='hover'])
+    .tile:not(:hover):not(:focus-within)
+    .handle {
+    opacity: 0;
+  }
+  :host([handle-visibility='focus']) .tile:not(:focus-within) .grip,
+  :host([handle-visibility='focus']) .tile:not(:focus-within) .handle {
+    opacity: 0;
+  }
+  :host([handle-visibility='never']) .handle {
+    display: none;
+  }
   .grip:hover {
     color: var(--war-dash-handle-color-hover);
   }

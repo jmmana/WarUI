@@ -1,5 +1,6 @@
 import {
   dashboardCanStartDrag,
+  dashboardDefaultCancelSelector,
   dashboardDragThresholdPassed,
   dashboardLockAxis,
   dashboardPointerTypeAllowed,
@@ -25,7 +26,7 @@ import { applyGrabbedKey, handleFocusedGrab } from '../grabbed-keys.js';
 
 export { render } from '../dashboard-guides.js';
 export { styles } from '../dashboard-pointer-styles.js';
-export { createController } from '../dashboard-resize-edges.js';
+export { createController } from '../dashboard-edit-guard.js';
 
 type Mode = 'move' | 'resize';
 
@@ -65,7 +66,19 @@ export function handleGrabbedKey(
   item: DashboardItem,
   step: [number, number] | undefined,
 ): void {
-  applyGrabbedKey(getDragHost(host), event, item, step);
+  applyGrabbedKey(getDragHost(host), event, item, step && getScaledStep(host, event, step));
+}
+
+/** The cells an arrow moves a grabbed panel: the step, times the accelerator with Ctrl. */
+function getScaledStep(
+  host: WarDashboardLayout,
+  event: KeyboardEvent,
+  [x, y]: [number, number],
+): [number, number] {
+  const step =
+    (event.shiftKey ? host.resizeStep : host.moveStep) *
+    (event.ctrlKey || event.metaKey ? host.acceleratorMultiplier : 1);
+  return [x * step, y * step];
 }
 
 /** A press on a header starts a drag only on a `data-drag-handle`, never on a control inside it. */
@@ -78,7 +91,7 @@ function isDragStart(event: PointerEvent): boolean {
   if (inner.some((node) => node.classList?.contains('grip'))) return false;
   for (const node of inner) {
     if (node.hasAttribute?.('data-drag-handle')) return true;
-    if (node.matches?.('button,a,input,select,textarea')) return false;
+    if (node.matches?.(`a, ${dashboardDefaultCancelSelector}`)) return false;
   }
   return false;
 }

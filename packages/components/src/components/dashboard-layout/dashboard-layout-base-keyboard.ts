@@ -53,25 +53,16 @@ export abstract class DashboardLayoutBaseKeyboard extends DashboardLayoutBasePoi
         this as unknown as WarDashboardLayout,
         event,
         item,
-        this.getArrowStep(event, true),
+        this.getArrowStep(event),
       );
     else this.handleFocusKey(event, item);
   }
 
-  /** The direction of an arrow key, scaled by the step and accelerator while a panel is grabbed. */
-  private getArrowStep(
-    event: KeyboardEvent,
-    isGrabbed: boolean,
-  ): [number, number] | undefined {
-    const host = getDashboardLayoutHost(this);
+  /** The direction of an arrow key, mirrored in right-to-left. */
+  private getArrowStep(event: KeyboardEvent): [number, number] | undefined {
     const raw = ARROWS[event.key];
     if (!raw) return undefined;
-    const x = this.direction === 'rtl' ? -raw[0] : raw[0];
-    if (!isGrabbed) return [x, raw[1]];
-    const accel =
-      event.ctrlKey || event.metaKey ? host.acceleratorMultiplier : 1;
-    const step = event.shiftKey ? host.resizeStep : host.moveStep;
-    return [x * step * accel, raw[1] * step * accel];
+    return [this.direction === 'rtl' ? -raw[0] : raw[0], raw[1]];
   }
 
   /**
@@ -80,7 +71,7 @@ export abstract class DashboardLayoutBaseKeyboard extends DashboardLayoutBasePoi
    */
   private handleFocusKey(event: KeyboardEvent, item: DashboardItem): void {
     const host = getDashboardLayoutHost(this);
-    const d = this.getArrowStep(event, false);
+    const d = this.getArrowStep(event);
     if (d) {
       event.preventDefault();
       const next = this.getNeighbour(item, d);

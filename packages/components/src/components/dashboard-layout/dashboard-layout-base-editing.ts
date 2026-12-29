@@ -10,12 +10,36 @@ import { dashboardStyles } from './dashboard-styles.js';
 const LATER_TOKEN_NAMES =
   '--war-dash-drag-opacity --war-dash-radius-placeholder --war-dash-placeholder-opacity --war-dash-placeholder-animation --war-dash-guide-bg';
 
+const FLAGS = ['locked', 'static', 'draggable', 'resizable'] as const;
+
 /** Layout changes, edit mode, theme and hidden panel actions of the dashboard layout. */
 export abstract class DashboardLayoutBaseEditing extends DashboardLayoutBaseQueries {
   /** Replaces the stored layout of the active breakpoint. */
   setLayout(layout: readonly LayoutItem[], reason: ChangeReason = 'api'): void {
     const host = getDashboardLayoutHost(this);
+    this.applyFlags(layout);
     host.commit(layout, reason);
+  }
+
+  /** Takes the lock flags of a layout; unless `isExact`, one it leaves out stays as it is. */
+  private applyFlags(from: readonly LayoutItem[], isExact?: boolean): void {
+    for (const now of getDashboardLayoutHost(this).declared()) {
+      const to = (from as DashboardItem[]).find((p) => p.id === now.id);
+      const changes = FLAGS.filter(
+        (f) => to && (isExact || f in to) && to[f] !== now[f],
+      ).map((f) => [f, to![f]] as const);
+      if (changes[0]) this.updateItem(now.id, Object.fromEntries(changes));
+    }
+  }
+
+  /** Where every breakpoint puts each panel, and whether it is locked. */
+  private getKey(): string {
+    const layouts = getDashboardLayoutHost(this).bps.map((bp) => this.layoutFor(bp));
+    // Unlocked and never locked are the same layout.
+    return JSON.stringify(layouts, ['id', 'x', 'y', 'w', 'h', 'locked']).replace(
+      /,"\w+":false/g,
+      '',
+    );
   }
 
   moveItem(id: string, x: number, y: number): boolean {
@@ -96,22 +120,23 @@ export abstract class DashboardLayoutBaseEditing extends DashboardLayoutBaseQuer
     return true;
   }
 
-  private snapshot: Record<string, DashboardItem[]> | null = null;
+  private snapshot: {
+    edits: Record<string, DashboardItem[]>;
+    panels: DashboardItem[];
+    key: string;
+  } | null = null;
 
   get isDirty(): boolean {
-    const host = getDashboardLayoutHost(this);
-    return (
-      this.snapshot !== null &&
-      JSON.stringify(this.snapshot) !== JSON.stringify(host.edits)
-    );
+    return this.snapshot !== null && this.getKey() !== this.snapshot.key;
   }
 
   beginEdit(): void {
     const host = getDashboardLayoutHost(this);
-    this.snapshot = JSON.parse(JSON.stringify(host.edits)) as Record<
-      string,
-      DashboardItem[]
-    >;
+    this.snapshot = {
+      edits: host.edits,
+      panels: host.declared(),
+      key: this.getKey(),
+    };
     host.editable = true;
   }
 
@@ -124,8 +149,12 @@ export abstract class DashboardLayoutBaseEditing extends DashboardLayoutBaseQuer
 
   revertEdit(): void {
     const host = getDashboardLayoutHost(this);
-    if (this.snapshot) host.edits = this.snapshot;
+    if (this.snapshot) {
+      host.edits = this.snapshot.edits;
+      this.applyFlags(this.snapshot.panels, true);
+    }
     this.snapshot = null;
+    host.view = host.buildView();
     host.editable = false;
     this.requestUpdate();
     this.send('edit-revert', { layout: this.getLayout() });
@@ -174,10 +203,7 @@ export abstract class DashboardLayoutBaseEditing extends DashboardLayoutBaseQuer
         title: base.title ?? id,
       }),
     );
-    host.items = [
-      ...host.items.filter((p) => p.id !== id),
-      { ...base, locked: !base.locked },
-    ];
+    this.updateItem(id, { locked: !base.locked });
   }
 
   /** Switches theme and tells listeners. */

@@ -73,3 +73,20 @@ describe('drag-policy', () => {
     expect(idx.query({ x: 1, y: 1, w: 2, h: 2 })).toEqual(['a']);
   });
 });
+
+describe('dashboard drag cancel zones: editable text', () => {
+  it.each(['', 'plaintext-only', 'true'])(
+    'never drags from contenteditable="%s"',
+    (value) => {
+      const panel = document.createElement('div');
+      panel.innerHTML = `<p contenteditable="${value}"><b>name</b></p>`;
+      expect(dashboardCanStartDrag(panel.querySelector('b')!, panel)).toBe(false);
+    },
+  );
+
+  it('drags from text marked as not editable', () => {
+    const panel = document.createElement('div');
+    panel.innerHTML = '<p contenteditable="false">name</p>';
+    expect(dashboardCanStartDrag(panel.querySelector('p')!, panel)).toBe(true);
+  });
+});

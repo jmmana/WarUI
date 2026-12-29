@@ -93,13 +93,6 @@ export const dashboardStyles = css`
       block-size var(--war-dash-duration-reflow) var(--war-dash-easing);
     container-type: inline-size;
   }
-  .tile[data-selected] {
-    outline: var(--war-dash-border-width, 1px) solid
-      var(--war-dash-focus-color);
-  }
-  .tile[data-locked] .handle {
-    display: none;
-  }
   .tile:hover,
   .tile:focus-within {
     border-color: var(
@@ -180,21 +173,7 @@ export const dashboardStyles = css`
       --war-dash-handle-hit-size: 2.75rem;
     }
   }
-  :host(:not([editable])) .grip,
-  :host(:not([editable])) .handle {
-    display: none;
-  }
-  :host([handle-visibility='hover']) .tile:not(:hover):not(:focus-within) .grip,
-  :host([handle-visibility='hover'])
-    .tile:not(:hover):not(:focus-within)
-    .handle {
-    opacity: 0;
-  }
-  :host([handle-visibility='focus']) .tile:not(:focus-within) .grip,
-  :host([handle-visibility='focus']) .tile:not(:focus-within) .handle {
-    opacity: 0;
-  }
-  :host([handle-visibility='never']) .handle {
+  :host(:not([editable])) .grip {
     display: none;
   }
   .body {
@@ -236,12 +215,6 @@ export const dashboardStyles = css`
       var(--war-dash-locked-border, var(--war-dash-tile-border));
     border-radius: var(--war-dash-radius-tile);
     padding-inline: 0.25rem;
-  }
-  .hidden-menu {
-    margin-block-start: 0.5rem;
-  }
-  .grid[data-stacked] .handle {
-    display: none;
   }
   @media (prefers-contrast: more) {
     .tile {
