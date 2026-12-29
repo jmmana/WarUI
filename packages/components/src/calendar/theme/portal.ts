@@ -8,10 +8,11 @@ export class CalendarPortal {
     if (!container) return this.destroy();
     const popovers = root.querySelectorAll<HTMLElement>('[data-part="popover"]');
     if (popovers.length > 0) {
+      const place = popovers[0]!.getBoundingClientRect();
       this.host?.remove();
       this.host = root.ownerDocument.createElement('div');
       this.host.className = 'war-calendar';
-      this.host.style.cssText = 'position:relative';
+      this.host.style.cssText = `position:fixed;z-index:1000;top:${place.top}px;left:${place.left}px;inline-size:${place.width}px`;
       this.host.dataset.instance = root.dataset.instance ?? '';
       this.host.append(...popovers);
       container.append(this.host);

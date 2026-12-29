@@ -38,6 +38,6 @@ export function handleCalendarTransition(input: CalendarTransitionInput): Animat
       : [{ transform: `translateX(${plan.from * 24}px)`, opacity: 0.4 }, { transform: 'translateX(0)', opacity: 1 }];
   const animation = body.animate(frames, { duration: plan.duration, easing: motion?.easing ?? 'ease-out' });
   animation.addEventListener('finish', done, { once: true });
-  layer?.handleTransition(animation);
+  layer?.handleTransition(animation, viewChanged ? 'view' : 'navigation');
   return animation;
 }

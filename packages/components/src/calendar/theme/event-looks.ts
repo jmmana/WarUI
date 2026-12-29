@@ -46,10 +46,6 @@ export function applyEventLook(el: HTMLElement, event: EventApi, paletteMap: Rea
     }
     if (!event.borderColor && !event.color) el.style.setProperty('border-color', getTokenValue(`palette-${slot}-border`));
   }
-  if (background && !event.textColor) {
-    const text = computeTextColor(background);
-    if (text) el.style.setProperty('color', text);
-  }
   const status = el.dataset.status;
   const label = el.getAttribute('aria-label') ?? '';
   if (status && !label.toLowerCase().includes(status)) el.setAttribute('aria-label', `${label}, ${status}`);

@@ -62,9 +62,10 @@ export class CalendarThemeLayer {
   }
 
   /** With layers and no `theme` given, the light theme applies; `auto` follows the system when asked for. */
-  private getRequestedTheme(o: ThemeLayerOptions): string {
-    const isGiven = this.host.baseInput.theme !== undefined || this.host.pinnedInput.theme !== undefined;
-    return !isGiven && o.styling === 'layers' ? 'light' : o.theme;
+  private getRequestedTheme(root: HTMLElement, o: ThemeLayerOptions): string {
+    if (this.host.baseInput.theme !== undefined || this.host.pinnedInput.theme !== undefined) return o.theme;
+    const scoped = root.parentElement?.closest('[data-war-theme]')?.getAttribute('data-war-theme');
+    return scoped ?? (o.styling === 'layers' ? 'light' : o.theme);
   }
 
   /** Endless animations (the loading bar) stop when motion is off. */
@@ -118,10 +119,10 @@ export class CalendarThemeLayer {
     return computeMotion(this.host.root!, this.host.resolved);
   }
 
-  handleTransition(animation: Animation): void {
-    this.host.emitter.emit('transitionstart', { type: 'view' });
+  handleTransition(animation: Animation, type: 'view' | 'navigation'): void {
+    this.host.emitter.emit('transitionstart', { type });
     const done = (): void => {
-      this.host.emitter.emit('transitionend', { type: 'view' });
+      this.host.emitter.emit('transitionend', { type });
     };
     animation.addEventListener('finish', done, { once: true });
     animation.addEventListener('cancel', done, { once: true });
@@ -159,7 +160,7 @@ export class CalendarThemeLayer {
   }
 
   private applyAttributes(root: HTMLElement, o: ThemeLayerOptions): void {
-    const requested = this.getRequestedTheme(o);
+    const requested = this.getRequestedTheme(root, o);
     const resolved = requested === 'auto' ? (this.query?.matches ? 'dark' : 'light') : requested;
     const density = o.density === 'normal' ? 'standard' : o.density;
     root.setAttribute('data-war-theme', resolved);
@@ -177,7 +178,7 @@ export class CalendarThemeLayer {
   /** One `<style>` for the library rules and one for this calendar, only when the look was asked for. */
   private applyStylesheet(root: HTMLElement, o: ThemeLayerOptions): void {
     const isStyled = !o.unstyled && (this.isLayered || o.paletteMap !== null);
-    root.toggleAttribute('data-war-styles', isStyled);
+    root.toggleAttribute('data-war-styles', isStyled || (!!o.unstyled && this.getStructure(o) !== null));
     if (this.styles.length === 0) {
       const node = root.getRootNode() as ShadowRoot | Document;
       const parent = 'head' in node ? node.head : node;
@@ -187,9 +188,8 @@ export class CalendarThemeLayer {
     }
     const tokens = CALENDAR_THEMES.get(o.theme) ?? {};
     const extra = Object.keys(tokens).length > 0 ? getCalendarThemeCss(o.theme, tokens) : '';
-    const css = o.unstyled
-      ? (this.getStructure(o) ?? '')
-      : isStyled ? (getCalendarStylesheet() + extra).replaceAll('.war-calendar', '.war-calendar[data-war-styles]') : '';
+    const source = o.unstyled ? (this.getStructure(o) ?? '') : isStyled ? getCalendarStylesheet() + extra : '';
+    const css = source.replaceAll('.war-calendar', '.war-calendar[data-war-styles]');
     const style = this.styles[0]!;
     if (style.textContent !== css) style.textContent = css;
   }

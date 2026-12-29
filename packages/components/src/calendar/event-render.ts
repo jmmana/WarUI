@@ -201,11 +201,9 @@ export function renderEvent(
     'background': colors.background,
     'color': colors.text,
     'border': `1px solid ${colors.border}`,
-    'border-radius': context.continuesBefore
-      ? '0 var(--war-radius-sm, 0.25rem) var(--war-radius-sm, 0.25rem) 0'
-      : context.continuesAfter
-        ? 'var(--war-radius-sm, 0.25rem) 0 0 var(--war-radius-sm, 0.25rem)'
-        : 'var(--war-radius-sm, 0.25rem)',
+    'border-radius': 'var(--war-radius-sm, 0.25rem)',
+    ...(context.continuesBefore && { 'border-start-start-radius': '0', 'border-end-start-radius': '0' }),
+    ...(context.continuesAfter && !context.continuesBefore && { 'border-start-end-radius': '0', 'border-end-end-radius': '0' }),
   });
   if (status === 'tentative') el.style.setProperty('border-style', 'dashed');
   const extraNames = options.eventClassNames?.(event, context);

@@ -84,7 +84,7 @@ describe('CALENDAR-A19 theming', () => {
     expect(event(host, 'a').dataset.warSlot).toBe('3');
     expect(event(host, 'a').style.cssText).toContain('--war-cal-palette-3-bg');
     expect(event(host, 'a').getAttribute('aria-label')).toMatch(/surgery, cancelled$/);
-    expect(event(host, 'b').style.color).toMatch(/#000000|rgb\(0, 0, 0\)/);
+    expect(event(host, 'b').dataset.warSlot).toBeUndefined();
   });
 
   it('F10 F11 F12 marks parts and states, adds classes and fills slots', async () => {
