@@ -5,7 +5,7 @@
  */
 import { getScopeItems, type Host } from './exportdata-csv.js';
 import { dataViewFeatures } from './features.js';
-import type { WarDataViewSteps } from './exportsteps.js';
+import { createMappedSteps, type WarDataViewSteps } from './exportsteps.js';
 import type { WarDataViewItem } from './types.js';
 
 type Entry = [number, WarDataViewItem];
@@ -37,17 +37,23 @@ function* createMergedSteps(
   return merged;
 }
 
-/** A stable merge sort of the rows by the sort the list has now. */
-function* createSortedSteps(
-  host: Host,
-  items: WarDataViewItem[],
-): WarDataViewSteps<WarDataViewItem[]> {
+/** The rows of a scope as they are; a long selection is looked up a few keys at a time. */
+function* createUnsortedSteps(host: Host, scope: string): WarDataViewSteps<WarDataViewItem[]> {
+  if (scope !== 'selection') return getScopeItems(host, scope, true);
+  const found = yield* createMappedSteps(host.selectedKeys, (key) => host.getItemByKey(key));
+  return found.filter((item): item is WarDataViewItem => item !== undefined);
+}
+
+/** A stable merge sort of the rows of a scope by the sort the list has now. */
+function* createSortedSteps(host: Host, scope: string): WarDataViewSteps<WarDataViewItem[]> {
   // The sort as it is now, whatever is done to the list while the rows are gathered.
   const frozen = Object.create(host, {
     sortDescriptors: { value: [...host.sortDescriptors] },
   }) as never;
   const sort: Sort = (entries) =>
     (dataViewFeatures.sortEntries?.(frozen, entries) ?? entries) as Entry[];
+  const items = yield* createUnsortedSteps(host, scope);
+  yield;
   let runs: Entry[][] = [];
   for (let start = 0; start < items.length; start += RUN_ROWS) {
     const run = items
@@ -77,7 +83,12 @@ export function* createScopeSteps(
 ): WarDataViewSteps<WarDataViewItem[]> {
   const isSorted =
     scope === 'selection' || (scope === 'all' && Array.isArray(host.data));
-  if (isAsGiven || !isSorted || !host.sortDescriptors?.length)
-    return getScopeItems(host, scope, isAsGiven);
-  return yield* createSortedSteps(host, getScopeItems(host, scope, true));
+  if (!isSorted) {
+    const items = getScopeItems(host, scope, isAsGiven);
+    // Reading the view filters every row at once: the first slice gets its own turn.
+    yield;
+    return items;
+  }
+  if (isAsGiven || !host.sortDescriptors?.length) return yield* createUnsortedSteps(host, scope);
+  return yield* createSortedSteps(host, scope);
 }

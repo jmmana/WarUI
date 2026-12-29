@@ -10,12 +10,15 @@ function computeValue(
   host: Host,
   options: WarDataViewExportOptions,
   item: Record<string, unknown>,
-  context: WarDataViewExportContext,
+  column: WarDataViewRowColumn,
 ): unknown {
-  const { column, values } = context;
+  const values = options.values ?? 'formatted';
   const mapped = options.columnMap?.[column.field]?.value;
-  if (mapped) return mapped(item, context);
-  if (column.exportValue) return column.exportValue(item, context);
+  // Made only for a callback: one for each cell is garbage enough to hold the page.
+  if (mapped || column.exportValue) {
+    const context: WarDataViewExportContext = { column, format: options.format ?? 'csv', values };
+    return mapped ? mapped(item, context) : column.exportValue!(item, context);
+  }
   if (values === 'formatted' && column.format) {
     const text = dataViewFeatures.formatValue?.(host as never, item, column);
     if (typeof text === 'string') return text;
@@ -31,13 +34,8 @@ export function getExportCell(
   column: WarDataViewRowColumn,
   failures: WarDataViewExportFailures,
 ): unknown {
-  const context: WarDataViewExportContext = {
-    column,
-    format: options.format ?? 'csv',
-    values: options.values ?? 'formatted',
-  };
   try {
-    const value = computeValue(host, options, item, context);
+    const value = computeValue(host, options, item, column);
     if (typeof (value as PromiseLike<unknown> | undefined)?.then !== 'function') return value;
     throw new Error('an asynchronous value is not supported');
   } catch (error) {
