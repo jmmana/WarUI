@@ -19,6 +19,7 @@ export interface FilterFeature extends WarFeatureController {
 }
 
 export interface ChecksFeature extends WarFeatureController {
+  isMultiple(): boolean;
   getRowCheck(row: TreeViewRow): RowCheck;
   /** Named groups of radios; undefined outside radio mode. */
   renderGroups(

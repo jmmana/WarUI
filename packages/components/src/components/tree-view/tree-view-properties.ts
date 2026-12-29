@@ -99,15 +99,19 @@ export class TreeViewProperties extends WarElement {
   declare expandOnClick: boolean;
   declare checkboxes: boolean;
   /**
-   * How a check spreads. Changing it keeps the stored checks as they are,
-   * unless `reconcileOnModeChange` is set. In `radio` mode the arrow keys
-   * move as in any tree (no roving inside a group) and Space chooses.
+   * How a check spreads; the other modes are described by `WarTreeCheckMode`.
+   * In `cascade` a parent follows its enabled children: a disabled, unchecked
+   * one does not hold it back. In `down` checking or unchecking children never
+   * changes their parent. Changing the mode keeps the stored checks as they
+   * are, unless `reconcileOnModeChange` is set. `radio` uses the arrow keys of
+   * any tree, not native radio groups: a tree has one tab stop and its arrows
+   * walk every node, so they cannot also choose; Space does.
    */
   declare checkMode: WarTreeCheckMode;
   /** Controlled checks. */
   declare checkedKeys: readonly string[] | undefined;
   declare defaultCheckedKeys: readonly string[] | undefined;
-  /** Which checked nodes are reported. */
+  /** Which checked nodes are reported; the checks themselves do not change. */
   declare checkStrategy: WarTreeCheckStrategy;
   /** The key that checks the focused node. */
   declare keyboardCheckKey: WarTreeCheckKey;

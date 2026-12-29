@@ -275,7 +275,7 @@ export class WarTreeView extends TreeViewEditing {
         aria-multiselectable=${
           rows.length &&
           (this.selectionMode === 'multiple' ||
-            (this.checkboxes && this.checkMode !== 'radio'))
+            (this.checkboxes && (this.getChecks()?.isMultiple() ?? true)))
             ? 'true'
             : nothing
         }

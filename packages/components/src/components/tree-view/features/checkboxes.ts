@@ -122,6 +122,15 @@ class Checks implements ChecksFeature {
     return model;
   }
 
+  /** Whether several nodes can be checked at once. */
+  isMultiple(): boolean {
+    const model = this.#sync();
+    return (
+      this.host.checkMode !== 'radio' &&
+      model.getNodes().some((node) => model.isCheckable(node))
+    );
+  }
+
   getRowCheck(row: TreeViewRow) {
     return renderRowCheck(this.host, this.#sync(), row);
   }
