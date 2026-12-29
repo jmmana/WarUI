@@ -19,7 +19,6 @@ export type {
 } from './dashboard-layout-types.js';
 export { WarDashboardWidget };
 
-
 import { getDashboardLayoutHost } from './dashboard-layout-host.js';
 import { DashboardLayoutBaseGridProperties } from './dashboard-layout-base-grid-properties.js';
 
@@ -30,6 +29,8 @@ import { DashboardLayoutBaseGridProperties } from './dashboard-layout-base-grid-
  * keyboard. Panels come from `items` or from `war-dashboard-widget` children.
  * Layouts can differ per breakpoint, be derived from one another or stack.
  * `theme` picks the colours used where the page defines no `--war-color-*` token; a page token wins over it.
+ * Slots named per panel: `header-<id>` replaces its title (`data-drag-handle` drags, `data-title` names it),
+ * `actions-<id>` adds header actions and `grip-<id>` fills its grip.
  *
  * @fires war-layout-change - The layout previews, commits or cancels a change.
  * @fires war-drag-start - A panel was picked up.
@@ -45,10 +46,18 @@ import { DashboardLayoutBaseGridProperties } from './dashboard-layout-base-grid-
  * @fires war-transition-start - A breakpoint transition started.
  * @fires war-transition-end - A breakpoint transition ended.
  * @fires war-theme-change - The theme changed through setTheme.
+ * @fires war-density-change - `density` changed after the first draw.
  * @fires war-panel-size-class-change - A panel moved to another size class.
  * @fires war-focus-restored - Focus returned to a panel after a layout change.
  * @fires war-force-breakpoint-change - A forced breakpoint was set or cleared.
+ * @csspart base - The wrapper of the kit, around the grid.
  * @csspart grid
+ * @csspart subtitle
+ * @csspart icon
+ * @csspart lock
+ * @csspart action
+ * @csspart overflow
+ * @csspart guides - Experimental.
  * @csspart tile
  * @csspart header
  * @csspart title
@@ -58,6 +67,8 @@ import { DashboardLayoutBaseGridProperties } from './dashboard-layout-base-grid-
  * @csspart placeholder
  * @csspart hidden-menu
  * @slot - Widgets.
+ * @slot placeholder - Content of the drop preview.
+ * @slot empty - Shown with no panels.
  * @cssprop --war-dash-tile-bg - Panel background.
  * @cssprop --war-dash-tile-border - Panel border colour.
  * @cssprop --war-dash-radius-tile - Panel corner radius.
@@ -73,6 +84,13 @@ import { DashboardLayoutBaseGridProperties } from './dashboard-layout-base-grid-
  * @cssprop --war-dash-title-font - Font of the panel header.
  * @cssprop --war-dash-title-weight - Weight of the panel title.
  * @cssprop --war-dash-radius-header - Header corner radius; follows the panel radius when unset.
+ * @cssprop --war-dash-radius-focus - Panel corner radius while focused; the focus ring adds its offset.
+ * @cssprop --war-dash-border-width - Width of the thin lines.
+ * @cssprop --war-dash-drag-opacity - Opacity of the panel while dragged.
+ * @cssprop --war-dash-header-gap - Space between the items of a header.
+ * @cssprop --war-dash-handle-stroke - Line of the drawn resize corner.
+ * @cssprop --war-dash-meta-size - Size of the subtitle and lock badge.
+ * @cssprop --war-dash-meta-opacity - Opacity of the subtitle.
  * @cssprop --war-dash-radius-handle - Resize handle corner radius.
  * @cssprop --war-dash-radius-placeholder - Drop preview corner radius; follows the panel radius when unset.
  * @cssprop --war-dash-handle-visibility - `hidden` hides the grip and the resize handle.
@@ -82,12 +100,19 @@ import { DashboardLayoutBaseGridProperties } from './dashboard-layout-base-grid-
 export class WarDashboardLayout extends DashboardLayoutBaseGridProperties {
   static readonly suffix = 'dashboard-layout';
 
-
   static override styles = [WarKitElement.styles as never, dashboardStyles];
-
 
   /** Loaded when one of their properties is set; `dashboard-layout/full` loads all. */
   static override features = defineFeatures({
+    theming: {
+      props: { theme: 'auto', highContrastAuto: false, unstyled: false },
+      events: ['war-theme-change'],
+      load: () => import('./features/theming.js'),
+    },
+    styling: {
+      props: { cssLayer: false, styleInjection: 'adopted' },
+      load: () => import('./features/styling.js'),
+    },
     pointer: {
       props: { editable: false },
       load: () => import('./features/pointer.js'),
@@ -98,11 +123,8 @@ export class WarDashboardLayout extends DashboardLayoutBaseGridProperties {
     },
   });
 
-
-
   /** Pointer drag policy: handle, cancel, pointerTypes, threshold, axis, canDrop. */
   dragOptions: DashboardDragOptions = {};
-
 
   // ------------------------------------------------------ lifecycle
 

@@ -23,7 +23,9 @@ import {
 } from '../drag-session.js';
 import { applyGrabbedKey, handleFocusedGrab } from '../grabbed-keys.js';
 
+export { render } from '../dashboard-guides.js';
 export { styles } from '../dashboard-pointer-styles.js';
+export { createController } from '../dashboard-resize-edges.js';
 
 type Mode = 'move' | 'resize';
 
@@ -66,13 +68,28 @@ export function handleGrabbedKey(
   applyGrabbedKey(getDragHost(host), event, item, step);
 }
 
+/** A press on a header starts a drag only on a `data-drag-handle`, never on a control inside it. */
+function isDragStart(event: PointerEvent): boolean {
+  const header = event.currentTarget as Element;
+  if (header.localName !== 'header') return true;
+  const path = event.composedPath() as Element[];
+  const inner = path.slice(0, path.indexOf(header));
+  // The grip starts its own drag, whatever its slot holds.
+  if (inner.some((node) => node.classList?.contains('grip'))) return false;
+  for (const node of inner) {
+    if (node.hasAttribute?.('data-drag-handle')) return true;
+    if (node.matches?.('button,a,input,select,textarea')) return false;
+  }
+  return false;
+}
+
 /** Check that a pointer press may start a move or resize. */
 function canStartPointer(
   self: Internals,
   event: PointerEvent,
   mode: Mode,
 ): boolean {
-  if (event.button !== 0) return false;
+  if (event.button !== 0 || !isDragStart(event)) return false;
   self.modality = 'pointer';
   if (mode !== 'move') return true;
   const opts = self.dragOptions;
@@ -124,6 +141,7 @@ function updateResizePreview(
   drag: NonNullable<Internals['drag']>,
   dx: number,
   dy: number,
+  edge: string | undefined,
 ): void {
   const geometry = self.view.geometry;
   const rect = itemPixelRect(geometry, drag.origin);
@@ -132,14 +150,20 @@ function updateResizePreview(
     rect.left + dx + (isMirrored(geometry) ? 1 : rect.width - 1),
     rect.top + rect.height + dy - 1,
   );
-  const w = cell.x - drag.origin.x + 1;
-  const h = cell.y - drag.origin.y + 1;
+  // An edge handle changes one side only.
+  const w = edge === 's' ? drag.origin.w : cell.x - drag.origin.x + 1;
+  const h = edge === 'e' ? drag.origin.h : cell.y - drag.origin.y + 1;
   if (w !== drag.target.w || h !== drag.target.h)
     updateDrag(getDragHost(self), drag.origin.x, drag.origin.y, w, h);
 }
 
 /** Update the drag preview from a pointer move event. */
-function updatePreview(self: Internals, e: PointerEvent, mode: Mode): void {
+function updatePreview(
+  self: Internals,
+  e: PointerEvent,
+  mode: Mode,
+  edge: string | undefined,
+): void {
   const drag = self.drag;
   if (!drag) return;
   const locked = dashboardLockAxis(
@@ -148,7 +172,7 @@ function updatePreview(self: Internals, e: PointerEvent, mode: Mode): void {
     mode === 'move' ? (self.dragOptions.axis ?? 'none') : 'none',
   );
   if (drag.mode === 'move') updateMovePreview(self, drag, locked.dx, locked.dy);
-  else updateResizePreview(self, drag, locked.dx, locked.dy);
+  else updateResizePreview(self, drag, locked.dx, locked.dy, edge);
 }
 
 /** Check the optional canDrop policy against the dragged panel's target cell. */
@@ -219,7 +243,7 @@ export function handlePointerDown(
       }
       started = true;
     }
-    updatePreview(self, e, mode);
+    updatePreview(self, e, mode, target.dataset['edge']);
   };
   const release = (e: PointerEvent, isCommit: boolean) => {
     detach();

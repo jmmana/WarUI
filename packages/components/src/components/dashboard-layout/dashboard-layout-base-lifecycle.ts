@@ -7,13 +7,19 @@ import {
 import type { LayoutItem } from '@warlockcode/warui-core/dashboard/collision-modes';
 import type { DashboardItem, View } from './dashboard-layout-types.js';
 import { getDashboardLayoutHost } from './dashboard-layout-host.js';
+import { devWarn } from '../../base/dev-warn.js';
+import { applyPartHooks } from './dashboard-layout-hooks.js';
 import { DashboardLayoutBaseKeyboard } from './dashboard-layout-base-keyboard.js';
 
 /** Update lifecycle and host tokens of the dashboard layout. */
 export abstract class DashboardLayoutBaseLifecycle extends DashboardLayoutBaseKeyboard {
   protected override willUpdate(changed: PropertyValues): void {
     const host = getDashboardLayoutHost(this);
-    void changed;
+    if (this.hasUpdated && changed.has('density'))
+      this.send('density-change', {
+        density: this.density,
+        previous: changed.get('density') as unknown,
+      });
     const focused =
       this.renderRoot?.querySelector<HTMLElement>('.tile:focus-within')
         ?.dataset['id'];
@@ -134,7 +140,6 @@ export abstract class DashboardLayoutBaseLifecycle extends DashboardLayoutBaseKe
     const list = drag?.preview ?? view.items;
     this.applyHostTokens(view);
     this.updateTiles(view, list);
-    this.updateGuides(view);
     const holder = this.renderRoot.querySelector<HTMLElement>('.placeholder');
     if (holder && drag)
       host.place(
@@ -148,21 +153,30 @@ export abstract class DashboardLayoutBaseLifecycle extends DashboardLayoutBaseKe
       `${containerHeight(view.geometry, list) || 0}px`,
     );
     this.focusRestoredTile();
+    applyPartHooks(this.renderRoot, getDashboardLayoutHost(this).partClass);
     this.applyTokenGaps(view);
   }
 
   private readonly tileTokens = new WeakMap<HTMLElement, string[]>();
 
-  /** Sets the tokens of a panel and removes the ones it no longer has. */
+  /** Sets the tokens of a panel and removes the ones it no longer has; a value that could load something is refused. */
   private applyTileTokens(
     tile: HTMLElement,
     tokens: Record<string, string> = {},
   ): void {
+    const strict = getDashboardLayoutHost(this).strictTokens;
+    const allowed = Object.entries(tokens).filter(([name, value]) => {
+      const ok =
+        !/url\(|expression\(/i.test(value) &&
+        (!strict || name.startsWith('--war-dash-'));
+      if (!ok) devWarn('dashboard-layout', `${name} ignored`);
+      return ok;
+    });
+    const names = allowed.map(([name]) => name);
     for (const name of this.tileTokens.get(tile) ?? [])
-      if (!Object.hasOwn(tokens, name)) tile.style.removeProperty(name);
-    for (const [name, value] of Object.entries(tokens))
-      tile.style.setProperty(name, value);
-    this.tileTokens.set(tile, Object.keys(tokens));
+      if (!names.includes(name)) tile.style.removeProperty(name);
+    for (const [name, value] of allowed) tile.style.setProperty(name, value);
+    this.tileTokens.set(tile, names);
   }
 
   /** Positions every tile, applies its tokens and reports a size class change. */
@@ -193,25 +207,11 @@ export abstract class DashboardLayoutBaseLifecycle extends DashboardLayoutBaseKe
     }
   }
 
-  /** Sets the offset and width of every column guide from the geometry. */
-  private updateGuides(view: View): void {
-    this.renderRoot
-      .querySelectorAll<HTMLElement>('.guides i')
-      .forEach((guide, i) => {
-        guide.style.setProperty(
-          '--_x',
-          `${view.geometry.columnOffsets[i] ?? 0}px`,
-        );
-        guide.style.setProperty(
-          '--_w',
-          `${view.geometry.columnWidths[i] ?? 0}px`,
-        );
-      });
-  }
-
   /** Moves focus back to the panel that had it before a breakpoint change. */
   private focusRestoredTile(): void {
     const host = getDashboardLayoutHost(this);
+    // A keyboard move that changes the reading order moves the node, which drops its focus.
+    if (host.drag?.keyboard) host.tileFor(host.drag.id)?.focus();
     if (!host.restoreFocus) return;
     const id = host.restoreFocus;
     host.restoreFocus = '';

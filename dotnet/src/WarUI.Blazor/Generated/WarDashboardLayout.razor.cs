@@ -57,6 +57,16 @@ public partial class WarDashboardLayout : IAsyncDisposable
     [Parameter] public string? Modality { get; set; }
     [Parameter] public JsonElement? Tokens { get; set; }
     [Parameter] public string? Opened { get; set; }
+    [Parameter] public bool? StrictTokens { get; set; }
+    [Parameter] public bool? SerializeTokens { get; set; }
+    [Parameter] public bool? CacheTileClass { get; set; }
+    [Parameter] public bool? HighContrastAuto { get; set; }
+    [Parameter] public JsonElement? ResizeHandles { get; set; }
+    [Parameter] public JsonElement? PartClass { get; set; }
+    [Parameter] public JsonElement? CssLayer { get; set; }
+    [Parameter] public string? StyleInjection { get; set; }
+    [Parameter] public string? StyleNonce { get; set; }
+    [Parameter] public string? StyleHref { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
@@ -111,10 +121,13 @@ public partial class WarDashboardLayout : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnTransitionStart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTransitionEnd { get; set; }
     [Parameter] public EventCallback<JsonElement> OnThemeChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnDensityChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPanelSizeClassChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFocusRestored { get; set; }
     [Parameter] public EventCallback<JsonElement> OnForceBreakpointChange { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? PlaceholderContent { get; set; }
+    [Parameter] public RenderFragment? EmptySlotContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -145,6 +158,13 @@ public partial class WarDashboardLayout : IAsyncDisposable
         ["focus-on-add"] = FocusOnAdd,
         ["modality"] = Modality,
         ["opened"] = Opened,
+        ["strict-tokens"] = StrictTokens,
+        ["serialize-tokens"] = SerializeTokens,
+        ["cache-tile-class"] = CacheTileClass,
+        ["high-contrast-auto"] = HighContrastAuto,
+        ["style-injection"] = StyleInjection,
+        ["style-nonce"] = StyleNonce,
+        ["style-href"] = StyleHref,
         ["label"] = Label,
         ["locale"] = Locale,
         ["calendar"] = Calendar,
@@ -199,6 +219,7 @@ public partial class WarDashboardLayout : IAsyncDisposable
                 ["war-transition-start"] = nameof(ReceiveOnTransitionStart),
                 ["war-transition-end"] = nameof(ReceiveOnTransitionEnd),
                 ["war-theme-change"] = nameof(ReceiveOnThemeChange),
+                ["war-density-change"] = nameof(ReceiveOnDensityChange),
                 ["war-panel-size-class-change"] = nameof(ReceiveOnPanelSizeClassChange),
                 ["war-focus-restored"] = nameof(ReceiveOnFocusRestored),
                 ["war-force-breakpoint-change"] = nameof(ReceiveOnForceBreakpointChange),
@@ -248,6 +269,16 @@ public partial class WarDashboardLayout : IAsyncDisposable
             ["modality"] = Modality,
             ["tokens"] = Tokens,
             ["opened"] = Opened,
+            ["strictTokens"] = StrictTokens,
+            ["serializeTokens"] = SerializeTokens,
+            ["cacheTileClass"] = CacheTileClass,
+            ["highContrastAuto"] = HighContrastAuto,
+            ["resizeHandles"] = ResizeHandles,
+            ["partClass"] = PartClass,
+            ["cssLayer"] = CssLayer,
+            ["styleInjection"] = StyleInjection,
+            ["styleNonce"] = StyleNonce,
+            ["styleHref"] = StyleHref,
             ["label"] = Label,
             ["locale"] = Locale,
             ["messages"] = Messages,
@@ -373,6 +404,12 @@ public partial class WarDashboardLayout : IAsyncDisposable
     public async Task ReceiveOnThemeChange(JsonElement detail)
     {
         await OnThemeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDensityChange(JsonElement detail)
+    {
+        await OnDensityChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

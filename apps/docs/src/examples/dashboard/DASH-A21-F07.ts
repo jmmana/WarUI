@@ -8,9 +8,11 @@ export default liveDashboard(
     code: "el.setTheme('dark');",
     async setup({ s, select, watch }) {
       watch('theme-change');
-      select('Theme', ['light', 'dark'], 'light', (v) =>
-        s.setTheme(v as 'light'),
-      );
+      // The second call with the same name changes nothing and fires nothing.
+      select('Theme', ['auto', 'light', 'dark'], 'auto', (v) => {
+        s.setTheme(v as 'light');
+        s.setTheme(v as 'light');
+      });
     },
   },
 );

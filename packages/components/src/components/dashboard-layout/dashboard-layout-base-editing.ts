@@ -4,7 +4,11 @@ import { WarDashboardWidget } from './war-dashboard-widget.js';
 import { getDashboardLayoutHost } from './dashboard-layout-host.js';
 import { DashboardLayoutBaseQueries } from './dashboard-layout-base-queries.js';
 
-import { DASHBOARD_TOKEN_NAMES } from './dashboard-token-names.js';
+import { dashboardStyles } from './dashboard-styles.js';
+
+/** The tokens only the stylesheets of features read. */
+const LATER_TOKEN_NAMES =
+  '--war-dash-drag-opacity --war-dash-radius-placeholder --war-dash-placeholder-opacity --war-dash-placeholder-animation --war-dash-guide-bg';
 
 /** Layout changes, edit mode, theme and hidden panel actions of the dashboard layout. */
 export abstract class DashboardLayoutBaseEditing extends DashboardLayoutBaseQueries {
@@ -14,18 +18,15 @@ export abstract class DashboardLayoutBaseEditing extends DashboardLayoutBaseQuer
     host.commit(layout, reason);
   }
 
-
   moveItem(id: string, x: number, y: number): boolean {
     const host = getDashboardLayoutHost(this);
     return host.apply(id, 'move', x, y, 'api');
   }
 
-
   resizeItem(id: string, w: number, h: number): boolean {
     const host = getDashboardLayoutHost(this);
     return host.apply(id, 'resize', w, h, 'api');
   }
-
 
   addItem(item: DashboardItem): void {
     const host = getDashboardLayoutHost(this);
@@ -40,6 +41,16 @@ export abstract class DashboardLayoutBaseEditing extends DashboardLayoutBaseQuer
     );
   }
 
+  /** Changes the fields of one panel, for example its `tokens`; false when there is no such panel. */
+  updateItem(id: string, changes: Partial<DashboardItem>): boolean {
+    const host = getDashboardLayoutHost(this);
+    const base = host.declared().find((p) => p.id === id);
+    if (!base) return false;
+    host.items = host
+      .declared()
+      .map((p) => (p === base ? { ...base, ...changes, id } : p));
+    return true;
+  }
 
   removeItem(id: string): void {
     const host = getDashboardLayoutHost(this);
@@ -47,7 +58,8 @@ export abstract class DashboardLayoutBaseEditing extends DashboardLayoutBaseQuer
     if (!item) return;
     host.items = host.items.filter((p) => p.id !== id);
     for (const child of Array.from(this.children))
-      if (child instanceof WarDashboardWidget && child.item.id === id) child.remove();
+      if (child instanceof WarDashboardWidget && child.item.id === id)
+        child.remove();
     const sibling = host.order().find((p) => p.id !== id)?.id;
     this.updateComplete.then(
       () => {
@@ -59,24 +71,20 @@ export abstract class DashboardLayoutBaseEditing extends DashboardLayoutBaseQuer
     );
   }
 
-
   setEditable(value: boolean): void {
     const host = getDashboardLayoutHost(this);
     host.editable = value;
   }
-
 
   get lastInputModality(): 'keyboard' | 'pointer' | 'none' {
     const host = getDashboardLayoutHost(this);
     return host.modality;
   }
 
-
   get mode(): 'edit' | 'view' {
     const host = getDashboardLayoutHost(this);
     return host.editable ? 'edit' : 'view';
   }
-
 
   /** Switches mode; a listener can cancel through `war-before-mode-change`. */
   setMode(mode: 'edit' | 'view'): boolean {
@@ -88,9 +96,7 @@ export abstract class DashboardLayoutBaseEditing extends DashboardLayoutBaseQuer
     return true;
   }
 
-
   private snapshot: Record<string, DashboardItem[]> | null = null;
-
 
   get isDirty(): boolean {
     const host = getDashboardLayoutHost(this);
@@ -99,7 +105,6 @@ export abstract class DashboardLayoutBaseEditing extends DashboardLayoutBaseQuer
       JSON.stringify(this.snapshot) !== JSON.stringify(host.edits)
     );
   }
-
 
   beginEdit(): void {
     const host = getDashboardLayoutHost(this);
@@ -110,14 +115,12 @@ export abstract class DashboardLayoutBaseEditing extends DashboardLayoutBaseQuer
     host.editable = true;
   }
 
-
   commitEdit(): void {
     const host = getDashboardLayoutHost(this);
     this.send('edit-commit', { layout: this.getLayout() });
     this.snapshot = null;
     host.editable = false;
   }
-
 
   revertEdit(): void {
     const host = getDashboardLayoutHost(this);
@@ -128,12 +131,10 @@ export abstract class DashboardLayoutBaseEditing extends DashboardLayoutBaseQuer
     this.send('edit-revert', { layout: this.getLayout() });
   }
 
-
   /** Speaks a message to assistive technology. */
   announceMessage(message: string): void {
     this.speak(message, 'minimal');
   }
-
 
   getPanelPositionText(id: string): string {
     const host = getDashboardLayoutHost(this);
@@ -148,7 +149,6 @@ export abstract class DashboardLayoutBaseEditing extends DashboardLayoutBaseQuer
       : '';
   }
 
-
   focusPanel(id: string, options: { announce?: boolean } = {}): boolean {
     const host = getDashboardLayoutHost(this);
     if (!host.view?.items.some((p) => p.id === id)) return false;
@@ -157,14 +157,12 @@ export abstract class DashboardLayoutBaseEditing extends DashboardLayoutBaseQuer
     return true;
   }
 
-
   getFocusedPanelId(): string {
     return (
       this.renderRoot?.querySelector<HTMLElement>('.tile:focus-within')
         ?.dataset['id'] ?? ''
     );
   }
-
 
   toggleLock(id: string): void {
     const host = getDashboardLayoutHost(this);
@@ -182,10 +180,10 @@ export abstract class DashboardLayoutBaseEditing extends DashboardLayoutBaseQuer
     ];
   }
 
-
   /** Switches theme and tells listeners. */
   setTheme(name: 'auto' | 'light' | 'dark' | 'high-contrast'): void {
     const previous = this.theme;
+    if (name === previous) return;
     this.theme = name;
     this.send('theme-change', { theme: name, previous, source: 'api' });
   }
@@ -202,14 +200,17 @@ export abstract class DashboardLayoutBaseEditing extends DashboardLayoutBaseQuer
    */
   getTokens(): Record<string, string> {
     const style = this.ownerDocument.defaultView?.getComputedStyle(this);
+    // The names come from the stylesheet itself, so the list cannot drift.
+    const names = `${dashboardStyles.cssText} ${LATER_TOKEN_NAMES}`.match(
+      /--war-dash-[a-z-]*[a-z]/g,
+    );
     return Object.fromEntries(
-      DASHBOARD_TOKEN_NAMES.split(' ').map((name) => [
-        `--war-dash-${name}`,
-        style?.getPropertyValue(`--war-dash-${name}`).trim() ?? '',
+      [...new Set(names)].map((name) => [
+        name,
+        style?.getPropertyValue(name).trim() ?? '',
       ]),
     );
   }
-
 
   openHiddenPanel(id: string): void {
     const host = getDashboardLayoutHost(this);
@@ -218,7 +219,6 @@ export abstract class DashboardLayoutBaseEditing extends DashboardLayoutBaseQuer
     this.send('hidden-panel-open', { id });
   }
 
-
   closeHiddenPanel(): void {
     const host = getDashboardLayoutHost(this);
     const id = host.opened;
@@ -226,7 +226,6 @@ export abstract class DashboardLayoutBaseEditing extends DashboardLayoutBaseQuer
     host.opened = '';
     this.send('hidden-panel-close', { id });
   }
-
 
   get reducedMotionActive(): boolean {
     if (this.motion === 'reduce') return true;
@@ -237,7 +236,6 @@ export abstract class DashboardLayoutBaseEditing extends DashboardLayoutBaseQuer
       ).matches,
     );
   }
-
 
   override asText(): string[] {
     const host = getDashboardLayoutHost(this);
