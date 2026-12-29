@@ -8,7 +8,7 @@ import { updateForm } from './markdown-editor-form.js';
 import { applyParseSchedule } from './markdown-editor-dialect.js';
 import { applyUpdateChanges } from './markdown-editor-update.js';
 import { applyViewRestore } from './markdown-editor-scroll.js';
-import { defineFeatures } from '../../base/features.js';
+import { defineFeatures, loadClassFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { updateLayout } from './markdown-editor-layout.js';
 import { loadTypingFeature } from './markdown-editor-touch-load.js';
@@ -116,6 +116,7 @@ export class WarMarkdownEditor extends MarkdownEditorNavigateBase {
       load: () => import('./features/export.js'),
     },
     typing: { props: {}, load: () => import('./features/typing.js') },
+    theming: { props: {}, load: () => import('./features/theming.js') },
     views: {
       props: { mode: undefined, defaultMode: 'source' },
       load: () => import('./features/views.js'),
@@ -183,6 +184,7 @@ export class WarMarkdownEditor extends MarkdownEditorNavigateBase {
     internals.ready = this.hasUpdated;
     if (this.hasUpdated) this.requestUpdate();
     loadTypingFeature(this);
+    void loadClassFeature(WarMarkdownEditor, 'theming');
     this.addEventListener('focusin', internals.onFocusIn);
     this.addEventListener('focusout', internals.onFocusOut);
     if (typeof ResizeObserver !== 'undefined') {
