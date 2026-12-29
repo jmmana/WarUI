@@ -51,3 +51,4 @@ export {
   type KanbanTypeaheadOptions,
 } from './war-kanban.js';
 export { KANBAN_DEFAULT_KEYS } from './keymap-defaults.js';
+export { withKanbanFocusReturn } from './focus-return.js';

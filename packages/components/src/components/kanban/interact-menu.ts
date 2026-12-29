@@ -2,14 +2,25 @@ import { html, render, type TemplateResult } from 'lit';
 import type { KanbanHost } from './kanban-host.js';
 import { getLeafColumns } from './board-groups.js';
 import { applyCardMove, getColumnId } from './interact-move.js';
-import { focusCard } from './interact-focus.js';
+import { focusCard, getCardElement } from './interact-focus.js';
+import {
+  applyFocusReturn,
+  getCardMemory,
+  type FocusMemory,
+} from './interact-restore.js';
 import { applyCardPlace, getCardPlace } from './interact-position.js';
 import { getBoardText } from './kanban-text.js';
 import type { KanbanMenuItem } from './kanban-types.js';
 import { setExpanded } from './interact-menu-button.js';
 import { openPositionDialog } from './interact-position-dialog.js';
 
-const menus = new WeakMap<KanbanHost, { box: HTMLElement; cardId: string }>();
+interface OpenMenu {
+  readonly box: HTMLElement;
+  readonly cardId: string;
+  readonly memory: FocusMemory | undefined;
+}
+
+const menus = new WeakMap<KanbanHost, OpenMenu>();
 
 /** Closes the menu or dialog of a board and gives focus back to its card. */
 export function closeMenu(host: KanbanHost, cardId?: string): void {
@@ -22,9 +33,7 @@ export function closeMenu(host: KanbanHost, cardId?: string): void {
   box.querySelector('dialog')?.close?.();
   box.remove();
   if (cardId === undefined) return;
-  // A card that is gone leaves focus to the first one left.
-  const id = getCardPlace(host, cardId) ? cardId : host.viewCards[0]?.id;
-  if (id !== undefined) void focusCard(host, id);
+  void applyFocusReturn(host, open.memory);
 }
 
 /** Closes the menu of a card that is gone. */
@@ -80,7 +89,9 @@ export function openDialog(
 ): void {
   closeMenu(host);
   const box = document.createElement('div');
-  menus.set(host, { box, cardId });
+  const card = getCardElement(host, cardId);
+  const memory = card && getCardMemory(card);
+  menus.set(host, { box, cardId, memory });
   host.renderRoot.appendChild(box);
   render(
     html`<dialog

@@ -10,6 +10,8 @@ export interface KanbanKeyboardOptions {
   readonly platform?: 'auto' | 'mac' | 'other';
   /** Lets `keymap` take a key another command has; else that one keeps it. */
   readonly keymapOverride?: boolean;
+  /** False leaves focus alone when a menu, a dialog or your overlay closes. */
+  readonly restoreFocusOnClose?: boolean;
   /** The menu that moves a card. */
   readonly moveMenu?: KanbanMoveMenuOptions;
   /** Typing on a card jumps to the next match; `false` turns it off. */

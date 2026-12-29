@@ -8,7 +8,7 @@ import {
   handleInput,
 } from '../interact-actions.js';
 import { applyHistoryStep } from '../interact-commit.js';
-import { getCardElement, syncTabStop } from '../interact-focus.js';
+import { focusCard, getCardElement, syncTabStop } from '../interact-focus.js';
 import { syncColumnStops } from '../interact-column-stops.js';
 import { applyCommand } from '../interact-commands.js';
 import { getKeymap } from '../interact-keymap.js';
@@ -17,12 +17,11 @@ import { setColumnCollapsed } from '../column-actions.js';
 import { getColumnId } from '../interact-move.js';
 import { syncMenuButtons } from '../interact-menu-button.js';
 import { getBoardUi } from '../board-state.js';
-import type {
-  KanbanCardPlacement,
-  KanbanCommandId,
-} from '../kanban-types.js';
+import type { KanbanCardPlacement, KanbanCommandId } from '../kanban-types.js';
 import { handleKeydown } from '../interact-keyboard.js';
 import {
+  applyFocusReturn,
+  getCardMemory,
   getFocusMemory,
   handleFocusRestore,
   type FocusMemory,
@@ -142,4 +141,25 @@ export function createController(host: KanbanHost): WarFeatureController {
       syncMenuButtons(host);
     },
   };
+}
+
+/** Runs the app's own overlay and gives the board its focus back afterwards. */
+export async function handleOverlay<T>(
+  element: WarKanban,
+  open: () => T | Promise<T>,
+): Promise<T> {
+  const host = getKanbanHost(element);
+  const card = getCardElement(host, element.activeItem ?? '');
+  const memory = card && getCardMemory(card);
+  const before = new Set(host.viewCards.map((item) => item.id));
+  try {
+    return await open();
+  } finally {
+    await host.updateComplete;
+    // A card made meanwhile, such as a copy, takes the focus.
+    const added = host.viewCards.find((item) => !before.has(item.id));
+    if (added && host.keyboard?.restoreFocusOnClose !== false)
+      await focusCard(host, added.id);
+    else await applyFocusReturn(host, memory);
+  }
 }
