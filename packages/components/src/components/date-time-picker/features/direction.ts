@@ -177,8 +177,16 @@ function handleAncestorWatch(host: DateTimePickerHost): void {
   state.observed = chain;
 }
 
+/** Whether this picker asked for anything this module does; another one may have loaded it. */
+function isConcerned(host: DateTimePickerHost): boolean {
+  if (applied.has(host) || host.directionSource === 'locale' || host.observeDirection) return true;
+  if (host.bidiIsolation !== undefined || host.iconMirror || host.icons?.previous || host.icons?.next) return true;
+  return getElement(host).getAttribute('dir') === 'auto';
+}
+
 /** Keeps the layout, the observer and the input in step after each update. */
 export function syncDirection(host: DateTimePickerHost): void {
+  if (!isConcerned(host)) return;
   if (!applied.has(host))
     // The direction on screen before this module, so the first change is told.
     applied.set(host, { last: host.getResolvedDirection(), styled: false, observed: [] });
