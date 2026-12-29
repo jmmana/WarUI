@@ -82,3 +82,9 @@ export interface LineChartInternals {
 export type LineChartHost = Pick<WarLineChart, keyof WarLineChart> &
   LineChartInternals;
 
+/** A line as drawn before a curve change: its series, curve and path. */
+export type DrawnLine = readonly [
+  series: string | undefined,
+  curve: string | undefined,
+  d: string | null | undefined,
+];

@@ -1,4 +1,5 @@
 import type { WarLineChartZoomMethods as Zoom } from './line-chart-zoom-types.js';
+import type { DrawnLine } from './line-chart-host-types.js';
 import { DATA_KEYS } from './line-chart-constants.js';
 import type { PropertyValues, TemplateResult } from 'lit';
 import { LineChartPropertiesBase } from './line-chart-base-properties.js';
@@ -75,7 +76,7 @@ export class WarLineChart extends LineChartPropertiesBase {
   private started = 0;
   private unsubscribe: (() => void) | undefined;
   /** The lines as drawn before a curve change. */
-  private drawn: Element[] = [];
+  private drawn: DrawnLine[] = [];
 
   /** Restores the window a reset shows, as the "Reset zoom" button does. */
   declare readonly resetZoom: () => Promise<void>;
@@ -103,8 +104,12 @@ export class WarLineChart extends LineChartPropertiesBase {
       (changed.has('curve') || changed.has('series'))
     )
       this.drawn = Array.from(
-        this.renderRoot.querySelectorAll('g[data-curve]'),
-        (g) => g.cloneNode(true) as Element,
+        this.renderRoot.querySelectorAll<SVGElement>('[data-curve]'),
+        (g) => [
+          g.dataset.series,
+          g.dataset.curve,
+          g.querySelector('.line')?.getAttribute('d'),
+        ],
       );
     return applyUpdateChanges(this as unknown as LineChartHost, changed);
   }
@@ -135,14 +140,9 @@ export class WarLineChart extends LineChartPropertiesBase {
   /** Reports and animates new curves, with the code that draws them. */
   private applyCurve(): void {
     const old = this.drawn;
-    if (!old.length) return;
     const host = this as unknown as LineChartHost;
-    const isChanged = old.some((g) =>
-      host.resolved.series.some(
-        (s) =>
-          s.id === g.getAttribute('data-series') &&
-          s.curve !== g.getAttribute('data-curve'),
-      ),
+    const isChanged = old.some(([id, curve]) =>
+      host.resolved.series.some((s) => s.id === id && s.curve !== curve),
     );
     const curves = isChanged ? getLinePart(host, 'curves') : undefined;
     if (isChanged && !curves) return;

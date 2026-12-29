@@ -1,4 +1,5 @@
 /** Reports a new curve of a series and moves its line from the old shape to the new one. */
+import type { DrawnLine } from '../line-chart-host-types.js';
 import type { LineCurve } from '../line-chart-core-types.js';
 import type { LineChartHost } from '../line-chart-host.js';
 import { createBlend } from './area-shapes.js';
@@ -40,12 +41,9 @@ function applyMorph(path: Element, from: string, duration: number): void {
 /** Sends `curve-change` for every series whose curve differs from the one drawn before. */
 export function applyCurveMorph(
   chart: LineChartHost,
-  drawn: readonly Element[],
+  drawn: readonly DrawnLine[],
 ): void {
-  for (const g of drawn) {
-    const seriesId = g.getAttribute('data-series')!;
-    const curve = g.getAttribute('data-curve');
-    const d = g.querySelector('path.line')?.getAttribute('d');
+  for (const [seriesId, curve, d] of drawn) {
     const series = chart.resolved.series.find((s) => s.id === seriesId);
     const from = curve as LineCurve;
     if (!series || series.curve === from) continue;
