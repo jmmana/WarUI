@@ -159,4 +159,8 @@ export type {
   CalendarRefusedChange as WarCalendarRefusedChange,
   CalendarRejection as WarCalendarRejection,
   CalendarRejectionDisplay as WarCalendarRejectionDisplay,
+  CalendarDependency as WarCalendarDependency,
+  CalendarLinkViolation as WarCalendarLinkViolation,
+  CalendarDragFeedback as WarCalendarDragFeedback,
+  CalendarDragValidity as WarCalendarDragValidity,
 } from '../../calendar/rule-types.js';

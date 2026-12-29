@@ -63,6 +63,39 @@ export interface CalendarConstraint {
   message?: string;
 }
 
+export interface CalendarDependency {
+  /** Id of the predecessor and of the successor. */
+  from: string;
+  to: string;
+  /** Finish-to-start (`FS`, the default), start-to-start, finish-to-finish or start-to-finish. */
+  type?: 'FS' | 'SS' | 'FF' | 'SF';
+  /** Minutes between the two; negative for a lead. */
+  lag?: number;
+}
+
+export interface CalendarLinkViolation {
+  reason: 'broken' | 'cycle' | 'missing';
+  dependencies: CalendarDependency[];
+  /** The refused change; `null` for a problem found in the data. */
+  change: CalendarAttemptedChange | null;
+}
+
+export interface CalendarDragFeedback {
+  /** Shades the slots where the drop would be refused. */
+  shadeInvalid?: boolean;
+  /** Changes the pointer and shows the reason beside it. */
+  cursor?: boolean;
+}
+
+export interface CalendarDragValidity {
+  event: EventApi;
+  start: Date;
+  end: Date;
+  /** `checking` while an asynchronous `eventAllow` has not answered. */
+  validity: 'valid' | 'invalid' | 'checking';
+  reasons: CalendarRejection[];
+}
+
 export interface CalendarRejectionDisplay {
   /** What is seen; the message is announced in every mode. */
   mode?: 'toast' | 'tooltip' | 'none';
@@ -85,6 +118,6 @@ export interface CalendarRuleGuardHost {
   getEvent(id: string): EventApi | null;
   /** The event with the wall-clock dates the grid shows in the calendar's `timeZone`. */
   getShown(event: EventApi): EventApi;
-  emit(type: 'eventchangerejected' | 'beforeeventchange' | 'conflictsdetected' | 'capacityexceeded', detail: never): boolean;
+  emit(type: 'eventchangerejected' | 'beforeeventchange' | 'conflictsdetected' | 'capacityexceeded' | 'dependencyViolation' | 'dragValidity', detail: never): boolean;
   pixelsPerMinute(): number;
 }
