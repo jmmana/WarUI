@@ -13,7 +13,7 @@ export interface DashboardModeContext {
 }
 
 /** The closest dashboard around a node, through shadow roots. */
-function findDashboard(node: Node): WarDashboardLayout | null {
+function getDashboard(node: Node): WarDashboardLayout | null {
   let at: Node | null = node;
   while (at) {
     if ((at as Element).localName === 'war-dashboard-layout')
@@ -28,13 +28,13 @@ function findDashboard(node: Node): WarDashboardLayout | null {
  * each time it changes.
  *
  * @example
- * const context = useDashboardMode(widget, (mode) => widget.draw(mode));
+ * const context = handleDashboardMode(widget, (mode) => widget.draw(mode));
  */
-export function useDashboardMode(
+export function handleDashboardMode(
   node: Node,
   onChange?: (mode: Mode) => void,
 ): DashboardModeContext {
-  const host = findDashboard(node);
+  const host = getDashboard(node);
   const abort = new AbortController();
   let last: Mode = host?.mode ?? 'view';
   host?.addEventListener(

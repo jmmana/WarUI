@@ -1,6 +1,6 @@
 import {
   createDashboardEditing,
-  useDashboardMode,
+  handleDashboardMode,
 } from '@warlockcode/warui/components/dashboard-layout/dashboard-editing';
 import { liveDashboard } from '../../lib/dashboard-live.js';
 
@@ -24,7 +24,7 @@ export default liveDashboard(
       });
       content.append(input, counter);
       s.append(content);
-      useDashboardMode(content, (mode) => log(`content reads ${mode}`));
+      handleDashboardMode(content, (mode) => log(`content reads ${mode}`));
       let isShown = true;
       const renderEditContent = (panel: { title?: string }) =>
         isShown ? `Settings of ${panel.title}` : null;

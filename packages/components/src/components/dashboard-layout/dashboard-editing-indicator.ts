@@ -3,7 +3,7 @@ import type { ReactiveController } from 'lit';
 import type { DashboardItem } from './dashboard-layout-types.js';
 import { getSpeaker } from './dashboard-editing-messages.js';
 import { createShadowSheet } from './dashboard-editing-sheet.js';
-import { styles } from './dashboard-editing-indicator-styles.js';
+import { STYLES } from './dashboard-editing-indicator-styles.js';
 import type {
   DashboardEditingOptions,
   DashboardLockIndicator,
@@ -46,7 +46,7 @@ class LockIndicator implements ReactiveController {
     private readonly indicator: DashboardLockIndicator,
     private readonly options: DashboardEditingOptions,
   ) {
-    this.sheet = createShadowSheet(host, styles);
+    this.sheet = createShadowSheet(host, STYLES);
     host.addController(this);
   }
 

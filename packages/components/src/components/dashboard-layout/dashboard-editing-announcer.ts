@@ -42,7 +42,7 @@ export interface DashboardVoice {
   close(): void;
 }
 
-const fill = (text: string, values: Record<string, string | number>) =>
+const getFilledText = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (all, name: string) =>
     String(values[name] ?? all),
   );
@@ -81,7 +81,7 @@ function setSpeakerTexts(
   speaker.text = (key, values) => {
     const name = ELEMENT_KEYS[key];
     const text = name && announcer.messages?.[name];
-    return text === undefined ? base(key, values) : fill(text, values ?? {});
+    return text === undefined ? base(key, values) : getFilledText(text, values ?? {});
   };
   const handleRestore = () => {
     if (own) Object.defineProperty(speaker, 'text', own);
@@ -110,7 +110,7 @@ function createFormat(
     // `base`: the lock text is not the one of a refused move.
     return text === undefined
       ? base(TEXT_KEYS[key], values)
-      : fill(text, values);
+      : getFilledText(text, values);
   };
 }
 

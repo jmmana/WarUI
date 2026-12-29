@@ -2,7 +2,7 @@
 import type { ReactiveController } from 'lit';
 import { itemPixelRect } from '@warlockcode/warui-core/dashboard/grid-geometry';
 import { createShadowSheet } from './dashboard-editing-sheet.js';
-import { styles } from './dashboard-editing-overlay-styles.js';
+import { STYLES } from './dashboard-editing-overlay-styles.js';
 import type { DashboardOverlay } from './dashboard-editing-types.js';
 import type { DashboardItem, Drag, View } from './dashboard-layout-types.js';
 import type { WarDashboardLayout } from './war-dashboard-layout.js';
@@ -20,7 +20,7 @@ class GridOverlay implements ReactiveController {
     private readonly host: WarDashboardLayout,
     private readonly overlay: DashboardOverlay,
   ) {
-    this.sheet = createShadowSheet(host, styles);
+    this.sheet = createShadowSheet(host, STYLES);
     host.addController(this);
   }
 

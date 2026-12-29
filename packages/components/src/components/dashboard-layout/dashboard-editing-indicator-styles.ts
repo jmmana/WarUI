@@ -1,5 +1,5 @@
 /** Styles of the lock indicator; the built-in `Locked` text gives way to it. */
-export const styles = `
+export const STYLES = `
 :host([data-lock-indicator]) .lock { display: none; }
 .war-lock-badge {
   position: absolute;

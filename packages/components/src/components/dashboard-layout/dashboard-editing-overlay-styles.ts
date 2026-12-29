@@ -3,7 +3,7 @@
  * dashboard adds no nodes. The ink is 60% of the text colour: above 3:1 on
  * the light and the dark theme.
  */
-export const styles = `
+export const STYLES = `
 .war-cells {
   --_ink: var(--war-dash-overlay-color, color-mix(in srgb, currentcolor 60%, transparent));
   position: absolute;

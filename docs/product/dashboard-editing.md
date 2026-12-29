@@ -117,7 +117,7 @@ With `announcer`, a mode change is read with the panel and lock counts, and a re
 
 ### Content in edit mode
 
-Panel content is never removed by a mode change: what is typed and its focus stay. Read the mode with `editing.getMode()` or `war-mode-change`. Content inside a panel reads it with `useDashboardMode(node, onChange)`: `{ mode, close() }`, `view` outside a dashboard. `renderEditContent(panel)`, or `renderEditContent` on a panel, adds settings inside that panel, made once on entering edit mode and removed in view mode.
+Panel content is never removed by a mode change: what is typed and its focus stay. Read the mode with `editing.getMode()` or `war-mode-change`. Content inside a panel reads it with `handleDashboardMode(node, onChange)`: `{ mode, close() }`, `view` outside a dashboard. `renderEditContent(panel)`, or `renderEditContent` on a panel, adds settings inside that panel, made once on entering edit mode and removed in view mode.
 
 ### Grid overlay
 

@@ -5,7 +5,7 @@ import {
 } from './__fixtures__/dashboard-layout-test-kit.js';
 import {
   createDashboardEditing,
-  useDashboardMode,
+  handleDashboardMode,
 } from './dashboard-editing.js';
 
 afterEach(() => document.body.replaceChildren());
@@ -17,7 +17,7 @@ describe('dashboard editing: mode context and messages', () => {
     content.slot = 'slot-a';
     el.append(content);
     const change = vi.fn();
-    const context = useDashboardMode(content, change);
+    const context = handleDashboardMode(content, change);
     expect(context.mode).toBe('view');
     el.setMode('edit');
     await settleDashboard(el);
@@ -27,7 +27,7 @@ describe('dashboard editing: mode context and messages', () => {
     el.setMode('view');
     await settleDashboard(el);
     expect(change).toHaveBeenCalledOnce();
-    expect(useDashboardMode(document.body).mode).toBe('view');
+    expect(handleDashboardMode(document.body).mode).toBe('view');
   });
 
   it('replaces keyboard texts, and gives them back on close', async () => {

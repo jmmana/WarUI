@@ -32,7 +32,7 @@ export type {
   DashboardPermissions,
 } from './dashboard-permissions.js';
 export type * from './dashboard-editing-types.js';
-export { useDashboardMode } from './dashboard-mode-context.js';
+export { handleDashboardMode } from './dashboard-mode-context.js';
 export type { DashboardModeContext } from './dashboard-mode-context.js';
 export type * from './dashboard-editing-layout.js';
 export type { DashboardPanelChange } from './dashboard-editing-diff.js';

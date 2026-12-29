@@ -28,7 +28,7 @@ export interface DashboardSession {
 class EditSession implements ReactiveController, DashboardSession {
   private entry: { layout: DashboardItem[]; panels: DashboardItem[] } | null =
     null;
-  private wasDirty = false;
+  private isReportedDirty = false;
   private readonly abort = new AbortController();
 
   constructor(
@@ -114,8 +114,8 @@ class EditSession implements ReactiveController, DashboardSession {
 
   private syncDirty(): void {
     const isDirty = this.isDirty();
-    if (isDirty === this.wasDirty) return;
-    this.wasDirty = isDirty;
+    if (isDirty === this.isReportedDirty) return;
+    this.isReportedDirty = isDirty;
     const speaker = getSpeaker(this.host);
     speaker.speak(speaker.text(isDirty ? 'dashDirty' : 'dashClean'));
     this.host.dispatchEvent(
