@@ -1,8 +1,8 @@
 /**
  * Right-to-left layout: the direction taken from the locale or from the
- * ancestors of `dir="auto"`, the direction observer and the isolation of the
- * typed value.
- * Roadmap IDs: DATE-A14-F02, F03, F11, F17.
+ * ancestors of `dir="auto"`, the direction observer, the isolation of the
+ * typed value and the mirroring of replacement arrows.
+ * Roadmap IDs: DATE-A14-F02, F03, F04, F11, F17.
  */
 import type { ReactiveController } from 'lit';
 import { devWarn } from '../../../base/dev-warn.js';
@@ -121,6 +121,24 @@ function setInputIsolation(host: DateTimePickerHost, direction: Direction): void
   }
 }
 
+/** The navigation buttons this module turned. */
+const mirrored = new WeakSet<HTMLElement>();
+
+/** Mirrors a replacement arrow in right-to-left, unless the font already does or `iconMirror` says otherwise. */
+function setArrowMirroring(host: DateTimePickerHost, direction: Direction): void {
+  for (const way of ['previous', 'next'] as const) {
+    const button = host.renderRoot.querySelector<HTMLElement>(`[part=${way}]`);
+    const icon = host.icons?.[way];
+    const mode = host.iconMirror?.[way] ?? 'auto';
+    if (!button || (icon === undefined && !host.iconMirror && !mirrored.has(button))) continue;
+    mirrored.add(button);
+    const turned = mode === 'always' || (mode === 'auto' && direction === 'rtl' && icon !== undefined && !/\p{Bidi_Mirrored}/u.test(icon));
+    button.style.transform = turned ? 'scaleX(-1)' : '';
+    button.style.direction = mode === 'never' ? 'ltr' : '';
+    button.style.unicodeBidi = mode === 'never' ? 'isolate' : '';
+  }
+}
+
 /** Applies a changed direction and reports it once. */
 function applyDirection(host: DateTimePickerHost): void {
   const state = applied.get(host)!;
@@ -137,6 +155,7 @@ function applyDirection(host: DateTimePickerHost): void {
   const direction = host.getResolvedDirection();
   setPartDirection(host, direction);
   setInputIsolation(host, direction);
+  setArrowMirroring(host, direction);
   if (direction === state.last) return;
   const previous = state.last;
   state.last = direction;

@@ -3,6 +3,12 @@ import { type WarDateTimePickerStepRounding } from './time-view.js';
 import { type PropertyDeclarations } from 'lit';
 import { DateTimePickerValuePropertiesBase } from './date-time-picker-base-value-properties.js';
 
+/** Reads `first-day-of-week`: a number from 0 (Sunday) to 6, or `locale`. */
+function parseFirstDay(value: string | null): number | 'locale' | undefined {
+  if (value === null) return undefined;
+  return value === 'locale' ? value : Number(value);
+}
+
 /** Declares the popup, flip and now-button properties of the date-time picker. */
 export class DateTimePickerPopupPropertiesBase extends DateTimePickerValuePropertiesBase {
   static override properties: PropertyDeclarations = {
@@ -60,7 +66,7 @@ export class DateTimePickerPopupPropertiesBase extends DateTimePickerValueProper
       type: Boolean,
       attribute: 'navigate-on-adjacent-select',
     },
-    firstDayOfWeek: { type: Number, attribute: 'first-day-of-week' },
+    firstDayOfWeek: { attribute: 'first-day-of-week', converter: parseFirstDay },
     weekInfoProvider: { attribute: false },
     weekdayFormat: { attribute: 'weekday-format' },
     weekdayFormatter: { attribute: false },
@@ -169,7 +175,7 @@ export class DateTimePickerPopupPropertiesBase extends DateTimePickerValueProper
 
   declare navigateOnAdjacentSelect: boolean;
 
-  declare firstDayOfWeek: number | undefined;
+  declare firstDayOfWeek: number | 'locale' | undefined;
 
   declare weekInfoProvider:
     | ((

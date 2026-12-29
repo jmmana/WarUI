@@ -200,6 +200,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? CrossOffset { get; set; }
     [Parameter] public JsonElement? DisablePortal { get; set; }
     [Parameter] public string? PortalTarget { get; set; }
+    [Parameter] public string? TriggerPosition { get; set; }
     [Parameter] public string? PositionStrategy { get; set; }
     [Parameter] public JsonElement? RepositionOnResize { get; set; }
     [Parameter] public JsonElement? LayerZIndex { get; set; }
@@ -667,6 +668,8 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public EventCallback<WarDateTimePickerCalendarUpdateDetail> OnCalendarUpdate { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCurrentViewChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnActiveDateChange { get; set; }
+    [Parameter] public RenderFragment? StartAdornmentContent { get; set; }
+    [Parameter] public RenderFragment? EndAdornmentContent { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
     [Parameter] public RenderFragment? NavigationContent { get; set; }
     [Parameter] public RenderFragment? FooterContent { get; set; }
@@ -726,6 +729,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["initial-focus"] = InitialFocus,
         ["escape-behavior"] = EscapeBehavior,
         ["portal-target"] = PortalTarget,
+        ["trigger-position"] = TriggerPosition,
         ["position-strategy"] = PositionStrategy,
         ["mount-strategy"] = MountStrategy,
         ["start-name"] = StartName,
@@ -1155,6 +1159,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["crossOffset"] = CrossOffset,
             ["disablePortal"] = DisablePortal,
             ["portalTarget"] = PortalTarget,
+            ["triggerPosition"] = TriggerPosition,
             ["positionStrategy"] = PositionStrategy,
             ["repositionOnResize"] = RepositionOnResize,
             ["layerZIndex"] = LayerZIndex,

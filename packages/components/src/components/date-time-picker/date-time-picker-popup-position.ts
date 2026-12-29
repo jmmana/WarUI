@@ -1,3 +1,4 @@
+import { handleWarnOnce } from './date-time-picker-validation.js';
 import { featureModule, loadFeature } from '../../base/features.js';
 import { getEscapeTaken } from './date-time-picker-escape-owner.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
@@ -17,11 +18,18 @@ export type WarDateTimePickerPlacement =
 export type WarDateTimePickerCollisionPadding =
   number | Partial<Record<'top' | 'right' | 'bottom' | 'left', number>>;
 
+/** The asked placement; `left` and `right` are refused, as they do not follow the reading direction. */
+function getLogicalPlacement(host: DateTimePickerHost): NonNullable<DateTimePickerHost['placement']> {
+  if (!/left|right/.test(host.placement ?? '')) return host.placement ?? 'bottom-start';
+  handleWarnOnce(host, 'placement', `war-date-time-picker: placement "${host.placement}" is physical; use a -start or -end value`);
+  return 'bottom-start';
+}
+
 /** Executes syncPopupOptions for WarDateTimePicker. */
 export function syncPopupOptions(host: DateTimePickerHost): void {
   Object.assign(host.popupOptions, {
     mode: 'popover',
-    placement: host.placement,
+    placement: getLogicalPlacement(host),
     offset: host.popupOffset ?? 4,
     crossOffset: host.crossOffset ?? 0,
     topLayer: !host.disablePortal && host.portalTarget !== 'inline',
@@ -163,7 +171,7 @@ export function focusOnOpenTarget(host: DateTimePickerHost): void {
 
 /** Executes getResolvedPlacement for WarDateTimePicker. */
 export function getResolvedPlacement(host: DateTimePickerHost): string {
-  return host.resolvedPlacement ?? host.placement ?? 'bottom-start';
+  return host.resolvedPlacement ?? getLogicalPlacement(host);
 }
 
 /** Lets the direction module, when the picker uses it, apply and watch the direction. */

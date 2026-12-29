@@ -270,6 +270,7 @@ type NativeElement = HTMLElement & {
   crossOffset?: number | undefined;
   disablePortal?: boolean | undefined;
   portalTarget?: 'inline' | undefined;
+  triggerPosition?: 'start' | 'end' | undefined;
   positionStrategy?: 'fixed' | 'absolute' | undefined;
   repositionOnResize?: boolean | undefined;
   layerZIndex?: number | undefined;
@@ -411,7 +412,9 @@ type NativeElement = HTMLElement & {
   segmentNavigation?: 'visual' | 'logical' | undefined;
   selectOnFocus?: boolean | undefined;
   columnOrder?: 'match-segments' | 'mirror' | undefined;
-  icons?: { trigger?: string; clear?: string } | undefined;
+  icons?:
+    | { trigger?: string; clear?: string; previous?: string; next?: string }
+    | undefined;
   renderActionBar?:
     | ((actions: {
         accept: () => void;
@@ -730,7 +733,7 @@ type NativeElement = HTMLElement & {
   showAdjacentDays?: boolean;
   selectAdjacentDays?: boolean;
   navigateOnAdjacentSelect?: boolean;
-  firstDayOfWeek?: number | undefined;
+  firstDayOfWeek?: number | 'locale' | undefined;
   weekInfoProvider?:
     | ((
         locale: string,
@@ -1319,6 +1322,9 @@ export const WarDateTimePicker = defineComponent({
     crossOffset: { type: null as unknown as PropType<number | undefined> },
     disablePortal: { type: null as unknown as PropType<boolean | undefined> },
     portalTarget: { type: null as unknown as PropType<'inline' | undefined> },
+    triggerPosition: {
+      type: null as unknown as PropType<'start' | 'end' | undefined>,
+    },
     positionStrategy: {
       type: null as unknown as PropType<'fixed' | 'absolute' | undefined>,
     },
@@ -1645,7 +1651,8 @@ export const WarDateTimePicker = defineComponent({
     },
     icons: {
       type: null as unknown as PropType<
-        { trigger?: string; clear?: string } | undefined
+        | { trigger?: string; clear?: string; previous?: string; next?: string }
+        | undefined
       >,
     },
     renderActionBar: {
@@ -2317,7 +2324,9 @@ export const WarDateTimePicker = defineComponent({
     showAdjacentDays: { type: Boolean, default: undefined },
     selectAdjacentDays: { type: Boolean, default: undefined },
     navigateOnAdjacentSelect: { type: Boolean, default: undefined },
-    firstDayOfWeek: { type: null as unknown as PropType<number | undefined> },
+    firstDayOfWeek: {
+      type: null as unknown as PropType<number | 'locale' | undefined>,
+    },
     weekInfoProvider: {
       type: null as unknown as PropType<
         | ((
@@ -2828,6 +2837,7 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'crossOffset', props.crossOffset);
         syncProp(node, 'disablePortal', props.disablePortal);
         syncProp(node, 'portalTarget', props.portalTarget);
+        syncProp(node, 'triggerPosition', props.triggerPosition);
         syncProp(node, 'positionStrategy', props.positionStrategy);
         syncProp(node, 'repositionOnResize', props.repositionOnResize);
         syncProp(node, 'layerZIndex', props.layerZIndex);
@@ -3447,6 +3457,20 @@ export const WarDateTimePicker = defineComponent({
         },
         [
           ...(slots.default?.() ?? []),
+          slots['start-adornment']
+            ? h(
+                'span',
+                { slot: 'start-adornment', style: 'display: contents' },
+                slots['start-adornment']?.(),
+              )
+            : null,
+          slots['end-adornment']
+            ? h(
+                'span',
+                { slot: 'end-adornment', style: 'display: contents' },
+                slots['end-adornment']?.(),
+              )
+            : null,
           slots['header']
             ? h(
                 'span',

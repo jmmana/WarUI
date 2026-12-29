@@ -48,6 +48,7 @@ export class DateTimePickerComparePropertiesBase extends DateTimePickerPositionP
     crossOffset: { type: Number, attribute: 'cross-offset' },
     disablePortal: { type: Boolean, attribute: 'disable-portal' },
     portalTarget: { attribute: 'portal-target' },
+    triggerPosition: { attribute: 'trigger-position' },
     positionStrategy: { attribute: 'position-strategy' },
     repositionOnResize: { type: Boolean, attribute: 'reposition-on-resize' },
     layerZIndex: { type: Number, attribute: 'layer-z-index' },
@@ -174,6 +175,9 @@ export class DateTimePickerComparePropertiesBase extends DateTimePickerPositionP
 
   /** `inline` keeps the popup in place in the page instead of the top layer, like `disablePortal`. */
   declare portalTarget: 'inline' | undefined;
+
+  /** Side of the calendar button in the field: `end` (default) or `start`, in reading order. */
+  declare triggerPosition: 'start' | 'end' | undefined;
 
   declare positionStrategy: 'fixed' | 'absolute' | undefined;
 

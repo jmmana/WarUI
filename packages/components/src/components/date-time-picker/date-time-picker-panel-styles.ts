@@ -34,7 +34,7 @@ export const dateTimePickerPanelStyles = css`
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: var(--war-space-xs);
+        gap: var(--war-dp-header-gap, var(--war-space-xs));
       }
       .header [aria-disabled='true'] {
         opacity: 0.4;
@@ -85,6 +85,7 @@ export const dateTimePickerPanelStyles = css`
         color: inherit;
         font: inherit;
         padding: var(--war-space-xs);
+        padding-inline-start: var(--war-dp-cell-padding-inline-start, var(--war-space-xs));
         cursor: pointer;
       }
       .sr-only {

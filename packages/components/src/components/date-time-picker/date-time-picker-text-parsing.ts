@@ -9,7 +9,7 @@ import { localeSeparator } from './format-options.js';
 import { fromAnyDigits, fromDigits } from './strings.js';
 import { shorthandWall } from './text-formats.js';
 import { minutesOfText } from './time-rules.js';
-import { getFormatLocale } from './date-time-picker-locale.js';
+import { getFormatLocale, getNumberingSystem } from './date-time-picker-locale.js';
 import { getFormatOptions, handleNowWall } from './date-time-picker-formatting.js';
 import { getPeriodOptions } from './date-time-picker-periods.js';
 import { handleWallFromParts } from './date-time-picker-wall-time.js';
@@ -241,9 +241,9 @@ export function parseTextCore(host: DateTimePickerHost, text: string,): { wall: 
     host.sanitizeInput === false
       ? text
       : text.replace(/[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g, '');
-  let trimmed = host.parseAnyDigits
+  let trimmed = host.parseAnyDigits || host.numberingSystem === 'locale'
     ? fromAnyDigits(clean.trim())
-    : fromDigits(clean.trim(), host.numberingSystem);
+    : fromDigits(clean.trim(), getNumberingSystem(host));
   if (trimmed === '') return 'empty';
   if (host.ambiguityMode === 'reject') {
     const m = /^(\d{1,2})[/.-](\d{1,2})[/.-]\d{2,4}$/.exec(trimmed);

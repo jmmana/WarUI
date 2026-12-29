@@ -58,7 +58,6 @@ export function handleSystem(host: DateTimePickerHost) {
   const first = handleResolvedFirstDay(host);
   if (first !== undefined) custom.weekStartsOn = first;
   const system = weekSystem(host.weekNumbering, custom);
-  return getFirstDayOfWeekValid(host)
-    ? { ...system, weekStartsOn: host.firstDayOfWeek as number }
-    : system;
+  const chosen = getFirstDayOfWeekValid(host) || host.firstDayOfWeek === 'locale';
+  return chosen && first !== undefined ? { ...system, weekStartsOn: first } : system;
 }
