@@ -12,6 +12,7 @@ import type {
   WarMarkdownEditorHtmlPolicy,
   WarMarkdownEditorKeyBindings,
   WarMarkdownEditorMode,
+  WarMarkdownEditorPreviewRenderers,
   WarMarkdownEditorPreviewUpdate,
   WarMarkdownEditorSplitOrientation,
   WarMarkdownEditorToolbar,
@@ -27,6 +28,14 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
+  variant?: 'default' | 'bordered' | 'borderless' | 'elevated' | undefined;
+  density?: 'compact' | 'comfortable' | undefined;
+  enableGitHubAlerts?: boolean | undefined;
+  previewRenderers?: WarMarkdownEditorPreviewRenderers | undefined;
+  previewTheme?: 'default' | 'github' | 'editorial' | 'compact' | undefined;
+  codeTheme?:
+    'auto' | 'github-light' | 'github-dark' | 'monokai' | 'nord' | undefined;
   showOutline?: boolean;
   toolbar?: WarMarkdownEditorToolbar | undefined;
   value?: string | undefined;
@@ -98,6 +107,13 @@ type NativeElement = HTMLElement & {
 
 export interface WarMarkdownEditorProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'theme'
+  | 'variant'
+  | 'density'
+  | 'enableGitHubAlerts'
+  | 'previewRenderers'
+  | 'previewTheme'
+  | 'codeTheme'
   | 'showOutline'
   | 'toolbar'
   | 'value'
@@ -206,6 +222,14 @@ export interface WarMarkdownEditorProps extends Omit<
   | 'onFindChange'
   | 'onReplace'
 > {
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
+  variant?: 'default' | 'bordered' | 'borderless' | 'elevated' | undefined;
+  density?: 'compact' | 'comfortable' | undefined;
+  enableGitHubAlerts?: boolean | undefined;
+  previewRenderers?: WarMarkdownEditorPreviewRenderers | undefined;
+  previewTheme?: 'default' | 'github' | 'editorial' | 'compact' | undefined;
+  codeTheme?:
+    'auto' | 'github-light' | 'github-dark' | 'monokai' | 'nord' | undefined;
   showOutline?: boolean;
   toolbar?: WarMarkdownEditorToolbar | undefined;
   value?: string | undefined;
@@ -322,6 +346,13 @@ export const WarMarkdownEditor = forwardRef<
   WarMarkdownEditorProps
 >(function WarMarkdownEditor(
   {
+    theme,
+    variant,
+    density,
+    enableGitHubAlerts,
+    previewRenderers,
+    previewTheme,
+    codeTheme,
     showOutline,
     toolbar,
     value,
@@ -440,6 +471,13 @@ export const WarMarkdownEditor = forwardRef<
   useLayoutEffect(() => {
     const node = element.current;
     if (!node) return;
+    syncProp(node, 'theme', theme);
+    syncProp(node, 'variant', variant);
+    syncProp(node, 'density', density);
+    syncProp(node, 'enableGitHubAlerts', enableGitHubAlerts);
+    syncProp(node, 'previewRenderers', previewRenderers);
+    syncProp(node, 'previewTheme', previewTheme);
+    syncProp(node, 'codeTheme', codeTheme);
     syncProp(node, 'showOutline', showOutline);
     syncProp(node, 'toolbar', toolbar);
     ownWrites.current.apply(node, 'value', value);
