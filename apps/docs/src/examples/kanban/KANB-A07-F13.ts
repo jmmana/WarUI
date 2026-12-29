@@ -3,7 +3,7 @@ import {
   createWorkBoard,
   workSources,
 } from '../../lib/kanban-demo.js';
-import { check, select } from '../../lib/element-example.js';
+import { check, choice } from '../../lib/element-example.js';
 import type { Example } from '../../lib/examples.js';
 
 export default {
@@ -14,7 +14,10 @@ export default {
     'The second column is at its limit and Done only takes reviewed work. Move a card with the keyboard: the reason is announced, and the column is either stopped on, where drop is refused, or skipped.',
   status: 'experimental',
   controls: [
-    select('blocked', 'Refused columns', ['stop-and-announce', 'skip']),
+    choice('blocked', 'Refused columns', 'stop-and-announce', [
+      'stop-and-announce',
+      'skip',
+    ]),
     check('rules', 'Workflow rules', true),
   ],
   api: [

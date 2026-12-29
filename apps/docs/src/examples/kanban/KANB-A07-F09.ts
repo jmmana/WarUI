@@ -1,5 +1,5 @@
 import { createWorkBoard, workSources } from '../../lib/kanban-demo.js';
-import { check, select } from '../../lib/element-example.js';
+import { check, choice } from '../../lib/element-example.js';
 import type { Example } from '../../lib/examples.js';
 
 export default {
@@ -10,7 +10,11 @@ export default {
     'Focus a card, press Space and use the arrows. The placeholder marks the place, its column is tinted and, with auto-scroll on, stays in view.',
   status: 'experimental',
   controls: [
-    select('placeholder', 'Placeholder', ['outline', 'ghost-card', 'line']),
+    choice('placeholder', 'Placeholder', 'outline', [
+      'outline',
+      'ghost-card',
+      'line',
+    ]),
     check('scroll', 'Auto-scroll on move', true),
     check('highlight', 'Highlight the target column', true),
   ],

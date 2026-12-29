@@ -3,7 +3,7 @@ import {
   createWorkBoard,
   workSources,
 } from '../../lib/kanban-demo.js';
-import { check, select } from '../../lib/element-example.js';
+import { check, choice } from '../../lib/element-example.js';
 import type { Example } from '../../lib/examples.js';
 
 export default {
@@ -15,7 +15,7 @@ export default {
   status: 'experimental',
   controls: [
     check('move', 'Keyboard move', true),
-    select('commit', 'Commit mode', ['on-drop', 'live']),
+    choice('commit', 'Commit mode', 'on-drop', ['on-drop', 'live']),
   ],
   api: [
     {
