@@ -15,7 +15,7 @@ const getLog = (tree: WarTreeView, ...names: string[]) => {
   const log: [string, Record<string, unknown>][] = [];
   for (const name of names)
     tree.addEventListener(`war-${name}`, (event) =>
-      log.push([name, (event as CustomEvent).detail]),
+      log.push([name, (event as CustomEvent<Record<string, unknown>>).detail]),
     );
   return log;
 };
@@ -176,7 +176,7 @@ describe('war-tree-view data, loading and movement', () => {
   });
 
   it('loads before opening everything, and marks an empty branch', async () => {
-    const loadChildren = vi.fn(async () => []);
+    const loadChildren = vi.fn(() => Promise.resolve([]));
     const tree = await createTree({
       items: [{ id: 'a', label: 'A', hasChildren: true }],
       loadChildren,
