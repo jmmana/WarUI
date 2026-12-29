@@ -1,5 +1,4 @@
 /** Declares the opt-in layout, sizing and fullscreen properties of the markdown editor. */
-import type { PropertyDeclarations } from 'lit';
 import { MarkdownEditorNavigateBase } from './markdown-editor-base-navigate.js';
 
 /** An attribute that is on unless it says `false`, and unset when absent. */
@@ -10,7 +9,7 @@ const flag = {
 
 /** Layout of the markdown editor. */
 export class MarkdownEditorFrameBase extends MarkdownEditorNavigateBase {
-  static override properties: PropertyDeclarations = {
+  static override properties = {
     ...MarkdownEditorNavigateBase.properties,
     viewButtons: { attribute: 'view-buttons' },
     layoutShortcuts: { type: Boolean, attribute: 'layout-shortcuts' },
