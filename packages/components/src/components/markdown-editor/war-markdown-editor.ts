@@ -88,6 +88,13 @@ const looks = {
  * @fires {CustomEvent} war-compositionend - IME composition ended.
  * @fires {CustomEvent} war-find-change - The search changed (detail: open, query, options, total, current, error, match).
  * @fires {CustomEvent} war-replace - Matches were replaced (detail: count, query, replacement).
+ * @fires {CustomEvent} war-mode-change - The view changed (detail: mode).
+ * @fires {CustomEvent} war-split-resize - The opted-in divider moved (detail: ratio, commit).
+ * @fires {CustomEvent} war-height-resize - The grip changed the height (detail: height).
+ * @fires {CustomEvent} war-fullscreen-change - Fullscreen was entered or left (detail: fullscreen).
+ * @fires {CustomEvent} war-outline-toggle - The outline opened or closed (detail: open).
+ * @slot status-start - Before the figures of the status bar.
+ * @slot status-end - After the figures of the status bar.
  * @csspart base - The outer container.
  * @csspart workspace - The room the panes share.
  * @csspart source-pane - The pane of the markdown source.

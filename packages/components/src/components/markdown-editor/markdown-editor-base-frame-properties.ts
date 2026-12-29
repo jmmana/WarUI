@@ -77,7 +77,7 @@ export class MarkdownEditorFrameBase extends MarkdownEditorNavigateBase {
   /** Height of an on-screen keyboard the page measures itself. */
   declare keyboardInset: number | undefined;
 
-  private splitChoice?: boolean;
+  private isSplitChoice?: boolean;
 
   constructor() {
     super();
@@ -89,10 +89,10 @@ export class MarkdownEditorFrameBase extends MarkdownEditorNavigateBase {
 
   /** Lets the divider resize, double-click and Home reset it to 50/50. */
   get resizableSplit(): boolean | undefined {
-    return this.splitChoice;
+    return this.isSplitChoice;
   }
   set resizableSplit(value: boolean | undefined) {
-    this.splitChoice = value;
+    this.isSplitChoice = value;
     if (value !== undefined) this.resizable = value;
   }
 

@@ -7,7 +7,9 @@ import type {
 } from './markdown-editor-types.js';
 
 /** The pane arrangement behind a view mode: `edit` is source, `tabbed` is split with tabs. */
-export function getCoreMode(mode: WarMarkdownEditorViewMode): WarMarkdownEditorMode {
+export function getCoreMode(
+  mode: WarMarkdownEditorViewMode,
+): WarMarkdownEditorMode {
   if (mode === 'edit') return 'source';
   return mode === 'tabbed' ? 'split' : mode;
 }
