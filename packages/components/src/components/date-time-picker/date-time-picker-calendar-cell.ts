@@ -34,6 +34,15 @@ function getCellPart(host: DateTimePickerHost, view: ViewName, wall: number, cus
     .join(' ');
 }
 
+/** The day in the second calendar, beside its number. */
+function renderSecond(host: DateTimePickerHost, view: ViewName, wall: number) {
+  return view === 'day' && host.secondaryCalendar
+    ? html`<span class="second" aria-hidden="true"
+        >${otherCalendarDay(wall, host.secondaryCalendar, getTextLocale(host))}</span
+      >`
+    : nothing;
+}
+
 /** Executes cell for WarDateTimePicker. */
 export function handleCell(host: DateTimePickerHost, view: ViewName, wall: number, label: string, outside = false) {
   const status = computeCellStatus(host, view, wall, outside, handleCellSelected(host, view, wall));
@@ -77,13 +86,7 @@ export function handleCell(host: DateTimePickerHost, view: ViewName, wall: numbe
     @mouseenter=${(event: MouseEvent) => handleCellHover(host, view, wall, reason?.message, event)}
     @click=${(event: MouseEvent) => void (reachable || handleCellClick(host, view, wall, event))}
   >
-    ${renderContent(host, view, wall, label, outside, status) ?? handleCellBody(host, label, context, dayIso)}${marks?.content}${dayIso ? handleAnnotations(host, dayIso, meta) : nothing}${
-      view === 'day' && host.secondaryCalendar
-        ? html`<span class="second" aria-hidden="true"
-            >${otherCalendarDay(wall, host.secondaryCalendar, getTextLocale(host))}</span
-          >`
-        : nothing
-    }${why ? html`<span id=${whyId} hidden>${why}</span>` : nothing}
+    ${renderContent(host, view, wall, label, outside, status) ?? handleCellBody(host, label, context, dayIso)}${marks?.content}${dayIso ? handleAnnotations(host, dayIso, meta) : nothing}${renderSecond(host, view, wall)}${why ? html`<span id=${whyId} hidden>${why}</span>` : nothing}
   </button>`;
 }
 
