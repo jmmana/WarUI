@@ -167,7 +167,9 @@ export class SelectionController implements ReactiveController {
   handleKey(event: KeyboardEvent): void {
     if (event.defaultPrevented || event.altKey || isTypingTarget(event)) return;
     if (event.key === ' ') return this.#handleSpace(event);
-    if (event.key === 'Escape' && this.host.ui.connectingFrom !== null) return;
+    const { connectingFrom, resizing } = this.host.ui;
+    // Escape first leaves what is in progress.
+    if (event.key === 'Escape' && (connectingFrom ?? resizing) !== null) return;
     const mod = event.ctrlKey || event.metaKey ? 'mod+' : '';
     const run = this.#getCommand(`${mod}${event.key.toLowerCase()}`);
     if (!run) return;

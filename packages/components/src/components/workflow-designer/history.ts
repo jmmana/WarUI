@@ -12,6 +12,8 @@ export interface HistoryRecord {
   readonly next: WorkflowValue;
   /** Edits with one key in quick succession become one entry. */
   readonly mergeKey?: string | undefined;
+  /** What was selected when the edit was made. */
+  readonly selection?: readonly string[] | undefined;
 }
 
 interface Stored extends HistoryRecord {
@@ -82,11 +84,13 @@ export class WorkflowHistory {
       last?.mergeKey === record.mergeKey &&
       timestamp - last.timestamp < MERGE_TIME;
     const previous = isJoined ? last.previous : record.previous;
+    const selection = isJoined ? last.selection : record.selection;
     if (isJoined) this.#entries.pop();
     else this.#count += 1;
     this.#entries.push({
       ...record,
       previous,
+      selection,
       id: `edit-${this.#count}`,
       timestamp,
       affectedIds: getAffectedIds(previous, record.next),
@@ -99,6 +103,11 @@ export class WorkflowHistory {
   clear(): void {
     this.#entries = [];
     this.#cursor = 0;
+  }
+
+  /** What was selected when an entry was made. */
+  getSelection(id: string): readonly string[] | undefined {
+    return this.#entries.find((entry) => entry.id === id)?.selection;
   }
 
   /** The entry an undo would take back. */

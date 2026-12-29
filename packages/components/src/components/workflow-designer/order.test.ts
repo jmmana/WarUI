@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { getLocked } from './lock.js';
 import { computeOrder, getDrawOrder } from './order.js';
 
 const step = (id: string, parent?: string, zIndex?: number) => ({
@@ -44,5 +45,20 @@ describe('getDrawOrder', () => {
       step('o'),
     ];
     expect(getDrawOrder(nested)).toEqual(['o', 'box', 'in']);
+  });
+});
+
+describe('getLocked', () => {
+  it('passes a lock on to the contents unless they set their own', () => {
+    const flow = {
+      steps: [
+        { ...step('box'), locked: true },
+        step('in', 'box'),
+        { ...step('free', 'box'), locked: false },
+        step('out'),
+      ],
+      connections: [],
+    };
+    expect([...getLocked(flow)].sort()).toEqual(['box', 'in']);
   });
 });

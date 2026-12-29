@@ -24,6 +24,8 @@ import { handleZoomLevel, renderZoom } from './zoom-view.js';
 import { applyEdgeLayer, applyGrid } from './grid-view.js';
 import type { Canvas } from './canvas-focus.js';
 import { getSelectableIds, getLocked } from './lock.js';
+import { getOutside } from './resize-geometry.js';
+import { renderResizers } from './resize-view.js';
 import { getStepOutputs } from '@warlockcode/warui-core/workflow-designer/step-types';
 
 /** Takes the selection of the diagram over, and keeps its events inside. */
@@ -131,14 +133,29 @@ function renderLockBadge() {
   </svg>`;
 }
 
+/** Why a card refuses a drag, or that it left its container. */
+function getCardTitle(
+  host: WarWorkflowDesigner,
+  step: WorkflowStep,
+  t: Translate,
+  isHeld: boolean,
+  isOutside: boolean,
+) {
+  if (!isHeld && !isOutside) return nothing;
+  const name = getStepName(step, host.types, t);
+  return t(isHeld ? 'workflowLocked' : 'workflowOutside', { name });
+}
+
 function renderCard(
   host: WarWorkflowDesigner,
   step: WorkflowStep,
   t: Translate,
+  outside: readonly string[],
 ) {
   const type = host.types.get(step.type);
   const selected = host.selectedIds.includes(step.id);
   const isHeld = getLocked(host.flow).has(step.id);
+  const isOutside = outside.includes(step.id);
   return html`<div
     slot=${`node:${step.id}`}
     class=${`card${selected ? ' selected' : ''}`}
@@ -148,7 +165,8 @@ function renderCard(
     data-kind=${type?.kind ?? 'action'}
     ?data-locked=${isHeld}
     ?data-noselect=${isHeld && host.options.lockMode === 'no-select'}
-    title=${isHeld ? t('workflowLocked', { name: getStepName(step, host.types, t) }) : nothing}
+    ?data-outside=${isOutside}
+    title=${getCardTitle(host, step, t, isHeld, isOutside)}
     @click=${(event: MouseEvent) => host.activate(step.id, event)}
     @dblclick=${() => hasLabelTrigger(host, 'dblclick') && void host.startLabelEdit(step.id)}
   >
@@ -165,12 +183,18 @@ function renderCard(
     </span>
     ${isHeld && host.options.showLockBadge !== false ? renderLockBadge() : nothing}
     ${renderBadge(host, step.id, t)} ${renderHandles(host, step, t)}
+    ${renderResizers(host, step)}
   </div>`;
 }
 
 /** The level of zoom and the grid follow the view. */
-function handleViewport(host: WarWorkflowDesigner, event: CustomEvent): void {
-  handleZoomLevel(host, event as never);
+function handleViewport(
+  host: WarWorkflowDesigner,
+  event: CustomEvent<{ viewport: { zoom: number } }>,
+): void {
+  handleZoomLevel(host, event);
+  const canvas = event.currentTarget as Canvas;
+  canvas.style.setProperty('--_zoom', String(event.detail.viewport.zoom));
   applyGrid(host);
   applyEdgeLayer(host);
 }
@@ -182,11 +206,13 @@ function renderSlots(
   t: Translate,
 ) {
   const links = host.flow.connections.filter((c) => branches.has(c.id));
+  const rects = new Map(model.nodes.map((node) => [node.id, node]));
+  const outside = getOutside(host.flow.steps, rects);
   return [
     repeat(
       host.flow.steps.filter((step) => model.getNode(step.id)),
       (step) => step.id,
-      (step) => renderCard(host, step, t),
+      (step) => renderCard(host, step, t, outside),
     ),
     repeat(
       links.filter((c) => c.from === null || c.to === null),
@@ -233,7 +259,7 @@ export function renderCanvas(host: WarWorkflowDesigner, t: Translate) {
       @pointerdown=${(event: PointerEvent) => (host.ui.keys = event)}
       label=${host.label || t('workflowLabel')}
       @war-selection-change=${(event: CustomEvent) => handleSelection(host, event as never)}
-      @war-viewport-change=${(event: CustomEvent) => handleViewport(host, event)}
+      @war-viewport-change=${(event: CustomEvent) => handleViewport(host, event as never)}
       @focusin=${(event: FocusEvent) => handleCardFocus(host, event)}
       @focusout=${(event: FocusEvent) => handleCardFocus(host, event)}
       @war-read-only-change=${stop}

@@ -13,13 +13,23 @@ import type {
   WorkflowZOrder,
 } from '@warlockcode/warui-core/workflow-designer/types';
 import type { ReactiveController } from 'lit';
-import { loadFeature } from '../../base/features.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { applyAlign, applyDistribute } from './arrange-commands.js';
+import {
+  applyNewWaypoint,
+  applyRemovedWaypoint,
+  applyShift,
+  getNudge,
+} from './edge-commands.js';
+import { renderDrawnHandles } from './edge-handles.js';
 import { handleCopy, handlePaste } from './clipboard-commands.js';
+import { applyHistoryStep } from './history-commands.js';
+import { applyConnect } from './connect-commands.js';
+import { handleLabelCancel, handleLabelOpen } from './label-commands.js';
 import { applyLock } from './lock-commands.js';
 import { applyOrder } from './order-commands.js';
 import { applyNudge, applyOffset, applyPlaces } from './move-commands.js';
+import { handleCancel, isGestureStale } from './gesture.js';
 import { handleDeletion } from './deletion-commands.js';
 import { createDesignerListeners } from './designer-events.js';
 import { WorkflowHistory, type HistoryRecord } from './history.js';
@@ -61,6 +71,10 @@ export class EditingController implements ReactiveController {
     this.#unbind ??= createDesignerListeners(this.host, this);
   }
 
+  hostUpdated(): void {
+    void renderDrawnHandles(this.host);
+  }
+
   hostDisconnected(): void {
     if (this.transactions.isOpen) this.transactions.rollback();
     this.#unbind?.();
@@ -69,6 +83,10 @@ export class EditingController implements ReactiveController {
 
   /** A flow the application replaced has no history. */
   willUpdate(): void {
+    if (isGestureStale(this.host) && handleCancel(this.host, 'external')) {
+      this.host.ui.notice = this.host.getText('workflowCancelledExternal');
+      this.live.announce(this.host.ui.notice);
+    }
     if (this.#applied === undefined || this.host.value === this.#applied)
       return;
     if (JSON.stringify(this.host.value) === JSON.stringify(this.#applied))
@@ -85,26 +103,34 @@ export class EditingController implements ReactiveController {
     mergeKey?: string,
   ): boolean {
     const previous = this.host.flow;
+    const selection = getSelected(this.host);
     if (!this.host.apply(next, reason)) return false;
     this.#applied = next;
     // A transaction records once, when it ends.
-    if (this.#isRecording && !this.transactions.isOpen)
-      this.record({ label, type: reason, previous, next, mergeKey });
+    if (this.isRecording && !this.transactions.isOpen)
+      this.record({
+        label,
+        type: reason,
+        previous,
+        next,
+        mergeKey,
+        selection,
+      });
     // Edits that are not recorded make the earlier entries meaningless.
-    if (!this.#isRecording) this.history = this.#createHistory();
+    if (!this.isRecording) this.history = this.#createHistory();
     return true;
   }
 
-  get #isRecording(): boolean {
+  get isRecording(): boolean {
     return this.host.options.history?.enabled !== false;
   }
 
   get canUndo(): boolean {
-    return this.#isRecording && this.history.canUndo;
+    return this.isRecording && this.history.canUndo;
   }
 
   get canRedo(): boolean {
-    return this.#isRecording && this.history.canRedo;
+    return this.isRecording && this.history.canRedo;
   }
 
   /** Adds an entry for a change that has been applied. */
@@ -158,18 +184,12 @@ export class EditingController implements ReactiveController {
     void this.host.reveal(id);
   }
 
-  async startLabelEdit(id: string): Promise<void> {
-    if (this.host.isLocked || !(await loadFeature(this.host, 'labels'))) return;
-    if (!this.host.flow.steps.some((step) => step.id === id)) return;
-    this.host.ui.editing = id;
-    this.host.notify('label-edit-start', { id });
+  startLabelEdit(id: string): Promise<void> {
+    return handleLabelOpen(this.host, id);
   }
 
   cancelLabelEdit(): void {
-    const id = this.host.ui.editing;
-    if (id === null) return;
-    this.host.ui.editing = null;
-    this.host.notify('label-edit-cancel', { id });
+    handleLabelCancel(this.host);
   }
 
   /** Announces a change, unless a transaction speaks for it when it ends. */
@@ -208,55 +228,19 @@ export class EditingController implements ReactiveController {
   }
 
   connect(from: string, to: string, output?: string): boolean {
-    const value = this.host.flow;
-    const source = value.steps.find((step) => step.id === from);
-    // Without an output, take the first free one.
-    const free = source && model.getFreeOutput(value, this.host.types, source);
-    const next = model.connectSteps(
-      value,
-      this.host.types,
-      from,
-      to,
-      output ?? free,
-    );
-    if (!next) {
-      this.say('workflowNotAllowed');
-      return false;
-    }
-    if (!this.change(next, 'connect')) return false;
-    this.say('workflowConnected', { name: this.#getName(to) });
-    return true;
+    return applyConnect(this, this.host, from, to, output);
   }
 
   disconnect(connectionId: string): void {
     this.change(model.disconnect(this.host.flow, connectionId), 'disconnect');
   }
 
-  #handleOpenTransaction(name: string): void {
-    if (this.transactions.isOpen)
-      throw new Error(`${name}() is not possible during a transaction`);
-  }
-
-  /** Takes back or repeats an entry, and says which. */
-  #applyStep(direction: 'undo' | 'redo'): void {
-    this.#handleOpenTransaction(direction);
-    if (!this.#isRecording) return;
-    const entry = this.history[direction]();
-    if (!entry) return;
-    const { history } = this.host.options;
-    const label =
-      this.history.getEntry(entry.id, history?.describe)?.label ?? entry.label;
-    this.say(direction === 'undo' ? 'workflowUndid' : 'workflowRedid', {
-      name: label,
-    });
-  }
-
   undo(): void {
-    this.#applyStep('undo');
+    applyHistoryStep(this, this.host, 'undo');
   }
 
   redo(): void {
-    this.#applyStep('redo');
+    applyHistoryStep(this, this.host, 'redo');
   }
 
   move(id: string, position: WorkflowPoint): void {
@@ -264,11 +248,14 @@ export class EditingController implements ReactiveController {
   }
 
   moveSelection(by: WorkflowPoint): void {
-    applyOffset(this, this.host, this.host.selectedIds, by);
+    if (!this.host.selectedIds.length) applyShift(this, this.host, by);
+    else applyOffset(this, this.host, this.host.selectedIds, by);
   }
 
   nudge(direction: WorkflowDirection, large?: boolean): void {
-    applyNudge(this, this.host, direction, large);
+    if (this.host.selectedIds.length)
+      applyNudge(this, this.host, direction, large);
+    else applyShift(this, this.host, getNudge(this.host, direction, large));
   }
 
   align(to: WorkflowAlignment): void {
@@ -284,6 +271,18 @@ export class EditingController implements ReactiveController {
 
   order(command: WorkflowZOrder, ids?: readonly string[]): void {
     applyOrder(this, this.host, command, ids);
+  }
+
+  addWaypoint(id: string, point: WorkflowPoint, index?: number): boolean {
+    return applyNewWaypoint(this, this.host, id, point, index);
+  }
+
+  removeWaypoint(id: string, index: number): boolean {
+    return applyRemovedWaypoint(this, this.host, id, index);
+  }
+
+  cancelManipulation(): boolean {
+    return handleCancel(this.host, 'api');
   }
 
   lock(isLocked: boolean, ids?: readonly string[]): void {

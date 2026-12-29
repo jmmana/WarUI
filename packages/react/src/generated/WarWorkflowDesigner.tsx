@@ -77,6 +77,11 @@ export interface WarWorkflowDesignerProps extends Omit<
   | 'onMoveEnd'
   | 'onLockChange'
   | 'onZOrderChange'
+  | 'onResizeStart'
+  | 'onResize'
+  | 'onResizeEnd'
+  | 'onManipulationCancel'
+  | 'onEdgeRouteChange'
   | 'onMarqueeStart'
   | 'onMarqueeEnd'
   | 'onFocusChange'
@@ -159,6 +164,42 @@ export interface WarWorkflowDesignerProps extends Omit<
       zIndex: Record<string, number>;
     }>,
   ) => void;
+  onResizeStart?: (
+    event: CustomEvent<{
+      id: string;
+      size: { width: number; height: number };
+      position: { x: number; y: number };
+    }>,
+  ) => void;
+  onResize?: (
+    event: CustomEvent<{
+      id: string;
+      size: { width: number; height: number };
+      position: { x: number; y: number };
+    }>,
+  ) => void;
+  onResizeEnd?: (
+    event: CustomEvent<{
+      id: string;
+      size: { width: number; height: number };
+      position: { x: number; y: number };
+    }>,
+  ) => void;
+  onManipulationCancel?: (
+    event: CustomEvent<{
+      kind: string;
+      ids: string[];
+      reason: 'escape' | 'api' | 'external';
+    }>,
+  ) => void;
+  onEdgeRouteChange?: (
+    event: CustomEvent<{
+      id: string;
+      from: string | null;
+      to: string | null;
+      waypoints: { x: number; y: number }[];
+    }>,
+  ) => void;
   onMarqueeStart?: (event: CustomEvent<{ x: number; y: number }>) => void;
   onMarqueeEnd?: (
     event: CustomEvent<{
@@ -214,6 +255,11 @@ export const WarWorkflowDesigner = forwardRef<
     onMoveEnd,
     onLockChange,
     onZOrderChange,
+    onResizeStart,
+    onResize,
+    onResizeEnd,
+    onManipulationCancel,
+    onEdgeRouteChange,
     onMarqueeStart,
     onMarqueeEnd,
     onFocusChange,
@@ -377,6 +423,60 @@ export const WarWorkflowDesigner = forwardRef<
       );
     };
     node.addEventListener('war-z-order-change', handleonZOrderChange);
+    const handleonResizeStart = (event: Event) => {
+      onResizeStart?.(
+        event as CustomEvent<{
+          id: string;
+          size: { width: number; height: number };
+          position: { x: number; y: number };
+        }>,
+      );
+    };
+    node.addEventListener('war-resize-start', handleonResizeStart);
+    const handleonResize = (event: Event) => {
+      onResize?.(
+        event as CustomEvent<{
+          id: string;
+          size: { width: number; height: number };
+          position: { x: number; y: number };
+        }>,
+      );
+    };
+    node.addEventListener('war-resize', handleonResize);
+    const handleonResizeEnd = (event: Event) => {
+      onResizeEnd?.(
+        event as CustomEvent<{
+          id: string;
+          size: { width: number; height: number };
+          position: { x: number; y: number };
+        }>,
+      );
+    };
+    node.addEventListener('war-resize-end', handleonResizeEnd);
+    const handleonManipulationCancel = (event: Event) => {
+      onManipulationCancel?.(
+        event as CustomEvent<{
+          kind: string;
+          ids: string[];
+          reason: 'escape' | 'api' | 'external';
+        }>,
+      );
+    };
+    node.addEventListener(
+      'war-manipulation-cancel',
+      handleonManipulationCancel,
+    );
+    const handleonEdgeRouteChange = (event: Event) => {
+      onEdgeRouteChange?.(
+        event as CustomEvent<{
+          id: string;
+          from: string | null;
+          to: string | null;
+          waypoints: { x: number; y: number }[];
+        }>,
+      );
+    };
+    node.addEventListener('war-edge-route-change', handleonEdgeRouteChange);
     const handleonMarqueeStart = (event: Event) => {
       onMarqueeStart?.(event as CustomEvent<{ x: number; y: number }>);
     };
@@ -440,6 +540,17 @@ export const WarWorkflowDesigner = forwardRef<
       node.removeEventListener('war-move-end', handleonMoveEnd);
       node.removeEventListener('war-lock-change', handleonLockChange);
       node.removeEventListener('war-z-order-change', handleonZOrderChange);
+      node.removeEventListener('war-resize-start', handleonResizeStart);
+      node.removeEventListener('war-resize', handleonResize);
+      node.removeEventListener('war-resize-end', handleonResizeEnd);
+      node.removeEventListener(
+        'war-manipulation-cancel',
+        handleonManipulationCancel,
+      );
+      node.removeEventListener(
+        'war-edge-route-change',
+        handleonEdgeRouteChange,
+      );
       node.removeEventListener('war-marquee-start', handleonMarqueeStart);
       node.removeEventListener('war-marquee-end', handleonMarqueeEnd);
       node.removeEventListener('war-focus-change', handleonFocusChange);

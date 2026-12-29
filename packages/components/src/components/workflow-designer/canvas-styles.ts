@@ -1,6 +1,8 @@
 import { css } from 'lit';
+import { manipulationStyles } from './manipulation-styles.js';
 
 export const canvasStyles = css`
+  ${manipulationStyles}
   war-diagram {
     flex: 1;
     block-size: 100%;
@@ -21,50 +23,6 @@ export const canvasStyles = css`
   }
   war-diagram.grid {
     --_grid-line: color-mix(in srgb, CanvasText 16%, transparent);
-  }
-  .edges-above {
-    position: absolute;
-    overflow: hidden;
-    pointer-events: none;
-    fill: none;
-    stroke: var(--war-color-on-surface, CanvasText);
-    stroke-width: 1.5;
-  }
-  .card[data-noselect] {
-    pointer-events: none;
-    cursor: default;
-  }
-  .card[data-locked] {
-    border-style: double;
-    border-width: 3px;
-  }
-  .lock {
-    flex: none;
-    inline-size: 1rem;
-    block-size: 1rem;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-  }
-  .guide {
-    position: absolute;
-    z-index: 2;
-    pointer-events: none;
-    border-color: var(
-      --war-workflow-designer-guide,
-      var(--war-color-danger, Highlight)
-    );
-    border-style: solid;
-    border-width: 0;
-  }
-  .guide.x {
-    border-inline-start-width: 1px;
-  }
-  .guide.y {
-    border-block-start-width: 1px;
-  }
-  .guide.dashed {
-    border-style: dashed;
   }
   war-diagram::part(read-only) {
     display: none;

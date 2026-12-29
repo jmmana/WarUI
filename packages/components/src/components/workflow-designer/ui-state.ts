@@ -1,5 +1,9 @@
 /** What the designer shows that is not part of its public API; each set redraws it. */
-import type { WorkflowProblem } from '@warlockcode/warui-core/workflow-designer/types';
+import type {
+  WorkflowBounds,
+  WorkflowPoint,
+  WorkflowProblem,
+} from '@warlockcode/warui-core/workflow-designer/types';
 
 export class DesignerUi {
   #isNarrow = false;
@@ -73,6 +77,44 @@ export class DesignerUi {
   /** The selected connection, when there is one: a new step is inserted in it. */
   get selectedConnection(): string | null {
     return this.#connections[0] ?? null;
+  }
+
+  #resized: { id: string; box: WorkflowBounds } | null = null;
+  #resizing: string | null = null;
+
+  #route: { id: string; waypoints: readonly WorkflowPoint[] } | null = null;
+
+  /** The bend points a drag in progress shows. */
+  get route(): { id: string; waypoints: readonly WorkflowPoint[] } | null {
+    return this.#route;
+  }
+
+  set route(value: { id: string; waypoints: readonly WorkflowPoint[] } | null) {
+    if (value === this.#route) return;
+    this.#route = value;
+    this.redraw();
+  }
+
+  /** The box a resize in progress shows. */
+  get resized(): { id: string; box: WorkflowBounds } | null {
+    return this.#resized;
+  }
+
+  set resized(value: { id: string; box: WorkflowBounds } | null) {
+    if (value === this.#resized) return;
+    this.#resized = value;
+    this.redraw();
+  }
+
+  /** The step the arrows resize. */
+  get resizing(): string | null {
+    return this.#resizing;
+  }
+
+  set resizing(value: string | null) {
+    if (value === this.#resizing) return;
+    this.#resizing = value;
+    this.redraw();
   }
 
   /** The steps being dragged and how far, in canvas units. */

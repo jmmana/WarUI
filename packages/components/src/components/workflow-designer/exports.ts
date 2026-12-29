@@ -16,6 +16,7 @@ export type {
   WorkflowOptions,
   WorkflowModifierAction,
   WorkflowDirection,
+  WorkflowEdgeOptions,
   WorkflowPoint,
   WorkflowSelectionSource,
   WorkflowPort,

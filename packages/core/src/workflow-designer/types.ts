@@ -1,10 +1,13 @@
 /** Public JSON shapes of the workflow designer. */
 import type {
   WorkflowArrangeOptions,
+  WorkflowSize,
   WorkflowSnapOptions,
 } from './types-manipulation.js';
+import type { WorkflowHistoryEntry } from './types-results.js';
 
 export type * from './types-manipulation.js';
+export type * from './types-results.js';
 
 /** What a step does in the flow. */
 export type WorkflowStepKind =
@@ -95,6 +98,10 @@ export interface WorkflowStep {
   readonly position?: WorkflowPoint;
   /** True keeps it where it is: no drag, nudge or move. */
   readonly locked?: boolean;
+  /** Its size on the canvas, when the user changed it. */
+  readonly size?: WorkflowSize;
+  /** False keeps the user from resizing it. */
+  readonly resizable?: boolean;
   /** Stacking order among the steps of one container; 0 by default. */
   readonly zIndex?: number;
   /** False keeps the user and `deleteElements()` from removing the step. */
@@ -110,6 +117,8 @@ export interface WorkflowConnection {
   readonly to: string | null;
   /** The output or branch it leaves from; the first one by default. */
   readonly output?: string;
+  /** Bend points the user gave its route. */
+  readonly waypoints?: readonly WorkflowPoint[];
   /** False keeps the user and `deleteElements()` from removing the connection. */
   readonly deletable?: boolean;
   /** False keeps it out of the selection. */
@@ -236,7 +245,10 @@ export interface WorkflowOptions
   readonly draggable?: boolean;
   /** How far the pointer goes before a press is a drag; 4 by default. */
   readonly dragThreshold?: number;
-  /** False reroutes the connections only when a drag ends. */
+  /**
+   * False reroutes the connections only when a drag ends; so does, by default,
+   * a flow of more than 200 steps.
+   */
   readonly liveRerouting?: boolean;
   /** How far Alt and an arrow move; 1 by default. */
   readonly nudgeStep?: number;
@@ -268,30 +280,9 @@ export interface WorkflowOptions
   readonly history?: {
     /** False records nothing, so there is nothing to undo. */
     readonly enabled?: boolean;
+    /** False keeps one entry for every nudge. */
+    readonly coalesceNudges?: boolean;
     /** Replaces the label of an entry. */
     readonly describe?: (entry: WorkflowHistoryEntry) => string;
   };
-}
-
-/** One edit of the history, as a read-only copy. */
-export interface WorkflowHistoryEntry {
-  readonly id: string;
-  readonly label: string;
-  /** The reason of the change, or `transaction`. */
-  readonly type: WorkflowChangeReason | 'transaction';
-  /** Milliseconds since 1970. */
-  readonly timestamp: number;
-  /** Steps and connections the edit added, removed or changed. */
-  readonly affectedIds: readonly string[];
-  /** False for an entry on the redo stack. */
-  readonly isApplied: boolean;
-}
-
-/** What a deletion did. */
-export interface WorkflowDeletionResult {
-  readonly nodeIds: readonly string[];
-  readonly edgeIds: readonly string[];
-  /** Ids that may not be deleted. */
-  readonly skippedIds: readonly string[];
-  readonly unknownIds: readonly string[];
 }

@@ -133,6 +133,42 @@ export const WarWorkflowDesigner = defineComponent({
         zIndex: Record<string, number>;
       }>,
     ) => event instanceof CustomEvent,
+    'resize-start': (
+      event: CustomEvent<{
+        id: string;
+        size: { width: number; height: number };
+        position: { x: number; y: number };
+      }>,
+    ) => event instanceof CustomEvent,
+    resize: (
+      event: CustomEvent<{
+        id: string;
+        size: { width: number; height: number };
+        position: { x: number; y: number };
+      }>,
+    ) => event instanceof CustomEvent,
+    'resize-end': (
+      event: CustomEvent<{
+        id: string;
+        size: { width: number; height: number };
+        position: { x: number; y: number };
+      }>,
+    ) => event instanceof CustomEvent,
+    'manipulation-cancel': (
+      event: CustomEvent<{
+        kind: string;
+        ids: string[];
+        reason: 'escape' | 'api' | 'external';
+      }>,
+    ) => event instanceof CustomEvent,
+    'edge-route-change': (
+      event: CustomEvent<{
+        id: string;
+        from: string | null;
+        to: string | null;
+        waypoints: { x: number; y: number }[];
+      }>,
+    ) => event instanceof CustomEvent,
     'marquee-start': (event: CustomEvent<{ x: number; y: number }>) =>
       event instanceof CustomEvent,
     'marquee-end': (
@@ -298,6 +334,52 @@ export const WarWorkflowDesigner = defineComponent({
             }>,
           ) => {
             emit('z-order-change', event);
+          },
+          'on:war-resize-start': (
+            event: CustomEvent<{
+              id: string;
+              size: { width: number; height: number };
+              position: { x: number; y: number };
+            }>,
+          ) => {
+            emit('resize-start', event);
+          },
+          'on:war-resize': (
+            event: CustomEvent<{
+              id: string;
+              size: { width: number; height: number };
+              position: { x: number; y: number };
+            }>,
+          ) => {
+            emit('resize', event);
+          },
+          'on:war-resize-end': (
+            event: CustomEvent<{
+              id: string;
+              size: { width: number; height: number };
+              position: { x: number; y: number };
+            }>,
+          ) => {
+            emit('resize-end', event);
+          },
+          'on:war-manipulation-cancel': (
+            event: CustomEvent<{
+              kind: string;
+              ids: string[];
+              reason: 'escape' | 'api' | 'external';
+            }>,
+          ) => {
+            emit('manipulation-cancel', event);
+          },
+          'on:war-edge-route-change': (
+            event: CustomEvent<{
+              id: string;
+              from: string | null;
+              to: string | null;
+              waypoints: { x: number; y: number }[];
+            }>,
+          ) => {
+            emit('edge-route-change', event);
           },
           'on:war-marquee-start': (
             event: CustomEvent<{ x: number; y: number }>,
