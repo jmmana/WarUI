@@ -62,10 +62,8 @@ function getPlan(context: GridContext, name: string, target: Target) {
   const skipped: string[] = [];
   const picked: string[] = [];
   for (const row of getMembers(context).get(name) ?? []) {
-    const isChanged =
-      row.changed || row.nonDefault || row.dirty || row.removable;
     const isCovered = picked.some((id) => row.id.startsWith(id));
-    if (!isChanged || isCovered || !isCounted(row)) continue;
+    if (isCovered || !isCounted(row)) continue;
     const isAway =
       target === 'default' ? row.nonDefault || row.removable : row.dirty;
     const isUnable =
