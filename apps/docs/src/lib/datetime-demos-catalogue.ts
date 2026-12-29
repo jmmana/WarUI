@@ -68,7 +68,9 @@ function createDemo(featureId: string, demo: Demo): Example {
 const scenarios: Record<string, string> = {
   'click a day with auto-close': 'beforeChange > change > accept > beforeClose > close',
   'type and press Enter': 'input > beforeChange > change > accept',
+  'type and Tab out': 'focus > input > beforeChange > change > blur',
   Escape: 'beforeClose > close',
+  'outside click': 'beforeClose > close > blur',
   'range: second click': 'rangeProgress > change',
   'closePopup()': 'beforeClose > close',
 };
@@ -84,8 +86,8 @@ const demos: Record<string, Demo> = {
   F02: {
     title: 'input vs change',
     behaviour: 'Typing adds input lines with parsedValue null until the date is complete; change appears at the commit.',
-    controls: [choose('entryMode', 'Input style', ['free', 'segments']), choose('commitOn', 'Commit on', ['input', 'explicit'])],
-    props: (v) => ({ entryMode: v.entryMode === 'segments' ? 'segments' : undefined, commitOn: v.commitOn, defaultValue: undefined }),
+    controls: [choose('entryMode', 'Input style', ['free', 'segments']), choose('commit', 'Commit on', ['complete', 'blur', 'enter'])],
+    props: (v) => ({ entryMode: v.entryMode === 'segments' ? 'segments' : undefined, strictFormat: true, commitTriggers: [v.commit], defaultValue: undefined }),
     types: ['input', 'change'],
   },
   F03: {

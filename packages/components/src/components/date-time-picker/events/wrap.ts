@@ -22,14 +22,29 @@ export function syncModelHooks(ctx: PickerEvents): void {
   const input = model.input.bind(model);
   const selectDate = model.selectDate.bind(model);
   const setValue = model.setValue.bind(model);
+  const commit = model.commit.bind(model);
+  // With `commitOn="explicit"` or `commitTriggers`, typing only keeps a draft.
+  const isDrafting = (): boolean => ctx.host.commitOn === 'explicit' || ctx.host.commitTriggers !== undefined;
+  model.commit = (source) => {
+    const ms = model.displayMs;
+    if (!isDrafting() || ms === null) return commit(source);
+    const next = resolveProposal<unknown>(ctx, ms, new Date(ms), source ?? 'commit');
+    if (!next) {
+      model.revert();
+      return false;
+    }
+    if (next.isReplaced) input(parseReplacement(model, next.value), { source: 'typing' });
+    return commit(source);
+  };
   model.input = (ms, options = {}) => {
-    if (ms === null) return input(ms, options);
+    if (ms === null || (isDrafting() && options.source === 'typing')) return input(ms, options);
     const reason = options.source ?? 'typing';
     const next = resolveProposal<unknown>(ctx, ms, new Date(ms), reason);
     if (!next) return false;
     return input(next.isReplaced ? parseReplacement(model, next.value) : ms, options);
   };
   model.selectDate = (date, source = 'selection') => {
+    if (isDrafting() && source === 'typing') return selectDate(date, source);
     const shown = new Date(date.year, date.month - 1, date.day);
     const next = resolveProposal<unknown>(ctx, shown, shown, source);
     if (!next) return false;

@@ -139,3 +139,25 @@ describe('date-time picker event sequences and types', () => {
     expect(name({ type: 'close', reason: 'api' } as WarDateTimePickerEvent)).toBe('api');
   });
 });
+
+describe('date-time picker event catalogue from the keyboard', () => {
+  it('orders typing and Enter, and tells one focus and one blur', async () => {
+    const { el, log, types } = await mount({ mode: 'date', defaultValue: '2025-03-14', format: 'yyyy-MM-dd', commitTriggers: ['enter'] });
+    const input = el.renderRoot.querySelector<HTMLInputElement>('input')!;
+    input.focus();
+    input.value = '2025-03-2';
+    input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    expect(log.at(-1)).toMatchObject({ type: 'input', parsedValue: null, source: 'keyboard' });
+    await new Promise((next) => setTimeout(next));
+    log.length = 0;
+    input.value = '2025-03-21';
+    input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true }));
+    expect(types().filter((t) => t !== 'monthNavigate')).toEqual(['input', 'beforeChange', 'change', 'accept']);
+    expect(log.at(-1)).toMatchObject({ reason: 'enter-key' });
+    log.length = 0;
+    input.blur();
+    await wait(() => types().includes('blur'));
+    expect(types().filter((t) => t === 'blur' || t === 'focus')).toEqual(['blur']);
+  });
+});

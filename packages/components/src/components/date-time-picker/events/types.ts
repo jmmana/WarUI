@@ -1,4 +1,17 @@
-/** The typed event catalogue of the date-time picker, sent as `war-picker-*` events. */
+/**
+ * The typed event catalogue of the date-time picker, sent as `war-picker-*` events.
+ *
+ * Order in one gesture, each `before*` right ahead of its event:
+ * - day click that closes: beforeChange, change, error?, accept, beforeClose, close
+ * - type and Enter: input, beforeChange, change, error?, accept
+ * - type and Tab out: input, beforeChange, change, error?, blur
+ * - Escape: beforeClose, close. Outside click or Tab out of the popup: beforeClose, close, blur
+ * - second click of a range: rangeProgress, change
+ * - closePopup({ commit }): beforeChange?, change?, accept?, beforeClose, close
+ * - applyClear(): input, beforeChange, rangeProgress, change, error?, accept?
+ * An async validator answers later: `change` first, then `error` with reason `async-validation`.
+ * A vetoed `beforeClose` ends the sequence there.
+ */
 
 /** Who triggered an event. */
 export type WarDateTimeSource = 'pointer' | 'keyboard' | 'touch' | 'api' | 'prop' | 'system';

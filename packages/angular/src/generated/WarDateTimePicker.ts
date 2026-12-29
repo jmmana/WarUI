@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
+  WarDateTimeInputRef,
   WarDateTimePickerAnnouncement,
   WarDateTimePickerAnnouncer,
   WarDateTimePickerAsyncTimeValidator,
@@ -28,6 +29,8 @@ import type {
   WarDateTimePickerEdgeAdvance,
   WarDateTimePickerEndBoundary,
   WarDateTimePickerErrorDisplay,
+  WarDateTimePickerEvent,
+  WarDateTimePickerEventMap,
   WarDateTimePickerFormatContext,
   WarDateTimePickerFormatStyle,
   WarDateTimePickerHeaderFormats,
@@ -86,6 +89,11 @@ import {
 } from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
+  eventCatalogue?: boolean | undefined;
+  emitOnPropChange?: boolean | undefined;
+  rangeHoverEvents?: boolean | undefined;
+  onPickerEvent?: ((event: WarDateTimePickerEvent) => void) | undefined;
+  inputRef?: WarDateTimeInputRef | undefined;
   minRangeDays?: number | undefined;
   maxRangeDays?: number | undefined;
   rangeInclusive?: boolean | undefined;
@@ -928,6 +936,20 @@ type NativeElement = HTMLElement & {
       (war-external-update-conflict)="handleonExternalUpdateConflict($event)"
       (war-reset-request)="handleonResetRequest($event)"
       (war-calendar-update)="handleonCalendarUpdate($event)"
+      (war-picker-change)="handleonPickerChange($event)"
+      (war-picker-input)="handleonPickerInput($event)"
+      (war-picker-accept)="handleonPickerAccept($event)"
+      (war-picker-open)="handleonPickerOpen($event)"
+      (war-picker-close)="handleonPickerClose($event)"
+      (war-picker-focus)="handleonPickerFocus($event)"
+      (war-picker-blur)="handleonPickerBlur($event)"
+      (war-picker-view-change)="handleonPickerViewChange($event)"
+      (war-picker-month-navigate)="handleonPickerMonthNavigate($event)"
+      (war-picker-error)="handleonPickerError($event)"
+      (war-picker-range-progress)="handleonPickerRangeProgress($event)"
+      (war-picker-before-open)="handleonPickerBeforeOpen($event)"
+      (war-picker-before-close)="handleonPickerBeforeClose($event)"
+      (war-picker-before-change)="handleonPickerBeforeChange($event)"
       (war-current-view-change)="handleonCurrentViewChange($event)"
       (war-active-date-change)="handleonActiveDateChange($event)"
       (focusout)="onTouched()"
@@ -941,6 +963,13 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarDateTimePicker implements ControlValueAccessor {
+  readonly eventCatalogue = input<boolean | undefined>();
+  readonly emitOnPropChange = input<boolean | undefined>();
+  readonly rangeHoverEvents = input<boolean | undefined>();
+  readonly onPickerEvent = input<
+    ((event: WarDateTimePickerEvent) => void) | undefined
+  >();
+  readonly inputRef = input<WarDateTimeInputRef | undefined>();
   readonly minRangeDays = input<number | undefined>();
   readonly maxRangeDays = input<number | undefined>();
   readonly rangeInclusive = input<boolean | undefined>();
@@ -2007,6 +2036,34 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly resetRequest = output<CustomEvent<void>>();
   readonly calendarUpdate =
     output<CustomEvent<{ viewDate: string; view: string }>>();
+  readonly pickerChange =
+    output<CustomEvent<WarDateTimePickerEventMap['change']>>();
+  readonly pickerInput =
+    output<CustomEvent<WarDateTimePickerEventMap['input']>>();
+  readonly pickerAccept =
+    output<CustomEvent<WarDateTimePickerEventMap['accept']>>();
+  readonly pickerOpen =
+    output<CustomEvent<WarDateTimePickerEventMap['open']>>();
+  readonly pickerClose =
+    output<CustomEvent<WarDateTimePickerEventMap['close']>>();
+  readonly pickerFocus =
+    output<CustomEvent<WarDateTimePickerEventMap['focus']>>();
+  readonly pickerBlur =
+    output<CustomEvent<WarDateTimePickerEventMap['blur']>>();
+  readonly pickerViewChange =
+    output<CustomEvent<WarDateTimePickerEventMap['viewChange']>>();
+  readonly pickerMonthNavigate =
+    output<CustomEvent<WarDateTimePickerEventMap['monthNavigate']>>();
+  readonly pickerError =
+    output<CustomEvent<WarDateTimePickerEventMap['error']>>();
+  readonly pickerRangeProgress =
+    output<CustomEvent<WarDateTimePickerEventMap['rangeProgress']>>();
+  readonly pickerBeforeOpen =
+    output<CustomEvent<WarDateTimePickerEventMap['beforeOpen']>>();
+  readonly pickerBeforeClose =
+    output<CustomEvent<WarDateTimePickerEventMap['beforeClose']>>();
+  readonly pickerBeforeChange =
+    output<CustomEvent<WarDateTimePickerEventMap['beforeChange']>>();
   readonly currentViewChange = output<
     CustomEvent<{
       view: string;
@@ -2025,6 +2082,11 @@ export class WarDateTimePicker implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      syncProp(control, 'eventCatalogue', this.eventCatalogue());
+      syncProp(control, 'emitOnPropChange', this.emitOnPropChange());
+      syncProp(control, 'rangeHoverEvents', this.rangeHoverEvents());
+      syncProp(control, 'onPickerEvent', this.onPickerEvent());
+      syncProp(control, 'inputRef', this.inputRef());
       syncProp(control, 'minRangeDays', this.minRangeDays());
       syncProp(control, 'maxRangeDays', this.maxRangeDays());
       syncProp(control, 'rangeInclusive', this.rangeInclusive());
@@ -2880,6 +2942,114 @@ export class WarDateTimePicker implements ControlValueAccessor {
     }>;
 
     this.calendarUpdate.emit(customEvent);
+  }
+
+  protected handleonPickerChange(event: Event): void {
+    const customEvent = event as CustomEvent<
+      WarDateTimePickerEventMap['change']
+    >;
+
+    this.pickerChange.emit(customEvent);
+  }
+
+  protected handleonPickerInput(event: Event): void {
+    const customEvent = event as CustomEvent<
+      WarDateTimePickerEventMap['input']
+    >;
+
+    this.pickerInput.emit(customEvent);
+  }
+
+  protected handleonPickerAccept(event: Event): void {
+    const customEvent = event as CustomEvent<
+      WarDateTimePickerEventMap['accept']
+    >;
+
+    this.pickerAccept.emit(customEvent);
+  }
+
+  protected handleonPickerOpen(event: Event): void {
+    const customEvent = event as CustomEvent<WarDateTimePickerEventMap['open']>;
+
+    this.pickerOpen.emit(customEvent);
+  }
+
+  protected handleonPickerClose(event: Event): void {
+    const customEvent = event as CustomEvent<
+      WarDateTimePickerEventMap['close']
+    >;
+
+    this.pickerClose.emit(customEvent);
+  }
+
+  protected handleonPickerFocus(event: Event): void {
+    const customEvent = event as CustomEvent<
+      WarDateTimePickerEventMap['focus']
+    >;
+
+    this.pickerFocus.emit(customEvent);
+  }
+
+  protected handleonPickerBlur(event: Event): void {
+    const customEvent = event as CustomEvent<WarDateTimePickerEventMap['blur']>;
+
+    this.pickerBlur.emit(customEvent);
+  }
+
+  protected handleonPickerViewChange(event: Event): void {
+    const customEvent = event as CustomEvent<
+      WarDateTimePickerEventMap['viewChange']
+    >;
+
+    this.pickerViewChange.emit(customEvent);
+  }
+
+  protected handleonPickerMonthNavigate(event: Event): void {
+    const customEvent = event as CustomEvent<
+      WarDateTimePickerEventMap['monthNavigate']
+    >;
+
+    this.pickerMonthNavigate.emit(customEvent);
+  }
+
+  protected handleonPickerError(event: Event): void {
+    const customEvent = event as CustomEvent<
+      WarDateTimePickerEventMap['error']
+    >;
+
+    this.pickerError.emit(customEvent);
+  }
+
+  protected handleonPickerRangeProgress(event: Event): void {
+    const customEvent = event as CustomEvent<
+      WarDateTimePickerEventMap['rangeProgress']
+    >;
+
+    this.pickerRangeProgress.emit(customEvent);
+  }
+
+  protected handleonPickerBeforeOpen(event: Event): void {
+    const customEvent = event as CustomEvent<
+      WarDateTimePickerEventMap['beforeOpen']
+    >;
+
+    this.pickerBeforeOpen.emit(customEvent);
+  }
+
+  protected handleonPickerBeforeClose(event: Event): void {
+    const customEvent = event as CustomEvent<
+      WarDateTimePickerEventMap['beforeClose']
+    >;
+
+    this.pickerBeforeClose.emit(customEvent);
+  }
+
+  protected handleonPickerBeforeChange(event: Event): void {
+    const customEvent = event as CustomEvent<
+      WarDateTimePickerEventMap['beforeChange']
+    >;
+
+    this.pickerBeforeChange.emit(customEvent);
   }
 
   protected handleonCurrentViewChange(event: Event): void {
