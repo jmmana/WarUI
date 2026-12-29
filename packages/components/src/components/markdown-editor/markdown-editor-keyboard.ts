@@ -10,7 +10,6 @@ import type {
 import type * as Navigate from './features/navigate.js';
 import { applyModeRequest, focusPane } from './markdown-editor-layout.js';
 import { applyRedo, applyUndo } from './markdown-editor-history.js';
-import { getSelection } from './markdown-editor-value.js';
 import { applyState } from './markdown-editor-source.js';
 import { getEditUnit } from './markdown-editor-selection.js';
 import { getAllowedModes } from './markdown-editor-dialect.js';
