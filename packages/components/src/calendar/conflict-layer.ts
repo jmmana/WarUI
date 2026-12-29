@@ -95,21 +95,40 @@ interface MarkLook {
   style: 'stripe' | 'badge' | 'outline';
   tooltip: boolean;
   locale: string | null;
+  /** The event with the wall-clock dates the grid shows. */
+  shown: (event: EventApi) => EventApi;
   describe: ((others: EventApi[]) => string) | null;
 }
 
 const drawn = new WeakMap<HTMLElement, { conflicts: readonly CalendarDetectedConflict[]; events: readonly EventApi[]; look: MarkLook }>();
+const anchors = new WeakMap<HTMLElement, Element>();
 let markCount = 0;
 
 /** `Conflicts with 1 event: Title (id, 12 Mar, 9:00 – 10:00)`; `conflictTooltip` replaces it, also to translate it. */
-function formatOthers(others: readonly EventApi[], locale: string | null): string {
+function formatOthers(others: readonly EventApi[], { locale, shown }: MarkLook): string {
   const tag = locale === null ? undefined : resolveLocale(locale);
   const day: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' };
   const named = others.map((event) => {
     const format = new Intl.DateTimeFormat(tag, event.allDay ? day : { ...day, hour: 'numeric', minute: '2-digit' });
-    return `${event.title} (${event.id}, ${format.formatRange(event.start, event.renderEnd)})`;
+    const { start, renderEnd } = shown(event);
+    // The end of an all-day event is the start of the next day, which is not one of its days.
+    const end = event.allDay ? new Date(renderEnd.getTime() - 1) : renderEnd;
+    return `${event.title} (${event.id}, ${format.formatRange(start, end)})`;
   });
   return `Conflicts with ${others.length} ${others.length === 1 ? 'event' : 'events'}: ${named.join('; ')}`;
+}
+
+/** The text of a mark; a `conflictTooltip` that fails leaves the built-in one. */
+function getMarkText(others: EventApi[], look: MarkLook): string {
+  if (look.describe) {
+    try {
+      const text: unknown = look.describe(others);
+      if (typeof text === 'string') return text;
+    } catch (error) {
+      console.error('WarCalendar: conflictTooltip threw.', error);
+    }
+  }
+  return formatOthers(others, look);
 }
 
 /** Takes our marks, and only our part of the description, off an event element. */
@@ -154,6 +173,18 @@ function handleTooltipClose(root: HTMLElement): void {
   root.querySelector(`:scope > .${TOOLTIP}`)?.remove();
 }
 
+/** Puts `floating`, already in the calendar, under `anchor`; above it at the bottom, and never past a side. */
+export function setPlacementUnder(root: HTMLElement, anchor: Element, floating: HTMLElement): void {
+  floating.style.left = '0px';
+  floating.style.top = '0px';
+  const box = anchor.getBoundingClientRect();
+  const outer = root.getBoundingClientRect();
+  const below = box.bottom - outer.top;
+  const above = box.top - outer.top - floating.offsetHeight;
+  floating.style.left = `${Math.max(0, Math.min(box.left - outer.left, outer.width - floating.offsetWidth))}px`;
+  floating.style.top = `${below + floating.offsetHeight > outer.height && above >= 0 ? above : below}px`;
+}
+
 /** Shows the description of a marked event under it. */
 function handleTooltipOpen(root: HTMLElement, target: EventTarget | null): void {
   const element = (target as Element | null)?.closest?.<HTMLElement>('[data-conflict]');
@@ -164,13 +195,15 @@ function handleTooltipOpen(root: HTMLElement, target: EventTarget | null): void 
   // The same text is already the description of the event.
   tooltip.setAttribute('aria-hidden', 'true');
   tooltip.textContent = element.querySelector('.war-calendar__conflict-text')?.textContent ?? '';
-  const box = element.getBoundingClientRect();
-  const outer = root.getBoundingClientRect();
   tooltip.style.cssText =
-    'position:absolute;z-index:20;max-inline-size:20rem;padding:0.25rem 0.5rem;font-size:0.75rem;pointer-events:none;border:1px solid currentColor;border-radius:var(--war-radius-sm, 0.25rem);background:var(--war-color-surface, Canvas);color:var(--war-color-on-surface, CanvasText)';
-  tooltip.style.left = `${box.left - outer.left}px`;
-  tooltip.style.top = `${box.bottom - outer.top}px`;
+    'position:absolute;z-index:20;inline-size:max-content;max-inline-size:min(20rem,100%);box-sizing:border-box;padding:0.25rem 0.5rem;font-size:0.75rem;pointer-events:none;border:1px solid currentColor;border-radius:var(--war-radius-sm, 0.25rem);background:var(--war-color-surface, Canvas);color:var(--war-color-on-surface, CanvasText)';
   root.append(tooltip);
+  setPlacementUnder(root, element, tooltip);
+  anchors.set(tooltip, element);
+  // Focus can move the grid after this; place it again once the frame is laid out.
+  root.ownerDocument.defaultView?.requestAnimationFrame?.(() => {
+    if (tooltip.isConnected) setPlacementUnder(root, element, tooltip);
+  });
 }
 
 /** Puts the marks of the last result on every event drawn now. */
@@ -185,12 +218,18 @@ function applyMarks(root: HTMLElement): void {
     const others = new Set(conflicts.flatMap((c) => (c.a === id ? [c.b] : c.b === id ? [c.a] : [])));
     if (!others.size) continue;
     const named = events.filter((event) => others.has(event.id));
-    setMark(element, look, look.describe ? look.describe(named) : formatOthers(named, look.locale));
+    setMark(element, look, getMarkText(named, look));
   }
 }
 
 /** Listens once per calendar: tooltip on hover and focus, and marks for lists opened after the draw. */
 function loadMarkListeners(root: HTMLElement): void {
+  // Focusing an event may scroll the grid after the tooltip is placed, so it follows.
+  root.addEventListener('scroll', () => {
+    const tooltip = root.querySelector<HTMLElement>(`:scope > .${TOOLTIP}`);
+    const anchor = tooltip && anchors.get(tooltip);
+    if (anchor) setPlacementUnder(root, anchor, tooltip);
+  }, true);
   root.addEventListener('pointerover', (e) => handleTooltipOpen(root, e.target));
   root.addEventListener('pointerout', () => handleTooltipClose(root));
   root.addEventListener('focusin', (e) => handleTooltipOpen(root, e.target));
@@ -224,6 +263,7 @@ export interface CalendarConflictSettings {
   conflictIndicator: CalendarConflictMarks | null;
   conflictTooltip: ((others: EventApi[]) => string) | null;
   locale?: string | null;
+  shown?: (event: EventApi) => EventApi;
 }
 
 /** Marks the drawn events; returns what to report, or null when it is what was reported before. */
@@ -236,7 +276,7 @@ export function syncConflictMarks(
   const enabled = !!settings.conflictDetection?.enabled;
   const conflicts = enabled ? getConflicts(data) : [];
   const marks = settings.conflictIndicator;
-  const look: MarkLook = { style: marks?.style ?? 'stripe', tooltip: marks?.tooltip !== false, locale: settings.locale ?? null, describe: settings.conflictTooltip };
+  const look: MarkLook = { style: marks?.style ?? 'stripe', tooltip: marks?.tooltip !== false, locale: settings.locale ?? null, describe: settings.conflictTooltip, shown: settings.shown ?? ((event) => event) };
   renderConflictMarks(root, marks?.enabled === false ? [] : conflicts, data.events, look);
   const exceeded = enabled ? getExceededResources(data) : [];
   const key = JSON.stringify([conflicts, exceeded]);

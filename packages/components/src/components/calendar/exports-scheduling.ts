@@ -149,3 +149,14 @@ export type {
   CalendarConflictMarks as WarCalendarConflictMarks,
   CalendarDetectedConflict as WarCalendarDetectedConflict,
 } from '../../calendar/conflict-layer.js';
+export type {
+  CalendarAttemptedChange as WarCalendarAttemptedChange,
+  CalendarBlackoutRule as WarCalendarBlackoutRule,
+  CalendarResourceRules as WarCalendarResourceRules,
+  CalendarTimeLimits as WarCalendarTimeLimits,
+  CalendarConstraint as WarCalendarConstraint,
+  CalendarConstraintContext as WarCalendarConstraintContext,
+  CalendarRefusedChange as WarCalendarRefusedChange,
+  CalendarRejection as WarCalendarRejection,
+  CalendarRejectionDisplay as WarCalendarRejectionDisplay,
+} from '../../calendar/rule-types.js';

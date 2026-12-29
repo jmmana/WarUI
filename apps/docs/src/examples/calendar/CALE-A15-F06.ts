@@ -6,8 +6,7 @@ export default conflictExample({
   description: 'An event can take several units of capacity.',
   expectedBehavior: 'The X-ray takes 2 units, so Room 2 with capacity 2 is over capacity while the Check-up also runs.',
   openCriteria: [
-    { index: 2, reason: 'Negative or non-numeric loads count as 1; changes with them are not rejected yet.' },
-    { index: 3, reason: 'Rejection reasons with the remaining capacity are not built yet.' },
+    { index: 2, reason: 'A bad load is refused when its event is moved or resized; events added by code are not validated.' },
   ],
   api: [
     { kind: 'Option', name: 'loadField', type: 'string', description: 'Property of extendedProps with the load; load by default.' },

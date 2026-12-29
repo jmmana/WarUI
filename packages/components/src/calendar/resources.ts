@@ -1,23 +1,21 @@
 /** Pure resource-timeline maths: trees, grouping, sorting, filtering, lanes, utilisation, windows, state. */
-export interface CalendarResource {
+import type { CalendarResourceRules } from './rule-types.js';
+export interface CalendarResource extends CalendarResourceRules {
   id: string;
   title: string;
   parentId?: string | null;
   group?: string;
   order?: number;
   capacityMinutes?: number;
+  /** Whether events of this resource may overlap; overrides the calendar's `eventOverlap`. */
+  eventOverlap?: boolean;
   capacity?: number; // load it takes at the same moment before it conflicts
   /** Working window `HH:MM-HH:MM` for this resource; the lane marks time outside it. */
   hours?: string;
   extendedProps?: Readonly<Record<string, unknown>>;
 }
 
-export interface CalendarResourceRow {
-  resource: CalendarResource;
-  depth: number;
-  hasChildren: boolean;
-  expanded: boolean;
-}
+export interface CalendarResourceRow { resource: CalendarResource; depth: number; hasChildren: boolean; expanded: boolean }
 
 /** Flattens a parent/child list into visible rows; collapsed parents hide descendants. */
 export function calendarResourceRows(

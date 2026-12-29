@@ -4,8 +4,13 @@ import type { EditorEventMap } from './editor.js';
 import type { EventApi, EventRange } from './events.js';
 import type { InteractionEventMap } from './interactions.js';
 import type { OptionChange, RegionName, ResolvedWarCalendarOptions } from './options.js';
+import type { CalendarAttemptedChange, CalendarRefusedChange } from './rule-guard.js';
 
 export interface WarCalendarEventMap extends InteractionEventMap, EditorEventMap {
+  /** A rule refused a change; needs one of the rule options, as `rejectionFeedback`. */
+  eventchangerejected: CalendarRefusedChange;
+  /** Return `false` from a handler to refuse a move or resize; emitted with the rule options. */
+  beforeeventchange: { change: CalendarAttemptedChange; event: EventApi | null };
   /** The set of clashing events changed. */
   conflictsdetected: { conflicts: CalendarDetectedConflict[] };
   /** A resource holds more than its `capacity`. */
