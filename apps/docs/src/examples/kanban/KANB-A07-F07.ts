@@ -1,4 +1,9 @@
-import { createWorkBoard, workSources } from '../../lib/kanban-demo.js';
+import {
+  createLog,
+  createWorkBoard,
+  workSources,
+} from '../../lib/kanban-demo.js';
+import { check, select } from '../../lib/element-example.js';
 import type { Example } from '../../lib/examples.js';
 
 export default {
@@ -8,7 +13,10 @@ export default {
   expectedBehavior:
     'Focus a card, press Space, move with the arrow keys and press Space again. Escape puts it back. Each step is announced to screen readers.',
   status: 'experimental',
-  controls: [],
+  controls: [
+    check('move', 'Keyboard move', true),
+    select('commit', 'Commit mode', ['on-drop', 'live']),
+  ],
   api: [
     {
       kind: 'Property',
@@ -19,7 +27,16 @@ export default {
     },
   ],
   sources: workSources('board.reorderable = true;'),
-  render(target) {
-    createWorkBoard(target, { reorderable: true });
+  render(target, values) {
+    const board = createWorkBoard(target, { reorderable: true });
+    board.keyboard = {
+      keyboardMove: values.move !== false,
+      commitMode: values.commit === 'live' ? 'live' : 'on-drop',
+    };
+    const log = createLog(target);
+    for (const name of ['start', 'over', 'end'])
+      board.addEventListener(`war-card-drag-${name}`, (event) =>
+        log(`${name}: ${JSON.stringify((event as CustomEvent).detail)}`),
+      );
   },
 } satisfies Example;

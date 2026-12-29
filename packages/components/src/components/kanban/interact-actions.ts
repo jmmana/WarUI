@@ -169,7 +169,8 @@ export function handleFocusOut(host: KanbanHost, event: FocusEvent): void {
   const target = event.target as HTMLInputElement;
   handleInteriorFocusOut(event);
   handleHandleFocusOut(host, event);
-  if (target.isConnected && getSession(host).lifted)
+  const session = getSession(host);
+  if (target.isConnected && session.lifted && !session.isCommitting)
     // Leaving the board cancels a keyboard move.
     queueMicrotask(() => {
       if (!(host.renderRoot as ShadowRoot).activeElement)

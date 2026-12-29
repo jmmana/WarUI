@@ -12,6 +12,17 @@ export interface KanbanKeyboardOptions {
   readonly keymapOverride?: boolean;
   /** False leaves focus alone when a menu, a dialog or your overlay closes. */
   readonly restoreFocusOnClose?: boolean;
+  /** False leaves cards where they are on Space: no keyboard move. */
+  readonly keyboardMove?: boolean;
+  /** `live` applies each step of a keyboard move; `on-drop` waits for the drop. */
+  readonly commitMode?: 'on-drop' | 'live';
+  /** How the place of a keyboard move looks, or your own content for it; `line`. */
+  readonly movePlaceholder?:
+    'line' | 'outline' | 'ghost-card' | ((card: KanbanCard) => Node);
+  /** False leaves the board where it is while a keyboard move goes on. */
+  readonly autoScrollOnMove?: boolean;
+  /** False leaves the target column of a keyboard move without a highlight. */
+  readonly targetColumnHighlight?: boolean;
   /** The menu that moves a card. */
   readonly moveMenu?: KanbanMoveMenuOptions;
   /** Typing on a card jumps to the next match; `false` turns it off. */

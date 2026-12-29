@@ -19,6 +19,12 @@ import {
   emitDragStart,
   setDropTarget,
 } from './interact-target.js';
+import { clearMoveView, renderMoveView } from './interact-move-view.js';
+import {
+  applyLiveStep,
+  getLiftOrigins,
+  restoreLiftOrigins,
+} from './interact-live.js';
 
 /** Returns the cards that stay in a cell while others are being moved. */
 function getRemaining(
@@ -83,10 +89,7 @@ async function renderPosition(
     host.renderRoot
       .querySelector<HTMLElement>('[part="board"]')
       ?.focus({ preventScroll: true });
-  if (!isFirst)
-    host.renderRoot
-      .querySelector('.war-kanban-drop')
-      ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  if (getSession(host).lifted) renderMoveView(host, isFirst);
 }
 
 /** Picks up a card (with the selection it belongs to) to move it with the arrows. */
@@ -94,6 +97,7 @@ export function handleLift(host: KanbanHost, cardId: string): void {
   const card = host.viewCards.find((item) => item.id === cardId);
   const ui = getBoardUi(host);
   if (!card || host.readOnly || ui.pending.has(cardId)) return;
+  if (host.keyboard?.keyboardMove === false) return;
   const model = createBoardModel(host);
   const column = model.columns.findIndex(
     (item) => item.id === getColumnId(host, card),
@@ -116,6 +120,7 @@ export function handleLift(host: KanbanHost, cardId: string): void {
       .filter((item) => !ui.dragIds.includes(item.id)).length,
   };
   getSession(host).lifted = true;
+  getSession(host).origins = getLiftOrigins(host, ui.dragIds);
   emitDragStart(host, ui.dragIds);
   void renderPosition(host, model, true).then(() => handleAllBlocked(host));
 }
@@ -136,7 +141,9 @@ export function handleLiftEnd(
   session.lifted = false;
   ui.dragIds = [];
   ui.target = undefined;
+  clearMoveView(host);
   emitDragEnd(host, ids, target, drop);
+  if (!drop) restoreLiftOrigins(host);
   if (!drop) setAnnouncement(host, getBoardText(host)('kanbanCancelled'));
   else if (target) applyCardMove(host, ids, target);
   if (!isRefocused) host.requestUpdate();
@@ -171,5 +178,5 @@ export function handleLiftStep(
     Math.min(getRemaining(host, model, column, lane).length, at),
   );
   session.position = { column, lane, at };
-  void renderPosition(host, model, false);
+  void renderPosition(host, model, false).then(() => applyLiveStep(host));
 }
