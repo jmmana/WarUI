@@ -4,7 +4,8 @@ import type { LineChartHost } from '../line-chart-host.js';
 import { applyHandlers } from './zoom-handles.js';
 import { getPanel } from './zoom-panel.js';
 import { getSpan, getSpanLimits, getZoomState } from './zoom-state.js';
-import { getShownRange, type Span, type ZoomAxis } from './zoom-window.js';
+import { getAxisZone,
+  getShownRange, type Span, type ZoomAxis } from './zoom-window.js';
 
 const styles = css`
   .zoom-nav {
@@ -129,8 +130,9 @@ function getEndText(
 ): string {
   if (!axis.isTime) return axis.keys[getShownRange(axis, span)[side]] ?? '';
   const at = axis.first + span[side] * (axis.last - axis.first);
+  const zone = getAxisZone(chart, axis);
   return new Date(at).toLocaleDateString(chart.locale || undefined, {
-    timeZone: 'UTC',
+    timeZone: zone === 'local' ? undefined : zone,
     dateStyle: 'medium',
   });
 }

@@ -1,4 +1,4 @@
-/** The viewport methods of the element, and the moves that glide. */
+/** What the viewport methods of the element do, and the moves that glide. */
 import type { LineChartHost } from '../line-chart-host.js';
 import type {
   WarLineChartViewport,
@@ -6,11 +6,13 @@ import type {
   WarLineChartViewportOptions,
   WarLineChartZoomMethods,
 } from '../line-chart-zoom-types.js';
-import { applyZoomAnnouncement } from './zoom-apply.js';
+import { applyReset, applyZoomAnnouncement } from './zoom-apply.js';
 import { applySpan, getSpan, getZoomState } from './zoom-state.js';
 import { getValueAt, type Span } from './zoom-window.js';
 
 type Source = WarLineChartViewportChange['source'];
+type Methods = WarLineChartZoomMethods;
+type Call = Exclude<keyof Methods, 'getViewport'> | 'resetZoom';
 
 /** True when the reader asks for less motion. */
 export const isStill = (chart: LineChartHost): boolean =>
@@ -83,39 +85,73 @@ export function getValues(chart: LineChartHost): Span | undefined {
   return [getValueAt(axis, from), getValueAt(axis, to)];
 }
 
-function getMethods(chart: LineChartHost): WarLineChartZoomMethods {
-  /** Moves and widens the window of now, in the units of the axis. */
-  const change = (
-    wide: number,
-    move: number,
-    options?: WarLineChartViewportOptions,
-  ) => {
-    const now = getValues(chart);
-    if (!now) return;
-    const middle = (now[0] + now[1]) / 2 + move;
-    const half = ((now[1] - now[0]) * wide) / 2;
-    applyAsked(chart, { x: [middle - half, middle + half] }, options);
-  };
-  return {
-    setViewport: (viewport, options) => applyAsked(chart, viewport, options),
-    getViewport: () => {
-      const x = getValues(chart);
-      if (!x) return undefined;
-      const domain = chart.getAxis('y').getDomain().map(Number);
-      return { x, y: [domain[0]!, domain[1]!] };
-    },
-    zoomBy: (factor, options) => {
-      if (factor > 0) change(1 / factor, 0, options);
-    },
-    panBy: (amount, options) => change(1, amount, options),
-    fitTo: (target, options) => {
-      const x = target.series ? getSeriesEnds(chart, target.series) : target.x;
-      if (x) applyAsked(chart, { x }, options);
-    },
-  };
+/** Moves and widens the window of now, in the units of the axis. */
+function applyChange(
+  chart: LineChartHost,
+  wide: number,
+  move: number,
+  options?: WarLineChartViewportOptions,
+): void {
+  const now = getValues(chart);
+  if (!now) return;
+  const middle = (now[0] + now[1]) / 2 + move;
+  const half = ((now[1] - now[0]) * wide) / 2;
+  applyAsked(chart, { x: [middle - half, middle + half] }, options);
 }
 
-/** Puts the methods on the element, once. */
-export function applyApi(chart: LineChartHost): void {
-  if (!('setViewport' in chart)) Object.assign(chart, getMethods(chart));
+/** What `getViewport` answers. */
+function getZoomViewport(
+  chart: LineChartHost,
+): ReturnType<Methods['getViewport']> {
+  const x = getValues(chart);
+  if (!x) return undefined;
+  const domain = chart.getAxis('y').getDomain().map(Number);
+  return { x, y: [domain[0]!, domain[1]!] };
+}
+
+type Run = (chart: LineChartHost, ...args: unknown[]) => unknown;
+
+const calls: {
+  [K in Call]: (
+    chart: LineChartHost,
+    ...args: K extends keyof Methods ? Parameters<Methods[K]> : []
+  ) => void;
+} = {
+  resetZoom: (chart) => void applyReset(chart),
+  setViewport: applyAsked,
+  zoomBy: (chart, factor, options) => {
+    if (factor > 0) applyChange(chart, 1 / factor, 0, options);
+  },
+  panBy: (chart, amount, options) => applyChange(chart, 1, amount, options),
+  fitTo: (chart, target, options) => {
+    const x = target.series ? getSeriesEnds(chart, target.series) : target.x;
+    if (x) applyAsked(chart, { x }, options);
+  },
+};
+
+/** Calls made before there was a window, in order. */
+const waiting = new WeakMap<LineChartHost, (() => void)[]>();
+
+/** Runs a viewport method now, or once the first window is drawn. */
+export function applyZoomCall(
+  chart: LineChartHost,
+  name: string,
+  args: unknown[],
+): unknown {
+  if (name === 'getViewport') return getZoomViewport(chart);
+  if (name === 'resetZoom' && !waiting.has(chart)) return applyReset(chart);
+  const run = () => void (calls[name as Call] as Run)(chart, ...args);
+  if (getZoomState(chart).axis) return run();
+  waiting.set(chart, [...(waiting.get(chart) ?? []), run]);
+  // Draws a window, also for a chart that set neither `zoom` nor `viewport`.
+  chart.requestUpdate();
+  return undefined;
+}
+
+/** Runs what waited for the first window. */
+export function applyWaitingCalls(chart: LineChartHost): void {
+  const runs = waiting.get(chart);
+  if (!runs) return;
+  waiting.delete(chart);
+  for (const run of runs) run();
 }

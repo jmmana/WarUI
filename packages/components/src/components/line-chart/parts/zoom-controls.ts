@@ -12,7 +12,6 @@ import {
 } from './zoom-drag.js';
 import { applyWheelClick, applyWheelHint, isWheelOpen } from './zoom-gate.js';
 import { applyGestureRemoval } from './zoom-events.js';
-import { applyApi } from './zoom-api.js';
 import { applyToolbar, hasToolbarReset } from './zoom-toolbar.js';
 import { applyRangeInputs } from './zoom-inputs.js';
 import { applyPresets } from './zoom-presets.js';
@@ -89,7 +88,8 @@ function handleWheel(chart: LineChartHost, event: WheelEvent): void {
   const unit = [1, 100 / 3, 100][event.deltaMode] ?? 1;
   const [dx, dy] = [event.deltaX * unit, event.deltaY * unit];
   const axes = getWheelAxes(chart, event);
-  if (axes.y && applyWheelY(chart, event, unit)) event.preventDefault();
+  if (axes.y.length && applyWheelY(chart, event, unit, axes.y))
+    event.preventDefault();
   if (!axes.x) return;
   const box = getOrigin(event).closest('svg')!.getBoundingClientRect();
   const { left, width: pw } = chart.plotBox;
@@ -189,7 +189,6 @@ export function applyControls(chart: LineChartHost): void {
   applyWheelHint(chart);
   applyKeyHelp(chart);
   applyDragAffordance(chart);
-  applyApi(chart);
   applyToolbar(chart);
   applyRangeInputs(chart);
   applyPresets(chart);

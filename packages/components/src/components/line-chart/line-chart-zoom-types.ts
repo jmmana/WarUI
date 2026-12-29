@@ -205,8 +205,8 @@ export interface WarLineChartViewportOptions {
 }
 
 /**
- * Methods the element gains once the zoom code has loaded, which is when `zoom`
- * or `viewport` is set and the first render is done.
+ * The viewport methods of the element. A call made before the first render, or
+ * before the zoom code has loaded, waits and then runs, in order.
  */
 export interface WarLineChartZoomMethods {
   setViewport(

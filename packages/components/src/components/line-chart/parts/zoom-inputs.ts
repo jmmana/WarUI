@@ -3,9 +3,11 @@ import { css } from 'lit';
 import type { LineChartHost } from '../line-chart-host.js';
 import type { WarLineChartRangeInputs } from '../line-chart-zoom-types.js';
 import { applyUserSpan } from './zoom-apply.js';
+import { DAY, getFirstInstant, getWallTime } from './time-zone.js';
 import { getPanel } from './zoom-panel.js';
 import { getSpan, getZoomState } from './zoom-state.js';
 import {
+  getAxisZone,
   getEndShare,
   getShownRange,
   getValueAt,
@@ -62,7 +64,8 @@ function getText(chart: LineChartHost, axis: ZoomAxis, side: Side): string {
     ? value
     : Date.parse(axis.keys[getShownRange(axis, span)[at]] ?? '');
   if (!Number.isFinite(instant)) return '';
-  return new Date(instant).toISOString().slice(0, format === 'date' ? 10 : 16);
+  const wall = getWallTime(instant, getAxisZone(chart, axis));
+  return new Date(wall).toISOString().slice(0, format === 'date' ? 10 : 16);
 }
 
 /** What a typed text asks for; null when it cannot be read. */
@@ -83,12 +86,14 @@ function getEnd(
     const value = Number(text.trim().replace(mark, '.'));
     return Number.isFinite(value) ? value : null;
   }
-  const instant = Date.parse(format === 'date' ? text : `${text}Z`);
-  if (!Number.isFinite(instant)) return null;
+  const wall = Date.parse(format === 'date' ? text : `${text}Z`);
+  if (!Number.isFinite(wall)) return null;
+  if (!axis.isTime) return axis.keys.includes(text) ? text : null;
+  const zone = getAxisZone(chart, axis);
   // A "To" day is shown whole.
-  const rest = format === 'date' && side === 'to' ? 86_399_999 : 0;
-  if (axis.isTime) return instant + rest;
-  return axis.keys.includes(text) ? text : null;
+  return format === 'date' && side === 'to'
+    ? getFirstInstant(wall + DAY, zone) - 1
+    : getFirstInstant(wall, zone);
 }
 
 /** Shows a message under the fields and marks the ones it is about. */

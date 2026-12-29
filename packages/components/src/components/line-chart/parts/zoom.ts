@@ -5,8 +5,11 @@ import type { LineChartHost } from '../line-chart-host.js';
 import { lineParts } from '../line-chart-parts.js';
 import type { LineScene } from '../line-chart-scene.js';
 import { setZoomMessages } from '../line-chart-zoom-messages.js';
+import {
+  applyWaitingCalls,
+  applyZoomCall,
+} from './zoom-api.js';
 import { createCategoryScale } from './zoom-axis.js';
-import { applyReset } from './zoom-apply.js';
 import { applyGestureEnd } from './zoom-events.js';
 import { applyControls } from './zoom-controls.js';
 import { applyRescale } from './zoom-rescale.js';
@@ -29,7 +32,7 @@ import {
   type ZoomAxis,
 } from './zoom-window.js';
 
-export { applyReset };
+export { applyZoomCall };
 
 /** Moves the window so that a point picked with the keys stays in it. */
 function applyFollow(chart: LineChartHost, axis: ZoomAxis): void {
@@ -179,6 +182,7 @@ export function applyView(
   queueMicrotask(() => {
     applyControls(chart);
     applyClip(chart, isZoomedIn);
+    applyWaitingCalls(chart);
   });
   // The whole axis is drawn exactly as without a zoom.
   if (isZoomedIn) applyZoomedScene(chart, scene, axis, span);

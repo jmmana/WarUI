@@ -66,7 +66,7 @@ export interface ZoomDrag {
   from: Span;
   /** The same of a drag that also moves or bands the y axis. */
   y?: number;
-  yFrom?: [number, number];
+  yFrom?: import('./zoom-y.js').YViews;
   svg: SVGSVGElement;
   isMoved: boolean;
   /** Removes what listens while the press lasts. */

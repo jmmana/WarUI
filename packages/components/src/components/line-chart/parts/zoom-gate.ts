@@ -29,7 +29,10 @@ function isOffPlot(chart: LineChartHost, event: WheelEvent): boolean {
   const x = (event.clientX - box.left) * k;
   const y = (event.clientY - box.top) * k;
   const { left, top, width, height } = chart.plotBox;
-  return x < left || x > left + width || y < top || y > top + height;
+  // With `axisHoverMode` a wheel over an axis zooms it, so it counts too.
+  return x < left || x > left + width || y > top + height
+    ? !chart.zoom?.axisHoverMode
+    : y < top;
 }
 
 /**

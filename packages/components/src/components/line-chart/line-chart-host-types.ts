@@ -29,6 +29,8 @@ export interface LineChartInternals {
   failedParts: Set<string>;
   /** The value domain held by `getAxis('y').setDomain()`. */
   domainHeld?: readonly [number, number];
+  /** The same of `y2`, held by a zoom. */
+  domain2Held?: readonly [number, number];
   isResolveForced: boolean;
   hiddenIds: ReadonlySet<string>;
   keySeries: string | undefined;
@@ -80,9 +82,3 @@ export interface LineChartInternals {
 export type LineChartHost = Pick<WarLineChart, keyof WarLineChart> &
   LineChartInternals;
 
-/** What is kept of a series line while its curve changes. */
-export interface DrawnLine {
-  id: string;
-  curve: string;
-  d: string | null | undefined;
-}

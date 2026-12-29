@@ -20,7 +20,7 @@ import {
 import { getClampedSpan, type Span } from './zoom-window.js';
 import {
   applyYPan,
-  getYRange,
+  getYViews,
   isYZoomed,
   isZoomable,
   isZoomAxis,
@@ -140,7 +140,7 @@ function handleDown(chart: LineChartHost, event: PointerEvent): void {
   };
   if (isUpDown(chart, mode)) {
     drag.y = event.clientY;
-    drag.yFrom = getYRange(chart);
+    drag.yFrom = getYViews(chart);
   }
   state.drag = drag;
   // The chart need not have the focus for Escape to drop a band.

@@ -6,9 +6,15 @@ import type {
   WarLineChartRangePreset,
 } from '../line-chart-zoom-types.js';
 import { applyMove } from './zoom-api.js';
+import { DAY, getFirstInstant, getWallTime } from './time-zone.js';
 import { getPanel } from './zoom-panel.js';
 import { getSpan, getZoomState, isOtherSpan } from './zoom-state.js';
-import { getEndShare, getValueAt, type Span } from './zoom-window.js';
+import {
+  getAxisZone,
+  getEndShare,
+  getValueAt,
+  type Span,
+} from './zoom-window.js';
 
 const styles = css`
   .zoom-presets {
@@ -44,18 +50,31 @@ const UNITS = { D: 'day', W: 'week', M: 'month', Y: 'year' } as const;
 const DEFAULTS = ['1M', '3M', '6M', 'YTD', '1Y', 'All'];
 const picked = new WeakMap<HTMLElement, string>();
 
-/** `count` calendar units before an instant, in UTC; a short month ends it. */
-function getStart(end: number, count: number, unit: keyof typeof UNITS) {
+/** `count` calendar units before an instant, in `zone`; a short month ends it. */
+function getStart(
+  end: number,
+  count: number,
+  unit: keyof typeof UNITS,
+  zone: string,
+) {
+  const date = new Date(getWallTime(end, zone));
   if (unit === 'D' || unit === 'W')
-    return end - count * (unit === 'D' ? 1 : 7) * 86_400_000;
-  const date = new Date(end);
-  const day = date.getUTCDate();
-  date.setUTCDate(1);
-  date.setUTCMonth(date.getUTCMonth() - count * (unit === 'M' ? 1 : 12));
-  const month = date.getUTCMonth();
-  date.setUTCDate(day);
-  if (date.getUTCMonth() !== month) date.setUTCDate(0);
-  return date.getTime();
+    date.setTime(date.getTime() - count * (unit === 'D' ? 1 : 7) * DAY);
+  else {
+    const day = date.getUTCDate();
+    date.setUTCDate(1);
+    date.setUTCMonth(date.getUTCMonth() - count * (unit === 'M' ? 1 : 12));
+    const month = date.getUTCMonth();
+    date.setUTCDate(day);
+    if (date.getUTCMonth() !== month) date.setUTCDate(0);
+  }
+  return getFirstInstant(date.getTime(), zone);
+}
+
+/** The first instant of the year of an instant, in `zone`. */
+function getYearStart(end: number, zone: string): number {
+  const year = new Date(getWallTime(end, zone)).getUTCFullYear();
+  return getFirstInstant(Date.UTC(year, 0, 1), zone);
 }
 
 /** The window of one preset; none when the axis cannot answer it. */
@@ -82,9 +101,10 @@ function getPresetSpan(
   } else {
     const [, count, unit] = /^(\d+)([DWMY])$/.exec(item) ?? [];
     if (!Number.isFinite(end) || (!unit && item !== 'YTD')) return undefined;
+    const zone = getAxisZone(chart, axis);
     const start = unit
-      ? getStart(end, Number(count), unit as keyof typeof UNITS)
-      : Date.UTC(new Date(end).getUTCFullYear(), 0, 1);
+      ? getStart(end, Number(count), unit as keyof typeof UNITS, zone)
+      : getYearStart(end, zone);
     range = [start, end];
   }
   // Without a time axis an instant is turned back into its category.

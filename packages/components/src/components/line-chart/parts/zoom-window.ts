@@ -2,6 +2,7 @@
  * The window of the x axis as two fractions of the full axis, from the side
  * the first category is on.
  */
+import { isKnownZone } from './time-zone.js';
 import type { LineChartHost } from '../line-chart-host.js';
 import type { LineScene } from '../line-chart-scene.js';
 import type { WarLineChartViewportEnd } from '../line-chart-zoom-types.js';
@@ -32,6 +33,12 @@ export function createZoomAxis(chart: LineChartHost, scene: LineScene) {
   const last = at(n - 1) + pad;
   const getShare = (index: number) => (xAt(index) - left) / pw;
   return { keys, first, last, getShare, isTime: !!time } satisfies ZoomAxis;
+}
+
+/** The zone dates are read and written in: `xAxis.timeZone` of a time axis. */
+export function getAxisZone(chart: LineChartHost, axis: ZoomAxis): string {
+  const zone = axis.isTime ? chart.xAxis?.timeZone : undefined;
+  return zone && isKnownZone(zone) ? zone : 'UTC';
 }
 
 /** The value at a fraction of the axis. */

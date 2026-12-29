@@ -55,7 +55,7 @@ export function getChartDomain(
     getAxisDomain(values, axis, count, chart, height);
   let states = damped.get(chart);
   if (!states) damped.set(chart, (states = {}));
-  const held = id === 'y' ? chart.domainHeld : undefined;
+  const held = id === 'y' ? chart.domainHeld : chart.domain2Held;
   if (held) {
     delete states[id];
     return get({ ...options, min: held[0], max: held[1] });
@@ -190,7 +190,7 @@ export function handleAxisMotion(scene: SourcedScene): void {
   const axes = [chart.yAxis, chart.y2Axis];
   if (axes.some((axis) => axis?.animate)) handleTickMotion(chart);
   const isDamped = axes.some((axis) => axis?.animate || axis?.domainHysteresis);
-  if (isDamped || chart.domainHeld || before.held)
+  if (isDamped || chart.domainHeld || chart.domain2Held || before.held)
     handleDomainSpeech(chart, scene);
 }
 
@@ -198,6 +198,7 @@ export function handleAxisMotion(scene: SourcedScene): void {
 export function renderDomainStatus(chart: LineChartHost) {
   const isListening =
     chart.domainHeld ||
+    chart.domain2Held ||
     [chart.yAxis, chart.y2Axis].some(
       (axis) => axis?.animate || axis?.domainHysteresis,
     );

@@ -9,7 +9,7 @@ export default lineChartExample({
     'The host reads and sets the window. With controlled, gestures and methods only ask and the host applies.',
   expectedBehavior:
     'Each button changes the window and the output shows what getViewport returns.',
-  code: "  zoom: { pan: {}, controlled: false },\n  // chart.setViewport({ x: [10, 40] }, { animate: true, announce: true })\n  // chart.zoomBy(2); chart.panBy(5); chart.fitTo({ series: ['a'] }); chart.getViewport()",
+  code: "  zoom: { pan: {}, controlled: false },\n  // chart.setViewport({ x: [10, 40] }, { animate: true, announce: true })\n  // chart.zoomBy(2); chart.panBy(5); chart.fitTo({ series: ['a'] }); chart.getViewport()\n  // Calls made before the first render wait for it.",
   props: {
     zoom: { pan: {} },
     setup: (element, target) => {

@@ -3,7 +3,8 @@ import type { LineChartHost } from '../line-chart-host.js';
 import type { WarLineChartBoxZoomDetail } from '../line-chart-zoom-types.js';
 import { applyUserSpan } from './zoom-apply.js';
 import { getShownWindow, type ZoomDrag } from './zoom-state.js';
-import { applyYZoom, getYRange, getYShare, isZoomAxis } from './zoom-y.js';
+import { applyYZoom, getValueAxes,
+  getYRange, getYShare, isZoomAxis } from './zoom-y.js';
 
 /** The ends of a band in px of the drawing, held inside the plot, in order. */
 export function getBoxEnds(
@@ -84,8 +85,9 @@ export function applyBoxZoom(
     const [low, high] = tall;
     if ((high - low) * chart.plotBox.height < least) return;
     // Around the middle of the band, as it was when the press began.
-    const [min, max] = drag.yFrom ?? getYRange(chart);
-    const [now, top] = getYRange(chart);
+    const id = getValueAxes(chart)[0]!;
+    const [min, max] = drag.yFrom?.[id] ?? getYRange(chart, id);
+    const [now, top] = getYRange(chart, id);
     const middle = min + ((low + high) / 2) * (max - min);
     applyYZoom(chart, high - low, (middle - now) / (top - now));
     if (!isAcross) return;
