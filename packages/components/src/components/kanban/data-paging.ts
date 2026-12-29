@@ -31,7 +31,7 @@ const DEFAULT_THRESHOLD = 120;
 /** Returns where one column is, creating it at its first page. */
 function getPage(host: KanbanHost, columnId: string): ColumnPage {
   let columns = states.get(host);
-  if (!columns) states.set(host, (columns = new Map()));
+  if (!columns) states.set(host, (columns = new Map<string, ColumnPage>()));
   let page = columns.get(columnId);
   if (!page)
     columns.set(
@@ -131,7 +131,7 @@ export function getColumnTotal(
 /** Runs one load per column at a time; a second call gets the same promise. */
 function handleOnce(host: KanbanHost, query: KanbanItemsQuery): Promise<void> {
   let running = requests.get(host);
-  if (!running) requests.set(host, (running = new Map()));
+  if (!running) requests.set(host, (running = new Map<string, Promise<void>>()));
   const active = running.get(query.columnId);
   if (active) return active;
   const run = loadColumnItems(host, query).finally(() => {

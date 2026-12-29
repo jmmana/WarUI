@@ -4,7 +4,6 @@
  */
 import { getViews } from './data-fields.js';
 import type { KanbanHost } from './kanban-host.js';
-import type { KanbanCard } from './kanban-types.js';
 
 interface Temps {
   readonly ids: Set<string>;
@@ -52,7 +51,7 @@ function handleCreated(
   tempId: string,
   result: unknown,
 ): string {
-  const [card] = result ? getViews(host, [result as KanbanCard]) : [];
+  const [card] = result ? getViews(host, [result]) : [];
   const id = typeof card?.id === 'string' ? card.id : tempId;
   if (id === tempId) return id;
   const detail = { tempId, id };

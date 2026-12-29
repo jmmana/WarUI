@@ -49,13 +49,21 @@ function handleQueryReload(host: KanbanHost): void {
   void loadBoard(host);
 }
 
+/** Returns a copy of an object without some of its properties. */
+function getWithout<T extends object>(value: T, ...names: string[]): T {
+  return Object.fromEntries(
+    Object.entries(value).filter(([name]) => !names.includes(name)),
+  ) as T;
+}
+
 /** Offers the app the query the user made; an uncontrolled board applies it. */
 function applyTypedQuery(host: KanbanHost): void {
   const current = getServerQuery(host);
   if (!current) return;
   const { labels } = getBoardUi(host);
-  const { search: _search, filters, ...rest } = current;
-  const { labels: _labels, ...others } = filters ?? {};
+  const { filters } = current;
+  const rest = getWithout(current, 'search', 'filters');
+  const others = getWithout(filters ?? {}, 'labels');
   const merged = {
     ...others,
     ...(labels.size ? { labels: [...labels] } : {}),

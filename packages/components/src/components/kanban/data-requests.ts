@@ -21,7 +21,7 @@ export function getColumnRequest(
 ): ColumnRequest {
   const { columnId } = query;
   let columns = running.get(host);
-  if (!columns) running.set(host, (columns = new Map()));
+  if (!columns) running.set(host, (columns = new Map<string, AbortController>()));
   columns.get(columnId)?.abort();
   const controller = new AbortController();
   columns.set(columnId, controller);

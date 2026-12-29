@@ -50,7 +50,16 @@ export {
   type KanbanKeyboardOptions,
   type KanbanCommandId,
   type KanbanTypeaheadOptions,
+  type KanbanAbortedRequest,
+  type KanbanInfiniteScroll,
+  type KanbanItemSetter,
+  type KanbanMutationFailure,
+  type KanbanOptimistic,
+  type KanbanPagination,
+  type KanbanQuery,
+  type KanbanRollback,
 } from './war-kanban.js';
+export type { KanbanBoardChange } from './board-change.js';
 export { KANBAN_DEFAULT_KEYS } from './keymap-defaults.js';
 export { handleKanbanFocusReturn } from './focus-return.js';
 export {

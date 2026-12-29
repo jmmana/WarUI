@@ -65,7 +65,9 @@ const httpMethods: Record<keyof KanbanDataAdapter, string> = {
 
 /** Returns a value as it is written in a URL; objects go as JSON. */
 function formatParam(value: unknown): string {
-  return typeof value === 'object' ? JSON.stringify(value) : String(value);
+  return typeof value === 'object'
+    ? JSON.stringify(value)
+    : String(value as string | number | boolean);
 }
 
 /** Fills the `:name` parts of a template; for a read, what is left becomes the query. */

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/require-await, @typescript-eslint/unbound-method */
 import { expect, it, vi } from 'vitest';
 import { createRestAdapter } from './rest-adapter.js';
 
@@ -16,7 +17,7 @@ it('KANB-A15-F12 makes no request until called and encodes the URL', async () =>
   expect(fetchImpl).not.toHaveBeenCalled();
   expect(adapter.createItem).toBeUndefined();
   await adapter.loadItems!(
-    { columnId: 'in progress/2', page: 3 } as never,
+    { columnId: 'in progress/2', page: 3 },
     context,
   );
   const [url, init] = fetchImpl.mock.calls[0] as unknown as [

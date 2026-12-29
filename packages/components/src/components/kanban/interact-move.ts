@@ -5,7 +5,7 @@ import type { KanbanHost } from './kanban-host.js';
 import type { KanbanCard, KanbanColumn } from './kanban-types.js';
 import { getStringField } from './board-fields.js';
 import { getCardLane, getUniqueColumns } from './board-model.js';
-import { getBoardUi, type DropTarget } from './board-state.js';
+import type { DropTarget } from './board-state.js';
 import { getBoardText } from './kanban-text.js';
 import { applyOfferedChange, emitRejection } from './interact-commit.js';
 import { setAnnouncement } from './interact-session.js';

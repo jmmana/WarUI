@@ -8,7 +8,7 @@ import {
   rows,
   settle,
 } from './__fixtures__/kanban-adapter.js';
-import { WarKanban } from './full.js';
+import './full.js';
 
 afterEach(() => document.body.replaceChildren());
 

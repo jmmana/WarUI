@@ -99,11 +99,11 @@ function parseRecord(host: KanbanHost, card: KanbanCard): KanbanCard {
       if (view[key] !== undefined)
         record = setRecordValue(
           host,
-          record as never,
+          record,
           key,
           to,
           view[key],
-        ) as Fields;
+        );
     return record as unknown as KanbanCard;
   }
   const changed = pairs.filter(

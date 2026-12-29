@@ -28,6 +28,10 @@ const states = new WeakMap<KanbanHost, State>();
 /** Returns a value as it is compared: status text differs by case and spaces. */
 const getFolded = (value: string): string => value.trim().toLowerCase();
 
+/** Returns a text or a number as text; anything else as none. */
+const getText = (value: unknown): string =>
+  typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+
 /** Returns the column of each value the board knows, for one list of columns. */
 const lookups = new WeakMap<
   readonly KanbanColumn[],
@@ -70,7 +74,7 @@ function getMappedColumns(host: KanbanHost): readonly Column[] {
       : {
           ...column,
           id: String(getPathValue(column, map.id ?? 'id')),
-          title: String(getPathValue(column, map.title ?? 'title') ?? ''),
+          title: getText(getPathValue(column, map.title ?? 'title')),
           [MAPPED]: true,
         },
   );
@@ -92,7 +96,7 @@ function getFoundIds(
   if (host.keepEmptyDerivedColumns)
     derived.forEach((column) => add(column.id));
   for (const card of host.viewCards)
-    add(String(card[host.columnKeyField] ?? ''));
+    add(getText(card[host.columnKeyField]));
   // Sorted by value, so the order does not depend on where each card is.
   return [...found.keys()].sort().map((folded) => found.get(folded)!);
 }
@@ -185,7 +189,7 @@ export function handleBoundColumns(host: KanbanHost): void {
   let state = states.get(host);
   const isFirst = !state;
   if (!state) states.set(host, (state = { signature: '', order: undefined }));
-  state.live ??= new LiveRegionController(host as never);
+  state.live ??= new LiveRegionController(host);
   let columns = getMappedColumns(host);
   if (host.deriveColumns) columns = getDerivedColumns(host, columns, state);
   columns = getWithUnassigned(host, columns);

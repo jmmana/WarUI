@@ -69,7 +69,7 @@ export function isColumnSetterFailing(
   );
   if (!record) return false;
   try {
-    set(record as never, columnId as never, {
+    set(record as never, columnId, {
       field: host.columnKeyField,
       id: cardId,
     });

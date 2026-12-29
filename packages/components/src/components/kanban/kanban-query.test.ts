@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/require-await, @typescript-eslint/unbound-method */
 import { afterEach, expect, it, vi } from 'vitest';
 import {
   columns,
@@ -13,7 +14,7 @@ import type {
   KanbanDataAdapter,
   KanbanItemsQuery,
 } from './data-types.js';
-import { WarKanban } from './full.js';
+import './full.js';
 
 afterEach(() => document.body.replaceChildren());
 
