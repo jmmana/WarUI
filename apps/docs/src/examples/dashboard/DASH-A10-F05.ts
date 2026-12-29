@@ -1,17 +1,25 @@
-import { liveDashboard } from '../../lib/dashboard-live.js';
+import { liveKeyboard } from '../../lib/dashboard-keyboard-example.js';
 
-export default liveDashboard(
+export default liveKeyboard(
   'DASH-A10-F05',
   'Keyboard toggle for edit mode',
-  'Ctrl+Alt+E toggles edit mode from any panel, so keyboard users do not need a pointer to start editing.',
+  'Control+Alt+E or the button switches edit mode and keeps the focused panel.',
   {
-    code: 'el.editShortcut = true; // Ctrl+Alt+E',
-    async setup({ s, log, button, watch, press }) {
-      watch('edit-mode-change');
-      button('Press Ctrl+Alt+E on revenue', () =>
-        press('revenue', 'e', { ctrlKey: true, altKey: true }),
+    code: "{ toggleButton: editButton, shortcuts: { toggleEdit: 'Control+Alt+E' } }",
+    setup({ keys, s, button, toggle, select, watch }) {
+      const edit = button('Edit layout', () => {});
+      keys.setOptions({ toggleButton: edit });
+      toggle('Editing allowed', true, (value) =>
+        keys.setOptions({ canEdit: value }),
       );
-      log('mode ' + s.mode);
+      const combo = select(
+        'Toggle shortcut',
+        ['Control+Alt+E', 'Alt+L', 'Control+E'],
+        'Control+Alt+E',
+        (value) => keys.setShortcuts({ toggleEdit: value }),
+      );
+      combo.title = 'shortcuts.toggleEdit';
+      watch('keyboard-mode-change');
     },
   },
 );

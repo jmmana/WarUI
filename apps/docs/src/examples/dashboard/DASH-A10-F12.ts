@@ -1,33 +1,33 @@
-import { liveDashboard } from '../../lib/dashboard-live.js';
+import { liveKeyboard } from '../../lib/dashboard-keyboard-example.js';
 
-export default liveDashboard(
+export default liveKeyboard(
   'DASH-A10-F12',
-  'Focus restoration after adding a panel',
-  'With focus-on-add a newly added panel receives focus, so keyboard users keep their place.',
+  'Focus after adding a panel',
+  'Focus follows the new panel, the trigger or nothing, and the place is announced.',
   {
-    attributes: { 'focus-on-add': '' },
-    code: "el.focusOnAdd = true;\nel.addItem({ id: 'new', x: 0, y: 8, w: 4, h: 2 });",
-    async setup({ s, log, button, toggle, watch }) {
-      let n = 0;
-      watch('layout-change');
-      toggle('Focus new panel', true, (on) => {
-        s.focusOnAdd = on;
-      });
-      button('Add panel', () => {
-        n += 1;
-        s.addItem({
-          id: `new-${n}`,
-          title: `New ${n}`,
-          content: 'New panel',
+    code: "{ focusOnAdd: 'new-panel' }",
+    setup({ keys, select, button, watch }) {
+      select(
+        'Focus on add',
+        ['new-panel', 'trigger', 'none'],
+        'new-panel',
+        (value) => keys.setOptions({ focusOnAdd: value as never }),
+      );
+      let at = 'auto';
+      select('Position', ['auto', 'end'], 'auto', (value) => (at = value));
+      let count = 0;
+      button('Add widget', () => {
+        const y = at === 'end' ? 20 : 0;
+        keys.createPanel({
+          id: `map${++count}`,
+          title: 'Map',
           x: 0,
-          y: 8,
+          y,
           w: 4,
           h: 2,
         });
-        void s.updateComplete.then(() =>
-          setTimeout(() => log('focus ' + s.getFocusedPanelId()), 0),
-        );
       });
+      watch('panel-add');
     },
   },
 );

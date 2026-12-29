@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { makeDashboard, settleDashboard } from './__fixtures__/dashboard-layout-test-kit.js';
+import {
+  makeDashboard,
+  settleDashboard,
+} from './__fixtures__/dashboard-layout-test-kit.js';
 import { createDashboardKeyboard } from './dashboard-keyboard.js';
-import type { DashboardKeyboard, DashboardKeyboardOptions } from './dashboard-keyboard.js';
+import type {
+  DashboardKeyboard,
+  DashboardKeyboardOptions,
+} from './dashboard-keyboard.js';
 import type { WarDashboardLayout } from './war-dashboard-layout.js';
 
 let keys: DashboardKeyboard | undefined;
@@ -27,10 +33,21 @@ async function make(options: DashboardKeyboardOptions = {}, edit = false) {
 const tile = (el: WarDashboardLayout, id: string) =>
   el.shadowRoot!.querySelector<HTMLElement>(`.tile[data-id="${id}"]`)!;
 
-async function press(el: WarDashboardLayout, id: string, key: string, init: KeyboardEventInit = {}) {
+async function press(
+  el: WarDashboardLayout,
+  id: string,
+  key: string,
+  init: KeyboardEventInit = {},
+) {
   tile(el, id).focus();
   tile(el, id).dispatchEvent(
-    new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, composed: true, ...init }),
+    new KeyboardEvent('keydown', {
+      key,
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+      ...init,
+    }),
   );
   await settleDashboard(el);
 }
@@ -44,7 +61,9 @@ const getEvents = (el: WarDashboardLayout, type: string) => {
 describe('dashboard keyboard rules', () => {
   it('keeps one tab stop and follows the arrows', async () => {
     const el = await make({ initialFocusPanelId: 'b' });
-    expect([...el.shadowRoot!.querySelectorAll('.tile[tabindex="0"]')]).toEqual([tile(el, 'b')]);
+    expect([...el.shadowRoot!.querySelectorAll('.tile[tabindex="0"]')]).toEqual(
+      [tile(el, 'b')],
+    );
     await press(el, 'a', 'ArrowDown');
     expect(el.shadowRoot!.activeElement).toBe(tile(el, 'c'));
     await press(el, 'c', 'Home', { ctrlKey: true });
@@ -78,7 +97,7 @@ describe('dashboard keyboard rules', () => {
 
   it('reorders in one column and follows right-to-left', async () => {
     const el = await make({ rtlArrowMapping: 'visual' }, true);
-    el.containerWidth = 320;
+    Object.assign(el, { stackBelow: 'md', containerWidth: 320 });
     await settleDashboard(el);
     const reorders = getEvents(el, 'war-panel-reorder');
     await press(el, 'b', 'Enter');
@@ -86,14 +105,22 @@ describe('dashboard keyboard rules', () => {
     await press(el, 'b', 'Enter');
     expect(reorders).toMatchObject([{ id: 'b', position: 1 }]);
     expect(el.getPanel('b')!.y).toBeLessThan(el.getPanel('a')!.y);
-    el.containerWidth = 1200;
-    el.setAttribute('dir', 'rtl');
+    Object.assign(el, { containerWidth: 1200 });
+    el.style.direction = 'rtl';
+    el.requestUpdate();
     await settleDashboard(el);
+    expect((el as unknown as { direction: string }).direction).toBe('rtl');
+    // Left on screen is the next column in right-to-left.
+    await press(el, 'b', 'Home');
+    await press(el, 'b', 'ArrowLeft');
+    expect(el.shadowRoot!.activeElement).not.toBe(tile(el, 'b'));
   });
 
   it('toggles edit mode, remaps keys and opens content, menu and maximize', async () => {
     const el = await make();
-    expect(keys!.setShortcuts({ toggleEdit: 'Alt+l', remove: 'Tab' })).toEqual(['remove: Tab']);
+    expect(keys!.setShortcuts({ toggleEdit: 'Alt+l', remove: 'Tab' })).toEqual([
+      'remove: Tab',
+    ]);
     await press(el, 'a', 'l', { altKey: true });
     expect(el.editable).toBe(true);
     await press(el, 'a', 'F10', { shiftKey: true });

@@ -1,5 +1,5 @@
 /** The focus ring, the maximized panel and the panel menu of the keyboard rules. */
-export const dashboardKeyboardStyles = `
+export const DASHBOARD_KEYBOARD_STYLES = `
 .tile, .tile button, .grid {
   --_ring: max(2px, var(--war-dash-focus-width, 2px));
 }

@@ -8,12 +8,16 @@ import type { DashboardItem } from './dashboard-layout-types.js';
 
 type Reason = 'save' | 'cancel' | 'escape' | 'backdrop' | 'api';
 
-const TABBABLE = 'a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])';
+const TABBABLE =
+  'a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])';
 
 const closers = new WeakMap<KeyboardContext, (reason: Reason) => void>();
 
 /** Closes the open modal. */
-export function closeModal(ctx: KeyboardContext, reason: Reason = 'api'): boolean {
+export function closeModal(
+  ctx: KeyboardContext,
+  reason: Reason = 'api',
+): boolean {
   const close = closers.get(ctx);
   close?.(reason);
   return !!close;
@@ -28,7 +32,8 @@ function createDialog(document: Document, title: string) {
   backdrop.setAttribute('data-war-dash-modal', '');
   backdrop.style.cssText =
     'position:fixed;inset:0;z-index:2000;display:grid;place-items:center;background:#0006';
-  dialog.style.cssText = 'background:Canvas;color:CanvasText;padding:1rem;max-width:90vw';
+  dialog.style.cssText =
+    'background:Canvas;color:CanvasText;padding:1rem;max-width:90vw';
   heading.id = `war-dash-modal-${count}`;
   heading.textContent = title;
   dialog.setAttribute('role', 'dialog');
@@ -41,7 +46,11 @@ function createDialog(document: Document, title: string) {
 }
 
 /** Escape and Tab inside the dialog. */
-function handleDialogKey(event: KeyboardEvent, dialog: HTMLElement, close: (reason: Reason) => void): void {
+function handleDialogKey(
+  event: KeyboardEvent,
+  dialog: HTMLElement,
+  close: (reason: Reason) => void,
+): void {
   if (event.defaultPrevented) return;
   if (event.key === 'Escape') {
     event.preventDefault();
@@ -63,7 +72,9 @@ function getReturnTarget(
 ): HTMLElement | undefined {
   if (!ctx.element.getPanel(id)) {
     const panel = before.find((p) => p.id === id);
-    const next = panel && getSuccessor(before, new Set([id]), panel, ctx.options.focusOnRemove);
+    const next =
+      panel &&
+      getSuccessor(before, new Set([id]), panel, ctx.options.focusOnRemove);
     const grid = ctx.root.querySelector<HTMLElement>('.grid') ?? undefined;
     if (!next && grid) grid.tabIndex = -1;
     return next ? ctx.getTile(next.id) : grid;
@@ -74,9 +85,13 @@ function getReturnTarget(
   const action = trigger?.dataset['action'];
   const twin =
     tile &&
-    ctx.getContent(tile).find(
-      (n) => (!!trigger?.id && n.id === trigger.id) || (!!action && n.dataset['action'] === action),
-    );
+    ctx
+      .getContent(tile)
+      .find(
+        (n) =>
+          (!!trigger?.id && n.id === trigger.id) ||
+          (!!action && n.dataset['action'] === action),
+      );
   return twin ?? tile;
 }
 
@@ -94,10 +109,15 @@ async function handleReturn(
   if (target) target = ctx.options.onBeforeFocusReturn?.(target, id) || target;
   if (isOwn && target) {
     ctx.hasFocus = true;
-    if (target.classList.contains('tile')) focusTileById(ctx, target.dataset['id'] ?? '');
+    if (target.classList.contains('tile'))
+      focusTileById(ctx, target.dataset['id'] ?? '');
     else target.focus();
   }
-  ctx.emit('war-panel-settings-close', { id, reason, returnFocusTarget: target });
+  ctx.emit('war-panel-settings-close', {
+    id,
+    reason,
+    returnFocusTarget: target,
+  });
 }
 
 /** Opens a modal for a panel, with the content the caller builds. */
@@ -127,8 +147,13 @@ export function openModal(
     void handleReturn(ctx, id, from, before, reason, isOwn);
   };
   dialog.append(render({ panel, close: (reason = 'cancel') => close(reason) }));
-  backdrop.addEventListener('keydown', (e) => handleDialogKey(e, dialog, close));
-  backdrop.addEventListener('pointerdown', (e) => e.target === backdrop && close('backdrop'));
+  backdrop.addEventListener('keydown', (e) =>
+    handleDialogKey(e, dialog, close),
+  );
+  backdrop.addEventListener(
+    'pointerdown',
+    (e) => e.target === backdrop && close('backdrop'),
+  );
   closers.set(ctx, close);
   document.body.append(backdrop);
   for (const node of siblings) node.setAttribute('inert', '');
@@ -137,11 +162,21 @@ export function openModal(
 }
 
 /** The settings modal of a panel, with the page's own content. */
-export function openSettings(ctx: KeyboardContext, id: string, trigger?: HTMLElement): boolean {
+export function openSettings(
+  ctx: KeyboardContext,
+  id: string,
+  trigger?: HTMLElement,
+): boolean {
   const { settings } = ctx.options;
   if (!settings) return false;
   const title = ctx.getText('dashKbSettings', { title: ctx.getTitle(id) });
-  return openModal(ctx, id, title, (handle) => settings(handle.panel, handle), trigger);
+  return openModal(
+    ctx,
+    id,
+    title,
+    (handle) => settings(handle.panel, handle),
+    trigger,
+  );
 }
 
 /** A small form with two numbers, for an exact place or size. */
@@ -170,7 +205,9 @@ export function openNumberForm(
     form.append(button);
     form.addEventListener('submit', (event) => {
       event.preventDefault();
-      const [first, second] = inputs.map((input) => Math.max(1, Math.round(Number(input.value))));
+      const [first, second] = inputs.map((input) =>
+        Math.max(1, Math.round(Number(input.value))),
+      );
       apply(first ?? 1, second ?? 1);
       handle.close('save');
     });

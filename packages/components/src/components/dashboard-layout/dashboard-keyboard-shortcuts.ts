@@ -60,7 +60,9 @@ export function applyShortcutMap(
     if (!(action in bindings) || value === undefined) continue;
     const list = value === null ? [] : [value].flat();
     const allowed = list.filter((c) => isAllowedCombination(action, c));
-    rejected.push(...list.filter((c) => !allowed.includes(c)).map((c) => `${action}: ${c}`));
+    rejected.push(
+      ...list.filter((c) => !allowed.includes(c)).map((c) => `${action}: ${c}`),
+    );
     // A wholly refused value leaves the binding that was there.
     if (allowed.length || !list.length) bindings[action] = allowed;
   }

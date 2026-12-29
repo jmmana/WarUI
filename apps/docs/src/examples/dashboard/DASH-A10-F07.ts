@@ -1,19 +1,27 @@
-import { liveDashboard } from '../../lib/dashboard-live.js';
+import { liveKeyboard } from '../../lib/dashboard-keyboard-example.js';
 
-export default liveDashboard(
+export default liveKeyboard(
   'DASH-A10-F07',
-  'Arrow-key move with live collision preview',
-  'Each arrow press previews the move and the panels it pushes before the drop is committed.',
+  'Arrow-key move with live preview',
+  'Arrows move the grabbed panel one step and the others reflow before the drop.',
   {
-    attributes: { editable: '' },
-    code: "el.addEventListener('war-layout-change', (e) => e.detail.phase); // 'preview' then 'commit'",
-    async setup({ button, watch, press }) {
-      watch('layout-change');
-      button('Pick up revenue and press Down', () => {
-        press('revenue', ' ');
-        press('revenue', 'ArrowDown');
-      });
-      button('Drop', () => press('revenue', ' '));
+    code: '{ moveStep: 1 }',
+    isEditing: true,
+    setup({ keys, s, toggle, select, range, watch }) {
+      range('Move step', 1, 3, 1, (moveStep) => keys.setOptions({ moveStep }));
+      select('Collision', ['push', 'swap', 'none'], 'push', (value) =>
+        Object.assign(s, { collisionStrategy: value }),
+      );
+      select('Compaction', ['vertical', 'none'], 'vertical', (value) =>
+        Object.assign(s, { compactType: value }),
+      );
+      toggle('Ghost outline', true, (value) =>
+        s.style.setProperty(
+          '--war-dash-placeholder-opacity',
+          value ? '1' : '0',
+        ),
+      );
+      watch('panel-move-preview', 'action-refused');
     },
   },
 );

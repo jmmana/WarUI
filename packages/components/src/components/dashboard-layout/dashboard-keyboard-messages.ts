@@ -3,7 +3,8 @@ import { registerMessages } from '../../base/messages.js';
 
 registerMessages('dashboard-layout', 'en', {
   dashKbGrab: '{title} grabbed. Column {x}, row {y}, {w} by {h}.',
-  dashKbGrabbedHint: 'Grabbed. Use arrow keys to move, {drop} to drop, {cancel} to cancel.',
+  dashKbGrabbedHint:
+    'Grabbed. Use arrow keys to move, {drop} to drop, {cancel} to cancel.',
   dashKbStep: '{title}: column {x} of {cols}, row {y}, {w} by {h}.',
   dashKbStepTerse: 'Column {x} of {cols}, row {y}.',
   dashKbResize: 'Width {w} of max {maxw} columns, height {h} rows.',
@@ -43,7 +44,8 @@ registerMessages('dashboard-layout', 'en', {
 
 registerMessages('dashboard-layout', 'es', {
   dashKbGrab: '{title} tomado. Columna {x}, fila {y}, {w} por {h}.',
-  dashKbGrabbedHint: 'Tomado. Use las flechas para mover, {drop} para soltar, {cancel} para cancelar.',
+  dashKbGrabbedHint:
+    'Tomado. Use las flechas para mover, {drop} para soltar, {cancel} para cancelar.',
   dashKbStep: '{title}: columna {x} de {cols}, fila {y}, {w} por {h}.',
   dashKbStepTerse: 'Columna {x} de {cols}, fila {y}.',
   dashKbResize: 'Ancho {w} de un máximo de {maxw} columnas, alto {h} filas.',

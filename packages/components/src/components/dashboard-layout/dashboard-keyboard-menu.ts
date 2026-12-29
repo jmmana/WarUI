@@ -9,7 +9,10 @@ export interface DashboardMenuEntry {
   run: () => void;
 }
 
-const closers = new WeakMap<KeyboardContext, (shouldRefocus: boolean) => void>();
+const closers = new WeakMap<
+  KeyboardContext,
+  (shouldRefocus: boolean) => void
+>();
 
 /** Closes the open menu; the focus goes back to the panel. */
 export function closeMenu(ctx: KeyboardContext, shouldRefocus = true): void {
@@ -28,7 +31,11 @@ function setPosition(menu: HTMLElement, tile: HTMLElement): void {
 }
 
 /** Up, Down, Home, End, typing and Escape. */
-function handleMenuKey(ctx: KeyboardContext, event: KeyboardEvent, buttons: HTMLElement[]): void {
+function handleMenuKey(
+  ctx: KeyboardContext,
+  event: KeyboardEvent,
+  buttons: HTMLElement[],
+): void {
   const at = buttons.indexOf(event.target as HTMLElement);
   const { key } = event;
   event.stopPropagation();
@@ -46,7 +53,9 @@ function handleMenuKey(ctx: KeyboardContext, event: KeyboardEvent, buttons: HTML
   let next = moves[key];
   if (next === undefined && key.length === 1 && key !== ' ') {
     const order = [...buttons.slice(at + 1), ...buttons.slice(0, at + 1)];
-    const hit = order.find((b) => b.textContent?.toLowerCase().startsWith(key.toLowerCase()));
+    const hit = order.find((b) =>
+      b.textContent?.toLowerCase().startsWith(key.toLowerCase()),
+    );
     next = hit ? buttons.indexOf(hit) : undefined;
   }
   if (next === undefined) return;
@@ -55,7 +64,10 @@ function handleMenuKey(ctx: KeyboardContext, event: KeyboardEvent, buttons: HTML
 }
 
 /** One item of the menu. */
-function createItem(ctx: KeyboardContext, entry: DashboardMenuEntry): HTMLButtonElement {
+function createItem(
+  ctx: KeyboardContext,
+  entry: DashboardMenuEntry,
+): HTMLButtonElement {
   const button = ctx.element.ownerDocument.createElement('button');
   button.type = 'button';
   button.setAttribute('role', 'menuitem');
@@ -72,7 +84,11 @@ function createItem(ctx: KeyboardContext, entry: DashboardMenuEntry): HTMLButton
 }
 
 /** Opens the menu of a panel with these entries. */
-export function createMenu(ctx: KeyboardContext, id: string, entries: DashboardMenuEntry[]): boolean {
+export function createMenu(
+  ctx: KeyboardContext,
+  id: string,
+  entries: DashboardMenuEntry[],
+): boolean {
   const tile = ctx.getTile(id);
   if (!tile) return false;
   closeMenu(ctx, false);
@@ -86,10 +102,18 @@ export function createMenu(ctx: KeyboardContext, id: string, entries: DashboardM
   const handleOutside = (event: Event) => {
     if (!event.composedPath().includes(menu)) closeMenu(ctx, false);
   };
-  ctx.element.ownerDocument.addEventListener('pointerdown', handleOutside, true);
+  ctx.element.ownerDocument.addEventListener(
+    'pointerdown',
+    handleOutside,
+    true,
+  );
   closers.set(ctx, (shouldRefocus) => {
     closers.delete(ctx);
-    ctx.element.ownerDocument.removeEventListener('pointerdown', handleOutside, true);
+    ctx.element.ownerDocument.removeEventListener(
+      'pointerdown',
+      handleOutside,
+      true,
+    );
     menu.remove();
     if (shouldRefocus) focusTileById(ctx, id);
     ctx.emit('war-panel-menu-close', { id });

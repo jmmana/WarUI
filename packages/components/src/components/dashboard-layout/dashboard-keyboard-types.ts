@@ -2,11 +2,27 @@ import type { DashboardItem } from './dashboard-layout-types.js';
 
 /** Every layout action a key combination can be bound to. */
 export type DashboardShortcutAction =
-  | 'left' | 'right' | 'up' | 'down'
-  | 'firstInRow' | 'lastInRow' | 'first' | 'last'
-  | 'toggleEdit' | 'grab' | 'drop' | 'cancel'
-  | 'resizeLeft' | 'resizeRight' | 'resizeUp' | 'resizeDown'
-  | 'enterContent' | 'exitContent' | 'remove' | 'maximize' | 'openMenu';
+  | 'left'
+  | 'right'
+  | 'up'
+  | 'down'
+  | 'firstInRow'
+  | 'lastInRow'
+  | 'first'
+  | 'last'
+  | 'toggleEdit'
+  | 'grab'
+  | 'drop'
+  | 'cancel'
+  | 'resizeLeft'
+  | 'resizeRight'
+  | 'resizeUp'
+  | 'resizeDown'
+  | 'enterContent'
+  | 'exitContent'
+  | 'remove'
+  | 'maximize'
+  | 'openMenu';
 
 /** One, none or several combinations such as `Control+Alt+E`; `null` turns the action off. */
 export type DashboardShortcutMap = Partial<
@@ -15,8 +31,14 @@ export type DashboardShortcutMap = Partial<
 
 /** Why a keyboard action was not done. */
 export type DashboardRefusal =
-  | 'static' | 'locked' | 'not-draggable' | 'not-resizable'
-  | 'blocked' | 'limit' | 'single-column' | 'rejected';
+  | 'static'
+  | 'locked'
+  | 'not-draggable'
+  | 'not-resizable'
+  | 'blocked'
+  | 'limit'
+  | 'single-column'
+  | 'rejected';
 
 /** An extra item of the panel menu. */
 export interface DashboardMenuItem {
@@ -61,12 +83,16 @@ export interface DashboardKeyboardOptions {
   focusOnAdd?: 'new-panel' | 'trigger' | 'none';
   focusOnRemove?: 'next' | 'previous' | 'nearest-spatial' | 'container';
   /** Ask before the remove shortcut; `true` uses the browser's confirm. */
-  confirmRemove?: boolean | ((panel: DashboardItem) => boolean | Promise<boolean>);
+  confirmRemove?:
+    boolean | ((panel: DashboardItem) => boolean | Promise<boolean>);
   maximizePresentation?: 'overlay' | 'in-place';
   maximizeReturnFocus?: 'trigger' | 'panel';
   /** Content of the settings modal of a panel. */
   settings?: (panel: DashboardItem, handle: DashboardSettingsHandle) => Node;
-  onBeforeFocusReturn?: (target: HTMLElement, panelId: string) => HTMLElement | void;
+  onBeforeFocusReturn?: (
+    target: HTMLElement,
+    panelId: string,
+  ) => HTMLElement | void;
   panelMenuItems?: readonly DashboardMenuItem[];
   focusIndicatorMode?: 'focus-visible' | 'always';
   liveRegionPoliteness?: 'polite' | 'assertive';
@@ -85,7 +111,10 @@ export interface DashboardKeyboard {
   setOptions(options: DashboardKeyboardOptions): void;
   setShortcuts(map: DashboardShortcutMap): string[];
   getShortcuts(): Record<DashboardShortcutAction, string[]>;
-  setEditMode(isEdit: boolean, trigger?: 'keyboard' | 'pointer' | 'api'): boolean;
+  setEditMode(
+    isEdit: boolean,
+    trigger?: 'keyboard' | 'pointer' | 'api',
+  ): boolean;
   focusPanel(
     id: string,
     options?: { preventScroll?: boolean; announce?: boolean; force?: boolean },
@@ -95,7 +124,10 @@ export interface DashboardKeyboard {
   updatePosition(id: string, x: number, y: number): boolean;
   updateSize(id: string, w: number, h: number): boolean;
   createPanel(item: DashboardItem, options?: { focus?: boolean }): boolean;
-  createPanels(items: readonly DashboardItem[], options?: { focus?: boolean }): number;
+  createPanels(
+    items: readonly DashboardItem[],
+    options?: { focus?: boolean },
+  ): number;
   applyRemoval(ids: string | readonly string[]): boolean;
   setLayout(layout: readonly DashboardItem[]): void;
   applyInitialLayout(): void;
@@ -103,7 +135,9 @@ export interface DashboardKeyboard {
   closeMaximized(): boolean;
   readonly maximizedPanelId: string;
   openSettings(id: string, trigger?: HTMLElement): boolean;
-  closeSettings(reason?: 'save' | 'cancel' | 'escape' | 'backdrop' | 'api'): boolean;
+  closeSettings(
+    reason?: 'save' | 'cancel' | 'escape' | 'backdrop' | 'api',
+  ): boolean;
   openMenu(id: string): boolean;
   closeMenu(): void;
   emitAnnouncement(message: string): void;

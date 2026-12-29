@@ -33,7 +33,9 @@ export function createPanels(
     return 0;
   }
   const policy =
-    options.focus === false || ctx.host.drag ? 'none' : (ctx.options.focusOnAdd ?? 'new-panel');
+    options.focus === false || ctx.host.drag
+      ? 'none'
+      : (ctx.options.focusOnAdd ?? 'new-panel');
   void ctx.element.updateComplete.then(() => {
     restore();
     const placed = ctx.element.getPanel(last.id) ?? last;
@@ -48,14 +50,20 @@ export function createPanels(
 }
 
 /** Removes panels; a focused one hands the focus to its successor. */
-export function applyRemoval(ctx: KeyboardContext, ids: string | readonly string[]): boolean {
-  const list = [ids].flat().filter((id) => ctx.host.declared().some((p) => p.id === id));
+export function applyRemoval(
+  ctx: KeyboardContext,
+  ids: string | readonly string[],
+): boolean {
+  const list = [ids]
+    .flat()
+    .filter((id) => ctx.host.declared().some((p) => p.id === id));
   if (!list.length) return false;
   const before = ctx.items.map((p) => ({ ...p }));
   const focused = before.find((p) => p.id === ctx.host.focusId);
   const isFocusGone = ctx.hasFocus && !!focused && list.includes(focused.id);
   const titles = list.map((id) => ctx.getTitle(id));
-  if (ctx.host.drag && list.includes(ctx.host.drag.id)) closeGrab(ctx, 'removed');
+  if (ctx.host.drag && list.includes(ctx.host.drag.id))
+    closeGrab(ctx, 'removed');
   const next = isFocusGone
     ? getSuccessor(before, new Set(list), focused, ctx.options.focusOnRemove)
     : undefined;
@@ -80,24 +88,39 @@ export function applyRemoval(ctx: KeyboardContext, ids: string | readonly string
 }
 
 /** The remove key: asks first when the page wants that. */
-export async function handleRemoveKey(ctx: KeyboardContext, id: string): Promise<void> {
+export async function handleRemoveKey(
+  ctx: KeyboardContext,
+  id: string,
+): Promise<void> {
   const panel = ctx.getPanel(id);
   if (!panel) return;
   if (panel.static || panel.locked || ctx.host.locked)
-    return ctx.refuse('remove', id, panel.static ? 'static' : 'locked', 'dashKbRejected');
+    return ctx.refuse(
+      'remove',
+      id,
+      panel.static ? 'static' : 'locked',
+      'dashKbRejected',
+    );
   const ask = ctx.options.confirmRemove;
   const view = ctx.element.ownerDocument.defaultView;
   const isConfirmed =
     typeof ask === 'function'
       ? await ask(panel)
-      : !ask || (view?.confirm(`${ctx.getText('dashKbMenuRemove')}: ${ctx.getTitle(id)}?`) ?? true);
+      : !ask ||
+        (view?.confirm(
+          `${ctx.getText('dashKbMenuRemove')}: ${ctx.getTitle(id)}?`,
+        ) ??
+          true);
   if (ctx.isClosed()) return;
   if (isConfirmed) applyRemoval(ctx, id);
   else focusTileById(ctx, id);
 }
 
 /** Replaces the layout; a focused panel that moved says where it is now. */
-export function setKeyboardLayout(ctx: KeyboardContext, layout: readonly DashboardItem[]): void {
+export function setKeyboardLayout(
+  ctx: KeyboardContext,
+  layout: readonly DashboardItem[],
+): void {
   closeGrab(ctx, 'layout');
   const id = ctx.host.focusId;
   const before = ctx.getPanel(id);

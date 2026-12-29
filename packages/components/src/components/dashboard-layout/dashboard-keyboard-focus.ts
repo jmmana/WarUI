@@ -1,17 +1,36 @@
 /** Roving focus, names, the content of panels and focus through changes. */
 import { devWarn } from '../../base/dev-warn.js';
 import type { KeyboardContext } from './dashboard-keyboard-context.js';
-import { getReadingOrder, getSuccessor } from './dashboard-keyboard-geometry.js';
+import {
+  getReadingOrder,
+  getSuccessor,
+} from './dashboard-keyboard-geometry.js';
 import { formatKeyShortcuts } from './dashboard-keyboard-shortcuts.js';
 import type { DashboardShortcutAction } from './dashboard-keyboard-types.js';
 import type { DashboardItem } from './dashboard-layout-types.js';
 
 const VIEW_KEYS: DashboardShortcutAction[] = [
-  'left', 'right', 'up', 'down', 'firstInRow', 'lastInRow', 'first', 'last',
-  'toggleEdit', 'enterContent', 'maximize', 'openMenu',
+  'left',
+  'right',
+  'up',
+  'down',
+  'firstInRow',
+  'lastInRow',
+  'first',
+  'last',
+  'toggleEdit',
+  'enterContent',
+  'maximize',
+  'openMenu',
 ];
 const EDIT_KEYS: DashboardShortcutAction[] = [
-  'grab', 'cancel', 'remove', 'resizeLeft', 'resizeRight', 'resizeUp', 'resizeDown',
+  'grab',
+  'cancel',
+  'remove',
+  'resizeLeft',
+  'resizeRight',
+  'resizeUp',
+  'resizeDown',
 ];
 
 export interface FocusMemory {
@@ -38,7 +57,10 @@ export function getStopId(ctx: KeyboardContext, memory: FocusMemory): string {
   if (asked && ctx.getPanel(asked)) return asked;
   if (asked && !memory.isWarned && ctx.items.length) {
     memory.isWarned = true;
-    devWarn('dashboard-layout', `initialFocusPanelId "${asked}" is not a panel`);
+    devWarn(
+      'dashboard-layout',
+      `initialFocusPanelId "${asked}" is not a panel`,
+    );
   }
   return getReadingOrder(ctx.items)[0]?.id ?? '';
 }
@@ -53,7 +75,8 @@ export function focusTileById(
   if (!tile) return false;
   ctx.host.focusId = id;
   for (const other of ctx.host.tiles())
-    other.tabIndex = other === tile || ctx.options.rovingFocus === false ? 0 : -1;
+    other.tabIndex =
+      other === tile || ctx.options.rovingFocus === false ? 0 : -1;
   tile.focus({ preventScroll: true });
   if (!options.preventScroll)
     tile.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
@@ -61,7 +84,11 @@ export function focusTileById(
 }
 
 /** Writes the panel's description with what the keyboard adds to it. */
-function setDescription(ctx: KeyboardContext, memory: FocusMemory, tile: HTMLElement): void {
+function setDescription(
+  ctx: KeyboardContext,
+  memory: FocusMemory,
+  tile: HTMLElement,
+): void {
   const now = tile.getAttribute('aria-description') ?? '';
   if (now !== memory.written.get(tile)) memory.own.set(tile, now);
   const id = tile.dataset['id'] ?? '';
@@ -107,9 +134,15 @@ function syncContainer(ctx: KeyboardContext): void {
   if (!grid) return;
   const isEdit = ctx.element.editable;
   grid.setAttribute('role', isEdit ? 'application' : 'region');
-  grid.setAttribute('aria-roledescription', ctx.getText(isEdit ? 'dashKbEditable' : 'dashRole'));
+  grid.setAttribute(
+    'aria-roledescription',
+    ctx.getText(isEdit ? 'dashKbEditable' : 'dashRole'),
+  );
   const keys = isEdit ? [...VIEW_KEYS, ...EDIT_KEYS] : VIEW_KEYS;
-  grid.setAttribute('aria-keyshortcuts', formatKeyShortcuts(ctx.bindings, keys));
+  grid.setAttribute(
+    'aria-keyshortcuts',
+    formatKeyShortcuts(ctx.bindings, keys),
+  );
   if (!ctx.items.length) grid.tabIndex = 0;
   else if (grid !== ctx.root.activeElement) grid.removeAttribute('tabindex');
   const button = ctx.options.toggleButton;
@@ -134,8 +167,15 @@ function syncLostFocus(ctx: KeyboardContext, memory: FocusMemory): void {
   if (!before) return;
   ctx.emit('war-focus-lost', { id });
   if (!ctx.hasFocus || ctx.options.preserveFocus === false) return;
-  const gone = new Set(memory.items.filter((p) => !ctx.getPanel(p.id)).map((p) => p.id));
-  const next = getSuccessor(memory.items, gone, before, ctx.options.focusOnRemove);
+  const gone = new Set(
+    memory.items.filter((p) => !ctx.getPanel(p.id)).map((p) => p.id),
+  );
+  const next = getSuccessor(
+    memory.items,
+    gone,
+    before,
+    ctx.options.focusOnRemove,
+  );
   if (next) focusTileById(ctx, next.id);
   else focusContainer(ctx);
 }
@@ -152,27 +192,46 @@ export function syncDashboard(ctx: KeyboardContext, memory: FocusMemory): void {
   syncLostFocus(ctx, memory);
   const ids = ctx.items.map((p) => p.id);
   const isDuplicated = new Set(ids).size !== ids.length;
-  if (isDuplicated) devWarn('dashboard-layout', 'two panels share an id; focus is not restored');
+  if (isDuplicated)
+    devWarn(
+      'dashboard-layout',
+      'two panels share an id; focus is not restored',
+    );
   syncTiles(ctx, memory);
   syncContainer(ctx);
   memory.items = ctx.items.map((p) => ({ ...p }));
   // A redraw that moved or rebuilt the node dropped the focus.
   const { focusId } = ctx.host;
-  if (ctx.hasFocus && focusId && !isDuplicated && ctx.options.preserveFocus !== false && isFocusDropped(ctx))
+  if (
+    ctx.hasFocus &&
+    focusId &&
+    !isDuplicated &&
+    ctx.options.preserveFocus !== false &&
+    isFocusDropped(ctx)
+  )
     ctx.getTile(focusId)?.focus({ preventScroll: true });
 }
 
 /** Clamps a ring width token below 2px, and says so once. */
 export function applyRingClamp(element: HTMLElement): void {
   const view = element.ownerDocument.defaultView;
-  const value = view?.getComputedStyle(element).getPropertyValue('--war-dash-focus-width').trim();
+  const value = view
+    ?.getComputedStyle(element)
+    .getPropertyValue('--war-dash-focus-width')
+    .trim();
   if (!value || !(parseFloat(value) < 2)) return;
-  devWarn('dashboard-layout', `--war-dash-focus-width ${value} is below 2px; 2px is used`);
+  devWarn(
+    'dashboard-layout',
+    `--war-dash-focus-width ${value} is below 2px; 2px is used`,
+  );
   element.style.setProperty('--war-dash-focus-width', '2px');
 }
 
 /** Gives back what `syncDashboard` changed. */
-export function closeFocusRules(ctx: KeyboardContext, memory: FocusMemory): void {
+export function closeFocusRules(
+  ctx: KeyboardContext,
+  memory: FocusMemory,
+): void {
   for (const tile of ctx.host.tiles()) {
     for (const node of ctx.getContent(tile)) ctx.setTabbable(node, true);
     tile.removeAttribute('aria-haspopup');

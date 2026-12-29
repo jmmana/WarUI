@@ -1,23 +1,32 @@
-import { liveDashboard } from '../../lib/dashboard-live.js';
+import { liveKeyboard } from '../../lib/dashboard-keyboard-example.js';
 
-export default liveDashboard(
+export default liveKeyboard(
   'DASH-A10-F10',
-  'Screen reader announcements for layout actions',
-  'Pick up, move, resize, drop and cancel are spoken through a live region and mirrored as war-announce events.',
+  'Screen reader announcements',
+  'Every grab, step, drop, cancel and refusal is said once, from templates.',
   {
-    attributes: { editable: '' },
-    code: 'el.announce = true;',
-    async setup({ button, watch, press }) {
-      watch('announce');
-      button('Pick up, move, drop', () => {
-        press('orders', ' ');
-        press('orders', 'ArrowDown');
-        press('orders', ' ');
-      });
-      button('Pick up, Escape', () => {
-        press('orders', ' ');
-        press('orders', 'Escape');
-      });
+    code: "{ verbosity: 'full' }",
+    isEditing: true,
+    setup({ keys, s, log, select, button }) {
+      s.addEventListener('war-announce', (event) =>
+        log((event as CustomEvent<{ message: string }>).detail.message),
+      );
+      select('Verbosity', ['full', 'terse'], 'full', (value) =>
+        keys.setOptions({ verbosity: value as never }),
+      );
+      select('Politeness', ['polite', 'assertive'], 'polite', (value) =>
+        keys.setOptions({ liveRegionPoliteness: value as never }),
+      );
+      select('Locale', ['en', 'es'], 'en', (value) => (s.locale = value));
+      select('Drop template', ['built-in', 'custom'], 'built-in', (value) =>
+        keys.setOptions({
+          messages:
+            value === 'custom'
+              ? { dashKbDrop: '{title} at {x}, {y} of {cols} by {rows}' }
+              : {},
+        }),
+      );
+      button('announce()', () => keys.emitAnnouncement('Report ready'));
     },
   },
 );

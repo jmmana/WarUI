@@ -1,26 +1,31 @@
-import { liveDashboard, sampleItems } from '../../lib/dashboard-live.js';
+import { liveKeyboard } from '../../lib/dashboard-keyboard-example.js';
 
-export default liveDashboard(
+export default liveKeyboard(
   'DASH-A10-F08',
-  'Shift+Arrow resize within constraints',
-  'Shift with an arrow resizes a picked up panel and stops at its minimum and maximum size.',
+  'Shift+Arrow resize within limits',
+  'Shift with an arrow resizes the panel and stops at its limits.',
   {
-    attributes: { editable: '' },
-    items: sampleItems().map((p) =>
-      p.id === 'orders' ? { ...p, minW: 3, maxW: 6 } : p,
-    ),
-    code: "{ id: 'orders', minW: 3, maxW: 6 }",
-    async setup({ s, log, button, watch, press }) {
-      watch('resize-start', 'resize-end');
-      button('Wider', () => press('orders', 'ArrowRight', { shiftKey: true }));
-      button('Narrower', () =>
-        press('orders', 'ArrowLeft', { shiftKey: true }),
+    code: '{ resizeStep: 1 }',
+    isEditing: true,
+    setup({ keys, s, toggle, select, range, watch }) {
+      const limits = (name: 'minW' | 'maxW' | 'minH' | 'maxH', value: number) =>
+        range(name, 1, 12, value, (next) =>
+          s.updateItem('revenue', { [name]: next }),
+        );
+      limits('minW', 2);
+      limits('maxW', 8);
+      limits('minH', 1);
+      limits('maxH', 6);
+      range('Resize step', 1, 3, 1, (resizeStep) =>
+        keys.setOptions({ resizeStep }),
       );
-      button('Pick up orders', () => press('orders', ' '));
-      button('Drop', () => {
-        press('orders', ' ');
-        log('orders w ' + s.getPanel('orders')?.w);
-      });
+      select('Anchor', ['bottom-right', 'top-left'], 'bottom-right', (value) =>
+        keys.setOptions({ resizeAnchor: value as never }),
+      );
+      toggle('Require grab', false, (value) =>
+        keys.setOptions({ isGrabRequiredToResize: value }),
+      );
+      watch('panel-resize', 'action-refused');
     },
   },
 );

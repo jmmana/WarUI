@@ -122,3 +122,30 @@ Panel content is never removed by a mode change: what is typed and its focus sta
 ### Grid overlay
 
 `editOverlay` draws behind the panels the cells they snap to: `style` `lines` (default), `dots` or `cells`, always or with `showDuringDragOnly`. It is `aria-hidden`, takes no pointer events, is never in view mode or in a stacked dashboard, and does not fade with reduced motion. `--war-dash-overlay-color` sets its ink.
+
+## Keyboard rules
+
+Opt-in; nothing changes until they are created, and `close()` takes them off.
+
+```ts
+import { createDashboardKeyboard } from '@warlockcode/warui/components/dashboard-layout/dashboard-keyboard';
+
+const keys = createDashboardKeyboard(el, { toggleButton, focusOnRemove: 'next' });
+```
+
+The bindings are in `DASHBOARD_DEFAULT_SHORTCUTS`; change them with `setShortcuts()`. Templates for the announcements go in `messages` and `rtlMessages`, keyed `dashKb*`.
+
+### Pointer and keyboard parity
+
+| Action | Pointer | Keyboard |
+| --- | --- | --- |
+| focus a panel | click | Tab, then arrows, Home, End |
+| switch edit mode | the toggle button | Control+Alt+E |
+| move a panel | drag the header or grip | Enter, arrows, Enter; menu: Move to position |
+| resize a panel | drag a resize handle | Shift+arrows; menu: Resize |
+| cancel a move | Escape while dragging | Escape |
+| use panel content | click it | Enter or F2, then Escape |
+| maximize and restore | the panel action, the restore button | Control+Shift+M, Escape |
+| open panel settings | the panel action | Shift+F10, Settings |
+| remove a panel | menu: Remove | Delete; menu: Remove |
+| open the panel menu | openMenu from a panel action | Shift+F10 or ContextMenu |

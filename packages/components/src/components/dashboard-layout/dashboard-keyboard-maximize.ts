@@ -32,12 +32,17 @@ export function syncMaximized(ctx: KeyboardContext): void {
     tile.setAttribute('data-maximized', presentation);
     tile.setAttribute('role', presentation === 'overlay' ? 'dialog' : 'group');
     if (presentation === 'overlay') tile.setAttribute('aria-modal', 'true');
-    if (!tile.querySelector('.war-dash__restore')) tile.append(createRestoreButton(ctx));
+    if (!tile.querySelector('.war-dash__restore'))
+      tile.append(createRestoreButton(ctx));
   }
 }
 
 /** Maximizes a panel and remembers what asked for it. */
-export function openMaximized(ctx: KeyboardContext, id: string, trigger?: HTMLElement): boolean {
+export function openMaximized(
+  ctx: KeyboardContext,
+  id: string,
+  trigger?: HTMLElement,
+): boolean {
   if (!ctx.getPanel(id) || !ctx.getTile(id)) return false;
   if (ctx.maximizedId === id) return true;
   closeMaximized(ctx);
@@ -66,7 +71,8 @@ export function closeMaximized(ctx: KeyboardContext): boolean {
     tile.querySelector('.war-dash__restore')?.remove();
   }
   const trigger = triggers.get(ctx);
-  if (ctx.options.maximizeReturnFocus !== 'panel' && trigger?.isConnected) trigger.focus();
+  if (ctx.options.maximizeReturnFocus !== 'panel' && trigger?.isConnected)
+    trigger.focus();
   else focusTileById(ctx, id);
   ctx.host.requestUpdate();
   ctx.emit('war-panel-restore', { id });
@@ -74,7 +80,10 @@ export function closeMaximized(ctx: KeyboardContext): boolean {
 }
 
 /** Tab goes round the maximized panel, its content and the restore button. */
-export function handleMaximizedTab(ctx: KeyboardContext, event: KeyboardEvent): void {
+export function handleMaximizedTab(
+  ctx: KeyboardContext,
+  event: KeyboardEvent,
+): void {
   const tile = ctx.getTile(ctx.maximizedId);
   if (!tile) return;
   const restore = tile.querySelector<HTMLElement>('.war-dash__restore');

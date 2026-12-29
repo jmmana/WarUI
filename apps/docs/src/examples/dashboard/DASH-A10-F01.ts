@@ -1,22 +1,28 @@
-import { liveDashboard } from '../../lib/dashboard-live.js';
+import { liveKeyboard } from '../../lib/dashboard-keyboard-example.js';
 
-export default liveDashboard(
+export default liveKeyboard(
   'DASH-A10-F01',
-  'Single tab stop with roving focus across panels',
-  'Only one panel is in the tab order at a time. Arrow keys move the focus between panels.',
+  'Single tab stop with roving focus',
+  'Tab enters the dashboard once and leaves it once; the last panel is remembered.',
   {
-    code: '// tabindex 0 on the active panel, -1 on the others',
-    async setup({ s, log, button, press }) {
-      button('Count tab stops', () =>
+    code: '{ rovingFocus: true }',
+    setup({ keys, s, log, toggle, select, button }) {
+      toggle('Roving focus', true, (value) =>
+        keys.setOptions({ rovingFocus: value }),
+      );
+      select(
+        'Initial panel',
+        ['revenue', 'traffic', 'users'],
+        'revenue',
+        (value) => keys.setOptions({ initialFocusPanelId: value as never }),
+      );
+      button('Show tabindex', () =>
         log(
-          'tab stops: ' +
-            s.shadowRoot!.querySelectorAll('.tile[tabindex="0"]').length,
+          [...(s.shadowRoot?.querySelectorAll<HTMLElement>('.tile') ?? [])]
+            .map((t) => `${t.dataset['id']}:${t.tabIndex}`)
+            .join(' '),
         ),
       );
-      button('Arrow right from revenue', () => {
-        press('revenue', 'ArrowRight');
-        log('focus ' + s.getFocusedPanelId());
-      });
     },
   },
 );

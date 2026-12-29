@@ -4,7 +4,9 @@ import type { DashboardItem } from './dashboard-layout-types.js';
 export type DashboardArrow = 'left' | 'right' | 'up' | 'down';
 
 /** The panels in reading order: by row, then column. */
-export function getReadingOrder(items: readonly DashboardItem[]): DashboardItem[] {
+export function getReadingOrder(
+  items: readonly DashboardItem[],
+): DashboardItem[] {
   return [...items].sort(
     (a, b) => a.y - b.y || a.x - b.x || a.id.localeCompare(b.id),
   );
@@ -39,7 +41,8 @@ export function getSpatialNeighbour(
     .filter((item) => item.id !== from.id)
     .map((item) => ({ item, ...measurePair(from, item, arrow) }));
   const ahead = rated.filter((r) => r.along > 0);
-  const list = ahead.length || !isWrapping ? ahead : rated.filter((r) => r.along < 0);
+  const list =
+    ahead.length || !isWrapping ? ahead : rated.filter((r) => r.along < 0);
   // Stable sort: what is left equal stays in reading order.
   return list.sort(
     (a, b) =>
@@ -98,7 +101,10 @@ export function getSuccessor(
   }
   const at = list.findIndex((p) => p.id === focused.id);
   const after = list.slice(at + 1).find((p) => !removed.has(p.id));
-  const ahead = list.slice(0, at).reverse().find((p) => !removed.has(p.id));
+  const ahead = list
+    .slice(0, at)
+    .reverse()
+    .find((p) => !removed.has(p.id));
   return policy === 'next' ? (after ?? ahead) : (ahead ?? after);
 }
 

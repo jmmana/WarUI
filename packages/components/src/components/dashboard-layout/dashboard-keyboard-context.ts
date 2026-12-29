@@ -73,7 +73,9 @@ export class KeyboardContext {
     const { messages, rtlMessages } = this.options;
     const own = (this.isRtl && rtlMessages?.[key]) || messages?.[key];
     if (own === undefined) return this.host.text(key, values);
-    return own.replace(/\{(\w+)\}/g, (all, name: string) => String(values[name] ?? all));
+    return own.replace(/\{(\w+)\}/g, (all, name: string) =>
+      String(values[name] ?? all),
+    );
   }
 
   /** The placeholders of a panel at a place. */
@@ -97,7 +99,9 @@ export class KeyboardContext {
   emitAnnouncement(message: string): void {
     if (!this.element.announce || !message) return;
     if (this.options.liveRegionPoliteness === 'assertive') {
-      this.urgent ??= new LiveRegionController(this.element, { politeness: 'assertive' });
+      this.urgent ??= new LiveRegionController(this.element, {
+        politeness: 'assertive',
+      });
       this.urgent.announce(message);
     } else this.host.live.announce(message);
     this.emit('war-announce', { message });
@@ -110,17 +114,27 @@ export class KeyboardContext {
   /** False when a listener cancelled it. */
   emit(type: string, detail: unknown): boolean {
     return this.element.dispatchEvent(
-      new CustomEvent(type, { detail, bubbles: true, composed: true, cancelable: true }),
+      new CustomEvent(type, {
+        detail,
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      }),
     );
   }
 
-  refuse(action: string, id: string, reason: DashboardRefusal, key: string): void {
+  refuse(
+    action: string,
+    id: string,
+    reason: DashboardRefusal,
+    key: string,
+  ): void {
     this.emit('war-action-refused', { action, id, reason });
     this.say(key, { title: this.getTitle(id) });
   }
 
   private quietDepth = 0;
-  private restoreSpeech = () => {};
+  private handleRestoreSpeech = () => {};
 
   /** Holds back the element's own texts and preview events until the returned call. */
   setQuiet(): () => void {
@@ -129,13 +143,15 @@ export class KeyboardContext {
       const { speak, send } = this.host;
       own['speak'] = () => {};
       own['send'] = (name: string, detail: { phase?: string }) =>
-        name === 'layout-change' && detail.phase !== 'commit' && detail.phase !== undefined
+        name === 'layout-change' &&
+        detail.phase !== 'commit' &&
+        detail.phase !== undefined
           ? true
           : send.call(this.element, name, detail);
-      this.restoreSpeech = () => Object.assign(own, { speak, send });
+      this.handleRestoreSpeech = () => Object.assign(own, { speak, send });
     }
     return () => {
-      if (--this.quietDepth === 0) this.restoreSpeech();
+      if (--this.quietDepth === 0) this.handleRestoreSpeech();
     };
   }
 
@@ -158,7 +174,9 @@ export class KeyboardContext {
       nodes.push(...slot.assignedElements({ flatten: true }));
     const found = nodes.flatMap((n) => [n, ...n.querySelectorAll('*')]);
     return [...new Set(found)].filter(
-      (n): n is HTMLElement => n.matches(TABBABLE) && !n.matches(':disabled,.grip,.handle,.war-dash__restore'),
+      (n): n is HTMLElement =>
+        n.matches(TABBABLE) &&
+        !n.matches(':disabled,.grip,.handle,.war-dash__restore'),
     );
   }
 
@@ -171,7 +189,8 @@ export class KeyboardContext {
       else node.setAttribute('tabindex', own);
       this.indexes.delete(node);
     } else {
-      if (!this.indexes.has(node)) this.indexes.set(node, node.getAttribute('tabindex'));
+      if (!this.indexes.has(node))
+        this.indexes.set(node, node.getAttribute('tabindex'));
       node.setAttribute('tabindex', '-1');
     }
   }
