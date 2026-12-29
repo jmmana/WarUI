@@ -12,7 +12,14 @@ export default pickerExample({
     'maxView stops drill-up; the title button is disabled at the limit.',
   expectedBehavior:
     'With maxView month, the title cannot go above the month view.',
-  controls: [select('maxView', 'maxView', 'year', ['month', 'year', 'decade'])],
+  controls: [
+    select('maxView', 'maxView', 'year', [
+      'month',
+      'quarter',
+      'year',
+      'decade',
+    ]),
+  ],
   api: [
     {
       kind: 'Property',
@@ -24,7 +31,9 @@ export default pickerExample({
   attributes: [['variant', 'inline']],
   props: (v) => ({
     valueType: 'date',
-    ...{ mode: 'date', maxView: v.maxView },
+    // Only mode "quarter" has a quarter view.
+    mode: v.maxView === 'quarter' ? 'quarter' : 'date',
+    maxView: v.maxView,
   }),
   setup(h, v) {
     void v;

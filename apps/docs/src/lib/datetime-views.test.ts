@@ -2,10 +2,12 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import type { WarDateTimePicker } from '@warlockcode/warui';
 import type { Example } from './examples.js';
+import { warmUpExample } from './warm-up-example.js';
 
 afterEach(() => {
   document.body.innerHTML = '';
 });
+warmUpExample(() => open('DATE-A05-F01'));
 
 /** Draws the example with the given controls and waits for its grid. */
 async function open(id: string, values: Record<string, unknown> = {}) {
@@ -19,8 +21,13 @@ async function open(id: string, values: Record<string, unknown> = {}) {
   );
   await module.default.render(target, { ...defaults, ...values });
   const el = target.querySelector<WarDateTimePicker>('war-date-time-picker')!;
-  const all = (s: string) => [...el.shadowRoot!.querySelectorAll<HTMLElement>(s)];
-  await vi.waitFor(() => expect(all('[data-cell]')).not.toHaveLength(0), 10_000);
+  const all = (s: string) => [
+    ...el.shadowRoot!.querySelectorAll<HTMLElement>(s),
+  ];
+  await vi.waitFor(
+    () => expect(all('[data-cell]')).not.toHaveLength(0),
+    10_000,
+  );
   return { el, all };
 }
 
@@ -57,3 +64,20 @@ test.each(['month', 'year', 'decade'])(
     expect(views).toHaveLength(startView === 'decade' ? 0 : 1);
   },
 );
+
+test('DATE-A05-F12 the arrows stop at the bounds and report the window', async () => {
+  const { el, all } = await open('DATE-A05-F12', {
+    startView: 'month',
+    bounds: true,
+  });
+  const year = new Date().getFullYear();
+  const seen: unknown[] = [];
+  el.addEventListener('war-navigation', (e) =>
+    seen.push((e as CustomEvent).detail),
+  );
+  el.navigate('next');
+  expect(seen[0]).toMatchObject({ start: `${year + 1}-01-01` });
+  await vi.waitFor(() =>
+    expect(all('[part=next]')[0]!.getAttribute('aria-disabled')).toBe('true'),
+  );
+});

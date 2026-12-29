@@ -83,12 +83,11 @@ export function resolveViews(
     );
     return fallback;
   };
-  let minView = pick(config.minView, first, 'minView');
+  const minView = pick(config.minView, first, 'minView');
   let maxView = pick(config.maxView, last, 'maxView');
   if (ladder.indexOf(minView) > ladder.indexOf(maxView)) {
-    warnings.push('minView is coarser than maxView; the defaults are used.');
-    minView = first;
-    maxView = last;
+    warnings.push('maxView is finer than minView; minView is used for both.');
+    maxView = minView;
   }
   let startView = pick(config.startView, minView, 'startView');
   if (

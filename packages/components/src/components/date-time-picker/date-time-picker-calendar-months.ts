@@ -1,5 +1,5 @@
 import { getFormatLocale, getTranslated, hasAppText } from './date-time-picker-locale.js';
-import { periodBounds, resolveViews, viewLadder } from '@warlockcode/warui-core/datetime/period';
+import { resolveViews, viewLadder } from '@warlockcode/warui-core/datetime/period';
 import type { ViewName } from '@warlockcode/warui-core/datetime/period';
 import { wallParts } from '@warlockcode/warui-core/datetime/zone';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
@@ -9,9 +9,9 @@ import { repeat } from 'lit/directives/repeat.js';
 import { handleListLeave, handleListScroll, syncMonthList } from './scroll-month-list.js';
 import { virtualWindow } from './range-more.js';
 import { getPanelCount, getScrollTotal, handleFirstMonth } from './date-time-picker-month-panels.js';
+import { getViewWindow } from './date-time-picker-month-navigation.js';
 import { handleHeaderText } from './date-time-picker-render-panel.js';
 import { renderCells, renderDays } from './date-time-picker-calendar-days.js';
-import { getPeriodOptions } from './date-time-picker-periods.js';
 import { handleViewConfig } from './date-time-picker-constraints.js';
 import { renderDropdowns, renderFastJump } from './date-time-picker-render-dropdowns.js';
 import { handleAutoNavigate } from './date-time-picker-drag-selection.js';
@@ -119,15 +119,18 @@ const NAV_UNIT_LABELS: Record<ViewName, string> = {
   decade: 'century',
 };
 
-/** Whether min or max leaves no day to reach that way (mode "date", one month). */
+/** Whether min or max leaves nothing to reach that way; in the day view only one month of mode "date". */
 function isPastLimit(host: DateTimePickerHost, direction: 'previous' | 'next') {
   const limit = direction === 'previous' ? host.model?.limits.min : host.model?.limits.max;
-  if (limit === undefined || host.mode !== 'date' || host.view !== 'day') return false;
-  if (host.numberOfMonths !== undefined || host.navigationStep !== undefined || host.weekStrip)
+  if (limit === undefined) return false;
+  if (
+    host.view === 'day' &&
+    (host.mode !== 'date' || host.numberOfMonths !== undefined || host.navigationStep !== undefined || host.weekStrip)
+  )
     return false;
-  const month = periodBounds('month', host.cursor, getPeriodOptions(host));
+  const shown = getViewWindow(host);
   const wall = host.model!.toWall(limit);
-  return direction === 'previous' ? month.start - 1 < wall : month.end + 1 > wall;
+  return direction === 'previous' ? shown.start - 1 < wall : shown.end + 1 > wall;
 }
 
 /** The month a button leads to, written as the picker's locale writes it. */
@@ -160,11 +163,13 @@ function getNavName(host: DateTimePickerHost, direction: 'previous' | 'next'): s
 
 /** Says why a button at `min` or `max` did nothing. */
 function handleLimit(host: DateTimePickerHost, direction: 'previous' | 'next') {
-  void host.sendAnnouncement(
-    direction === 'previous'
-      ? host.getUi('earliest', 'Earliest available month')
-      : host.getUi('latest', 'Latest available month'),
-  );
+  const previous = direction === 'previous';
+  // Above the day view the button does not stop at a month.
+  const text =
+    host.view === 'day'
+      ? host.getUi(previous ? 'earliest' : 'latest', previous ? 'Earliest available month' : 'Latest available month')
+      : host.getUi(previous ? 'beforeMin' : 'afterMax', previous ? 'Before the earliest date' : 'After the latest date');
+  void host.sendAnnouncement(text);
 }
 
 /** Renders the previous or next navigation button. */
