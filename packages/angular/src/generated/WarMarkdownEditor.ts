@@ -22,6 +22,7 @@ import type {
   WarMarkdownEditorHtmlPolicy,
   WarMarkdownEditorKeyBindings,
   WarMarkdownEditorMode,
+  WarMarkdownEditorPreviewRenderers,
   WarMarkdownEditorPreviewUpdate,
   WarMarkdownEditorSplitOrientation,
   WarMarkdownEditorToolbar,
@@ -38,6 +39,14 @@ import {
 } from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
+  variant?: 'default' | 'bordered' | 'borderless' | 'elevated' | undefined;
+  density?: 'compact' | 'comfortable' | undefined;
+  enableGitHubAlerts?: boolean | undefined;
+  previewRenderers?: WarMarkdownEditorPreviewRenderers | undefined;
+  previewTheme?: 'default' | 'github' | 'editorial' | 'compact' | undefined;
+  codeTheme?:
+    'auto' | 'github-light' | 'github-dark' | 'monokai' | 'nord' | undefined;
   showOutline?: boolean;
   toolbar?: WarMarkdownEditorToolbar | undefined;
   value?: string | undefined;
@@ -174,6 +183,23 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarMarkdownEditor implements ControlValueAccessor {
+  readonly theme = input<
+    'auto' | 'light' | 'dark' | 'high-contrast' | undefined
+  >();
+  readonly variant = input<
+    'default' | 'bordered' | 'borderless' | 'elevated' | undefined
+  >();
+  readonly density = input<'compact' | 'comfortable' | undefined>();
+  readonly enableGitHubAlerts = input<boolean | undefined>();
+  readonly previewRenderers = input<
+    WarMarkdownEditorPreviewRenderers | undefined
+  >();
+  readonly previewTheme = input<
+    'default' | 'github' | 'editorial' | 'compact' | undefined
+  >();
+  readonly codeTheme = input<
+    'auto' | 'github-light' | 'github-dark' | 'monokai' | 'nord' | undefined
+  >();
   readonly showOutline = input<boolean>();
   readonly toolbar = input<WarMarkdownEditorToolbar | undefined>();
   readonly value = input<string | undefined>();
@@ -298,6 +324,13 @@ export class WarMarkdownEditor implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      syncProp(control, 'theme', this.theme());
+      syncProp(control, 'variant', this.variant());
+      syncProp(control, 'density', this.density());
+      syncProp(control, 'enableGitHubAlerts', this.enableGitHubAlerts());
+      syncProp(control, 'previewRenderers', this.previewRenderers());
+      syncProp(control, 'previewTheme', this.previewTheme());
+      syncProp(control, 'codeTheme', this.codeTheme());
       syncProp(control, 'showOutline', this.showOutline());
       syncProp(control, 'toolbar', this.toolbar());
       syncProp(control, 'value', this.value() ?? this.formValue());

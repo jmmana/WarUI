@@ -13,12 +13,17 @@ const KINDS = {
 
 export default pickerExample({
   featureId: 'DATE-A05-F19',
-  title: 'Runtime selection-mode switching',
+  title: 'Disabled periods and runtime mode switching',
   description:
     'modeSwitchPolicy says what becomes of the value when selection or mode change: clear it, convert it or keep its first day.',
   expectedBehavior:
     'With 10 to 20 March selected, convert gives March in month and 10 March in single; war-selection-mode-change reports the old and the new kind and value.',
   controls: [
+    select('predicate', 'predicate preset', 'none', [
+      'none',
+      'even months',
+      'past periods',
+    ]),
     select('kind', 'selection kind', 'month', Object.keys(KINDS)),
     select('policy', 'modeSwitchPolicy', 'convert', [
       'clear',
@@ -27,6 +32,13 @@ export default pickerExample({
     ]),
   ],
   api: [
+    {
+      kind: 'Property',
+      name: 'isMonthDisabled, isQuarterDisabled, isYearDisabled, isDecadeDisabled',
+      type: '(date) => boolean | { disabled, reason? }',
+      description:
+        'Beside min and max. Disabled cells stay reachable by keyboard; typed values are not checked.',
+    },
     {
       kind: 'Property',
       name: 'modeSwitchPolicy',
@@ -44,9 +56,24 @@ export default pickerExample({
     ['selection', 'range'],
     ['mode-switch-policy', 'convert'],
   ],
-  props: () => ({ mode: 'date', selection: 'range', valueType: 'date' }),
+  props: (v) => {
+    if (v.predicate === 'none')
+      return { mode: 'date', selection: 'range', valueType: 'date' };
+    const now = new Date();
+    const isMonthDisabled =
+      v.predicate === 'even months'
+        ? (date: Date) => date.getUTCMonth() % 2 === 1
+        : (date: Date) => date < now && date.getUTCMonth() !== now.getMonth();
+    return {
+      mode: 'month',
+      variant: 'inline',
+      valueType: 'date',
+      isMonthDisabled,
+    };
+  },
   setup(h, v) {
     h.el.show();
+    if (v.predicate !== 'none') return;
     h.el.addEventListener('war-selection-mode-change', (e) => {
       h.log(`selection-mode-change ${show((e as CustomEvent).detail)}`);
     });

@@ -1,23 +1,15 @@
 import { getAxisKey } from './board-axis.js';
 import type { KanbanHost } from './kanban-host.js';
 import { getBoardUi } from './board-state.js';
-import { openCard, setSearch } from './interact-actions.js';
-import { applyHistoryStep } from './interact-commit.js';
-import { applyCardDelete, closeEditor, openEditor } from './interact-edit.js';
-import { focusCard } from './interact-focus.js';
+import { setSearch } from './interact-actions.js';
+import { applyCommand } from './interact-commands.js';
+import { closeEditor } from './interact-edit.js';
 import { handleColumnKey, handleHandleKey } from './interact-header.js';
-import { handleEnterCard, handleInteriorKey } from './interact-interior.js';
-import { handleLiftEnd, handleLift, handleLiftStep } from './interact-lift.js';
-import { handleNavigationKey } from './interact-navigation.js';
-import {
-  getActionIds,
-  handleRangeKey,
-  getColumnCardIds,
-  setSelection,
-  toggleSelection,
-} from './interact-selection.js';
+import { handleInteriorKey } from './interact-interior.js';
+import { getEventBinding, getKeymap } from './interact-keymap.js';
+import { handleLiftEnd, handleLiftStep } from './interact-lift.js';
 import { getSession } from './interact-session.js';
-import { canChange } from './data-access.js';
+import { handleTypeahead } from './interact-typeahead.js';
 
 /** Returns -1, 1 or 0 for the horizontal arrow keys, following the text direction. */
 function getInlineStep(host: KanbanHost, key: string): number {
@@ -37,52 +29,32 @@ function handleLiftedKey(host: KanbanHost, event: KeyboardEvent): void {
   else handleLiftStep(host, getInlineStep(host, key), 0);
 }
 
-/** Handles the keys of a focused card. */
+/** Runs the command of the app that has this key; false when none has. */
+function applyCustomCommand(
+  host: KanbanHost,
+  binding: string,
+  cardId: string,
+): boolean {
+  const command = host.keyboard?.commands?.find((item) =>
+    [item.keys].flat().includes(binding),
+  );
+  command?.run(cardId);
+  return command !== undefined;
+}
+
+/** Runs the command bound to a key of a focused card, or jumps by typing. */
 function handleCardKey(
   host: KanbanHost,
   event: KeyboardEvent,
   cardId: string,
 ): void {
-  const { key } = event;
-  if (key === host.keyboard?.interiorFocusKey) {
-    event.preventDefault();
-    return handleEnterCard(host, event.target as HTMLElement);
-  }
-  const arrow = getAxisKey(host, key);
-  const modified = event.ctrlKey || event.metaKey;
-  if (key === ' ') {
-    if (
-      host.reorderable &&
-      canChange(host, 'move') &&
-      !modified &&
-      !event.shiftKey
-    )
-      handleLift(host, cardId);
-    else toggleSelection(host, cardId, event.shiftKey);
-  } else if (key === 'Enter') openCard(host, cardId);
-  else if (key === 'F2') void openEditor(host, { kind: 'card', id: cardId });
-  else if ((key === 'Delete' || key === 'Backspace') && host.editable)
-    applyCardDelete(host, getActionIds(host, cardId));
-  else if (key === 'Escape' && host.selectedIds?.length) setSelection(host, []);
-  else if (
-    modified &&
-    key.toLowerCase() === 'a' &&
-    host.selectionMode === 'multiple'
-  )
-    setSelection(host, getColumnCardIds(host, cardId));
-  else if (event.shiftKey && (arrow === 'ArrowUp' || arrow === 'ArrowDown'))
-    handleRangeKey(host, cardId, arrow === 'ArrowUp' ? -1 : 1);
-  else if (
-    !handleNavigationKey(
-      host,
-      cardId,
-      arrow,
-      getInlineStep(host, arrow),
-      modified,
-    )
-  )
-    return;
-  event.preventDefault();
+  const key = getAxisKey(host, event.key);
+  const command = getKeymap(host).commands.get(getEventBinding(event, key));
+  const isDone = command
+    ? applyCommand(host, command, cardId, 'keyboard')
+    : applyCustomCommand(host, getEventBinding(event, key), cardId) ||
+      handleTypeahead(host, event, cardId);
+  if (isDone) event.preventDefault();
 }
 
 /** Handles Enter and Escape in the inline editor and Escape in the search box. */
@@ -103,18 +75,13 @@ function handleFieldKey(
   closeEditor(host, input, event.key === 'Enter', true);
 }
 
-/** Undoes or redoes with Ctrl or Cmd and Z or Y; true when the key was one of them. */
+/** Undoes or redoes from anywhere on the board; true when the key was bound to it. */
 function handleHistoryKey(host: KanbanHost, event: KeyboardEvent): boolean {
-  const key = event.key.toLowerCase();
-  if (!(event.ctrlKey || event.metaKey) || (key !== 'z' && key !== 'y'))
-    return false;
-  const action = key === 'y' || event.shiftKey ? 'redo' : 'undo';
-  if (applyHistoryStep(host, action)) {
-    event.preventDefault();
-    const id = getBoardUi(host).activeId;
-    if (id && host.viewCards.some((card) => card.id === id))
-      void focusCard(host, id);
-  }
+  const binding = getEventBinding(event, event.key);
+  const command = getKeymap(host).commands.get(binding);
+  if (command !== 'history.undo' && command !== 'history.redo') return false;
+  const id = getBoardUi(host).activeId ?? '';
+  if (applyCommand(host, command, id, 'keyboard')) event.preventDefault();
   return true;
 }
 

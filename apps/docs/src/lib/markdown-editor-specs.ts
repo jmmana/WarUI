@@ -8,6 +8,7 @@ import { markdownSpecsA02 } from './markdown-editor-specs-a02.js';
 import { markdownSpecsA03 } from './markdown-editor-specs-a03.js';
 import { markdownSpecsA10 } from './markdown-editor-specs-a10.js';
 import { markdownSpecsA16 } from './markdown-editor-specs-a16.js';
+import { markdownSpecsA22 } from './markdown-editor-specs-a22.js';
 import { markdownSpecsA27 } from './markdown-editor-specs-a27.js';
 
 export type MarkdownSpec = readonly [
@@ -22,6 +23,7 @@ const specs: Record<string, MarkdownSpec> = {
   ...markdownSpecsA03,
   ...markdownSpecsA10,
   ...markdownSpecsA16,
+  ...markdownSpecsA22,
   ...markdownSpecsA27,
 };
 

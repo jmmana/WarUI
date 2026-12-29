@@ -285,6 +285,7 @@ type NativeElement = HTMLElement & {
   crossOffset?: number | undefined;
   disablePortal?: boolean | undefined;
   portalTarget?: 'inline' | undefined;
+  triggerPosition?: 'start' | 'end' | undefined;
   positionStrategy?: 'fixed' | 'absolute' | undefined;
   repositionOnResize?: boolean | undefined;
   layerZIndex?: number | undefined;
@@ -426,7 +427,9 @@ type NativeElement = HTMLElement & {
   segmentNavigation?: 'visual' | 'logical' | undefined;
   selectOnFocus?: boolean | undefined;
   columnOrder?: 'match-segments' | 'mirror' | undefined;
-  icons?: { trigger?: string; clear?: string } | undefined;
+  icons?:
+    | { trigger?: string; clear?: string; previous?: string; next?: string }
+    | undefined;
   renderActionBar?:
     | ((actions: {
         accept: () => void;
@@ -745,7 +748,7 @@ type NativeElement = HTMLElement & {
   showAdjacentDays?: boolean;
   selectAdjacentDays?: boolean;
   navigateOnAdjacentSelect?: boolean;
-  firstDayOfWeek?: number | undefined;
+  firstDayOfWeek?: number | 'locale' | undefined;
   weekInfoProvider?:
     | ((
         locale: string,
@@ -787,6 +790,22 @@ type NativeElement = HTMLElement & {
   partialPeriodPolicy?: 'clamp' | 'disable' | undefined;
   yearWindowAlign?: 'decade' | 'centered' | 'fixed' | undefined;
   yearWindowStart?: number | undefined;
+  renderMonthCell?:
+    ((context: WarDateTimePickerCellContext) => unknown) | undefined;
+  cellClass?:
+    ((context: WarDateTimePickerCellContext) => string | undefined) | undefined;
+  isMonthDisabled?:
+    | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+    | undefined;
+  isQuarterDisabled?:
+    | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+    | undefined;
+  isYearDisabled?:
+    | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+    | undefined;
+  isDecadeDisabled?:
+    | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+    | undefined;
   value?: unknown;
   defaultValue?: unknown;
   valueType?:
@@ -910,6 +929,8 @@ type NativeElement = HTMLElement & {
       (war-active-date-change)="handleonActiveDateChange($event)"
       (focusout)="onTouched()"
     >
+      <ng-content select="[slot='start-adornment']"></ng-content>
+      <ng-content select="[slot='end-adornment']"></ng-content>
       <ng-content select="[slot='header']"></ng-content>
       <ng-content select="[slot='navigation']"></ng-content>
       <ng-content select="[slot='footer']"></ng-content>
@@ -1170,6 +1191,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly crossOffset = input<number | undefined>();
   readonly disablePortal = input<boolean | undefined>();
   readonly portalTarget = input<'inline' | undefined>();
+  readonly triggerPosition = input<'start' | 'end' | undefined>();
   readonly positionStrategy = input<'fixed' | 'absolute' | undefined>();
   readonly repositionOnResize = input<boolean | undefined>();
   readonly layerZIndex = input<number | undefined>();
@@ -1343,7 +1365,10 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly segmentNavigation = input<'visual' | 'logical' | undefined>();
   readonly selectOnFocus = input<boolean | undefined>();
   readonly columnOrder = input<'match-segments' | 'mirror' | undefined>();
-  readonly icons = input<{ trigger?: string; clear?: string } | undefined>();
+  readonly icons = input<
+    | { trigger?: string; clear?: string; previous?: string; next?: string }
+    | undefined
+  >();
   readonly renderActionBar = input<
     | ((actions: {
         accept: () => void;
@@ -1726,7 +1751,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly showAdjacentDays = input<boolean>();
   readonly selectAdjacentDays = input<boolean>();
   readonly navigateOnAdjacentSelect = input<boolean>();
-  readonly firstDayOfWeek = input<number | undefined>();
+  readonly firstDayOfWeek = input<number | 'locale' | undefined>();
   readonly weekInfoProvider = input<
     | ((
         locale: string,
@@ -1781,6 +1806,28 @@ export class WarDateTimePicker implements ControlValueAccessor {
     'decade' | 'centered' | 'fixed' | undefined
   >();
   readonly yearWindowStart = input<number | undefined>();
+  readonly renderMonthCell = input<
+    ((context: WarDateTimePickerCellContext) => unknown) | undefined
+  >();
+  readonly cellClass = input<
+    ((context: WarDateTimePickerCellContext) => string | undefined) | undefined
+  >();
+  readonly isMonthDisabled = input<
+    | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+    | undefined
+  >();
+  readonly isQuarterDisabled = input<
+    | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+    | undefined
+  >();
+  readonly isYearDisabled = input<
+    | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+    | undefined
+  >();
+  readonly isDecadeDisabled = input<
+    | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+    | undefined
+  >();
   readonly value = input<unknown>();
   readonly defaultValue = input<unknown>();
   readonly valueType = input<
@@ -2148,6 +2195,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'crossOffset', this.crossOffset());
       syncProp(control, 'disablePortal', this.disablePortal());
       syncProp(control, 'portalTarget', this.portalTarget());
+      syncProp(control, 'triggerPosition', this.triggerPosition());
       syncProp(control, 'positionStrategy', this.positionStrategy());
       syncProp(control, 'repositionOnResize', this.repositionOnResize());
       syncProp(control, 'layerZIndex', this.layerZIndex());
@@ -2568,6 +2616,12 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'partialPeriodPolicy', this.partialPeriodPolicy());
       syncProp(control, 'yearWindowAlign', this.yearWindowAlign());
       syncProp(control, 'yearWindowStart', this.yearWindowStart());
+      syncProp(control, 'renderMonthCell', this.renderMonthCell());
+      syncProp(control, 'cellClass', this.cellClass());
+      syncProp(control, 'isMonthDisabled', this.isMonthDisabled());
+      syncProp(control, 'isQuarterDisabled', this.isQuarterDisabled());
+      syncProp(control, 'isYearDisabled', this.isYearDisabled());
+      syncProp(control, 'isDecadeDisabled', this.isDecadeDisabled());
       syncProp(control, 'value', this.value() ?? this.formValue());
       syncProp(control, 'defaultValue', this.defaultValue());
       syncProp(control, 'valueType', this.valueType());

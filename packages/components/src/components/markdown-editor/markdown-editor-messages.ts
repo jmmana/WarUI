@@ -7,16 +7,10 @@ import type { WarMarkdownEditorMode } from './markdown-editor-types.js';
 
 const ENGLISH: Readonly<Record<string, string>> = {
   modeSwitcher: 'Editor mode',
-  panes: 'Editor panes',
   source: 'Markdown source',
-  rich: 'Rich text editor',
-  preview: 'Preview',
-  divider: 'Resize editor and preview',
   tabHint:
     'Press Escape, then Tab, to leave the editor. Tab inserts indentation.',
-  stale: 'Updating preview',
   character: 'characters',
-  characters: 'characters',
   required: 'Please fill out this field.',
 };
 

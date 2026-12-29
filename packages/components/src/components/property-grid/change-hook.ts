@@ -20,6 +20,8 @@ interface Proposal {
   readonly edit: Edit;
   readonly source: WarPropertyChangeSource;
   readonly change: ProposedChange;
+  /** What follows an accepted change; `applyEdit` unless given. */
+  readonly next?: typeof applyEdit;
 }
 
 /** Tells the host and the user, and puts the cell back unless it may stay. */
@@ -47,16 +49,16 @@ function applyDecision(
   proposal: Proposal,
   decision: ChangeDecision | undefined,
 ): Outcome {
-  const { context, edit, source } = proposal;
+  const { context, edit, source, next = applyEdit } = proposal;
   if (decision === 'reject') return applyRejection(proposal, '');
   if (typeof decision === 'object' && 'reject' in decision)
     return applyRejection(proposal, decision.reject);
-  if (typeof decision !== 'object') return applyEdit(context, edit, source);
+  if (typeof decision !== 'object') return next(context, edit, source);
   const after = edit.after.map(() => decision.value);
   const isOwn = after.every((value, i) => value === edit.after[i]);
   const list = isOwn ? edit.list : undefined;
   // A value answered to a removal is written: the key stays.
-  return applyEdit(context, { ...edit, after, list, removed: false }, source);
+  return next(context, { ...edit, after, list, removed: false }, source);
 }
 
 /** A hook that failed rejects the change. */
@@ -102,6 +104,7 @@ export function applyHook(
   context: GridContext,
   given: Edit,
   source: WarPropertyChangeSource,
+  next = applyEdit,
 ): Outcome {
   const { host } = context;
   const state = getState(host);
@@ -110,7 +113,7 @@ export function applyHook(
   const id = getRowId(edit.path);
   state.busy.delete(id);
   handleCheckEnd(host, id);
-  if (!host.beforeChange) return applyEdit(context, edit, source);
+  if (!host.beforeChange) return next(context, edit, source);
   const [target] = state.targets;
   const change: ProposedChange = {
     path: createPublicPath(target, edit.path),
@@ -118,7 +121,7 @@ export function applyHook(
     next: edit.after[0],
     source,
   };
-  const proposal = { context, edit, source, change };
+  const proposal = { context, edit, source, change, next };
   let decision: ChangeDecision | PromiseLike<ChangeDecision>;
   try {
     decision = host.beforeChange(change);

@@ -97,6 +97,9 @@ function formatInstants(
   );
 }
 
+/** The data already warned about. */
+const warned = new WeakSet<object>();
+
 /**
  * Turns the x values into the texts of their instants, in time order. Records
  * that are not times are left out, with one warning.
@@ -118,11 +121,13 @@ export function getTimeShape(chart: LineChartHost, shaped: LineShaped) {
   const own = shaped.series.map(
     (s) => s.data && read(s.data, s.xField ?? shaped.categoryKey),
   );
-  if (isBad)
-    shaped.issues.push({
-      code: 'bad-time',
-      message: 'Some x values are not valid times and were left out',
-    });
+  if (isBad) {
+    const message = 'Some x values are not valid times and were left out';
+    // Warned here, once per data: the chart reports its issues on every read.
+    shaped.issues.push({ code: 'bad-time', message, isSaid: true });
+    if (!warned.has(shaped.data)) devWarn('war-line-chart', message);
+    warned.add(shaped.data);
+  }
   const sorted = [...found].sort((a, b) => a - b);
   const texts = formatInstants(chart, sorted);
   const records = new Map<unknown, unknown>();

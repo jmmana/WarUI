@@ -49,7 +49,14 @@ export function renderSceneStyle(chart: LineScene['chart']) {
     : '';
   // Read right to left, SVG would anchor the labels on the side of the plot.
   const writing = chart.direction === 'rtl' ? '.axis text{direction:ltr}' : '';
-  const rules = clip + writing + getPositionRules(chart);
+  const isFocusable = [chart.xAxis, chart.yAxis, chart.y2Axis].some(
+    (axis) => axis?.focusable,
+  );
+  // A stroke follows the shape in every engine; an outline does not in SVG.
+  const focus = isFocusable
+    ? '.axis-focus{fill:none;outline:none;pointer-events:none}.axis-focus:focus-visible{stroke:currentColor;stroke-width:2}.axis-panel{font-size:.75rem}'
+    : '';
+  const rules = clip + writing + focus + getPositionRules(chart);
   return rules
     ? html`<style>
         ${rules}

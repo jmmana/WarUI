@@ -1,3 +1,4 @@
+import { openMoveMenu } from './interact-menu.js';
 import { isApplePlatform } from '../../controllers/platform.js';
 import { handleHandleFocusOut } from './interact-header.js';
 import { handleInteriorFocusOut } from './interact-interior.js';
@@ -80,6 +81,7 @@ const actions: Record<string, (host: KanbanHost, origin: Origin) => void> = {
   'toggle-label': (host, { button }) =>
     toggleLabel(host, button.dataset['label']),
   'clear-filters': (host) => toggleLabel(host, undefined),
+  'move-menu': (host, { cardId }) => openMoveMenu(host, cardId),
 };
 
 /** Runs a button of the board, or opens or selects the clicked card. */
@@ -167,7 +169,8 @@ export function handleFocusOut(host: KanbanHost, event: FocusEvent): void {
   const target = event.target as HTMLInputElement;
   handleInteriorFocusOut(event);
   handleHandleFocusOut(host, event);
-  if (target.isConnected && getSession(host).lifted)
+  const session = getSession(host);
+  if (target.isConnected && session.lifted && !session.isCommitting)
     // Leaving the board cancels a keyboard move.
     queueMicrotask(() => {
       if (!(host.renderRoot as ShadowRoot).activeElement)

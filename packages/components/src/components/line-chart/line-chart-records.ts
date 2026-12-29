@@ -63,7 +63,7 @@ const SCALE_KEYS =
 
 /** Axis options that only add to the drawing. */
 const DECORATION_KEYS =
-  'tickStyle minorTicks minorGrid stripes zeroLine colorLink reverse animate domainHysteresis'.split(
+  'tickStyle minorTicks minorGrid stripes zeroLine colorLink reverse animate domainHysteresis focusable unit description'.split(
     ' ',
   ) as (keyof WarLineChartYAxis)[];
 

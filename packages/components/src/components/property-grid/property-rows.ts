@@ -157,17 +157,25 @@ function createChildRows(options: RowOptions, parent: Parent): PropertyRow[] {
   });
 }
 
-const formatFolded = (text: string) =>
-  text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+type SearchOptions = WarPropertyGrid['searchOptions'];
 
-function isMatch(row: PropertyRow, term: string): boolean {
+const formatFolded = (text: string, caseSensitive?: boolean) => {
+  const plain = text.normalize('NFD').replace(/\p{M}/gu, '');
+  return caseSensitive ? plain : plain.toLowerCase();
+};
+
+function isMatch(
+  row: PropertyRow,
+  term: string,
+  { caseSensitive, descriptions = true }: SearchOptions = {},
+): boolean {
   const scalar = formatScalar(row.value);
   return [
     row.label,
     String(resolveKey(row.path.at(-1)!)),
-    row.descriptor.description ?? '',
+    (descriptions && row.descriptor.description) || '',
     scalar,
-  ].some((part) => formatFolded(part).includes(term));
+  ].some((part) => formatFolded(part, caseSensitive).includes(term));
 }
 
 /** A value that is one of its own parents: it opens a level at a time. */
@@ -212,7 +220,7 @@ function createBranch(
   row: PropertyRow,
   term: string,
 ): PropertyRow[] {
-  const matched = !term || isMatch(row, term);
+  const matched = !term || isMatch(row, term, options.host.searchOptions);
   const found = matched && (options.all || isListed(options.host, row));
   const searching =
     Boolean(term) || (!options.all && isFiltering(options.host));
@@ -259,7 +267,9 @@ export function createRows(options: RowOptions): GridRow[] {
     readOnly: false,
     ancestors: new Map(state.targets.map((target) => [target, []])),
   };
-  const term = options.all ? '' : formatFolded(host.search.trim());
+  const term = options.all
+    ? ''
+    : formatFolded(host.search.trim(), host.searchOptions?.caseSensitive);
   const top = createChildRows(options, root);
   const groups = top
     .map((row) => createBranch(options, root, row, term))
@@ -270,7 +280,8 @@ export function createRows(options: RowOptions): GridRow[] {
     : getPinnedFirst(pins, groups).flat();
   const computed = createComputedRows(options).filter(
     (row) =>
-      (!term || isMatch(row, term)) && (options.all || isListed(host, row)),
+      (!term || isMatch(row, term, options.host.searchOptions)) &&
+      (options.all || isListed(host, row)),
   );
   return [...listed, ...computed];
 }

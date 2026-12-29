@@ -1,7 +1,7 @@
 import { css, html, nothing } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 
-/** State of a day cell, given to `renderDayCell` and `getCellDescription`. */
+/** State of a cell, given to `renderDayCell`, `renderMonthCell`, `cellClass` and `getCellDescription`. */
 export interface WarDateTimePickerCellContext {
   date: Date;
   iso: string;
@@ -10,6 +10,12 @@ export interface WarDateTimePickerCellContext {
   isSelected: boolean;
   isDisabled: boolean;
   isAdjacent: boolean;
+  /** The view of the cell; set for `renderMonthCell` and `cellClass`. */
+  view?: 'day' | 'month' | 'quarter' | 'year' | 'decade';
+  /** The cell holds today. */
+  isCurrent?: boolean;
+  /** The cell is the one the keyboard is on. */
+  isFocused?: boolean;
 }
 
 export interface WarDateTimePickerBadge {

@@ -38,7 +38,9 @@ export function getStaticPaths() {
     .filter((spec) => !shippedGrid.has(spec.id))
     .map((spec) => ({ params: { component: 'grid', feature: spec.id }, props: { example: undefined, spec } }));
   const all = [...shipped, ...planned];
-  // Layout v2 components also get the numbered URL (WarGrid-001-0001); the old id URL redirects to it.
+  // Layout v2 components also answer at the numbered URL (WarGrid-001-0001). Both pages are the same HTML,
+  // so a build renders the old id only and scripts/write-redirects.mjs copies it; `astro dev` renders both.
+  if (!import.meta.env.DEV) return all;
   const aliases = all.flatMap((entry) => {
     const code = usesLayoutV2(entry.params.component) ? featureCode(entry.params.component, entry.params.feature) : undefined;
     return code ? [{ ...entry, params: { ...entry.params, feature: code } }] : [];
@@ -94,7 +96,7 @@ const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : u
     <DocsTabs>
       {example && (
         <Fragment slot="actions-example">
-          <CodeActions example={example} />
+          <CodeActions example={example} module={example.module} />
         </Fragment>
       )}
       {example && (

@@ -1,6 +1,7 @@
 import type { Feature } from './datetime-feature.js';
 import type { Harness } from './datetime-example.js';
 import { directionDemos } from './datepicker-demos-direction.js';
+import { directionLayoutDemos } from './datepicker-demos-direction-layout.js';
 
 const now = () => Date.UTC(2024, 2, 15, 10, 0);
 const watch = (h: Harness, names: readonly string[]) => {
@@ -15,52 +16,10 @@ const options = (h: Harness, prop: string, values: readonly unknown[]) => {
       (h.el as unknown as Record<string, unknown>)[prop] = value;
     });
 };
-const direction = (h: Harness) => {
-  for (const dir of ['ltr', 'rtl'])
-    h.button(`dir = ${dir}`, () => h.el.setAttribute('dir', dir));
-};
 
 export const extraDemosB: Record<string, Feature> = {
   ...directionDemos,
-  'DATE-A14-F04': {
-    title: 'Mirrored navigation arrows',
-    behaviour: 'In RTL the previous and next arrows swap sides.',
-    props: { display: 'inline', locale: 'ar', now },
-    setup: (h) => {
-      direction(h);
-      watch(h, ['navigation']);
-      h.el.setAttribute('dir', 'rtl');
-    },
-  },
-  'DATE-A14-F07': {
-    title: 'Logical popup placement',
-    behaviour: 'Start and end placements flip with the direction.',
-    props: { display: 'popup', placement: 'bottom-start', now },
-    setup: (h) => {
-      direction(h);
-      options(h, 'placement', ['bottom-start', 'bottom-end']);
-      watch(h, ['placement-change']);
-    },
-  },
-  'DATE-A14-F12': {
-    title: 'Native digit systems in display and parsing',
-    behaviour:
-      'Digits are shown in the numbering system and can be typed in it.',
-    props: {
-      locale: 'ar-EG',
-      numberingSystem: 'arab',
-      inputMode: 'freeText',
-      now,
-    },
-    setup: (h) => options(h, 'numberingSystem', ['latn', 'arab', 'deva']),
-  },
-  'DATE-A14-F14': {
-    title: 'Logical placement of input adornments',
-    behaviour:
-      'The trigger and clear buttons sit at the end of the field in both directions.',
-    props: { clearable: true, now },
-    setup: (h) => direction(h),
-  },
+  ...directionLayoutDemos,
   'DATE-A16-F18': {
     title: 'Reduced motion respect',
     behaviour:

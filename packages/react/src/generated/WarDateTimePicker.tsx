@@ -275,6 +275,7 @@ type NativeElement = HTMLElement & {
   crossOffset?: number | undefined;
   disablePortal?: boolean | undefined;
   portalTarget?: 'inline' | undefined;
+  triggerPosition?: 'start' | 'end' | undefined;
   positionStrategy?: 'fixed' | 'absolute' | undefined;
   repositionOnResize?: boolean | undefined;
   layerZIndex?: number | undefined;
@@ -416,7 +417,9 @@ type NativeElement = HTMLElement & {
   segmentNavigation?: 'visual' | 'logical' | undefined;
   selectOnFocus?: boolean | undefined;
   columnOrder?: 'match-segments' | 'mirror' | undefined;
-  icons?: { trigger?: string; clear?: string } | undefined;
+  icons?:
+    | { trigger?: string; clear?: string; previous?: string; next?: string }
+    | undefined;
   renderActionBar?:
     | ((actions: {
         accept: () => void;
@@ -735,7 +738,7 @@ type NativeElement = HTMLElement & {
   showAdjacentDays?: boolean;
   selectAdjacentDays?: boolean;
   navigateOnAdjacentSelect?: boolean;
-  firstDayOfWeek?: number | undefined;
+  firstDayOfWeek?: number | 'locale' | undefined;
   weekInfoProvider?:
     | ((
         locale: string,
@@ -777,6 +780,22 @@ type NativeElement = HTMLElement & {
   partialPeriodPolicy?: 'clamp' | 'disable' | undefined;
   yearWindowAlign?: 'decade' | 'centered' | 'fixed' | undefined;
   yearWindowStart?: number | undefined;
+  renderMonthCell?:
+    ((context: WarDateTimePickerCellContext) => unknown) | undefined;
+  cellClass?:
+    ((context: WarDateTimePickerCellContext) => string | undefined) | undefined;
+  isMonthDisabled?:
+    | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+    | undefined;
+  isQuarterDisabled?:
+    | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+    | undefined;
+  isYearDisabled?:
+    | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+    | undefined;
+  isDecadeDisabled?:
+    | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+    | undefined;
   value?: unknown;
   defaultValue?: unknown;
   valueType?:
@@ -1039,6 +1058,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'crossOffset'
   | 'disablePortal'
   | 'portalTarget'
+  | 'triggerPosition'
   | 'positionStrategy'
   | 'repositionOnResize'
   | 'layerZIndex'
@@ -1431,6 +1451,12 @@ export interface WarDateTimePickerProps extends Omit<
   | 'partialPeriodPolicy'
   | 'yearWindowAlign'
   | 'yearWindowStart'
+  | 'renderMonthCell'
+  | 'cellClass'
+  | 'isMonthDisabled'
+  | 'isQuarterDisabled'
+  | 'isYearDisabled'
+  | 'isDecadeDisabled'
   | 'value'
   | 'defaultValue'
   | 'valueType'
@@ -1514,6 +1540,8 @@ export interface WarDateTimePickerProps extends Omit<
   | 'onCalendarUpdate'
   | 'onCurrentViewChange'
   | 'onActiveDateChange'
+  | 'startAdornmentContent'
+  | 'endAdornmentContent'
   | 'headerContent'
   | 'navigationContent'
   | 'footerContent'
@@ -1717,6 +1745,7 @@ export interface WarDateTimePickerProps extends Omit<
   crossOffset?: number | undefined;
   disablePortal?: boolean | undefined;
   portalTarget?: 'inline' | undefined;
+  triggerPosition?: 'start' | 'end' | undefined;
   positionStrategy?: 'fixed' | 'absolute' | undefined;
   repositionOnResize?: boolean | undefined;
   layerZIndex?: number | undefined;
@@ -1858,7 +1887,9 @@ export interface WarDateTimePickerProps extends Omit<
   segmentNavigation?: 'visual' | 'logical' | undefined;
   selectOnFocus?: boolean | undefined;
   columnOrder?: 'match-segments' | 'mirror' | undefined;
-  icons?: { trigger?: string; clear?: string } | undefined;
+  icons?:
+    | { trigger?: string; clear?: string; previous?: string; next?: string }
+    | undefined;
   renderActionBar?:
     | ((actions: {
         accept: () => void;
@@ -2177,7 +2208,7 @@ export interface WarDateTimePickerProps extends Omit<
   showAdjacentDays?: boolean;
   selectAdjacentDays?: boolean;
   navigateOnAdjacentSelect?: boolean;
-  firstDayOfWeek?: number | undefined;
+  firstDayOfWeek?: number | 'locale' | undefined;
   weekInfoProvider?:
     | ((
         locale: string,
@@ -2219,6 +2250,22 @@ export interface WarDateTimePickerProps extends Omit<
   partialPeriodPolicy?: 'clamp' | 'disable' | undefined;
   yearWindowAlign?: 'decade' | 'centered' | 'fixed' | undefined;
   yearWindowStart?: number | undefined;
+  renderMonthCell?:
+    ((context: WarDateTimePickerCellContext) => unknown) | undefined;
+  cellClass?:
+    ((context: WarDateTimePickerCellContext) => string | undefined) | undefined;
+  isMonthDisabled?:
+    | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+    | undefined;
+  isQuarterDisabled?:
+    | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+    | undefined;
+  isYearDisabled?:
+    | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+    | undefined;
+  isDecadeDisabled?:
+    | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+    | undefined;
   value?: unknown;
   defaultValue?: unknown;
   valueType?:
@@ -2384,6 +2431,8 @@ export interface WarDateTimePickerProps extends Omit<
     }>,
   ) => void;
   onActiveDateChange?: (event: CustomEvent<{ activeDate: Date }>) => void;
+  startAdornmentContent?: ReactNode;
+  endAdornmentContent?: ReactNode;
   headerContent?: ReactNode;
   navigationContent?: ReactNode;
   footerContent?: ReactNode;
@@ -2570,6 +2619,7 @@ export const WarDateTimePicker = forwardRef<
     crossOffset,
     disablePortal,
     portalTarget,
+    triggerPosition,
     positionStrategy,
     repositionOnResize,
     layerZIndex,
@@ -2962,6 +3012,12 @@ export const WarDateTimePicker = forwardRef<
     partialPeriodPolicy,
     yearWindowAlign,
     yearWindowStart,
+    renderMonthCell,
+    cellClass,
+    isMonthDisabled,
+    isQuarterDisabled,
+    isYearDisabled,
+    isDecadeDisabled,
     value,
     defaultValue,
     valueType,
@@ -3045,6 +3101,8 @@ export const WarDateTimePicker = forwardRef<
     onCalendarUpdate,
     onCurrentViewChange,
     onActiveDateChange,
+    startAdornmentContent,
+    endAdornmentContent,
     headerContent,
     navigationContent,
     footerContent,
@@ -3236,6 +3294,7 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'crossOffset', crossOffset);
     syncProp(node, 'disablePortal', disablePortal);
     syncProp(node, 'portalTarget', portalTarget);
+    syncProp(node, 'triggerPosition', triggerPosition);
     syncProp(node, 'positionStrategy', positionStrategy);
     syncProp(node, 'repositionOnResize', repositionOnResize);
     syncProp(node, 'layerZIndex', layerZIndex);
@@ -3628,6 +3687,12 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'partialPeriodPolicy', partialPeriodPolicy);
     syncProp(node, 'yearWindowAlign', yearWindowAlign);
     syncProp(node, 'yearWindowStart', yearWindowStart);
+    syncProp(node, 'renderMonthCell', renderMonthCell);
+    syncProp(node, 'cellClass', cellClass);
+    syncProp(node, 'isMonthDisabled', isMonthDisabled);
+    syncProp(node, 'isQuarterDisabled', isQuarterDisabled);
+    syncProp(node, 'isYearDisabled', isYearDisabled);
+    syncProp(node, 'isDecadeDisabled', isDecadeDisabled);
     ownWrites.current.apply(node, 'value', value);
     syncProp(node, 'value', value);
     syncProp(node, 'defaultValue', defaultValue);
@@ -3898,6 +3963,20 @@ export const WarDateTimePicker = forwardRef<
     'war-date-time-picker',
     { suppressHydrationWarning: true, ...attributes, ref: element },
     children,
+    startAdornmentContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'start-adornment', style: { display: 'contents' } },
+          startAdornmentContent,
+        )
+      : null,
+    endAdornmentContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'end-adornment', style: { display: 'contents' } },
+          endAdornmentContent,
+        )
+      : null,
     headerContent !== undefined
       ? createElement(
           'span',

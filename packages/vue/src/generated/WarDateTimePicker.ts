@@ -270,6 +270,7 @@ type NativeElement = HTMLElement & {
   crossOffset?: number | undefined;
   disablePortal?: boolean | undefined;
   portalTarget?: 'inline' | undefined;
+  triggerPosition?: 'start' | 'end' | undefined;
   positionStrategy?: 'fixed' | 'absolute' | undefined;
   repositionOnResize?: boolean | undefined;
   layerZIndex?: number | undefined;
@@ -411,7 +412,9 @@ type NativeElement = HTMLElement & {
   segmentNavigation?: 'visual' | 'logical' | undefined;
   selectOnFocus?: boolean | undefined;
   columnOrder?: 'match-segments' | 'mirror' | undefined;
-  icons?: { trigger?: string; clear?: string } | undefined;
+  icons?:
+    | { trigger?: string; clear?: string; previous?: string; next?: string }
+    | undefined;
   renderActionBar?:
     | ((actions: {
         accept: () => void;
@@ -730,7 +733,7 @@ type NativeElement = HTMLElement & {
   showAdjacentDays?: boolean;
   selectAdjacentDays?: boolean;
   navigateOnAdjacentSelect?: boolean;
-  firstDayOfWeek?: number | undefined;
+  firstDayOfWeek?: number | 'locale' | undefined;
   weekInfoProvider?:
     | ((
         locale: string,
@@ -772,6 +775,22 @@ type NativeElement = HTMLElement & {
   partialPeriodPolicy?: 'clamp' | 'disable' | undefined;
   yearWindowAlign?: 'decade' | 'centered' | 'fixed' | undefined;
   yearWindowStart?: number | undefined;
+  renderMonthCell?:
+    ((context: WarDateTimePickerCellContext) => unknown) | undefined;
+  cellClass?:
+    ((context: WarDateTimePickerCellContext) => string | undefined) | undefined;
+  isMonthDisabled?:
+    | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+    | undefined;
+  isQuarterDisabled?:
+    | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+    | undefined;
+  isYearDisabled?:
+    | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+    | undefined;
+  isDecadeDisabled?:
+    | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+    | undefined;
   value?: unknown;
   defaultValue?: unknown;
   valueType?:
@@ -1327,6 +1346,9 @@ export const WarDateTimePicker = defineComponent({
     crossOffset: { type: null as unknown as PropType<number | undefined> },
     disablePortal: { type: null as unknown as PropType<boolean | undefined> },
     portalTarget: { type: null as unknown as PropType<'inline' | undefined> },
+    triggerPosition: {
+      type: null as unknown as PropType<'start' | 'end' | undefined>,
+    },
     positionStrategy: {
       type: null as unknown as PropType<'fixed' | 'absolute' | undefined>,
     },
@@ -1653,7 +1675,8 @@ export const WarDateTimePicker = defineComponent({
     },
     icons: {
       type: null as unknown as PropType<
-        { trigger?: string; clear?: string } | undefined
+        | { trigger?: string; clear?: string; previous?: string; next?: string }
+        | undefined
       >,
     },
     renderActionBar: {
@@ -2325,7 +2348,9 @@ export const WarDateTimePicker = defineComponent({
     showAdjacentDays: { type: Boolean, default: undefined },
     selectAdjacentDays: { type: Boolean, default: undefined },
     navigateOnAdjacentSelect: { type: Boolean, default: undefined },
-    firstDayOfWeek: { type: null as unknown as PropType<number | undefined> },
+    firstDayOfWeek: {
+      type: null as unknown as PropType<number | 'locale' | undefined>,
+    },
     weekInfoProvider: {
       type: null as unknown as PropType<
         | ((
@@ -2418,6 +2443,41 @@ export const WarDateTimePicker = defineComponent({
       >,
     },
     yearWindowStart: { type: null as unknown as PropType<number | undefined> },
+    renderMonthCell: {
+      type: null as unknown as PropType<
+        ((context: WarDateTimePickerCellContext) => unknown) | undefined
+      >,
+    },
+    cellClass: {
+      type: null as unknown as PropType<
+        | ((context: WarDateTimePickerCellContext) => string | undefined)
+        | undefined
+      >,
+    },
+    isMonthDisabled: {
+      type: null as unknown as PropType<
+        | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+        | undefined
+      >,
+    },
+    isQuarterDisabled: {
+      type: null as unknown as PropType<
+        | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+        | undefined
+      >,
+    },
+    isYearDisabled: {
+      type: null as unknown as PropType<
+        | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+        | undefined
+      >,
+    },
+    isDecadeDisabled: {
+      type: null as unknown as PropType<
+        | ((date: Date) => boolean | { disabled: boolean; reason?: string })
+        | undefined
+      >,
+    },
     modelValue: { type: null as unknown as PropType<unknown> },
     defaultValue: { type: null as unknown as PropType<unknown> },
     valueType: {
@@ -2860,6 +2920,7 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'crossOffset', props.crossOffset);
         syncProp(node, 'disablePortal', props.disablePortal);
         syncProp(node, 'portalTarget', props.portalTarget);
+        syncProp(node, 'triggerPosition', props.triggerPosition);
         syncProp(node, 'positionStrategy', props.positionStrategy);
         syncProp(node, 'repositionOnResize', props.repositionOnResize);
         syncProp(node, 'layerZIndex', props.layerZIndex);
@@ -3272,6 +3333,12 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'partialPeriodPolicy', props.partialPeriodPolicy);
         syncProp(node, 'yearWindowAlign', props.yearWindowAlign);
         syncProp(node, 'yearWindowStart', props.yearWindowStart);
+        syncProp(node, 'renderMonthCell', props.renderMonthCell);
+        syncProp(node, 'cellClass', props.cellClass);
+        syncProp(node, 'isMonthDisabled', props.isMonthDisabled);
+        syncProp(node, 'isQuarterDisabled', props.isQuarterDisabled);
+        syncProp(node, 'isYearDisabled', props.isYearDisabled);
+        syncProp(node, 'isDecadeDisabled', props.isDecadeDisabled);
         syncProp(node, 'value', props.modelValue);
         syncProp(node, 'defaultValue', props.defaultValue);
         syncProp(node, 'valueType', props.valueType);
@@ -3487,6 +3554,20 @@ export const WarDateTimePicker = defineComponent({
         },
         [
           ...(slots.default?.() ?? []),
+          slots['start-adornment']
+            ? h(
+                'span',
+                { slot: 'start-adornment', style: 'display: contents' },
+                slots['start-adornment']?.(),
+              )
+            : null,
+          slots['end-adornment']
+            ? h(
+                'span',
+                { slot: 'end-adornment', style: 'display: contents' },
+                slots['end-adornment']?.(),
+              )
+            : null,
           slots['header']
             ? h(
                 'span',

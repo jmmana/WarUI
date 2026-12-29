@@ -126,7 +126,7 @@ export class MarkdownEditorStateBase extends WarElement {
     if (internals.warnedPreset !== host.dialect) {
       internals.warnedPreset = host.dialect;
       console.warn(
-        `[war-markdown-editor] Unknown dialect "${String(host.dialect)}"; falling back to "commonmark".`,
+        `[war-markdown-editor] Unknown dialect "${String(host.dialect)}"; using "commonmark".`,
       );
     }
     return 'commonmark';

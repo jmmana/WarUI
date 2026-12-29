@@ -13,6 +13,7 @@ import { getPickedRange } from './range-picking.js';
 import type { WarDateTimePickerRange } from './range-selection.js';
 import { getLadder, handleRules, handleViewConfig } from './date-time-picker-constraints.js';
 import { getMultiplePeriods, getPeriodOptions, handleChangeView, handlePeriodKey } from './date-time-picker-periods.js';
+import { getDisabledPeriod } from './date-time-picker-period-rules.js';
 import { getPeriodAnchorWall, handlePeriodSpan, handlePickPeriodDay, handleSameUnit } from './date-time-picker-period-picking.js';
 import { handlePickDates } from './date-time-picker-day-selection.js';
 import { handlePickGesture } from './date-time-picker-pick-gestures.js';
@@ -125,6 +126,13 @@ function getDrillTarget(host: DateTimePickerHost, view: ViewName, before: number
   return partsToWall({ ...at, day: Math.min(old.day, last) }) ?? wall;
 }
 
+/** In a date mode whose `minView` is coarse, the day its own `ValueAnchor` names. */
+function getCoarseWall(host: DateTimePickerHost, view: ViewName, wall: number): number {
+  if (host.mode !== 'date' && host.mode !== 'datetime') return wall;
+  const anchor = view === 'month' ? host.monthValueAnchor : view === 'year' ? host.yearValueAnchor : undefined;
+  return anchor ? getPeriodAnchorWall(host, view as PickerMode, wall) : wall;
+}
+
 /** Drills from a coarse cell down to the next finer view. */
 function handleDrillDownFromCell(host: DateTimePickerHost, view: ViewName, wall: number): void {
   const finer = getLadder(host)[getLadder(host).indexOf(view) - 1];
@@ -137,6 +145,7 @@ function handleDrillDownFromCell(host: DateTimePickerHost, view: ViewName, wall:
 /** Executes pickCell for WarDateTimePicker. */
 export function handlePickCell(host: DateTimePickerHost, view: ViewName, wall: number, event?: MouseEvent): void {
   if (view === 'day' && !host.locked) host.relativeValue = undefined;
+  if (getDisabledPeriod(host, view, wall)) return;
   const views = resolveViews(host.mode, handleViewConfig(host));
   const before = host.cursor;
   host.cursor = wall;
@@ -147,6 +156,7 @@ export function handlePickCell(host: DateTimePickerHost, view: ViewName, wall: n
     return handleDrillDownFromCell(host, view, wall);
   }
   if (host.locked) return;
+  if (view !== 'day') wall = getCoarseWall(host, view, wall);
   if (view === 'day' && dayProblem(wall, handleRules(host))) return;
   if (view === 'day' && handlePickGesture(host, wall, event)) return;
   const source = event && event.detail > 0 ? 'pointer' : 'keyboard';

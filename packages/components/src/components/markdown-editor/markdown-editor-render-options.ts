@@ -30,6 +30,7 @@ export function getRenderOptions(
     allowlist: editor.htmlAllowlist,
     containers: getMarkdownEditorInternals(editor).containers,
     report,
+    ...getMarkdownEditorInternals(editor).renderOptions,
     protocols: [...new Set([...mdDefaultProtocols, ...schemes])],
   };
 }

@@ -1,3 +1,4 @@
+import { readScript } from './source-files.js';
 import type { WarMultiSelect } from '@warlockcode/warui';
 import { choice, defineElementExample } from './element-example.js';
 import type { Example } from './examples.js';
@@ -129,6 +130,6 @@ export function formExample(config: FormExample): Example {
         await config.setup(demo);
       },
     },
-    (frame) => config.sources?.[frame] ?? source(frame, '', config.markup),
+    (frame) => readScript(config.sources?.[frame] ?? source(frame, '', config.markup)),
   );
 }

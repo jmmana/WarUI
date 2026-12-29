@@ -40,7 +40,7 @@ function applyValueChanges(
   ) {
     devWarn(
       'war-markdown-editor',
-      'value switched from uncontrolled to controlled.',
+      'value became controlled.',
     );
   }
   if (
@@ -51,7 +51,7 @@ function applyValueChanges(
   ) {
     devWarn(
       'war-markdown-editor',
-      'value switched from controlled to uncontrolled.',
+      'value became uncontrolled.',
     );
     internals.internalText = mdNormalizeEol(String(changed.get('value') ?? ''));
   }

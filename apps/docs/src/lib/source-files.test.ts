@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeSources, type SourceFile } from './source-files.js';
+import {
+  normalizeSources,
+  readScript,
+  type SourceFile,
+} from './source-files.js';
 
 const strings = {
   html: '<war-x></war-x>',
@@ -54,5 +58,17 @@ describe('normalizeSources', () => {
     expect(() =>
       normalizeSources({ sources: { ...strings, react } }, 'grid/A.ts'),
     ).toThrow(`grid/A.ts (react): ${message}`);
+  });
+});
+
+describe('readScript', () => {
+  it('takes a string as it is and the script of a list', () => {
+    expect(readScript('a')).toBe('a');
+    expect(
+      readScript([
+        { name: 'index.html', lang: 'html', code: '<p>' },
+        { name: 'main.ts', lang: 'ts', code: 'b' },
+      ]),
+    ).toBe('b');
   });
 });

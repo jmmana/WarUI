@@ -8,7 +8,7 @@ import { getRangeDays, handleStartMoved, isTimeOnlyRange, isTimeSpanBlocked } fr
 import { normalizeTime, rangeDateTimes, rangeMinutes, timeMs, timeViolation, zonedInstant } from './range-time.js';
 import type { RangeTimeRules, WarDateTimePickerRangeTimes } from './range-time.js';
 import { syncForm } from './date-time-picker-form-state.js';
-import { getFormatLocale } from './date-time-picker-locale.js';
+import { getFormatLocale, getNumberingSystem } from './date-time-picker-locale.js';
 
 /** Executes getRangeDateTimes for WarDateTimePicker. */
 export function getRangeDateTimes(host: DateTimePickerHost): { start: string | null; end: string | null } {
@@ -169,7 +169,7 @@ export function handleFmtTime(host: DateTimePickerHost, time: string): string {
     hour: 'numeric',
     minute: '2-digit',
     hourCycle: host.hourCycle && getShownHourCycle(host),
-    numberingSystem: host.numberingSystem,
+    numberingSystem: getNumberingSystem(host),
   }).format(t);
 }
 

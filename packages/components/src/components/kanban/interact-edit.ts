@@ -50,7 +50,11 @@ function createCard(
     [host.columnKeyField]: columnId,
   };
   if (host.swimlaneField && laneId) card[host.swimlaneField] = laneId;
-  const detail = { card: card as unknown as KanbanCard, columnId, source: 'quickAdd' as const };
+  const detail = {
+    card: card as unknown as KanbanCard,
+    columnId,
+    source: 'quickAdd' as const,
+  };
   const added = applyOfferedChange(host, 'card-add', detail, () => ({
     cards: createChangeEntries(
       host.viewCards,

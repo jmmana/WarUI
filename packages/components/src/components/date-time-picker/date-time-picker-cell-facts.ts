@@ -1,4 +1,5 @@
 import { getOutsideText, getPeriodName } from './date-time-picker-period-names.js';
+import { getDisabledPeriod } from './date-time-picker-period-rules.js';
 import { getMaxText } from './date-time-picker-day-selection.js';
 import { formatTokens } from '@warlockcode/warui-core/datetime/format';
 import { periodBounds, startOfDay } from '@warlockcode/warui-core/datetime/period';
@@ -70,10 +71,9 @@ export function computeCellStatus(host: DateTimePickerHost, view: ViewName, wall
           host.maxSelectionsBehavior !== 'replace-oldest' &&
           host.maxSelections !== undefined &&
           (host.selectedDates?.length ?? 0) >= host.maxSelections)),
-    reason: found && {
-      code: found.code,
-      message: host.errorMessages?.[found.code] ?? found.message,
-    },
+    reason: found
+      ? { code: found.code, message: host.errorMessages?.[found.code] ?? found.message }
+      : getDisabledPeriod(host, view, wall),
     ranged:
       view === 'day' && getSelectionMode(host) === 'range'
         ? handleRangePosition(host, wall)

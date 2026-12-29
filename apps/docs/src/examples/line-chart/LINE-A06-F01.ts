@@ -6,6 +6,7 @@ import {
   twoMeasures,
   usd,
 } from '../../lib/line-chart-example.js';
+import { select } from '../../lib/line-chart-controls.js';
 
 export default lineChartExample({
   featureId: 'LINE-A06-F01',
@@ -22,6 +23,19 @@ export default lineChartExample({
         out(`domain ${chart.getAxis('y').getDomain().join(' to ')}`);
       };
       void show();
+      const sets = {
+        positive: [120, 340, 560, 420, 980, 760],
+        'mixed sign': [-200, 140, 310, -90, 420, 260],
+        'all negative': [-800, -620, -410, -530, -240, -120],
+        'single value': [450],
+      };
+      select(target, 'dataset', Object.keys(sets), (name) => {
+        chart.data = sets[name as 'positive'].map((net, i) => ({
+          month: String(i + 1),
+          net,
+        }));
+        void show();
+      });
       button(target, 'Add point', () => {
         chart.data = [
           ...chart.data,

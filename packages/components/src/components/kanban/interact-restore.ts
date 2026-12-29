@@ -17,17 +17,22 @@ export interface FocusMemory {
 export function getFocusMemory(host: KanbanHost): FocusMemory | undefined {
   const root = host.renderRoot as ShadowRoot;
   const card = root.activeElement as HTMLElement | null;
-  const id = card?.dataset['cardId'];
-  if (id === undefined) return undefined;
+  return card?.dataset['cardId'] === undefined
+    ? undefined
+    : getCardMemory(card);
+}
+
+/** Notes where a drawn card stands among the cards of its column. */
+export function getCardMemory(card: HTMLElement): FocusMemory {
   const list = Array.from(
-    card!.parentElement!.querySelectorAll<HTMLElement>(
+    card.parentElement!.querySelectorAll<HTMLElement>(
       ':scope > [data-card-id]',
     ),
   );
   return {
-    id,
-    columnId: card!.parentElement!.dataset['column']!,
-    index: list.indexOf(card!),
+    id: card.dataset['cardId']!,
+    columnId: card.parentElement!.dataset['column']!,
+    index: list.indexOf(card),
     ids: list.map((item) => item.dataset['cardId']!),
   };
 }
@@ -68,6 +73,22 @@ function focusColumnOrBoard(host: KanbanHost, columnId: string): void {
   if (!target) return;
   if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
   target.focus();
+}
+
+/**
+ * Gives focus back after something that had taken it is closed: to the card
+ * when it is still there, else by `focusRestoreStrategy`.
+ */
+export async function applyFocusReturn(
+  host: KanbanHost,
+  memory: FocusMemory | undefined,
+): Promise<void> {
+  if (!memory || host.keyboard?.restoreFocusOnClose === false) return;
+  await host.updateComplete;
+  const isThere = host.viewCards.some((card) => card.id === memory.id);
+  const id = isThere ? memory.id : getFallback(host, memory);
+  if (id !== undefined) await focusCard(host, id);
+  else focusColumnOrBoard(host, memory.columnId);
 }
 
 /** Puts focus back on the board when the card that had it is no longer drawn. */

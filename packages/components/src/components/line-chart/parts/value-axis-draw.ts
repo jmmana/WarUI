@@ -1,4 +1,5 @@
 /** Tick marks and titles of the axes, over the gridlines. */
+import { renderAxisFocus } from './value-axis-focus.js';
 import { getAxisBlocks } from './value-axis-position.js';
 import { nothing, svg } from 'lit';
 import type { LineScene } from '../line-chart-scene.js';
@@ -48,5 +49,6 @@ export function renderAxisOver(scene: LineScene) {
       title && getTitleName(title),
       svg`${marks}${renderCategoryTitle(scene)}`,
     ),
+    renderAxisFocus(scene),
   ];
 }

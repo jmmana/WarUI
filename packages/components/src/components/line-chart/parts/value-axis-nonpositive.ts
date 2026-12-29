@@ -3,6 +3,7 @@ import { html, nothing, svg } from 'lit';
 import type { LineChartHost } from '../line-chart-host.js';
 import type { LineScene } from '../line-chart-scene.js';
 import { axisStyle } from './value-axis-styles.js';
+import { renderAxisPanel } from './value-axis-focus.js';
 import { renderDomainStatus } from './value-axis-motion.js';
 import { renderSceneStyle } from './value-axis-scene.js';
 
@@ -59,7 +60,12 @@ export function renderClampedMarks(scene: LineScene) {
 
 /** The axis rules and the inline message of `nonPositive: 'error'`. */
 export function renderAxisError(chart: LineChartHost) {
-  const style = [axisStyle, renderSceneStyle(chart), renderDomainStatus(chart)];
+  const style = [
+    axisStyle,
+    renderSceneStyle(chart),
+    renderDomainStatus(chart),
+    renderAxisPanel(chart),
+  ];
   if (!hasRefusedValues(chart)) return style;
   return html`${style}
     <div class="axis-error" part="status" role="alert">

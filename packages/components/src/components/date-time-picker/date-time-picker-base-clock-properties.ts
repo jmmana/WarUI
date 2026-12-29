@@ -142,7 +142,7 @@ export class DateTimePickerClockPropertiesBase extends DateTimePickerAnnouncePro
   declare columnOrder: 'match-segments' | 'mirror' | undefined;
 
   /** Replacement text or glyphs for the built-in icons. */
-  declare icons: { trigger?: string; clear?: string } | undefined;
+  declare icons: { trigger?: string; clear?: string; previous?: string; next?: string } | undefined;
 
   /** Replaces the action buttons; the context carries the actions to call. */
   declare renderActionBar:

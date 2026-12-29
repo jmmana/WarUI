@@ -37,9 +37,6 @@ export const mdLayoutStyles = css`
     );
     --_pad: var(--war-markdown-editor-padding, 0.75rem);
     --_min-height: var(--war-markdown-editor-min-height, 12rem);
-    --_token-heading: var(--war-markdown-editor-token-heading, var(--_accent));
-    --_token-code: var(--war-markdown-editor-token-code, var(--_muted));
-    --_token-link: var(--war-markdown-editor-token-link, var(--_accent));
   }
   .base {
     background: var(--_surface);
@@ -75,8 +72,7 @@ export const mdLayoutStyles = css`
   .mode:disabled {
     cursor: not-allowed;
   }
-  .source,
-  .hl {
+  .source {
     font-family: var(--_code-font);
     font-size: var(--war-markdown-editor-font-size, 0.875rem);
     line-height: 1.5;
@@ -88,8 +84,7 @@ export const mdLayoutStyles = css`
     border: 0;
     margin: 0;
   }
-  .base[data-wrap] .source,
-  .base[data-wrap] .hl {
+  .base[data-wrap] .source {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
@@ -97,13 +92,5 @@ export const mdLayoutStyles = css`
     background: transparent;
     color: var(--_text);
     outline: none;
-  }
-  .base[data-highlight] textarea.source {
-    color: transparent;
-    caret-color: var(--_text);
-  }
-  .base[data-highlight] textarea.source::selection {
-    background: var(--_accent);
-    color: var(--_on-accent);
   }
 `;

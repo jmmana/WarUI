@@ -56,7 +56,7 @@ import { applyReplacement, applyUnloadRequest } from './guard.js';
 import { applyFocusRemoval, getFocusedProperty } from './description-focus.js';
 import { applyPanelFocus, applyPanelToggle } from './panel-frame.js';
 import { applySortMode, getSortModeName } from './sort-mode.js';
-import { applySortState } from './sort-state.js';
+import { applyViewState } from './view-state.js';
 import {
   applySource,
   applySourceResolution,
@@ -99,7 +99,7 @@ export {
   applyDefaultReset as resetToDefault,
   applyRevertRequest as revertToOriginal,
   applyRollback as rollbackTransaction,
-  applySortState as setState,
+  applyViewState as setState,
   applyTransaction as transaction,
   applyAddition as addDescriptor,
   applyDescriptorRemoval as removeDescriptor,

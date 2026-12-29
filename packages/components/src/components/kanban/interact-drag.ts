@@ -10,7 +10,11 @@ import { createGhost, type Ghost } from './interact-ghost.js';
 import { getColumnIndex, getDropTarget } from './interact-hit.js';
 import { applyCardMove, applyColumnMove } from './interact-move.js';
 import { createAutoScroll } from './interact-scroll.js';
-import { emitDragEnd, emitDragStart, setDropTarget } from './interact-target.js';
+import {
+  emitDragEnd,
+  emitDragStart,
+  setDropTarget,
+} from './interact-target.js';
 import { getActionIds } from './interact-selection.js';
 
 /** A pointer that went down on a card or a column header, dragging once it moved enough. */
@@ -58,7 +62,8 @@ function updateTarget(
   }
   const ui = getBoardUi(host);
   const target = getDropTarget(host, x, y);
-  const place = (value: typeof target): string => JSON.stringify([value?.columnId, value?.laneId, value?.beforeId]);
+  const place = (value: typeof target): string =>
+    JSON.stringify([value?.columnId, value?.laneId, value?.beforeId]);
   if (place(target) === place(ui.target)) return;
   setDropTarget(host, target);
   host.requestUpdate();
