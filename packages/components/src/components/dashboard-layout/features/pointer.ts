@@ -23,6 +23,7 @@ import {
   type DragHost,
 } from '../drag-session.js';
 import { applyGrabbedKey, handleFocusedGrab } from '../grabbed-keys.js';
+import { getResizeRect } from '../dashboard-resize-rect.js';
 
 export { render } from '../dashboard-guides.js';
 export { styles } from '../dashboard-pointer-styles.js';
@@ -66,7 +67,12 @@ export function handleGrabbedKey(
   item: DashboardItem,
   step: [number, number] | undefined,
 ): void {
-  applyGrabbedKey(getDragHost(host), event, item, step && getScaledStep(host, event, step));
+  applyGrabbedKey(
+    getDragHost(host),
+    event,
+    item,
+    step && getScaledStep(host, event, step),
+  );
 }
 
 /** The cells an arrow moves a grabbed panel: the step, times the accelerator with Ctrl. */
@@ -156,18 +162,17 @@ function updateResizePreview(
   dy: number,
   edge: string | undefined,
 ): void {
-  const geometry = self.view.geometry;
-  const rect = itemPixelRect(geometry, drag.origin);
-  const cell = snapToCell(
+  const { geometry } = self.view;
+  const mirrored = isMirrored(geometry);
+  const { x, y, w, h } = getResizeRect(
     geometry,
-    rect.left + dx + (isMirrored(geometry) ? 1 : rect.width - 1),
-    rect.top + rect.height + dy - 1,
+    drag.origin,
+    { dx, dy },
+    mirrored,
+    edge,
   );
-  // An edge handle changes one side only.
-  const w = edge === 's' ? drag.origin.w : cell.x - drag.origin.x + 1;
-  const h = edge === 'e' ? drag.origin.h : cell.y - drag.origin.y + 1;
   if (w !== drag.target.w || h !== drag.target.h)
-    updateDrag(getDragHost(self), drag.origin.x, drag.origin.y, w, h);
+    updateDrag(getDragHost(self), x, y, w, h);
 }
 
 /** Update the drag preview from a pointer move event. */

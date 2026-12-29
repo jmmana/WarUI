@@ -13,6 +13,7 @@ export type {
   WarDashboardBreakpoint,
   WarDashboardReflowStrategy,
   DashboardItem,
+  DashboardResizeHandle,
   ChangeReason,
   DashboardChange,
   DashboardDragOptions,

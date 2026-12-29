@@ -34,7 +34,7 @@ Content in `slot="header-<id>"` replaces a panel title. Mark its title with `dat
 
 ## Resize handles
 
-`resizeHandles` takes `'se'` (the default), `'e'` and `'s'`. The keyboard resizes with Shift and the arrows whatever handles are shown.
+`resizeHandles` takes `'se'` (the default), the edges `'n'`, `'e'`, `'s'`, `'w'` and the corners `'ne'`, `'nw'`, `'sw'`; a panel's own `resizeHandles` replaces the element's. A handle moves the sides it names and leaves the others where they are; `e` and `w` follow the reading direction. With vertical compaction, a panel made shorter from the top floats up as usual. An empty list reads as `resizable: false`, for the keyboard too. The handles are `aria-hidden` and not tab stops: Shift and the arrows resize from the keyboard. Each has a hit area of at least 24 by 24 CSS pixels (44 on touch screens); `--war-dash-handle-size` sets the drawn mark. A handle on the top edge lies over the header.
 
 ## Screen reader messages
 

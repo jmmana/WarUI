@@ -3,11 +3,20 @@ import { type SizeConstraints } from '@warlockcode/warui-core/dashboard/layout-n
 import { defaultBreakpoints } from '@warlockcode/warui-core/dashboard/breakpoints';
 import { type LayoutItem } from '@warlockcode/warui-core/dashboard/collision-modes';
 import { type ReflowStrategy } from '@warlockcode/warui-core/dashboard/layout-reflow';
-import { type DashboardChrome, type DashboardHeaderAction } from '@warlockcode/warui-core/dashboard/panel-definitions';
-
+import {
+  type DashboardChrome,
+  type DashboardHeaderAction,
+} from '@warlockcode/warui-core/dashboard/panel-definitions';
 
 export type WarDashboardBreakpoint = (typeof defaultBreakpoints)[number];
 export type WarDashboardReflowStrategy = ReflowStrategy;
+
+/**
+ * A resize handle, by the sides it moves. `e` and `w` are the end and start
+ * edges of the reading direction (mirrored in right-to-left), `n` the top.
+ */
+export type DashboardResizeHandle =
+  'n' | 'e' | 's' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
 
 export interface DashboardItem extends LayoutItem, SizeConstraints {
   title?: string;
@@ -26,6 +35,10 @@ export interface DashboardItem extends LayoutItem, SizeConstraints {
   locked?: boolean;
   draggable?: boolean;
   resizable?: boolean;
+  /** The resize handles of this panel; the element's `resizeHandles` otherwise. */
+  resizeHandles?: readonly DashboardResizeHandle[];
+  /** With the edit rules: settings shown inside this panel only in edit mode. */
+  renderEditContent?: (panel: DashboardItem) => Node | string | null;
   description?: string;
   /** Size limits that replace the base ones at a breakpoint. */
   constraints?: Record<string, SizeConstraints>;

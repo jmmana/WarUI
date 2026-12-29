@@ -1,3 +1,7 @@
+import type {
+  DashboardDocument,
+  DashboardRestoreResult,
+} from './dashboard-editing-layout.js';
 import type { DashboardItem } from './dashboard-layout-types.js';
 import type { DashboardPermissions } from './dashboard-permissions.js';
 
@@ -18,7 +22,70 @@ export type DashboardLockFlags = Partial<
 /** What the lock button and `toggleLock` flip: `locked`, `static`, `draggable` or `resizable`. */
 export type DashboardLockLevel = 'locked' | 'static' | 'position' | 'size';
 
+/** Why a panel is marked. */
+export type DashboardLockKind = 'static' | 'locked' | 'position' | 'size';
+
+export interface DashboardLockIndicator {
+  /** @default 'badge' */
+  style?: 'badge' | 'border' | 'none';
+  /** The corner of the badge. @default 'bottom-start' */
+  position?: 'top-start' | 'top-end' | 'bottom-start' | 'bottom-end';
+  /** Your own mark in place of the icons; null for none. */
+  render?: (
+    panel: DashboardItem,
+    kinds: DashboardLockKind[],
+  ) => Node | string | null;
+}
+
+/** Why the grid is drawn behind the panels in edit mode. */
+export interface DashboardOverlay {
+  /** @default true */
+  show?: boolean;
+  /** Only while a panel is moved or resized. */
+  showDuringDragOnly?: boolean;
+  /** @default 'lines' */
+  style?: 'lines' | 'dots' | 'cells';
+}
+
+export type DashboardMessageKey =
+  | 'editOn'
+  | 'editOff'
+  | 'lock'
+  | 'unlock'
+  | 'denied'
+  | 'deniedPanel'
+  | 'dirty'
+  | 'clean'
+  | 'grab'
+  | 'move'
+  | 'resize'
+  | 'drop'
+  | 'cancel'
+  | 'rejected'
+  | 'blocked';
+
+export interface DashboardAnnouncer {
+  /** @default true */
+  enabled?: boolean;
+  /**
+   * Your own texts. Mode, lock and refusal take `{count}`, `{locked}` and
+   * `{title}`; `grab` to `blocked` (keyboard and pointer) take `{title}`,
+   * `{x}`, `{y}`, `{w}` and `{h}`.
+   */
+  messages?: Partial<Record<DashboardMessageKey, string>>;
+}
+
 export interface DashboardEditingOptions {
+  /** The cells panels snap to, in edit mode. */
+  editOverlay?: DashboardOverlay;
+  /** Says mode changes with counts, lock changes and refusals. */
+  announcer?: DashboardAnnouncer;
+  /** Tracks changes for Save and Cancel. Leaving edit mode keeps them unless `autoCommit` is false. */
+  session?: { autoCommit?: boolean };
+  /** Settings shown inside a panel only in edit mode; `panel.renderEditContent` wins. */
+  renderEditContent?: (panel: DashboardItem) => Node | string | null;
+  /** A mark on the panels that cannot move or resize, in edit mode. */
+  lockIndicator?: DashboardLockIndicator;
   /** @default 'locked' */
   lockLevel?: DashboardLockLevel;
   /** A lock button in the header of each panel the role may lock, in edit mode. */
@@ -44,6 +111,14 @@ export interface DashboardEditingOptions {
 
 export interface DashboardEditing {
   getMode(): Mode;
+  /** With `session`: true while the layout differs from the one on the way into edit mode. */
+  readonly isDirty: boolean;
+  /** The layout as data to store; `includeMode` adds the mode. */
+  serialize(options?: { includeMode?: boolean }): DashboardDocument;
+  /** Reads stored text or data back; a bad one changes nothing and says why. */
+  restore(input: unknown): DashboardRestoreResult;
+  /** With `announcer`: says a message in the dashboard's live region. */
+  announce(message: string, options?: { assertive?: boolean }): void;
   /** Switches mode once the guards agree; resolves to whether it is now that mode. */
   applyMode(mode: Mode): Promise<boolean>;
   /** Asks the hooks again; leaves edit mode when `canEdit` no longer allows it. */
