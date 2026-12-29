@@ -98,7 +98,8 @@ export function createController(
     setLookAttributes(editor),
   );
   let stop: (() => void) | undefined;
-  let renderers = editor.previewRenderers;
+  // Unset at first: renderers given before this code arrived redraw once.
+  let renderers: WarMarkdownEditor['previewRenderers'];
   let hasAlerts = false;
   return {
     hostUpdate() {

@@ -1,6 +1,7 @@
 import { css } from 'lit';
 import { mdCoreStyles } from './md-styles-core.js';
 import { mdLayoutStyles } from './md-styles-layout.js';
+import { mdTokenRules } from './md-styles-md-tokens.js';
 import { forcedColors, reducedMotion } from '../../base/styles.js';
 
 export { mdThemeStyles } from './md-styles-theme.js';
@@ -88,6 +89,8 @@ const mdFirstStyles = css`${mdLayoutStyles}${mdCoreStyles}`;
 export const mdStyles = [
   mdStructuralStyles,
   mdFirstStyles,
+  // The `--war-md-*` tokens work with no option set, so they are here.
+  mdTokenRules,
   forcedColors,
   reducedMotion,
 ];

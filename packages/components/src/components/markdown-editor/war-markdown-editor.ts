@@ -11,7 +11,7 @@ import { applyViewRestore } from './markdown-editor-scroll.js';
 import {
   defineFeatures,
   featureModule,
-  loadClassFeature,
+  loadFeature,
 } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { updateLayout } from './markdown-editor-layout.js';
@@ -127,13 +127,14 @@ export class WarMarkdownEditor extends MarkdownEditorNavigateBase {
   declare codeTheme:
     'auto' | 'github-light' | 'github-dark' | 'monokai' | 'nord' | undefined;
 
-  /** The style sheet of `.preview` around getHtml(); empty until the theming code arrives (await updateComplete). */
+  /**
+   * The style sheet of `.preview` around getHtml(). The first call starts loading
+   * its code and returns an empty string: await updateComplete and call again.
+   */
   getPreviewCSS(): string {
-    return (
-      featureModule<typeof ThemingFeature>(this, 'theming')?.getPreviewCSS(
-        this,
-      ) ?? ''
-    );
+    const theming = featureModule<typeof ThemingFeature>(this, 'theming');
+    if (!theming) void loadFeature(this, 'theming');
+    return theming?.getPreviewCSS(this) ?? '';
   }
 
   static override styles = [WarElement.styles, ...mdStyles];
@@ -165,7 +166,18 @@ export class WarMarkdownEditor extends MarkdownEditorNavigateBase {
       load: () => import('./features/export.js'),
     },
     typing: { props: {}, load: () => import('./features/typing.js') },
-    theming: { props: {}, load: () => import('./features/theming.js') },
+    theming: {
+      props: [
+        'theme',
+        'variant',
+        'density',
+        'enableGitHubAlerts',
+        'previewRenderers',
+        'previewTheme',
+        'codeTheme',
+      ],
+      load: () => import('./features/theming.js'),
+    },
     views: {
       props: { mode: undefined, defaultMode: 'source' },
       load: () => import('./features/views.js'),
@@ -233,7 +245,9 @@ export class WarMarkdownEditor extends MarkdownEditorNavigateBase {
     internals.ready = this.hasUpdated;
     if (this.hasUpdated) this.requestUpdate();
     loadTypingFeature(this);
-    void loadClassFeature(WarMarkdownEditor, 'theming');
+    // A provider's density is an option too.
+    if (this.closest('war-ui-config'))
+      void loadFeature(this, 'theming');
     this.addEventListener('focusin', internals.onFocusIn);
     this.addEventListener('focusout', internals.onFocusOut);
     if (typeof ResizeObserver !== 'undefined') {

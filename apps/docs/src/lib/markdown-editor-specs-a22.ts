@@ -24,7 +24,7 @@ const partSkins = `
 `;
 
 /** Shows getHtml() styled by getPreviewCSS() alone, in a shadow root of its own. */
-function renderStandalone(element: MarkdownEditorElement) {
+async function renderStandalone(element: MarkdownEditorElement) {
   const doc = element.ownerDocument;
   const host = doc.createElement('div');
   host.dataset['role'] = 'standalone';
@@ -32,6 +32,10 @@ function renderStandalone(element: MarkdownEditorElement) {
   page.className = 'preview';
   page.innerHTML = element.getHtml();
   const style = doc.createElement('style');
+  // The first call loads the code of the sheet; it is there after the update.
+  element.getPreviewCSS();
+  await (element as unknown as { updateComplete: Promise<unknown> })
+    .updateComplete;
   style.textContent = element.getPreviewCSS();
   host.attachShadow({ mode: 'open' }).append(style, page);
   element.parentElement?.querySelector('[data-role="standalone"]')?.remove();

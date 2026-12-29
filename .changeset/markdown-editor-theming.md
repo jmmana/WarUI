@@ -4,3 +4,5 @@
 ---
 
 `war-markdown-editor` theming: `--war-md-*` tokens, `theme`, `variant`, `density`, `preview-theme`, `code-theme`, `getPreviewCSS()`, parts for every region, `enable-github-alerts` and `previewRenderers`. Without the new attributes the editor looks as before, except that the focused editor now has an outline; `theme="auto"` is opt-in.
+
+The theming code loads only when one of its options is set, inside a `war-ui-config`, or on the first `getPreviewCSS()` call, which returns an empty string until `updateComplete`.
