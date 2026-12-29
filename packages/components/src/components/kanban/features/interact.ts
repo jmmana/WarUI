@@ -15,7 +15,10 @@ import { getKeymap } from '../interact-keymap.js';
 import { closeMenu, syncMenu } from '../interact-menu.js';
 import { syncMenuButtons } from '../interact-menu-button.js';
 import { getBoardUi } from '../board-state.js';
-import type { KanbanCommandId } from '../kanban-types.js';
+import type {
+  KanbanCardPlacement,
+  KanbanCommandId,
+} from '../kanban-types.js';
 import { handleKeydown } from '../interact-keyboard.js';
 import {
   getFocusMemory,
@@ -37,6 +40,7 @@ export async function handleCommand(
   element: WarKanban,
   commandId: KanbanCommandId,
   cardId?: string,
+  place?: KanbanCardPlacement,
 ): Promise<boolean> {
   const host = getKanbanHost(element);
   await host.updateComplete;
@@ -48,7 +52,7 @@ export async function handleCommand(
       code: 'CARD_NOT_FOUND',
       cardId,
     });
-  const isDone = applyCommand(host, commandId, id, 'api');
+  const isDone = applyCommand(host, commandId, id, 'api', place);
   if (commandId !== 'focus.card') return isDone;
   await host.updateComplete;
   const card = getCardElement(host, id);

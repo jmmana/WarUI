@@ -18,6 +18,8 @@ export const DEFAULT_KEYS: Readonly<
   'card.moveToBottom': [],
   'card.moveUp': [],
   'card.moveDown': [],
+  'card.move': [],
+  'card.positionDialog': [],
   'card.moveMenu': ['Shift+F10', 'ContextMenu'],
   'selection.clear': ['Escape'],
   'selection.up': ['Shift+ArrowUp'],

@@ -3,6 +3,7 @@ import { loadFeature } from '../../base/features.js';
 import { KanbanDataElement } from './kanban-data-element.js';
 import type { WarKanban } from './war-kanban.js';
 import type {
+  KanbanCardPlacement,
   KanbanCommandId,
   KanbanDrop,
   KanbanKeyboardOptions,
@@ -46,12 +47,14 @@ export class KanbanKeyboardElement extends KanbanDataElement {
   executeCommand(
     commandId: KanbanCommandId,
     cardId?: string,
+    place?: KanbanCardPlacement,
   ): Promise<boolean> {
     return loadFeature<InteractFeature>(this, 'interact').then((interact) =>
       interact!.handleCommand(
         this as unknown as WarKanban,
         commandId,
         cardId,
+        place,
       ),
     );
   }

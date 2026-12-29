@@ -1,5 +1,6 @@
 import type { KanbanHost } from './kanban-host.js';
-import type { KanbanCommandId } from './kanban-types.js';
+import type { KanbanCardPlacement, KanbanCommandId } from './kanban-types.js';
+import { openPositionDialog } from './interact-position-dialog.js';
 import { canChange } from './data-access.js';
 import { getBoardUi } from './board-state.js';
 import { openCard } from './interact-actions.js';
@@ -23,7 +24,11 @@ import {
   toggleSelection,
 } from './interact-selection.js';
 
-type Command = (host: KanbanHost, cardId: string) => boolean | void;
+type Command = (
+  host: KanbanHost,
+  cardId: string,
+  place?: KanbanCardPlacement,
+) => boolean | void;
 
 /** A command that moves focus as the navigation key it stands for would. */
 const createNavigation =
@@ -81,6 +86,18 @@ const commands: Readonly<Record<KanbanCommandId, Command>> = {
     if (!canMoveCards(host)) return false;
     openMoveMenu(host, id);
   },
+  'card.move': (host, id, place) =>
+    applyCardPlace(
+      host,
+      id,
+      place?.index ?? Number.MAX_SAFE_INTEGER,
+      undefined,
+      place?.columnId,
+    ),
+  'card.positionDialog': (host, id) => {
+    if (!canMoveCards(host)) return false;
+    openPositionDialog(host, id);
+  },
   'selection.clear': (host) => {
     if (!host.selectedIds?.length) return false;
     setSelection(host, []);
@@ -110,8 +127,10 @@ export function applyCommand(
   commandId: KanbanCommandId,
   cardId: string,
   source: 'keyboard' | 'api',
+  place?: KanbanCardPlacement,
 ): boolean {
-  if (!commands[commandId] || commands[commandId](host, cardId) === false)
+  if (commands[commandId]?.(host, cardId, place) === false) return false;
+  if (!commands[commandId])
     return false;
   host.emit('command', { commandId, cardId, source });
   return true;

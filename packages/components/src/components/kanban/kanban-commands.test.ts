@@ -201,3 +201,25 @@ it('closes the menu of a card that is deleted and keeps focus on the board', asy
   expect(items(board)).toHaveLength(0);
   expect(readFocus(board)).toBe('b');
 });
+
+it('moves to a column and a place from the dialog and from code', async () => {
+  const board = await mount();
+  card(board, 'a').focus();
+  await board.executeCommand('card.positionDialog', 'a');
+  const column = findAll(board, 'select')[0] as HTMLSelectElement;
+  column.value = 'done';
+  const input = findAll(board, 'input[type="number"]')[0] as HTMLInputElement;
+  input.value = '2';
+  const form = input.closest('form')!;
+  form.dispatchEvent(new Event('submit', { cancelable: true }));
+  expect(form.querySelector('[role="alert"]')!.textContent).toContain('1 to 1');
+  input.value = '1';
+  form.dispatchEvent(new Event('submit', { cancelable: true }));
+  await settle(board);
+  expect(readColumn(board, 'done')).toEqual(['a']);
+  expect(readFocus(board)).toBe('a');
+  await board.executeCommand('card.move', 'b', { columnId: 'done', index: 0 });
+  await settle(board);
+  expect(readColumn(board, 'done')).toEqual(['b', 'a']);
+  expect(await board.executeCommand('card.move', 'b', { index: 0 })).toBe(false);
+});

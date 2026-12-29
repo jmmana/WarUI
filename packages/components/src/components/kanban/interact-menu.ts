@@ -7,6 +7,7 @@ import { applyCardPlace, getCardPlace } from './interact-position.js';
 import { getBoardText } from './kanban-text.js';
 import type { KanbanMenuItem } from './kanban-types.js';
 import { setExpanded } from './interact-menu-button.js';
+import { openPositionDialog } from './interact-position-dialog.js';
 
 const menus = new WeakMap<KanbanHost, { box: HTMLElement; cardId: string }>();
 
@@ -71,7 +72,7 @@ function handleMenuKey(
 }
 
 /** Shows a dialog of the board for one card and focuses its first control. */
-function openDialog(
+export function openDialog(
   host: KanbanHost,
   cardId: string,
   label: string,
@@ -103,64 +104,10 @@ function openDialog(
   if (dialog.showModal) dialog.showModal();
   else dialog.setAttribute('open', '');
   dialog
-    .querySelector<HTMLElement>('input, button:not([aria-disabled="true"])')
+    .querySelector<HTMLElement>(
+      'select, input, button:not([aria-disabled="true"])',
+    )
     ?.focus();
-}
-
-/** Moves the card to the position typed, or says why the number is wrong. */
-function handlePositionSubmit(
-  host: KanbanHost,
-  cardId: string,
-  total: number,
-  event: Event,
-): void {
-  event.preventDefault();
-  const form = event.target as HTMLFormElement;
-  const input = form.querySelector('input')!;
-  const value = Number(input.value);
-  if (!Number.isInteger(value) || value < 1 || value > total) {
-    input.setAttribute('aria-invalid', 'true');
-    form.querySelector('[role="alert"]')!.textContent = getBoardText(host)(
-      'kanbanPositionError',
-      { total },
-    );
-    return input.focus();
-  }
-  closeMenu(host, cardId);
-  applyCardPlace(host, cardId, value - 1, 'menu');
-}
-
-/** Asks for a position of the column and moves the card there. */
-function openPositionDialog(host: KanbanHost, cardId: string): void {
-  const place = getCardPlace(host, cardId);
-  if (!place) return;
-  const text = getBoardText(host);
-  const total = place.stack.length;
-  openDialog(
-    host,
-    cardId,
-    text('kanbanMoveToPosition'),
-    html`<form
-      novalidate
-      @submit=${(event: Event) =>
-        handlePositionSubmit(host, cardId, total, event)}
-    >
-      <label
-        >${text('kanbanPosition')}
-        <input
-          type="number"
-          min="1"
-          max=${total}
-          value=${place.at + 1}
-          aria-describedby="war-kanban-position-error"
-      /></label>
-      <p id="war-kanban-position-error" role="alert"></p>
-      <button type="submit">${text('kanbanMove')}</button>
-      <button type="button" @click=${() => closeMenu(host, cardId)}>
-        ${text('kanbanCancel')}
-      </button>
-    </form>`,
-  );
 }
 
 /** Renders one item of the menu. */

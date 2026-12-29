@@ -72,8 +72,16 @@ export type KanbanCommandId =
   | `card.${'open' | 'edit' | 'delete' | 'enter' | 'lift'}`
   | `card.${'select' | 'selectRange' | 'selectColumn' | 'moveMenu'}`
   | `card.${'moveToTop' | 'moveToBottom' | 'moveUp' | 'moveDown'}`
+  | 'card.move'
+  | 'card.positionDialog'
   | `selection.${'clear' | 'up' | 'down'}`
   | `focus.${'card' | 'up' | 'down' | 'left' | 'right' | 'first' | 'last'}`
   | `focus.${'pageUp' | 'pageDown' | 'boardStart' | 'boardEnd'}`
   | `focus.${'laneUp' | 'laneDown'}`
   | `history.${'undo' | 'redo'}`;
+
+/** Where `card.move` puts a card: a column, and a place counted from 0. */
+export interface KanbanCardPlacement {
+  readonly columnId?: string;
+  readonly index?: number;
+}
