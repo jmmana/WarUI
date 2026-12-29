@@ -1,7 +1,7 @@
 {
   "$schema": "./screen-reader-matrix.schema.json",
   "schemaVersion": 1,
-  "matrixVersion": "1.0.0",
+  "matrixVersion": "1.0.1",
   "combinations": [
     {
       "id": "nvda-firefox",
@@ -139,7 +139,7 @@
       "title": "Accessible text layer for rendered pages",
       "inViewer": "partial",
       "assistiveImpact": true,
-      "note": "A decoder that gives text items gets a real DOM text layer. Known issue, found by reading the DOM and not with a screen reader: the built-in text and Markdown pages sit inside a layer marked aria-hidden."
+      "note": "A decoder that gives text items gets a real DOM text layer. The built-in text and Markdown pages are exposed as real text, headings, links and lists; pages painted on a canvas are read through their text layer. Checked in the accessibility tree of three browsers, not yet with a screen reader."
     },
     {
       "id": "DOCU-A19-F09",

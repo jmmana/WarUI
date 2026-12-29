@@ -32,7 +32,7 @@ function getTipText(context: GridContext, row: PropertyRow): string {
   const source = context.host.infoTooltip?.source;
   // Unset: the `tooltip` of the property, else its first sentence.
   if (source === 'tooltip' || (!source && tooltip)) return tooltip ?? '';
-  if (!description) return '';
+  if (!description?.trim()) return '';
   const words = getPlainDescription(context, description, descriptor);
   return source === 'description' ? words : formatFirstSentence(words);
 }

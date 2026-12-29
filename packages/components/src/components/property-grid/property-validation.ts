@@ -1,4 +1,5 @@
 /** The constraints of one property and the message of the first one broken. */
+import type { WarPropertyValidationResult } from './property-descriptor-types.js';
 import type { MessageValues } from '@warlockcode/warui-core';
 import { devWarn } from '../../base/dev-warn.js';
 import { formatScalar } from './property-infer.js';
@@ -143,6 +144,28 @@ function formatMessage(
   );
 }
 
+/** What a validator returned, as a list. */
+const formatResults = (
+  found: ReturnType<NonNullable<EffectiveDescriptor['validate']>>,
+): readonly WarPropertyValidationResult[] =>
+  [found || []]
+    .flat()
+    .map((one) => (typeof one === 'string' ? { message: one } : one));
+
+/** All the validator of a property says, warnings included. */
+export function getValidationResults(
+  { validate }: Pick<EffectiveDescriptor, 'validate'>,
+  value: unknown,
+  object: object,
+): readonly WarPropertyValidationResult[] {
+  try {
+    return formatResults(validate?.(value, object));
+  } catch {
+    // The row already says the value is not valid.
+    return [];
+  }
+}
+
 /** The message for an invalid value, or an empty string. */
 export function getValueMessage(
   value: unknown,
@@ -155,7 +178,8 @@ export function getValueMessage(
   if (broken) return formatMessage(value, descriptor, label) ?? broken;
   if (!descriptor.validate) return '';
   try {
-    return descriptor.validate(value, object) || '';
+    const results = formatResults(descriptor.validate(value, object));
+    return results.find((one) => one.severity !== 'warning')?.message ?? '';
   } catch {
     return text('propertyGridInvalid');
   }

@@ -12,6 +12,8 @@ import type { WarPropertyGrid } from './war-property-grid.js';
 const THROTTLE = 100;
 
 interface Drag {
+  /** The splitter the pointer went down on. */
+  readonly on: EventTarget;
   readonly from: number;
   readonly size: number;
   told: number;
@@ -52,8 +54,17 @@ function handleDragEnd(context: GridContext): void {
 function handleDrag(context: GridContext, event: PointerEvent): void {
   const drag = drags.get(context.host);
   if (!drag) return;
+  // No button is down over the window: the release never arrived.
+  const { buttons, clientX: x, clientY: y } = event;
+  if (!buttons && x >= 0 && y >= 0 && x <= innerWidth && y <= innerHeight)
+    return handleDragEnd(context);
+  const options = context.host.descriptionPanel;
+  // The panel or the grid went away in the middle of the drag.
+  if (!options || drag.on !== event.currentTarget) {
+    drags.delete(context.host);
+    return;
+  }
   const size = drag.size + drag.from - getPosition(context, event);
-  const options = context.host.descriptionPanel!;
   // Well under the smallest size, the panel closes instead.
   if (
     options.snapToCollapse &&
@@ -108,7 +119,8 @@ export function renderPanelSplitter(context: GridContext): TemplateResult {
       event.preventDefault();
       (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
       const from = getPosition(context, event);
-      drags.set(host, { from, size, told: 0 });
+      const on = event.currentTarget!;
+      drags.set(host, { on, from, size, told: 0 });
     }}
     @pointermove=${(event: PointerEvent) => handleDrag(context, event)}
     @pointerup=${() => handleDragEnd(context)}
