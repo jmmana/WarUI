@@ -1,5 +1,6 @@
 /** Pure resource-timeline maths: trees, grouping, sorting, filtering, lanes, utilisation, windows, state. */
-export interface CalendarResource {
+import type { CalendarResourceRules } from './rule-types.js';
+export interface CalendarResource extends CalendarResourceRules {
   id: string;
   title: string;
   parentId?: string | null;

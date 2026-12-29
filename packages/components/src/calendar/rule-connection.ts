@@ -9,19 +9,35 @@ import type { ExtraOptions } from './extra-options.js';
 export class CalendarRuleConnection {
   private guard: CalendarRuleGuard | undefined;
 
-  constructor(private readonly host: CalendarRuleGuardHost) {}
+  constructor(readonly host: CalendarRuleGuardHost) {}
 
   private isAsked(): boolean {
     const o = this.host.options();
-    if (o.rejectionFeedback || o.formatRejection || o.messages || o.constraints?.length || o.revertOnReject) return true;
-    return this.host.resources().some((r) => r.eventOverlap !== undefined || r.capacity !== undefined);
+    const asked = [o.rejectionFeedback, o.formatRejection, o.messages, o.constraints?.length, o.revertOnReject, o.blackouts?.length, o.lockMode, o.clampDuration, o.showBuffers];
+    if (asked.some(Boolean) || [o.bufferBefore, o.bufferAfter, o.minNotice, o.maxHorizon].some((v) => v !== null)) return true;
+    const own = ['eventOverlap', 'capacity', 'bufferBefore', 'bufferAfter', 'availability', 'rules'] as const;
+    return this.host.resources().some((r) => own.some((key) => r[key] !== undefined));
   }
 
-  /** The rules are downloaded only when an option asks for them. */
+  /** The rules are downloaded only when an option asks for them; called after each layout. */
   async load(): Promise<void> {
-    if (this.guard || !this.isAsked()) return;
-    const { CalendarRuleGuard: Guard } = await import('./rule-guard.js');
-    this.guard ??= new Guard(this.host);
+    if (!this.isAsked()) return;
+    if (!this.guard) {
+      const { CalendarRuleGuard: Guard } = await import('./rule-guard.js');
+      this.guard ??= new Guard(this.host);
+    }
+    this.guard.refresh();
+  }
+
+  /** Whether `lockMode` holds this event. */
+  isEventLocked(id: string): boolean {
+    return !!this.host.options().lockMode && this.host.getEvent(id)?.extendedProps['locked'] === true;
+  }
+
+  /** Whether code may not change this event without `force`; `position-only` lets the rest be edited. */
+  isProtected(id: string, patch: { start?: unknown; end?: unknown; resourceIds?: unknown } | null): boolean {
+    if (!this.isEventLocked(id)) return false;
+    return this.host.options().lockMode === 'full' || !patch || ['start', 'end', 'resourceIds'].some((key) => key in patch);
   }
 
   getOptions<T extends ExtraOptions>(options: T): T {

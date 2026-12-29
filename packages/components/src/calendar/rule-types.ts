@@ -1,7 +1,35 @@
 /** What the rules of a calendar receive and report (CALE-A15-F02, F04, F22). */
-import type { EventApi, EventRange } from './events.js';
+import type { EventApi, EventRange, RecurrenceRule } from './events.js';
 import type { EditChange, ExtraOptions } from './extra-options.js';
 import type { CalendarResource } from './resources.js';
+
+export interface CalendarTimeLimits {
+  /** Minutes; they override `eventMinDuration` and `eventMaxDuration`. */
+  minDuration?: number;
+  maxDuration?: number;
+  /** Minutes ahead a booking must, and may at most, start. */
+  minNotice?: number;
+  maxHorizon?: number;
+}
+
+/** What a resource adds to the time rules of the calendar. */
+export interface CalendarResourceRules {
+  /** Minutes kept free around its events. */
+  bufferBefore?: number;
+  bufferAfter?: number;
+  /** When it can be booked; an empty list means never. An interval may cross midnight. */
+  availability?: readonly { daysOfWeek: readonly number[]; startTime: string; endTime: string }[];
+  rules?: CalendarTimeLimits;
+}
+
+export interface CalendarBlackoutRule {
+  start: Date | string;
+  end: Date | string;
+  label?: string;
+  /** Without it the blackout covers every resource. */
+  resourceIds?: readonly string[];
+  recurrence?: RecurrenceRule;
+}
 
 export interface CalendarAttemptedChange {
   kind: 'create' | 'update' | EditChange['kind'];
@@ -57,6 +85,6 @@ export interface CalendarRuleGuardHost {
   getEvent(id: string): EventApi | null;
   /** The event with the wall-clock dates the grid shows in the calendar's `timeZone`. */
   getShown(event: EventApi): EventApi;
-  emit(type: 'eventchangerejected' | 'beforeeventchange', detail: never): boolean;
+  emit(type: 'eventchangerejected' | 'beforeeventchange' | 'conflictsdetected' | 'capacityexceeded', detail: never): boolean;
   pixelsPerMinute(): number;
 }

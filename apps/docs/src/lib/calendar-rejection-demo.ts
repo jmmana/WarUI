@@ -34,7 +34,55 @@ export interface RejectionDemo {
   api: Example['api'];
   options: WarCalendarOptions;
   /** Which extra controls the demo draws. */
-  controls: 'overlap' | 'feedback' | 'constraints';
+  controls: 'overlap' | 'feedback' | 'constraints' | 'buffers' | 'availability' | 'blackouts' | 'locked' | 'limits';
+}
+
+const AFTERNOONS = [{ daysOfWeek: [1, 2, 3, 4, 5], startTime: '13:00', endTime: '18:00' }];
+const MORNINGS = [{ daysOfWeek: [1, 2, 3, 4, 5], startTime: '09:00', endTime: '12:00' }];
+const MAINTENANCE = { start: at(10), end: at(11), label: 'Maintenance' };
+
+/** The rooms and options a kind of demo starts with, over the common ones. */
+function getStart(kind: RejectionDemo['controls']): WarCalendarOptions {
+  if (kind === 'constraints') return { constraints: [createDailyLimit(2)] };
+  if (kind === 'availability')
+    return { resources: [{ id: 'a', title: 'Dr. Lee', availability: [...MORNINGS, ...AFTERNOONS] }, { id: 'b', title: 'Dr. Kim', availability: MORNINGS }] };
+  if (kind === 'locked') return { events: BOOKINGS.map((e) => (e.id === 'a' || e.id === 'c' ? { ...e, extendedProps: { locked: true } } : e)) };
+  return {};
+}
+
+/** A slider with its value beside it. */
+function createRange(doc: Document, label: string, max: number, value: number, change: (value: number) => void): HTMLLabelElement {
+  const input = doc.createElement('input');
+  input.type = 'range';
+  input.max = String(max);
+  input.value = String(value);
+  const shown = doc.createElement('output');
+  shown.textContent = String(value);
+  input.addEventListener('input', () => {
+    shown.textContent = input.value;
+    change(Number(input.value));
+  });
+  const wrapper = doc.createElement('label');
+  wrapper.append(`${label} `, input, shown);
+  return wrapper;
+}
+
+/** The controls of the time-rule demos. */
+function createTimeControls(doc: Document, kind: RejectionDemo['controls'], set: (options: WarCalendarOptions) => void): HTMLElement[] {
+  if (kind === 'buffers')
+    return [
+      createRange(doc, 'bufferBefore', 60, 0, (bufferBefore) => set({ bufferBefore })),
+      createRange(doc, 'bufferAfter', 60, 15, (bufferAfter) => set({ bufferAfter })),
+      toggle(doc, 'showBuffers', true, (showBuffers) => set({ showBuffers })),
+    ];
+  if (kind === 'availability') return [createSelect(doc, 'availabilityConstraint', ['enforce', 'shade'], (value) => set({ availabilityConstraint: value as 'enforce' | 'shade' }))];
+  if (kind === 'blackouts') return [toggle(doc, 'Maintenance blackout', true, (isOn) => set({ blackouts: isOn ? [MAINTENANCE] : null }))];
+  if (kind === 'locked') return [createSelect(doc, 'lockMode', ['full', 'position-only'], (value) => set({ lockMode: value as 'full' | 'position-only' }))];
+  return [
+    createRange(doc, 'eventMinDuration', 120, 30, (eventMinDuration) => set({ eventMinDuration })),
+    createRange(doc, 'eventMaxDuration', 240, 90, (eventMaxDuration) => set({ eventMaxDuration })),
+    toggle(doc, 'clampDuration', true, (clampDuration) => set({ clampDuration })),
+  ];
 }
 
 /** At most `limit` bookings of one room in a day. */
@@ -79,6 +127,7 @@ function createControls(doc: Document, demo: RejectionDemo, calendar: WarCalenda
       createSelect(doc, 'Locale', ['en', 'de', 'ar'], (locale) => set({ locale, messages: PER_DAY[locale] ? { overlap: PER_DAY[locale] } : null })),
       toggle(doc, 'Custom formatRejection', false, (isCustom) => set({ formatRejection: isCustom ? (reason) => `Not possible (${reason.rule}): ${reason.message}` : null })),
     ];
+  if (demo.controls !== 'constraints') return createTimeControls(doc, demo.controls, set);
   return [
     toggle(doc, 'Daily limit', true, (isOn) => (isOn ? calendar.addConstraint(createDailyLimit(2)) : calendar.removeConstraint('max-per-day'))),
     createSelect(doc, 'Limit', ['2', '3', '4'], (limit) => calendar.addConstraint(createDailyLimit(Number(limit)))),
@@ -102,23 +151,27 @@ function renderDemo(demo: RejectionDemo, target: HTMLElement): void {
       events: BOOKINGS,
       resources: getRooms(true),
       toolbarLayout: { start: ['prev', 'next'], center: ['title'], end: ['views'] },
+      ...getStart(demo.controls),
       ...demo.options,
-      ...(demo.controls === 'constraints' ? { constraints: [createDailyLimit(2)] } : {}),
     });
     made.on('eventchangerejected', ({ reasons }) => log.write(`eventchangerejected: ${reasons.map((r) => r.rule).join(', ')}`));
     made.on('eventdrop', ({ event }) => log.write(`eventdrop: ${event.id}`));
     return made;
   });
   // The same move as Alt+Down (or Alt+Up) on the event.
-  const press = (id: string, key: 'ArrowUp' | 'ArrowLeft'): void => {
+  const press = (id: string, key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft', shiftKey = false): void => {
     const event = host.querySelector<HTMLElement>(`.war-calendar__event[data-event-id="${id}"]`);
     event?.focus();
-    event?.dispatchEvent(new (doc.defaultView as Window & typeof globalThis).KeyboardEvent('keydown', { key, altKey: true, bubbles: true, cancelable: true }));
+    event?.dispatchEvent(new (doc.defaultView as Window & typeof globalThis).KeyboardEvent('keydown', { key, shiftKey, altKey: true, bubbles: true, cancelable: true }));
   };
   const tries =
     demo.controls === 'constraints'
       ? [action(doc, 'Move Follow-up a day earlier', () => press('e', 'ArrowLeft'))]
-      : [action(doc, 'Move X-ray earlier', () => press('b', 'ArrowUp'))];
+      : demo.controls === 'limits'
+        ? [action(doc, 'Lengthen X-ray', () => press('b', 'ArrowDown', true))]
+        : demo.controls === 'locked'
+          ? [action(doc, 'Move the check-up', () => press('a', 'ArrowDown'))]
+          : [action(doc, 'Move X-ray earlier', () => press('b', 'ArrowUp'))];
   target.prepend(...createControls(doc, demo, calendar), ...tries);
   target.append(log.element);
 }

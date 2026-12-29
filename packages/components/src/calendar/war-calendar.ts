@@ -2049,29 +2049,21 @@ export class WarCalendar {
   }
   /** The events that clash in `range`; without it, among every event held, a recurring series only in the visible range. */
   async checkConflicts(range?: EventRange): Promise<import('./conflict-layer.js').CalendarDetectedConflict[]> {
-    const rules = await import('./conflict-layer.js');
-    const events = range ? this.store.getEvents(range) : rules.getHeldEvents(this.store.getEvents(null), this.store.getEvents());
-    return rules.getConflicts(this.getRuleData(events));
+    return (await import('./conflict-host.js')).getCheckedConflicts(this.rules.host, range);
   }
   /** Load of a resource between two dates against its `capacity`, from the events of that range. */
   async getResourceLoad(resourceId: string, start: Date, end: Date): Promise<import('./conflicts.js').CalendarResourceLoad> {
-    const rules = await import('./conflict-layer.js');
-    return rules.getResourceLoad(this.getRuleData(this.store.getEvents({ start, end })), resourceId, start, end);
-  }
-  private getRuleData(events = this.store.getEvents()): import('./conflict-layer.js').CalendarRuleData {
-    const o = this.resolved;
-    return { events, resources: [...(o.resources ?? []), ...this.fetchedResources], scope: o.conflictDetection?.scope ?? 'resource', loadField: o.loadField };
+    return (await import('./conflict-host.js')).getCheckedLoad(this.rules.host, resourceId, start, end);
   }
   /** Marks the drawn conflicts and reports them when the set changes; the rules load on first use. */
   private async syncConflicts(): Promise<void> {
     if (!this.resolved.conflictDetection?.enabled && !this.conflictKey) return;
-    const rules = await import('./conflict-layer.js');
-    if (!this.root || this.destroyed) return;
-    const found = rules.syncConflictMarks(this.root, this.getRuleData(), { ...this.resolved, shown: (event) => this.getShownEvent(event) }, this.conflictKey);
-    if (!found) return;
-    this.conflictKey = found.key;
-    this.emit('conflictsdetected', { conflicts: found.conflicts });
-    for (const load of found.exceeded) this.emit('capacityexceeded', load);
+    const rules = await import('./conflict-host.js');
+    if (!this.destroyed) this.conflictKey = rules.syncHostConflicts(this.rules.host, this.conflictKey);
+  }
+  /** Whether `lockMode` holds the event. */
+  isEventLocked(id: string | number): boolean {
+    return this.rules.isEventLocked(String(id));
   }
   /** Adds a rule, or replaces the one with its id. */
   addConstraint(constraint: import('./rule-types.js').CalendarConstraint): void {
@@ -2093,11 +2085,12 @@ export class WarCalendar {
   addEvent(input: EventInput): EventApi | null {
     return this.store.addEvent(input);
   }
-  updateEvent(id: string | number, patch: Partial<EventInput>): EventApi | null {
-    return this.store.updateEvent(String(id), patch);
+  /** A locked event is left as it is unless `force` is given. */
+  updateEvent(id: string | number, patch: Partial<EventInput>, { force = false } = {}): EventApi | null {
+    return !force && this.rules.isProtected(String(id), patch) ? null : this.store.updateEvent(String(id), patch);
   }
-  removeEvent(id: string | number): boolean {
-    return this.store.removeEvent(String(id));
+  removeEvent(id: string | number, { force = false } = {}): boolean {
+    return !force && this.rules.isProtected(String(id), null) ? false : this.store.removeEvent(String(id));
   }
   addEventSource(source: EventSourceInput): string {
     return this.store.addSource(source);

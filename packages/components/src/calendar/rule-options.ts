@@ -2,6 +2,24 @@
 import type { Check, CheckHelpers } from './extra-options.js';
 
 export interface RuleOptions {
+  /** Minutes kept free before and after every event; `0` honours the buffers of events. `null` turns buffers off. */
+  bufferBefore: number | null;
+  bufferAfter: number | null;
+  /** Whether two buffers may share time. */
+  bufferOverlap: boolean;
+  /** Draws the buffers as faded extensions of the events. */
+  showBuffers: boolean;
+  /** `shade` accepts a change outside `resources[].availability` and marks the event. */
+  availabilityConstraint: 'enforce' | 'shade';
+  /** Blocked ranges. */
+  blackouts: readonly import('./rule-types.js').CalendarBlackoutRule[] | null;
+  /** Honours `extendedProps.locked`: `full` refuses every change, `position-only` moves, resizes and deletes. */
+  lockMode: 'full' | 'position-only' | null;
+  /** Minutes ahead of now a change must, and may at most, start. */
+  minNotice: number | null;
+  maxHorizon: number | null;
+  /** A resize past a duration limit stops at the limit instead of being refused. */
+  clampDuration: boolean;
   /** Finds events that overlap on a resource; the marks and `conflictsdetected` cover the visible range. */
   conflictDetection: import('./conflict-layer.js').CalendarConflictDetection | null;
   /** Marks the events that conflict; on by default while detection is on. */
@@ -23,6 +41,16 @@ export interface RuleOptions {
 }
 
 export const RULE_DEFAULTS: RuleOptions = {
+  bufferBefore: null,
+  bufferAfter: null,
+  bufferOverlap: false,
+  showBuffers: false,
+  availabilityConstraint: 'enforce',
+  blackouts: null,
+  lockMode: null,
+  minNotice: null,
+  maxHorizon: null,
+  clampDuration: false,
   conflictDetection: null,
   conflictIndicator: null,
   conflictTooltip: null,
@@ -37,7 +65,19 @@ export const RULE_DEFAULTS: RuleOptions = {
 /** The validators of the rule options, made with the helpers of the other options. */
 export function getRuleChecks({ ok, fnOrNull, oneOf }: CheckHelpers): Readonly<Record<keyof RuleOptions, Check>> {
   const isObject: Check = (v) => (typeof v === 'object' ? ok(v) : 'must be an object');
+  const minutes: Check = (v) => (v === null || (typeof v === 'number' && v >= 0) ? ok(v) : 'must be a number of minutes or null');
+  const flag: Check = (v) => ok(Boolean(v));
   return {
+    bufferBefore: minutes,
+    bufferAfter: minutes,
+    bufferOverlap: flag,
+    showBuffers: flag,
+    availabilityConstraint: oneOf('enforce', 'shade'),
+    blackouts: (v) => (v === null || Array.isArray(v) ? ok(v) : 'must be an array'),
+    lockMode: oneOf(null, 'full', 'position-only'),
+    minNotice: minutes,
+    maxHorizon: minutes,
+    clampDuration: flag,
     conflictDetection: isObject,
     conflictIndicator: isObject,
     conflictTooltip: fnOrNull,

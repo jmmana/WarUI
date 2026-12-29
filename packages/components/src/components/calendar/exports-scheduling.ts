@@ -151,6 +151,9 @@ export type {
 } from '../../calendar/conflict-layer.js';
 export type {
   CalendarAttemptedChange as WarCalendarAttemptedChange,
+  CalendarBlackoutRule as WarCalendarBlackoutRule,
+  CalendarResourceRules as WarCalendarResourceRules,
+  CalendarTimeLimits as WarCalendarTimeLimits,
   CalendarConstraint as WarCalendarConstraint,
   CalendarConstraintContext as WarCalendarConstraintContext,
   CalendarRefusedChange as WarCalendarRefusedChange,

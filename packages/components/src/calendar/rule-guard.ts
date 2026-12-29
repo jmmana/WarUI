@@ -3,11 +3,13 @@
  * (CALE-A15-F02, F04, F22).
  */
 import { getHeldEvents, getResourceLoad } from './conflict-layer.js';
-import { validateRange, type Constraints } from './edit-math.js';
+import { validateRange } from './edit-math.js';
 import type { EventApi } from './events.js';
 import type { EditChange, ExtraOptions } from './extra-options.js';
 import { resolveLocale } from './month.js';
 import { CalendarRuleNotice, renderRevert } from './rule-notice.js';
+import { renderTimeMarks } from './time-marks.js';
+import { applyClamp, formatLength, getTimeBreaks, isLocked } from './time-rules.js';
 import type { CalendarAttemptedChange, CalendarConstraint, CalendarConstraintContext, CalendarRefusedChange, CalendarRejection, CalendarRuleGuardHost } from './rule-types.js';
 
 export type * from './rule-types.js';
@@ -19,6 +21,13 @@ const MESSAGES: Readonly<Record<string, string>> = {
   'business-hours': 'That time is outside business hours.',
   'min-duration': 'The event must last at least {minutes} minutes.',
   'max-duration': 'The event can last at most {minutes} minutes.',
+  'min-notice': 'Changes must start at least {limit} from now.',
+  'max-horizon': 'Changes can start at most {limit} from now.',
+  clamped: 'Stopped at the limit of {minutes} minutes.',
+  locked: '{who} is locked.',
+  blackout: 'Blocked: {label}',
+  availability: '{who} is not available at that time.',
+  buffer: '{who} needs {minutes} minutes free between them.',
   'disabled-date': 'That day is not available.',
   'read-only': 'The calendar is read only.',
   'not-allowed': 'That change is not allowed.',
@@ -31,6 +40,7 @@ const SLOW_RULE_MS = 16;
 export class CalendarRuleGuard {
   private pending: { change: CalendarAttemptedChange; reasons: CalendarRejection[] } | undefined;
   private isSilencing = false;
+  private readonly listened = new WeakSet<HTMLElement>();
   private readonly notice: CalendarRuleNotice;
 
   constructor(private readonly host: CalendarRuleGuardHost) {
@@ -53,7 +63,9 @@ export class CalendarRuleGuard {
       allDay: event?.allDay ?? false,
       resourceIds: event?.resourceIds ?? [],
     };
+    const limit = applyClamp(this.host, attempted);
     const reasons = this.getReasons(attempted, event);
+    if (limit !== null && !reasons.length) this.notice.render(this.createReason('clamped', { minutes: limit, limit: formatLength(limit) }).message, change.id);
     if (!reasons.length && !this.host.emit('beforeeventchange', { change: attempted, event } as never)) reasons.push(this.createReason('not-allowed', {}));
     if (reasons.length) return this.handleRefusal(attempted, reasons);
     const user = this.host.options().eventAllow;
@@ -75,6 +87,7 @@ export class CalendarRuleGuard {
       this.renderRefusal({ change: pending.change, event: detail['event'] as EventApi, reasons: pending.reasons });
       return true;
     }
+    if (type === 'beforeeventdelete') return this.handleDelete(detail['event'] as EventApi);
     if (type !== 'beforeeventcreate' && type !== 'beforeeventupdate') return true;
     const event = (detail['event'] as EventApi | undefined) ?? null;
     const next = (detail['patch'] ?? detail) as { start: Date; end: Date; allDay: boolean };
@@ -86,12 +99,39 @@ export class CalendarRuleGuard {
       allDay: next.allDay,
       resourceIds: event?.resourceIds ?? [],
     };
+    const { lockMode } = this.host.options();
+    const isSameTime = !!event && event.start.getTime() === change.start.getTime() && event.renderEnd.getTime() === change.end.getTime();
+    if (event && lockMode !== null && isLocked(event) && (lockMode === 'full' || !isSameTime)) {
+      this.renderRefusal({ change, event, reasons: [this.createReason('locked', { who: event.title })] });
+      return false;
+    }
     // Saving a title must not be refused for the time the event already has.
-    if (event && event.start.getTime() === change.start.getTime() && event.renderEnd.getTime() === change.end.getTime()) return true;
+    if (isSameTime) return true;
     const reasons = this.getReasons(change, event);
     if (!reasons.length) return true;
     this.renderRefusal({ change, event, reasons });
     return false;
+  }
+
+  /** `false` keeps a locked event; also tells that it was not deleted. */
+  handleDelete(event: EventApi): boolean {
+    if (this.host.options().lockMode === null || !isLocked(event)) return true;
+    this.renderRefusal({ change: null, event, reasons: [this.createReason('locked', { who: event.title })] });
+    return false;
+  }
+
+  /** Draws the marks of the time rules after a layout, and listens for Delete on a locked event. */
+  refresh(): void {
+    renderTimeMarks(this.host);
+    const root = this.host.root();
+    if (root && !this.listened.has(root)) {
+      this.listened.add(root);
+      root.addEventListener('keydown', (e) => {
+        const id = (e.key === 'Delete' || e.key === 'Backspace') && (e.target as Element).closest?.<HTMLElement>('[data-locked]')?.dataset['eventId'];
+        const event = id ? this.host.getEvent(id) : null;
+        if (event) this.handleDelete(event);
+      });
+    }
   }
 
   /** True once after a refusal: the general "rejected" announcement must not follow the message. */
@@ -105,19 +145,21 @@ export class CalendarRuleGuard {
   getReasons(change: CalendarAttemptedChange, source: EventApi | null = null): CalendarRejection[] {
     const o = this.host.options();
     const reasons: CalendarRejection[] = [];
+    const { lockMode } = o;
+    const held = change.id === null ? null : this.host.getEvent(change.id);
+    if (held && lockMode !== null && isLocked(held) && change.kind !== 'update') reasons.push(this.createReason('locked', { who: held.title }));
     const blocker = this.getBlocker(change);
-    if (blocker) reasons.push(this.createReason('overlap', blocker));
+    if (blocker) reasons.push(this.createReason(blocker.rule, blocker.params));
     reasons.push(...this.getCapacityReasons(change, source));
-    const isBroken = (rule: Partial<Constraints>): boolean =>
-      validateRange(change.start, change.end, { minDuration: null, maxDuration: null, business: null, overlap: true, others: [], id: '', allDay: change.allDay, ...rule }) !== null;
-    if (o.eventConstrainToBusinessHours && isBroken({ business: o })) reasons.push(this.createReason('business-hours', {}));
-    if (o.eventMinDuration !== null && isBroken({ minDuration: o.eventMinDuration })) reasons.push(this.createReason('min-duration', { minutes: o.eventMinDuration }));
-    if (o.eventMaxDuration !== null && isBroken({ maxDuration: o.eventMaxDuration })) reasons.push(this.createReason('max-duration', { minutes: o.eventMaxDuration }));
+    reasons.push(...getTimeBreaks(this.host, change, source).map((broken) => this.createReason(broken.rule, broken.params)));
+    const isOutside = (): boolean =>
+      validateRange(change.start, change.end, { minDuration: null, maxDuration: null, business: o, overlap: true, others: [], id: '', allDay: change.allDay }) !== null;
+    if (o.eventConstrainToBusinessHours && isOutside()) reasons.push(this.createReason('business-hours', {}));
     return [...reasons, ...this.getConstraintReasons(change)];
   }
 
   /** Who holds the time, when a resource of the change does not allow overlaps. */
-  private getBlocker(change: CalendarAttemptedChange): Record<string, string> | null {
+  private getBlocker(change: CalendarAttemptedChange): { rule: string; params: Record<string, string> } | null {
     const global = this.host.options().eventOverlap;
     const resources = this.host.resources();
     const isPerResource = resources.some((r) => r.eventOverlap !== undefined || r.capacity !== undefined);
@@ -130,10 +172,12 @@ export class CalendarRuleGuard {
         return resource?.capacity === undefined && !(resource?.eventOverlap ?? global);
       });
       const isApart = isPerResource && change.resourceIds.length > 0 && other.resourceIds.length > 0;
-      if (shared.length ? taken === undefined : global || isApart) continue;
+      // A locked event is never shared, whatever its resource allows.
+      const isHeld = this.host.options().lockMode !== null && isLocked(other) && (shared.length > 0 || !isApart);
+      if (!isHeld && (shared.length ? taken === undefined : global || isApart)) continue;
       const who = resources.find((r) => r.id === taken)?.title ?? other.title;
       const shown = this.host.getShown(other);
-      return { who, from: this.formatTime(shown.start), to: this.formatTime(shown.renderEnd) };
+      return { rule: isHeld ? 'locked' : 'overlap', params: { who: isHeld ? other.title : who, from: this.formatTime(shown.start), to: this.formatTime(shown.renderEnd) } };
     }
     return null;
   }
