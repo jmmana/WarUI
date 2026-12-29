@@ -1,7 +1,13 @@
 /** What the element and its on-demand features ask of each other. */
 import type { WarFeatureController } from '../../base/features.js';
 import type { TreeViewData, TreeViewRow } from './tree-view-data.js';
-import type { WarTreeMovePlace } from './tree-view-types.js';
+import type { WarTreeNodeEditState } from './tree-view-edit-types.js';
+import type {
+  WarTreeCheckOptions,
+  WarTreeCheckStrategy,
+  WarTreeItem,
+  WarTreeMovePlace,
+} from './tree-view-types.js';
 import type { WarTreeView } from './war-tree-view.js';
 
 export interface FilterFeature extends WarFeatureController {
@@ -13,12 +19,38 @@ export interface FilterFeature extends WarFeatureController {
 }
 
 export interface ChecksFeature extends WarFeatureController {
-  state(key: string): boolean | 'mixed';
-  toggle(key: string): void;
-  checkedKeys(): string[];
+  isMultiple(): boolean;
+  getRowCheck(row: TreeViewRow): RowCheck;
+  /** Named groups of radios; undefined outside radio mode. */
+  renderGroups(
+    rows: readonly TreeViewRow[],
+    render: (row: TreeViewRow) => unknown,
+  ): unknown;
+  toggle(key: string, isAlone?: boolean): void;
+  checkedKeys(strategy?: WarTreeCheckStrategy): string[];
+  getCheckedNodes(strategy?: WarTreeCheckStrategy): WarTreeItem[];
+  getIndeterminateKeys(): string[];
+  getPendingKeys(): string[];
+  setChecked(
+    keys: string | readonly string[],
+    checked: boolean,
+    options?: WarTreeCheckOptions,
+  ): string[];
+  toggleChecked(key: string, options?: WarTreeCheckOptions): string[];
+  setAll(checked: boolean, options?: WarTreeCheckOptions): string[];
+  setInverted(options?: WarTreeCheckOptions): string[];
   /** Gives newly loaded children the check of their parent. */
   loaded(key: string): void;
   reset(): void;
+}
+
+/** What a row shows of its check. */
+export interface RowCheck {
+  checked: boolean | 'mixed' | undefined;
+  isLocked: boolean;
+  describedBy: string | undefined;
+  box: unknown;
+  extra: unknown;
 }
 
 export interface MoveFeature extends WarFeatureController {
@@ -26,6 +58,33 @@ export interface MoveFeature extends WarFeatureController {
   complete(targetKey?: string, place?: WarTreeMovePlace): Promise<boolean>;
   cancel(): void;
   renderBar(): unknown;
+}
+
+/** What a row shows while nodes can be renamed. */
+export interface RowEdit {
+  editor: unknown;
+  marks: unknown;
+  isReadOnly: boolean;
+  readOnlyStyle: 'dimmed' | undefined;
+  isBusy: boolean;
+  describedBy: string | undefined;
+}
+
+export interface EditingFeature extends WarFeatureController {
+  start(
+    key: string,
+    options?: { trigger?: string; value?: string },
+  ): Promise<boolean>;
+  stop(options?: { cancel?: boolean }): Promise<boolean>;
+  getKey(): string | null;
+  addNode(
+    parentKey: string | null,
+    data: Record<string, unknown> | undefined,
+    edit: boolean,
+  ): Promise<string | undefined>;
+  retrySave(key: string): boolean;
+  getNodeState(key: string): WarTreeNodeEditState;
+  getRowEdit(row: TreeViewRow): RowEdit;
 }
 
 /** What the virtual renderer offers. */

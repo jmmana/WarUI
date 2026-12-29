@@ -23,6 +23,9 @@ export const en = {
   'treeView.moveRefused': 'This move is not allowed.',
   'treeView.movedMany': '{count} nodes moved.',
   'treeView.required': 'Choose at least one item.',
+  'treeView.checkLocked': 'This check is locked.',
+  'treeView.checkedCount': '{count} sub-items checked',
+  'treeView.checkedItems': '{count} items checked',
   'treeView.featureError': 'A part of the tree could not be loaded.',
 };
 
@@ -52,5 +55,8 @@ export const es: typeof en = {
   'treeView.moveRefused': 'Este movimiento no está permitido.',
   'treeView.movedMany': '{count} nodos movidos.',
   'treeView.required': 'Elija al menos un elemento.',
+  'treeView.checkLocked': 'Esta casilla está bloqueada.',
+  'treeView.checkedCount': '{count} subelementos marcados',
+  'treeView.checkedItems': '{count} elementos marcados',
   'treeView.featureError': 'No se pudo cargar una parte del árbol.',
 };

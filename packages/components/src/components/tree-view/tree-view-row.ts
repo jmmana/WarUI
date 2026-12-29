@@ -1,6 +1,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { safeHref } from '../card/card-interaction.js';
 import type { TreeViewRow } from './tree-view-data.js';
+import type { RowCheck, RowEdit } from './tree-view-host.js';
 import type { WarTreeRenderer } from './tree-view-types.js';
 
 /** Everything one row shows. */
@@ -18,10 +19,15 @@ export interface RowView {
   selected: boolean | undefined;
   checked: boolean | 'mixed' | undefined;
   disabled: boolean;
+  /** Present once the code of the checks is here. */
+  check: RowCheck | undefined;
   draggable: boolean;
   folderIcons: boolean;
   render: WarTreeRenderer | undefined;
   text(key: string): string;
+  /** Present while nodes can be renamed. */
+  edit: RowEdit | undefined;
+  labelDir: string | undefined;
 }
 
 const chevron = html`<svg viewBox="0 0 16 16" aria-hidden="true">
@@ -41,6 +47,7 @@ const file = html`<svg viewBox="0 0 16 16" aria-hidden="true">
 export function renderRow(view: RowView): TemplateResult {
   const { row, checked, selected, disabled } = view;
   const loading = row.node.loadState === 'loading';
+  const { edit } = view;
   return html`<div
     part="node${selected ? ' selected' : ''}${disabled ? ' disabled' : ''}"
     class="row"
@@ -48,7 +55,13 @@ export function renderRow(view: RowView): TemplateResult {
     data-key=${row.key}
     tabindex=${view.tabbable ? '0' : '-1'}
     style="--war-tree-level:${row.level - 1}"
-    draggable=${view.draggable ? 'true' : nothing}
+    draggable=${view.draggable && !edit?.editor ? 'true' : nothing}
+    aria-readonly=${edit?.isReadOnly || view.check?.isLocked ? 'true' : nothing}
+    aria-describedby=${
+      [edit?.describedBy, view.check?.describedBy].filter(Boolean).join(' ') ||
+      nothing
+    }
+    data-readonly=${edit?.readOnlyStyle ?? nothing}
     aria-level=${row.level}
     aria-setsize=${row.setsize}
     aria-posinset=${row.posinset}
@@ -56,21 +69,13 @@ export function renderRow(view: RowView): TemplateResult {
     aria-selected=${selected === undefined ? nothing : String(selected)}
     aria-checked=${checked === undefined ? nothing : String(checked)}
     aria-disabled=${disabled ? 'true' : nothing}
-    aria-busy=${loading ? 'true' : nothing}
+    aria-busy=${loading || edit?.isBusy ? 'true' : nothing}
   >
     <span part="expander" class=${loading ? 'busy' : ''} aria-hidden="true"
       >${row.expandable && !loading ? chevron : nothing}</span
     >
-    ${
-      checked === undefined
-        ? nothing
-        : html`<span
-            part="checkbox"
-            data-state=${String(checked)}
-            aria-hidden="true"
-          ></span>`
-    }
-    ${renderIcon(view)} ${renderLabel(view)}
+    ${view.check ? view.check.box : renderBox(checked)} ${renderIcon(view)}
+    ${edit?.editor ?? renderLabel(view)} ${edit?.marks} ${view.check?.extra}
     ${loading ? html`<span part="status">${view.text('treeView.loading')}</span>` : nothing}
     ${
       row.node.loadState === 'error' && row.expanded
@@ -83,6 +88,16 @@ export function renderRow(view: RowView): TemplateResult {
         : nothing
     }
   </div>`;
+}
+
+function renderBox(checked: RowView['checked']) {
+  return checked === undefined
+    ? nothing
+    : html`<span
+        part="checkbox"
+        data-state=${String(checked)}
+        aria-hidden="true"
+      ></span>`;
 }
 
 function renderIcon(view: RowView): TemplateResult {
@@ -126,5 +141,7 @@ function renderLabel(view: RowView): TemplateResult {
         draggable="false"
         >${content}</a
       >`
-    : html`<span part="label">${content}</span>`;
+    : html`<span part="label" dir=${view.labelDir ?? nothing}
+        >${content}</span
+      >`;
 }

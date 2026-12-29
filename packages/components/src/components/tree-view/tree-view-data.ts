@@ -1,3 +1,4 @@
+import { isDevMode } from '../../base/dev-warn.js';
 import { TreeModelReading } from '../tree-grid/tree-model-reading.js';
 import type { TreeNode, TreeOptions } from '../tree-grid/tree-model.js';
 import type { WarTreeItem, WarTreeLoader } from './tree-view-types.js';
@@ -31,21 +32,27 @@ interface DataEvents {
   changed(): void;
   loaded(key: string, count: number): void;
   failed(key: string, error: unknown): void;
+  isNodeDisabled?(item: WarTreeItem): boolean;
 }
 
 /** The tree data: the model of war-tree-grid, told what a tree view needs. */
 export class TreeViewData {
   readonly model: TreeModelReading;
+  formatter: ((item: WarTreeItem) => string) | undefined;
   #labelField = 'label';
   #source: unknown[] = [];
+  #isRuledOut: ((item: WarTreeItem) => boolean) | undefined;
   #cache: { rows: unknown; list: TreeViewRow[] } | undefined;
 
   constructor(events: DataEvents) {
+    this.#isRuledOut = (item) => events.isNodeDisabled?.(item) === true;
     this.model = new TreeModelReading({
       emit: (name, detail) => {
         const info = detail as { id: string; count: number; error: unknown };
         if (name === 'children-loaded') events.loaded(info.id, info.count);
         if (name === 'children-load-error') events.failed(info.id, info.error);
+        if (name === 'duplicate-row-id' && isDevMode())
+          console.error(`[war-tree-view] the key "${info.id}" appears twice.`);
         return true;
       },
       warn: () => {},
@@ -131,6 +138,11 @@ export class TreeViewData {
 
   /** The visible text of a node. */
   label(node: TreeNode): string {
+    return this.formatter?.(this.item(node)) ?? this.rawLabel(node);
+  }
+
+  /** The text of the label field, without `labelFormatter`. */
+  rawLabel(node: TreeNode): string {
     let value: unknown = node.row;
     for (const part of this.#labelField.split('.'))
       value = (value as Record<string, unknown> | undefined)?.[part];
@@ -139,9 +151,11 @@ export class TreeViewData {
       : '';
   }
 
-  /** Whether the node itself is switched off. */
+  /** Whether the node or one of its ancestors is switched off. */
   isDisabled(node: TreeNode): boolean {
-    return this.item(node)?.disabled === true;
+    const item = this.item(node);
+    if (item.disabled === true || this.#isRuledOut?.(item)) return true;
+    return !!node.parent && this.isDisabled(node.parent);
   }
 }
 

@@ -5,16 +5,35 @@ import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import { createOwnWrites } from '../own-writes.js';
 import type {
   WarTreeActivateDetail,
+  WarTreeAnnouncements,
+  WarTreeBlurAction,
   WarTreeCheckDetail,
+  WarTreeCheckKey,
   WarTreeCheckMode,
+  WarTreeCheckStrategy,
+  WarTreeDoubleClickAction,
+  WarTreeEditDetail,
+  WarTreeEditMessages,
+  WarTreeEditPersist,
+  WarTreeEditRules,
+  WarTreeEditSelection,
+  WarTreeEditStartDetail,
+  WarTreeEditTrigger,
+  WarTreeEditableRule,
+  WarTreeEditorTemplate,
+  WarTreeErrorContext,
   WarTreeExpandedDetail,
   WarTreeItem,
   WarTreeLoader,
   WarTreeMove,
   WarTreeMoveTargetPicker,
+  WarTreeNormalizeStep,
   WarTreeRenderer,
   WarTreeSelectionDetail,
   WarTreeSelectionMode,
+  WarTreeTabAction,
+  WarTreeValidate,
+  WarTreeValidateAsync,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -26,6 +45,55 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  editable?: boolean;
+  editTriggers?: readonly WarTreeEditTrigger[];
+  doubleClickAction?: WarTreeDoubleClickAction;
+  blurAction?: WarTreeBlurAction;
+  tabAction?: WarTreeTabAction;
+  commitUnchanged?: boolean;
+  editSelection?: WarTreeEditSelection;
+  isNodeEditable?: WarTreeEditableRule | undefined;
+  readOnlyField?: string;
+  readOnlyIndicator?: 'none' | 'icon' | 'dimmed';
+  restoreFocus?:
+    | 'node'
+    | 'none'
+    | ((context: {
+        nodeId: string;
+        reason: string;
+      }) => HTMLElement | string | null | undefined);
+  validate?: WarTreeValidate | undefined;
+  validateOn?: 'change' | 'commit';
+  editRules?: WarTreeEditRules | undefined;
+  editNormalize?: readonly WarTreeNormalizeStep[];
+  messages?: WarTreeEditMessages | undefined;
+  validateAsync?: WarTreeValidateAsync | undefined;
+  asyncValidateDebounce?: number;
+  asyncValidateTimeout?: number;
+  commitWhilePending?: 'wait' | 'block';
+  errorDisplay?: 'inline' | 'popover' | 'none' | 'custom';
+  errorTemplate?:
+    | ((
+        context: WarTreeErrorContext,
+      ) => ReturnType<
+        NonNullable<import('@warlockcode/warui').WarKanban['cardTemplate']>
+      >)
+    | undefined;
+  invalidCommitAction?: 'block' | 'revert' | 'allow-flagged';
+  editorTemplate?: WarTreeEditorTemplate | undefined;
+  editorFor?: ((item: WarTreeItem) => WarTreeEditorTemplate | null) | undefined;
+  editValueGetter?: ((item: WarTreeItem) => unknown) | undefined;
+  editValueParser?: ((text: string, item: WarTreeItem) => unknown) | undefined;
+  editValueSetter?:
+    ((item: WarTreeItem, value: unknown) => unknown) | undefined;
+  labelFormatter?: ((item: WarTreeItem) => string) | undefined;
+  onEditPersist?: WarTreeEditPersist | undefined;
+  saveMode?: 'optimistic' | 'pessimistic';
+  persistTimeout?: number;
+  newNodeDefaultLabel?: string;
+  newNodeCancelAction?: 'remove' | 'keep';
+  announcements?: WarTreeAnnouncements;
+  announcementMaxLength?: number;
   items?: readonly WarTreeItem[];
   keyField?: string;
   labelField?: string;
@@ -45,6 +113,19 @@ type NativeElement = HTMLElement & {
   checkMode?: WarTreeCheckMode;
   checkedKeys?: readonly string[] | undefined;
   defaultCheckedKeys?: readonly string[] | undefined;
+  checkStrategy?: WarTreeCheckStrategy;
+  keyboardCheckKey?: WarTreeCheckKey;
+  lockedStateAffectsParent?: 'count' | 'ignore';
+  showIndeterminate?: boolean;
+  checkedCount?: boolean;
+  reconcileOnModeChange?: boolean;
+  radioDeselect?: boolean;
+  radioParents?: boolean;
+  announceBulkChanges?: boolean;
+  leafPredicate?: ((item: WarTreeItem) => boolean) | undefined;
+  isNodeCheckable?: ((item: WarTreeItem) => boolean) | undefined;
+  isNodeDisabled?: ((item: WarTreeItem) => boolean) | undefined;
+  focusableWhenDisabled?: boolean;
   filter?: string;
   virtual?: boolean;
   reorderable?: boolean;
@@ -60,6 +141,42 @@ type NativeElement = HTMLElement & {
 
 export interface WarTreeViewProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'editable'
+  | 'editTriggers'
+  | 'doubleClickAction'
+  | 'blurAction'
+  | 'tabAction'
+  | 'commitUnchanged'
+  | 'editSelection'
+  | 'isNodeEditable'
+  | 'readOnlyField'
+  | 'readOnlyIndicator'
+  | 'restoreFocus'
+  | 'validate'
+  | 'validateOn'
+  | 'editRules'
+  | 'editNormalize'
+  | 'messages'
+  | 'validateAsync'
+  | 'asyncValidateDebounce'
+  | 'asyncValidateTimeout'
+  | 'commitWhilePending'
+  | 'errorDisplay'
+  | 'errorTemplate'
+  | 'invalidCommitAction'
+  | 'editorTemplate'
+  | 'editorFor'
+  | 'editValueGetter'
+  | 'editValueParser'
+  | 'editValueSetter'
+  | 'labelFormatter'
+  | 'onEditPersist'
+  | 'saveMode'
+  | 'persistTimeout'
+  | 'newNodeDefaultLabel'
+  | 'newNodeCancelAction'
+  | 'announcements'
+  | 'announcementMaxLength'
   | 'items'
   | 'keyField'
   | 'labelField'
@@ -79,6 +196,19 @@ export interface WarTreeViewProps extends Omit<
   | 'checkMode'
   | 'checkedKeys'
   | 'defaultCheckedKeys'
+  | 'checkStrategy'
+  | 'keyboardCheckKey'
+  | 'lockedStateAffectsParent'
+  | 'showIndeterminate'
+  | 'checkedCount'
+  | 'reconcileOnModeChange'
+  | 'radioDeselect'
+  | 'radioParents'
+  | 'announceBulkChanges'
+  | 'leafPredicate'
+  | 'isNodeCheckable'
+  | 'isNodeDisabled'
+  | 'focusableWhenDisabled'
   | 'filter'
   | 'virtual'
   | 'reorderable'
@@ -98,7 +228,65 @@ export interface WarTreeViewProps extends Omit<
   | 'onLoadError'
   | 'onFilter'
   | 'onNodeMove'
+  | 'onEditStart'
+  | 'onEditValueChange'
+  | 'onEditCommit'
+  | 'onEditCancel'
+  | 'onEditEnd'
+  | 'onEditRefused'
+  | 'onValidationChange'
+  | 'onPersistError'
+  | 'onNewNodeCancel'
 > {
+  editable?: boolean;
+  editTriggers?: readonly WarTreeEditTrigger[];
+  doubleClickAction?: WarTreeDoubleClickAction;
+  blurAction?: WarTreeBlurAction;
+  tabAction?: WarTreeTabAction;
+  commitUnchanged?: boolean;
+  editSelection?: WarTreeEditSelection;
+  isNodeEditable?: WarTreeEditableRule | undefined;
+  readOnlyField?: string;
+  readOnlyIndicator?: 'none' | 'icon' | 'dimmed';
+  restoreFocus?:
+    | 'node'
+    | 'none'
+    | ((context: {
+        nodeId: string;
+        reason: string;
+      }) => HTMLElement | string | null | undefined);
+  validate?: WarTreeValidate | undefined;
+  validateOn?: 'change' | 'commit';
+  editRules?: WarTreeEditRules | undefined;
+  editNormalize?: readonly WarTreeNormalizeStep[];
+  messages?: WarTreeEditMessages | undefined;
+  validateAsync?: WarTreeValidateAsync | undefined;
+  asyncValidateDebounce?: number;
+  asyncValidateTimeout?: number;
+  commitWhilePending?: 'wait' | 'block';
+  errorDisplay?: 'inline' | 'popover' | 'none' | 'custom';
+  errorTemplate?:
+    | ((
+        context: WarTreeErrorContext,
+      ) => ReturnType<
+        NonNullable<import('@warlockcode/warui').WarKanban['cardTemplate']>
+      >)
+    | undefined;
+  invalidCommitAction?: 'block' | 'revert' | 'allow-flagged';
+  editorTemplate?: WarTreeEditorTemplate | undefined;
+  editorFor?: ((item: WarTreeItem) => WarTreeEditorTemplate | null) | undefined;
+  editValueGetter?: ((item: WarTreeItem) => unknown) | undefined;
+  editValueParser?: ((text: string, item: WarTreeItem) => unknown) | undefined;
+  editValueSetter?:
+    ((item: WarTreeItem, value: unknown) => unknown) | undefined;
+  labelFormatter?: ((item: WarTreeItem) => string) | undefined;
+  onEditPersist?: WarTreeEditPersist | undefined;
+  saveMode?: 'optimistic' | 'pessimistic';
+  persistTimeout?: number;
+  newNodeDefaultLabel?: string;
+  newNodeCancelAction?: 'remove' | 'keep';
+  announcements?: WarTreeAnnouncements;
+  announcementMaxLength?: number;
   items?: readonly WarTreeItem[];
   keyField?: string;
   labelField?: string;
@@ -118,6 +306,19 @@ export interface WarTreeViewProps extends Omit<
   checkMode?: WarTreeCheckMode;
   checkedKeys?: readonly string[] | undefined;
   defaultCheckedKeys?: readonly string[] | undefined;
+  checkStrategy?: WarTreeCheckStrategy;
+  keyboardCheckKey?: WarTreeCheckKey;
+  lockedStateAffectsParent?: 'count' | 'ignore';
+  showIndeterminate?: boolean;
+  checkedCount?: boolean;
+  reconcileOnModeChange?: boolean;
+  radioDeselect?: boolean;
+  radioParents?: boolean;
+  announceBulkChanges?: boolean;
+  leafPredicate?: ((item: WarTreeItem) => boolean) | undefined;
+  isNodeCheckable?: ((item: WarTreeItem) => boolean) | undefined;
+  isNodeDisabled?: ((item: WarTreeItem) => boolean) | undefined;
+  focusableWhenDisabled?: boolean;
   filter?: string;
   virtual?: boolean;
   reorderable?: boolean;
@@ -137,11 +338,56 @@ export interface WarTreeViewProps extends Omit<
   onLoadError?: (event: CustomEvent<{ key: string; error: unknown }>) => void;
   onFilter?: (event: CustomEvent<{ query: string; matches: number }>) => void;
   onNodeMove?: (event: CustomEvent<WarTreeMove>) => void;
+  onEditStart?: (event: CustomEvent<WarTreeEditStartDetail>) => void;
+  onEditValueChange?: (event: CustomEvent<WarTreeEditDetail>) => void;
+  onEditCommit?: (event: CustomEvent<WarTreeEditDetail>) => void;
+  onEditCancel?: (event: CustomEvent<WarTreeEditDetail>) => void;
+  onEditEnd?: (event: CustomEvent<WarTreeEditDetail>) => void;
+  onEditRefused?: (event: CustomEvent<object>) => void;
+  onValidationChange?: (event: CustomEvent<object>) => void;
+  onPersistError?: (event: CustomEvent<object>) => void;
+  onNewNodeCancel?: (event: CustomEvent<object>) => void;
 }
 
 export const WarTreeView = forwardRef<HTMLElement, WarTreeViewProps>(
   function WarTreeView(
     {
+      editable,
+      editTriggers,
+      doubleClickAction,
+      blurAction,
+      tabAction,
+      commitUnchanged,
+      editSelection,
+      isNodeEditable,
+      readOnlyField,
+      readOnlyIndicator,
+      restoreFocus,
+      validate,
+      validateOn,
+      editRules,
+      editNormalize,
+      messages,
+      validateAsync,
+      asyncValidateDebounce,
+      asyncValidateTimeout,
+      commitWhilePending,
+      errorDisplay,
+      errorTemplate,
+      invalidCommitAction,
+      editorTemplate,
+      editorFor,
+      editValueGetter,
+      editValueParser,
+      editValueSetter,
+      labelFormatter,
+      onEditPersist,
+      saveMode,
+      persistTimeout,
+      newNodeDefaultLabel,
+      newNodeCancelAction,
+      announcements,
+      announcementMaxLength,
       items,
       keyField,
       labelField,
@@ -161,6 +407,19 @@ export const WarTreeView = forwardRef<HTMLElement, WarTreeViewProps>(
       checkMode,
       checkedKeys,
       defaultCheckedKeys,
+      checkStrategy,
+      keyboardCheckKey,
+      lockedStateAffectsParent,
+      showIndeterminate,
+      checkedCount,
+      reconcileOnModeChange,
+      radioDeselect,
+      radioParents,
+      announceBulkChanges,
+      leafPredicate,
+      isNodeCheckable,
+      isNodeDisabled,
+      focusableWhenDisabled,
       filter,
       virtual,
       reorderable,
@@ -180,6 +439,15 @@ export const WarTreeView = forwardRef<HTMLElement, WarTreeViewProps>(
       onLoadError,
       onFilter,
       onNodeMove,
+      onEditStart,
+      onEditValueChange,
+      onEditCommit,
+      onEditCancel,
+      onEditEnd,
+      onEditRefused,
+      onValidationChange,
+      onPersistError,
+      onNewNodeCancel,
       ...attributes
     },
     ref,
@@ -191,6 +459,42 @@ export const WarTreeView = forwardRef<HTMLElement, WarTreeViewProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      syncProp(node, 'editable', editable);
+      syncProp(node, 'editTriggers', editTriggers);
+      syncProp(node, 'doubleClickAction', doubleClickAction);
+      syncProp(node, 'blurAction', blurAction);
+      syncProp(node, 'tabAction', tabAction);
+      syncProp(node, 'commitUnchanged', commitUnchanged);
+      syncProp(node, 'editSelection', editSelection);
+      syncProp(node, 'isNodeEditable', isNodeEditable);
+      syncProp(node, 'readOnlyField', readOnlyField);
+      syncProp(node, 'readOnlyIndicator', readOnlyIndicator);
+      syncProp(node, 'restoreFocus', restoreFocus);
+      syncProp(node, 'validate', validate);
+      syncProp(node, 'validateOn', validateOn);
+      syncProp(node, 'editRules', editRules);
+      syncProp(node, 'editNormalize', editNormalize);
+      syncProp(node, 'messages', messages);
+      syncProp(node, 'validateAsync', validateAsync);
+      syncProp(node, 'asyncValidateDebounce', asyncValidateDebounce);
+      syncProp(node, 'asyncValidateTimeout', asyncValidateTimeout);
+      syncProp(node, 'commitWhilePending', commitWhilePending);
+      syncProp(node, 'errorDisplay', errorDisplay);
+      syncProp(node, 'errorTemplate', errorTemplate);
+      syncProp(node, 'invalidCommitAction', invalidCommitAction);
+      syncProp(node, 'editorTemplate', editorTemplate);
+      syncProp(node, 'editorFor', editorFor);
+      syncProp(node, 'editValueGetter', editValueGetter);
+      syncProp(node, 'editValueParser', editValueParser);
+      syncProp(node, 'editValueSetter', editValueSetter);
+      syncProp(node, 'labelFormatter', labelFormatter);
+      syncProp(node, 'onEditPersist', onEditPersist);
+      syncProp(node, 'saveMode', saveMode);
+      syncProp(node, 'persistTimeout', persistTimeout);
+      syncProp(node, 'newNodeDefaultLabel', newNodeDefaultLabel);
+      syncProp(node, 'newNodeCancelAction', newNodeCancelAction);
+      syncProp(node, 'announcements', announcements);
+      syncProp(node, 'announcementMaxLength', announcementMaxLength);
       syncProp(node, 'items', items);
       syncProp(node, 'keyField', keyField);
       syncProp(node, 'labelField', labelField);
@@ -228,6 +532,19 @@ export const WarTreeView = forwardRef<HTMLElement, WarTreeViewProps>(
         checkedKeys ?? (checkboxes === true ? value : undefined),
       );
       syncProp(node, 'defaultCheckedKeys', defaultCheckedKeys);
+      syncProp(node, 'checkStrategy', checkStrategy);
+      syncProp(node, 'keyboardCheckKey', keyboardCheckKey);
+      syncProp(node, 'lockedStateAffectsParent', lockedStateAffectsParent);
+      syncProp(node, 'showIndeterminate', showIndeterminate);
+      syncProp(node, 'checkedCount', checkedCount);
+      syncProp(node, 'reconcileOnModeChange', reconcileOnModeChange);
+      syncProp(node, 'radioDeselect', radioDeselect);
+      syncProp(node, 'radioParents', radioParents);
+      syncProp(node, 'announceBulkChanges', announceBulkChanges);
+      syncProp(node, 'leafPredicate', leafPredicate);
+      syncProp(node, 'isNodeCheckable', isNodeCheckable);
+      syncProp(node, 'isNodeDisabled', isNodeDisabled);
+      syncProp(node, 'focusableWhenDisabled', focusableWhenDisabled);
       syncProp(node, 'filter', filter);
       syncProp(node, 'virtual', virtual);
       syncProp(node, 'reorderable', reorderable);
@@ -280,6 +597,42 @@ export const WarTreeView = forwardRef<HTMLElement, WarTreeViewProps>(
         onNodeMove?.(event as CustomEvent<WarTreeMove>);
       };
       node.addEventListener('war-node-move', handleonNodeMove);
+      const handleonEditStart = (event: Event) => {
+        onEditStart?.(event as CustomEvent<WarTreeEditStartDetail>);
+      };
+      node.addEventListener('war-edit-start', handleonEditStart);
+      const handleonEditValueChange = (event: Event) => {
+        onEditValueChange?.(event as CustomEvent<WarTreeEditDetail>);
+      };
+      node.addEventListener('war-edit-value-change', handleonEditValueChange);
+      const handleonEditCommit = (event: Event) => {
+        onEditCommit?.(event as CustomEvent<WarTreeEditDetail>);
+      };
+      node.addEventListener('war-edit-commit', handleonEditCommit);
+      const handleonEditCancel = (event: Event) => {
+        onEditCancel?.(event as CustomEvent<WarTreeEditDetail>);
+      };
+      node.addEventListener('war-edit-cancel', handleonEditCancel);
+      const handleonEditEnd = (event: Event) => {
+        onEditEnd?.(event as CustomEvent<WarTreeEditDetail>);
+      };
+      node.addEventListener('war-edit-end', handleonEditEnd);
+      const handleonEditRefused = (event: Event) => {
+        onEditRefused?.(event as CustomEvent<object>);
+      };
+      node.addEventListener('war-edit-refused', handleonEditRefused);
+      const handleonValidationChange = (event: Event) => {
+        onValidationChange?.(event as CustomEvent<object>);
+      };
+      node.addEventListener('war-validation-change', handleonValidationChange);
+      const handleonPersistError = (event: Event) => {
+        onPersistError?.(event as CustomEvent<object>);
+      };
+      node.addEventListener('war-persist-error', handleonPersistError);
+      const handleonNewNodeCancel = (event: Event) => {
+        onNewNodeCancel?.(event as CustomEvent<object>);
+      };
+      node.addEventListener('war-new-node-cancel', handleonNewNodeCancel);
       return () => {
         node.removeEventListener('war-expanded-change', handleonExpandedChange);
         node.removeEventListener(
@@ -292,6 +645,21 @@ export const WarTreeView = forwardRef<HTMLElement, WarTreeViewProps>(
         node.removeEventListener('war-load-error', handleonLoadError);
         node.removeEventListener('war-filter', handleonFilter);
         node.removeEventListener('war-node-move', handleonNodeMove);
+        node.removeEventListener('war-edit-start', handleonEditStart);
+        node.removeEventListener(
+          'war-edit-value-change',
+          handleonEditValueChange,
+        );
+        node.removeEventListener('war-edit-commit', handleonEditCommit);
+        node.removeEventListener('war-edit-cancel', handleonEditCancel);
+        node.removeEventListener('war-edit-end', handleonEditEnd);
+        node.removeEventListener('war-edit-refused', handleonEditRefused);
+        node.removeEventListener(
+          'war-validation-change',
+          handleonValidationChange,
+        );
+        node.removeEventListener('war-persist-error', handleonPersistError);
+        node.removeEventListener('war-new-node-cancel', handleonNewNodeCancel);
       };
     });
 

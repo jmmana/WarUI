@@ -70,6 +70,12 @@ describe('war-tree-view checkboxes', () => {
     expect(seen).toHaveBeenLastCalledWith({
       checkedKeys: ['app'],
       mixedKeys: ['src'],
+      indeterminateKeys: ['src'],
+      pendingKeys: [],
+      key: 'app',
+      item: expect.objectContaining({ id: 'app' }) as unknown,
+      action: 'check',
+      source: 'user',
     });
     await focus(tree, 'src');
     await emitKey(tree, ' ');

@@ -1,6 +1,8 @@
 import { WarElement } from '../../base/war-element.js';
 import type {
+  WarTreeCheckKey,
   WarTreeCheckMode,
+  WarTreeCheckStrategy,
   WarTreeItem,
   WarTreeLoader,
   WarTreeMove,
@@ -31,6 +33,31 @@ export class TreeViewProperties extends WarElement {
     checkMode: { type: String, attribute: 'check-mode' },
     checkedKeys: { attribute: false },
     defaultCheckedKeys: { attribute: false },
+    checkStrategy: { type: String, attribute: 'check-strategy' },
+    keyboardCheckKey: { type: String, attribute: 'keyboard-check-key' },
+    lockedStateAffectsParent: {
+      type: String,
+      attribute: 'locked-state-affects-parent',
+    },
+    showIndeterminate: { type: Boolean, attribute: 'show-indeterminate' },
+    checkedCount: { type: Boolean, attribute: 'checked-count' },
+    reconcileOnModeChange: {
+      type: Boolean,
+      attribute: 'reconcile-on-mode-change',
+    },
+    radioDeselect: { type: Boolean, attribute: 'radio-deselect' },
+    radioParents: { type: Boolean, attribute: 'radio-parents' },
+    announceBulkChanges: {
+      type: Boolean,
+      attribute: 'announce-bulk-changes',
+    },
+    leafPredicate: { attribute: false },
+    isNodeCheckable: { attribute: false },
+    isNodeDisabled: { attribute: false },
+    focusableWhenDisabled: {
+      attribute: 'focusable-when-disabled',
+      converter: (value: string | null) => value !== 'false',
+    },
     filter: { type: String },
     virtual: { type: Boolean, reflect: true },
     reorderable: { type: Boolean, reflect: true },
@@ -71,10 +98,44 @@ export class TreeViewProperties extends WarElement {
   /** A click anywhere on a parent opens or closes it. */
   declare expandOnClick: boolean;
   declare checkboxes: boolean;
+  /**
+   * How a check spreads; the other modes are described by `WarTreeCheckMode`.
+   * In `cascade` a parent follows its enabled children: a disabled, unchecked
+   * one does not hold it back. In `down` checking or unchecking children never
+   * changes their parent. Changing the mode keeps the stored checks as they
+   * are, unless `reconcileOnModeChange` is set. `radio` uses the arrow keys of
+   * any tree, not native radio groups: a tree has one tab stop and its arrows
+   * walk every node, so they cannot also choose; Space does.
+   */
   declare checkMode: WarTreeCheckMode;
   /** Controlled checks. */
   declare checkedKeys: readonly string[] | undefined;
   declare defaultCheckedKeys: readonly string[] | undefined;
+  /** Which checked nodes are reported; the checks themselves do not change. */
+  declare checkStrategy: WarTreeCheckStrategy;
+  /** The key that checks the focused node. */
+  declare keyboardCheckKey: WarTreeCheckKey;
+  /** Whether locked children count for their parent. */
+  declare lockedStateAffectsParent: 'count' | 'ignore';
+  /** In `down` mode, shows an unchecked parent of checked nodes as mixed. */
+  declare showIndeterminate: boolean;
+  /** Says on each node how many of its descendants are checked. */
+  declare checkedCount: boolean;
+  /** Pushes checks down when `checkMode` changes to `cascade`. */
+  declare reconcileOnModeChange: boolean;
+  /** In `radio` mode, the chosen radio can be cleared. */
+  declare radioDeselect: boolean;
+  /** In `radio` mode, parents have radios too. */
+  declare radioParents: boolean;
+  /** Says how many nodes are checked after a method changes them. */
+  declare announceBulkChanges: boolean;
+  /** Says what `checkStrategy="child"` takes as a leaf. */
+  declare leafPredicate: ((item: WarTreeItem) => boolean) | undefined;
+  declare isNodeCheckable: ((item: WarTreeItem) => boolean) | undefined;
+  /** Switches nodes off, with their descendants. */
+  declare isNodeDisabled: ((item: WarTreeItem) => boolean) | undefined;
+  /** Whether the arrow keys can land on disabled nodes. */
+  declare focusableWhenDisabled: boolean;
   /** Shows only the nodes whose label holds this text, with their ancestors. */
   declare filter: string;
   /** Draws only the rows in view; turned on by itself past 500 rows. */
@@ -118,6 +179,20 @@ export class TreeViewProperties extends WarElement {
     this.checkMode = 'cascade';
     this.checkedKeys = undefined;
     this.defaultCheckedKeys = undefined;
+    this.checkStrategy = 'all';
+    this.keyboardCheckKey = 'space';
+    this.lockedStateAffectsParent = 'count';
+    this.showIndeterminate =
+      this.checkedCount =
+      this.reconcileOnModeChange =
+      this.radioDeselect =
+      this.radioParents =
+      this.announceBulkChanges =
+        false;
+    this.leafPredicate = undefined;
+    this.isNodeCheckable = undefined;
+    this.isNodeDisabled = undefined;
+    this.focusableWhenDisabled = true;
     this.filter = '';
     this.virtual = false;
     this.reorderable = false;
