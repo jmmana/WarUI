@@ -7,6 +7,7 @@
 import { devWarn } from '../../base/dev-warn.js';
 import type { DashboardItem } from './dashboard-layout-types.js';
 import { DashboardActions } from './dashboard-editing-actions.js';
+import { createEditingParts, type DashboardParts } from './dashboard-editing-parts.js';
 import {
   canPanelAction,
   getEnterVerdict,
@@ -30,6 +31,8 @@ export type {
   DashboardEditing,
   DashboardEditingOptions,
   DashboardLockFlags,
+  DashboardLockIndicator,
+  DashboardLockKind,
   DashboardLockLevel,
   DashboardModeChange,
 } from './dashboard-editing-types.js';
@@ -45,6 +48,7 @@ class Editing implements DashboardEditing {
   private asked = 0;
   isPending = false;
   private readonly actions: DashboardActions;
+  private readonly parts: DashboardParts;
 
   constructor(
     private readonly host: WarDashboardLayout,
@@ -62,6 +66,7 @@ class Editing implements DashboardEditing {
       emit: (type, detail) => this.emit(type, detail),
       emitDenied: (action, id) => this.emitDenied(action, id),
     });
+    this.parts = createEditingParts(host, options);
     this.inner.nearestFree = options.dropOnStatic === 'nearest';
     host.toggleAttribute('data-hide-locked-grips', !!options.hideLockedGrips);
     host.addEventListener(
@@ -128,6 +133,7 @@ class Editing implements DashboardEditing {
   close(): void {
     if (this.abort.signal.aborted) return;
     this.actions.close();
+    this.parts.close();
     // Whatever is still waiting for an answer is dropped.
     this.sequence++;
     this.setPending(false);

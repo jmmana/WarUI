@@ -18,7 +18,24 @@ export type DashboardLockFlags = Partial<
 /** What the lock button and `toggleLock` flip: `locked`, `static`, `draggable` or `resizable`. */
 export type DashboardLockLevel = 'locked' | 'static' | 'position' | 'size';
 
+/** Why a panel is marked. */
+export type DashboardLockKind = 'static' | 'locked' | 'position' | 'size';
+
+export interface DashboardLockIndicator {
+  /** @default 'badge' */
+  style?: 'badge' | 'border' | 'none';
+  /** The corner of the badge. @default 'bottom-start' */
+  position?: 'top-start' | 'top-end' | 'bottom-start' | 'bottom-end';
+  /** Your own mark in place of the icons; null for none. */
+  render?: (
+    panel: DashboardItem,
+    kinds: DashboardLockKind[],
+  ) => Node | string | null;
+}
+
 export interface DashboardEditingOptions {
+  /** A mark on the panels that cannot move or resize, in edit mode. */
+  lockIndicator?: DashboardLockIndicator;
   /** @default 'locked' */
   lockLevel?: DashboardLockLevel;
   /** A lock button in the header of each panel the role may lock, in edit mode. */
