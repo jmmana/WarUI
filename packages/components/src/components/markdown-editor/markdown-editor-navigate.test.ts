@@ -194,8 +194,12 @@ describe('footnote links in the preview', () => {
 });
 
 describe('broken or heavy input', () => {
-  const press = (el: HTMLElement, caret: number, init: KeyboardEventInit) => {
-    const ta = mdTextarea(el as never);
+  const press = (
+    el: Parameters<typeof mdTextarea>[0],
+    caret: number,
+    init: KeyboardEventInit,
+  ) => {
+    const ta = mdTextarea(el);
     ta.focus();
     ta.setSelectionRange(caret, caret);
     const event = new KeyboardEvent('keydown', {
@@ -271,12 +275,12 @@ describe('broken or heavy input', () => {
     for (const typed of ['abc', '0', '9']) {
       input.value = typed;
       input.dispatchEvent(new Event('input'));
-      mdPart(el, '.goto').dispatchEvent(
+      mdPart(el, '.goto')!.dispatchEvent(
         new Event('submit', { cancelable: true }),
       );
       await el.updateComplete;
       expect(input.getAttribute('aria-invalid'), typed).toBe('true');
-      expect(mdPart(el, '.goto-error').textContent).toContain('1 to 2');
+      expect(mdPart(el, '.goto-error')!.textContent).toContain('1 to 2');
     }
   });
 });
