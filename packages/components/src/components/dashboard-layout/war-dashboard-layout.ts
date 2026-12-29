@@ -16,6 +16,7 @@ export type {
   ChangeReason,
   DashboardChange,
   DashboardDragOptions,
+  DashboardResizeHandle,
 } from './dashboard-layout-types.js';
 export { WarDashboardWidget };
 

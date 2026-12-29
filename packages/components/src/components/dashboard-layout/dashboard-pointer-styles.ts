@@ -34,19 +34,51 @@ export const styles = css`
   .handle:hover {
     color: var(--war-dash-handle-color-hover);
   }
-  .handle[data-edge='e'] {
+  .handle[data-edge*='n'] {
+    inset-block: 0 auto;
+  }
+  .handle[data-edge*='n']::after {
+    inset-block: 2px auto;
+    border-block: var(--war-dash-handle-stroke, 2px) solid currentcolor;
+    border-block-end: 0;
+  }
+  .handle[data-edge*='w'] {
+    inset-inline: 0 auto;
+  }
+  .handle[data-edge*='w']::after {
+    inset-inline: 2px auto;
+    border-inline: var(--war-dash-handle-stroke, 2px) solid currentcolor;
+    border-inline-end: 0;
+  }
+  .handle[data-edge='e'],
+  .handle[data-edge='w'] {
     inset-block-end: calc(50% - var(--war-dash-handle-hit-size) / 2);
     cursor: ew-resize;
   }
+  .handle[data-edge='n'],
   .handle[data-edge='s'] {
     inset-inline-end: calc(50% - var(--war-dash-handle-hit-size) / 2);
     cursor: ns-resize;
   }
-  .handle[data-edge='e']::after {
-    border-block-end: 0;
+  .handle[data-edge='e']::after,
+  .handle[data-edge='w']::after {
+    border-block: 0;
   }
+  .handle[data-edge='n']::after,
   .handle[data-edge='s']::after {
-    border-inline-end: 0;
+    border-inline: 0;
+  }
+  .handle[data-edge='ne'],
+  .handle[data-edge='sw'] {
+    cursor: nesw-resize;
+  }
+  .handle[data-edge='ne']:dir(rtl),
+  .handle[data-edge='sw']:dir(rtl),
+  .handle[data-edge='nw'] {
+    cursor: nwse-resize;
+  }
+  .handle[data-edge='nw']:dir(rtl) {
+    cursor: nesw-resize;
   }
   .placeholder {
     position: absolute;

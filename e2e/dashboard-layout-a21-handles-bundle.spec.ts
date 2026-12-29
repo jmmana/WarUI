@@ -121,3 +121,50 @@ test.describe('on a touch screen', () => {
     }
   });
 });
+
+for (const dir of ['ltr', 'rtl'])
+  test(`the start and top handles keep the opposite sides, ${dir} (F08)`, async ({
+    page,
+  }) => {
+    await mount(page, {
+      dir,
+      editable: true,
+      compact: 'none',
+      items: [{ id: 'a', title: 'A', x: 4, y: 2, w: 4, h: 2 }],
+      resizeHandles: ['w', 'n'],
+    });
+    const box = async () => (await tile(page, 'a').boundingBox())!;
+    const drag = async (edge: string, dx: number, dy: number) => {
+      const handle = page.locator(`${tileA} .handle[data-edge='${edge}']`);
+      await expect(handle).toHaveAttribute('aria-hidden', 'true');
+      const at = (await handle.boundingBox())!;
+      expect(Math.min(at.width, at.height)).toBeGreaterThanOrEqual(24);
+      await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(
+        at.x + at.width / 2 + dx,
+        at.y + at.height / 2 + dy,
+        { steps: 8 },
+      );
+      await page.mouse.up();
+      await page.waitForTimeout(400);
+    };
+    // The start side is on the right in right to left.
+    const end = async () => {
+      const now = await box();
+      return Math.round(dir === 'rtl' ? now.x : now.x + now.width);
+    };
+    const start = await box();
+    const fixedEnd = await end();
+    await drag('w', dir === 'rtl' ? 160 : -160, 0);
+    const wider = await box();
+    expect(wider.width).toBeGreaterThan(start.width);
+    expect(await end()).toBe(fixedEnd);
+    await drag('n', 0, -120);
+    const taller = await box();
+    expect(taller.height).toBeGreaterThan(wider.height);
+    expect(Math.round(taller.y + taller.height)).toBe(
+      Math.round(wider.y + wider.height),
+    );
+    expect(await end()).toBe(fixedEnd);
+  });

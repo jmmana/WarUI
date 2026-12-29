@@ -10,38 +10,44 @@ interface Internals {
   text(key: string, values: Record<string, string>): string;
 }
 
-/** Adds the right and bottom edge handles `resizeHandles` asks for, and hides the corner without `se`. */
+const EDGES = ['n', 'e', 's', 'w', 'ne', 'nw', 'sw'] as const;
+
+/** Adds the handles `resizeHandles` asks for, and hides the `se` corner when it is not one. */
 class EdgeController implements WarFeatureController {
   constructor(private readonly host: WarDashboardLayout) {}
 
   hostUpdated(): void {
-    const wanted = this.host.resizeHandles ?? ['se'];
-    const edges = (['e', 's'] as const).filter((e) => wanted.includes(e));
-    const hasCorner = wanted.includes('se');
+    const self = this.host as unknown as Internals;
     const root = this.host.shadowRoot!;
+    // Not tab stops and not read out: Shift and the arrows resize from the keyboard.
+    for (const handle of root.querySelectorAll('.handle:not([aria-hidden])'))
+      handle.setAttribute('aria-hidden', 'true');
     // Most dashboards only have the corner: then there is nothing to do.
     if (
-      !edges.length &&
-      hasCorner &&
+      !this.host.resizeHandles &&
+      !self.view?.items.some((p) => p.resizeHandles) &&
       !root.querySelector('.handle[data-edge], .handle[hidden]')
     )
       return;
-    const self = this.host as unknown as Internals;
     const items = new Map(self.view?.items.map((p) => [String(p.id), p]));
-    for (const tile of root.querySelectorAll<HTMLElement>('.tile')) {
-      const item = items.get(tile.dataset['id']!);
-      tile
-        .querySelector('.handle:not([data-edge])')
-        ?.toggleAttribute('hidden', !hasCorner);
-      for (const edge of ['e', 's'] as const) {
-        let button = tile.querySelector(`.handle[data-edge='${edge}']`);
-        if (!item || !edges.includes(edge) || !self.canResize(item)) {
-          button?.remove();
-          continue;
-        }
-        if (!button) tile.append((button = this.createHandle(item.id, edge)));
-        this.setName(button, item);
+    for (const tile of root.querySelectorAll<HTMLElement>('.tile'))
+      this.syncTile(tile, items.get(tile.dataset['id']!));
+  }
+
+  private syncTile(tile: HTMLElement, item: DashboardItem | undefined): void {
+    const self = this.host as unknown as Internals;
+    const wanted = item?.resizeHandles ?? this.host.resizeHandles ?? ['se'];
+    tile
+      .querySelector('.handle:not([data-edge])')
+      ?.toggleAttribute('hidden', !wanted.includes('se'));
+    for (const edge of EDGES) {
+      let button = tile.querySelector(`.handle[data-edge='${edge}']`);
+      if (!item || !wanted.includes(edge) || !self.canResize(item)) {
+        button?.remove();
+        continue;
       }
+      if (!button) tile.append((button = this.createHandle(item.id, edge)));
+      this.setName(button, item);
     }
   }
 
@@ -53,7 +59,7 @@ class EdgeController implements WarFeatureController {
       button.setAttribute('aria-label', name);
   }
 
-  private createHandle(id: string, edge: 'e' | 's'): HTMLElement {
+  private createHandle(id: string, edge: (typeof EDGES)[number]): HTMLElement {
     const self = this.host as unknown as Internals;
     const button = this.host.ownerDocument.createElement('button');
     button.type = 'button';
@@ -61,6 +67,7 @@ class EdgeController implements WarFeatureController {
     button.setAttribute('part', 'handle');
     button.dataset['edge'] = edge;
     button.tabIndex = -1;
+    button.setAttribute('aria-hidden', 'true');
     button.addEventListener('pointerdown', (event) => {
       // The item as it is now: it moves and changes after the handle is made.
       const now = self.view?.items.find((p) => p.id === id);

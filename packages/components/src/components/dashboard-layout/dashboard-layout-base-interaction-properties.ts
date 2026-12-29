@@ -1,5 +1,8 @@
 import { WarKitElement } from '../../base/war-kit-element.js';
-import type { DashboardItem } from './dashboard-layout-types.js';
+import type {
+  DashboardItem,
+  DashboardResizeHandle,
+} from './dashboard-layout-types.js';
 import { DashboardLayoutBaseRender } from './dashboard-layout-base-render.js';
 
 /** Tile class, steps, shortcuts, modality and token properties of the dashboard layout. */
@@ -87,8 +90,8 @@ export abstract class DashboardLayoutBaseInteractionProperties extends Dashboard
   /** With `theme` `auto`, takes high contrast when the system asks for more contrast. @default false */
   declare highContrastAuto: boolean;
 
-  /** The resize handles of a panel: right edge, bottom edge and corner. @default ['se'] */
-  declare resizeHandles: readonly ('se' | 'e' | 's')[] | undefined;
+  /** The resize handles of a panel: edges and corners; `[]` for none. @default ['se'] */
+  declare resizeHandles: readonly DashboardResizeHandle[] | undefined;
 
   /** Classes added to the parts: a string for all of them, or one per part name. */
   declare partClass: string | Record<string, string> | null;

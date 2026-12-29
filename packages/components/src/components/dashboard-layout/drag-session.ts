@@ -36,7 +36,14 @@ export function createDrag(
   x = 0,
   y = 0,
 ): boolean {
-  if (mode === 'move' ? !host.canDrag(item) : !host.canResize(item)) {
+  // No handle at all reads as `resizable: false`, for the keyboard too.
+  const isBare =
+    mode === 'resize' &&
+    (item.resizeHandles ?? host.resizeHandles)?.length === 0;
+  if (
+    isBare ||
+    !(mode === 'move' ? host.canDrag(item) : host.canResize(item))
+  ) {
     if (host.editable && !host.view.stacked)
       host.speak(host.text('dashLocked', { title: item.title ?? item.id }));
     return false;
@@ -80,6 +87,35 @@ function getMoveResult(
   return free ? moveLayoutItem(items, cfg, drag.id, free.x, free.y) : result;
 }
 
+/** Where a resized side ends up: `at` other than `from` means that start side moves. */
+function getResizeSpan(
+  at: number,
+  from: number,
+  size: number,
+  fit: number,
+  limit: number,
+): [number, number] {
+  if (at === from) return [from, Math.min(fit, limit - from)];
+  const start = Math.max(0, from + size - fit);
+  return [start, from + size - start];
+}
+
+/** The layout with the panel resized; a start side that moves keeps the other where it is. */
+function getResizeResult(
+  host: DragHost,
+  drag: NonNullable<DragHost['drag']>,
+  limits: DashboardItem,
+  asked: { x: number; y: number; w: number; h: number },
+): ReturnType<typeof resizeLayoutItem> {
+  const { items, columns } = host.view;
+  const fit = constrainSize(limits, asked.w, asked.h, columns);
+  const from = drag.origin;
+  const [x, w] = getResizeSpan(asked.x, from.x, from.w, fit.w, columns);
+  const [y, h] = getResizeSpan(asked.y, from.y, from.h, fit.h, Infinity);
+  const placed = items.map((p) => (p.id === drag.id ? { ...p, x, y } : p));
+  return resizeLayoutItem(placed, host.config(columns), drag.id, w, h);
+}
+
 /** Previews the dragged panel at the given cell and size. */
 export function updateDrag(
   host: DragHost,
@@ -91,20 +127,12 @@ export function updateDrag(
   const drag = host.drag;
   if (!drag) return;
   const view = host.view;
-  const cfg = host.config(view.columns);
   const origin = host.withConstraints(drag.origin, view.bp.name);
   let result;
   if (drag.mode === 'move') {
     result = getMoveResult(host, drag, x, y);
   } else {
-    const fit = constrainSize(origin, w, h, view.columns);
-    result = resizeLayoutItem(
-      view.items,
-      cfg,
-      drag.id,
-      Math.min(fit.w, view.columns - drag.origin.x),
-      fit.h,
-    );
+    result = getResizeResult(host, drag, origin, { x, y, w, h });
   }
   drag.invalid = Boolean(result.rejected);
   if (!result.rejected) {
