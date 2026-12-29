@@ -89,21 +89,21 @@ class Drag {
     this.#view.addEventListener('pointermove', this.#handleMove);
     this.#view.addEventListener('pointerup', this.#handleRelease);
     this.#view.addEventListener('pointercancel', this.#handleAbandon);
-    this.#view.addEventListener('blur', this.#lose);
+    this.#view.addEventListener('blur', this.#handleLoss);
     host.addController(this);
   }
 
   /** A locked designer drops the drag, with no edit. */
   hostUpdate(): void {
-    if (this.host.isLocked) this.#lose();
+    if (this.host.isLocked) this.#handleLoss();
   }
 
   hostDisconnected(): void {
-    this.#lose();
+    this.#handleLoss();
   }
 
   /** The platform or the page took the drag away. */
-  #lose = (): void => {
+  #handleLoss = (): void => {
     if (!this.isMoving || !handleCancel(this.host, 'external')) this.close();
   };
 
@@ -111,7 +111,7 @@ class Drag {
     this.#view.removeEventListener('pointermove', this.#handleMove);
     this.#view.removeEventListener('pointerup', this.#handleRelease);
     this.#view.removeEventListener('pointercancel', this.#handleAbandon);
-    this.#view.removeEventListener('blur', this.#lose);
+    this.#view.removeEventListener('blur', this.#handleLoss);
     this.host.removeController(this);
     handleGestureEnd(this.host);
     this.closed();
@@ -151,7 +151,7 @@ class Drag {
   };
 
   #handleAbandon = (event: PointerEvent): void => {
-    if (event.pointerId === this.start.pointerId) this.#lose();
+    if (event.pointerId === this.start.pointerId) this.#handleLoss();
   };
 }
 

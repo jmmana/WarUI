@@ -11,11 +11,11 @@ export interface PointerGesture {
   readonly kind: Gesture['kind'];
   readonly id: string;
   /** The press passed the drag threshold. */
-  begin?(): void;
-  move(event: PointerEvent): void;
-  drop(event: PointerEvent): void;
+  begin?: () => void;
+  move: (event: PointerEvent) => void;
+  drop: (event: PointerEvent) => void;
   /** Removes what the gesture drew. */
-  clear(): void;
+  clear: () => void;
 }
 
 /**
@@ -45,15 +45,15 @@ export function handlePointer(
     view.removeEventListener('pointermove', follow);
     view.removeEventListener('pointerup', release);
     view.removeEventListener('pointercancel', abandon);
-    view.removeEventListener('blur', lose);
+    view.removeEventListener('blur', handleLoss);
     host.removeController(watcher);
     clear();
   };
-  const lose = () => {
+  const handleLoss = () => {
     if (!isMoving || !handleCancel(host, 'external')) close();
   };
   const abandon = (event: PointerEvent) => {
-    if (event.pointerId === start.pointerId) lose();
+    if (event.pointerId === start.pointerId) handleLoss();
   };
   const release = (event: PointerEvent) => {
     if (event.pointerId !== start.pointerId) return;
@@ -62,12 +62,12 @@ export function handlePointer(
     if (isMoving && !host.isLocked) drop(event);
   };
   const watcher = {
-    hostDisconnected: lose,
-    hostUpdate: () => void (host.isLocked && lose()),
+    hostDisconnected: handleLoss,
+    hostUpdate: () => void (host.isLocked && handleLoss()),
   };
   view.addEventListener('pointermove', follow);
   view.addEventListener('pointerup', release);
   view.addEventListener('pointercancel', abandon);
-  view.addEventListener('blur', lose);
+  view.addEventListener('blur', handleLoss);
   host.addController(watcher);
 }
