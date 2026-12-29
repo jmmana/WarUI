@@ -10,7 +10,9 @@ import {
 } from '@angular/core';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
+  KanbanAbortedRequest,
   KanbanAdapterCallDetail,
+  KanbanBoardChange,
   KanbanBreakpoint,
   KanbanCard,
   KanbanCardAddDetail,
@@ -32,9 +34,16 @@ import type {
   KanbanFieldMap,
   KanbanHeightMode,
   KanbanHistoryDetail,
+  KanbanInfiniteScroll,
+  KanbanItemSetter,
   KanbanKeyboardOptions,
   KanbanLabelDefinition,
+  KanbanMutationFailure,
+  KanbanOptimistic,
+  KanbanPagination,
   KanbanPinSide,
+  KanbanQuery,
+  KanbanRollback,
   KanbanScrollMode,
   KanbanScrollbarStyle,
   KanbanSelectionMode,
@@ -101,6 +110,59 @@ type NativeElement = HTMLElement & {
   errorTemplate?: KanbanErrorTemplate | undefined;
   fieldMap?: KanbanFieldMap | undefined;
   pendingTemplate?: KanbanCardTemplate | undefined;
+  defaultItems?: readonly KanbanCard[] | undefined;
+  defaultColumns?: readonly KanbanColumn[] | undefined;
+  onItemsChange?:
+    | ((items: readonly KanbanCard[], change: KanbanBoardChange) => void)
+    | undefined;
+  onColumnsChange?:
+    | ((columns: readonly KanbanColumn[], change: KanbanBoardChange) => void)
+    | undefined;
+  onBeforeItemMove?:
+    ((move: KanbanCardMoveDetail) => boolean | void) | undefined;
+  pagination?: KanbanPagination | undefined;
+  infiniteScroll?: boolean | KanbanInfiniteScroll | undefined;
+  loadMore?: (columnId: string) => Promise<void>;
+  loadingTemplate?: (() => unknown) | undefined;
+  skeletonColumnCount?: number | undefined;
+  skeletonCardCount?: number | undefined;
+  columnState?: Readonly<Record<string, 'loaded' | 'loading'>> | undefined;
+  columnLoadingTemplate?: KanbanColumnTemplate | undefined;
+  setColumnLoading?: (columnId: string, isLoading: boolean) => void;
+  getItemId?: ((record: never) => string) | undefined;
+  getItemColumnId?: ((record: never) => string) | undefined;
+  setItemColumnId?: KanbanItemSetter<string> | undefined;
+  getItemOrder?: ((record: never) => number | string) | undefined;
+  setItemOrder?: KanbanItemSetter<number | string> | undefined;
+  getItemTitle?: ((record: never) => string) | undefined;
+  orderMode?: 'index' | 'rank' | undefined;
+  rankGenerator?:
+    | ((
+        before: number | string | undefined,
+        after: number | string | undefined,
+      ) => number | string)
+    | undefined;
+  onRankExhausted?:
+    | ((columnId: string, ranks: { id: string; rank: number }[]) => void)
+    | undefined;
+  columnFieldMap?: { id?: string; title?: string } | undefined;
+  deriveColumns?: boolean | undefined;
+  columnOrder?: readonly string[] | undefined;
+  keepEmptyDerivedColumns?: boolean | undefined;
+  unassignedColumn?: boolean | { title?: string } | undefined;
+  optimistic?: KanbanOptimistic | undefined;
+  onMutationError?: ((failure: KanbanMutationFailure) => void) | undefined;
+  onRollback?: ((rollback: KanbanRollback) => void) | undefined;
+  generateTempId?: (() => string) | undefined;
+  onIdReconciled?: ((ids: { tempId: string; id: string }) => void) | undefined;
+  isTempId?: (id: string) => boolean;
+  queryMode?: 'client' | 'server' | undefined;
+  query?: KanbanQuery | undefined;
+  defaultQuery?: KanbanQuery | undefined;
+  onQueryChange?: ((query: KanbanQuery) => void) | undefined;
+  queryDebounceMs?: number | undefined;
+  onRequestAborted?: ((request: KanbanAbortedRequest) => void) | undefined;
+  abortPending?: () => void;
   groupHeaderTemplate?: KanbanColumnTemplate | undefined;
   maxNestingDepth?: number | undefined;
   orientation?: 'horizontal' | 'vertical' | undefined;
@@ -253,6 +315,81 @@ export class WarKanban {
   readonly errorTemplate = input<KanbanErrorTemplate | undefined>();
   readonly fieldMap = input<KanbanFieldMap | undefined>();
   readonly pendingTemplate = input<KanbanCardTemplate | undefined>();
+  readonly defaultItems = input<readonly KanbanCard[] | undefined>();
+  readonly defaultColumns = input<readonly KanbanColumn[] | undefined>();
+  readonly onItemsChange = input<
+    | ((items: readonly KanbanCard[], change: KanbanBoardChange) => void)
+    | undefined
+  >();
+  readonly onColumnsChange = input<
+    | ((columns: readonly KanbanColumn[], change: KanbanBoardChange) => void)
+    | undefined
+  >();
+  readonly onBeforeItemMove = input<
+    ((move: KanbanCardMoveDetail) => boolean | void) | undefined
+  >();
+  readonly pagination = input<KanbanPagination | undefined>();
+  readonly infiniteScroll = input<boolean | KanbanInfiniteScroll | undefined>();
+  readonly loadMore = input<(columnId: string) => Promise<void>>();
+  readonly loadingTemplate = input<(() => unknown) | undefined>();
+  readonly skeletonColumnCount = input<number | undefined>();
+  readonly skeletonCardCount = input<number | undefined>();
+  readonly columnState = input<
+    Readonly<Record<string, 'loaded' | 'loading'>> | undefined
+  >();
+  readonly columnLoadingTemplate = input<KanbanColumnTemplate | undefined>();
+  readonly setColumnLoading =
+    input<(columnId: string, isLoading: boolean) => void>();
+  readonly getItemId = input<((record: never) => string) | undefined>();
+  readonly getItemColumnId = input<((record: never) => string) | undefined>();
+  readonly setItemColumnId = input<KanbanItemSetter<string> | undefined>();
+  readonly getItemOrder = input<
+    ((record: never) => number | string) | undefined
+  >();
+  readonly setItemOrder = input<
+    KanbanItemSetter<number | string> | undefined
+  >();
+  readonly getItemTitle = input<((record: never) => string) | undefined>();
+  readonly orderMode = input<'index' | 'rank' | undefined>();
+  readonly rankGenerator = input<
+    | ((
+        before: number | string | undefined,
+        after: number | string | undefined,
+      ) => number | string)
+    | undefined
+  >();
+  readonly onRankExhausted = input<
+    | ((columnId: string, ranks: { id: string; rank: number }[]) => void)
+    | undefined
+  >();
+  readonly columnFieldMap = input<
+    { id?: string; title?: string } | undefined
+  >();
+  readonly deriveColumns = input<boolean | undefined>();
+  readonly columnOrder = input<readonly string[] | undefined>();
+  readonly keepEmptyDerivedColumns = input<boolean | undefined>();
+  readonly unassignedColumn = input<boolean | { title?: string } | undefined>();
+  readonly optimistic = input<KanbanOptimistic | undefined>();
+  readonly onMutationError = input<
+    ((failure: KanbanMutationFailure) => void) | undefined
+  >();
+  readonly onRollback = input<
+    ((rollback: KanbanRollback) => void) | undefined
+  >();
+  readonly generateTempId = input<(() => string) | undefined>();
+  readonly onIdReconciled = input<
+    ((ids: { tempId: string; id: string }) => void) | undefined
+  >();
+  readonly isTempId = input<(id: string) => boolean>();
+  readonly queryMode = input<'client' | 'server' | undefined>();
+  readonly query = input<KanbanQuery | undefined>();
+  readonly defaultQuery = input<KanbanQuery | undefined>();
+  readonly onQueryChange = input<((query: KanbanQuery) => void) | undefined>();
+  readonly queryDebounceMs = input<number | undefined>();
+  readonly onRequestAborted = input<
+    ((request: KanbanAbortedRequest) => void) | undefined
+  >();
+  readonly abortPending = input<() => void>();
   readonly groupHeaderTemplate = input<KanbanColumnTemplate | undefined>();
   readonly maxNestingDepth = input<number | undefined>();
   readonly orientation = input<'horizontal' | 'vertical' | undefined>();
@@ -391,6 +528,51 @@ export class WarKanban {
       syncProp(control, 'errorTemplate', this.errorTemplate());
       syncProp(control, 'fieldMap', this.fieldMap());
       syncProp(control, 'pendingTemplate', this.pendingTemplate());
+      syncProp(control, 'defaultItems', this.defaultItems());
+      syncProp(control, 'defaultColumns', this.defaultColumns());
+      syncProp(control, 'onItemsChange', this.onItemsChange());
+      syncProp(control, 'onColumnsChange', this.onColumnsChange());
+      syncProp(control, 'onBeforeItemMove', this.onBeforeItemMove());
+      syncProp(control, 'pagination', this.pagination());
+      syncProp(control, 'infiniteScroll', this.infiniteScroll());
+      syncProp(control, 'loadMore', this.loadMore());
+      syncProp(control, 'loadingTemplate', this.loadingTemplate());
+      syncProp(control, 'skeletonColumnCount', this.skeletonColumnCount());
+      syncProp(control, 'skeletonCardCount', this.skeletonCardCount());
+      syncProp(control, 'columnState', this.columnState());
+      syncProp(control, 'columnLoadingTemplate', this.columnLoadingTemplate());
+      syncProp(control, 'setColumnLoading', this.setColumnLoading());
+      syncProp(control, 'getItemId', this.getItemId());
+      syncProp(control, 'getItemColumnId', this.getItemColumnId());
+      syncProp(control, 'setItemColumnId', this.setItemColumnId());
+      syncProp(control, 'getItemOrder', this.getItemOrder());
+      syncProp(control, 'setItemOrder', this.setItemOrder());
+      syncProp(control, 'getItemTitle', this.getItemTitle());
+      syncProp(control, 'orderMode', this.orderMode());
+      syncProp(control, 'rankGenerator', this.rankGenerator());
+      syncProp(control, 'onRankExhausted', this.onRankExhausted());
+      syncProp(control, 'columnFieldMap', this.columnFieldMap());
+      syncProp(control, 'deriveColumns', this.deriveColumns());
+      syncProp(control, 'columnOrder', this.columnOrder());
+      syncProp(
+        control,
+        'keepEmptyDerivedColumns',
+        this.keepEmptyDerivedColumns(),
+      );
+      syncProp(control, 'unassignedColumn', this.unassignedColumn());
+      syncProp(control, 'optimistic', this.optimistic());
+      syncProp(control, 'onMutationError', this.onMutationError());
+      syncProp(control, 'onRollback', this.onRollback());
+      syncProp(control, 'generateTempId', this.generateTempId());
+      syncProp(control, 'onIdReconciled', this.onIdReconciled());
+      syncProp(control, 'isTempId', this.isTempId());
+      syncProp(control, 'queryMode', this.queryMode());
+      syncProp(control, 'query', this.query());
+      syncProp(control, 'defaultQuery', this.defaultQuery());
+      syncProp(control, 'onQueryChange', this.onQueryChange());
+      syncProp(control, 'queryDebounceMs', this.queryDebounceMs());
+      syncProp(control, 'onRequestAborted', this.onRequestAborted());
+      syncProp(control, 'abortPending', this.abortPending());
       syncProp(control, 'groupHeaderTemplate', this.groupHeaderTemplate());
       syncProp(control, 'maxNestingDepth', this.maxNestingDepth());
       syncProp(control, 'orientation', this.orientation());

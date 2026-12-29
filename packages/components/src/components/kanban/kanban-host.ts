@@ -14,6 +14,10 @@ export interface KanbanInternals {
     options?: { cancelable?: boolean },
   ) => boolean;
   readonly direction: 'ltr' | 'rtl';
+  /** Set by the data code, for columns read in parts. */
+  renderPager?: (columnId: string) => unknown;
+  getColumnTotal?: (columnId: string, shown: number) => number | undefined;
+  updateComplete: Promise<boolean>;
 }
 
 export type KanbanHost = Pick<WarKanban, keyof WarKanban> & KanbanInternals;

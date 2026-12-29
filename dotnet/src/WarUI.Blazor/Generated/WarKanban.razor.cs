@@ -66,6 +66,47 @@ public partial class WarKanban : IAsyncDisposable
     [Parameter] public JsonElement? ErrorTemplate { get; set; }
     [Parameter] public JsonElement? FieldMap { get; set; }
     [Parameter] public JsonElement? PendingTemplate { get; set; }
+    [Parameter] public JsonElement? DefaultItems { get; set; }
+    [Parameter] public JsonElement? DefaultColumns { get; set; }
+    [Parameter] public JsonElement? OnItemsChange { get; set; }
+    [Parameter] public JsonElement? OnColumnsChange { get; set; }
+    [Parameter] public JsonElement? OnBeforeItemMove { get; set; }
+    [Parameter] public JsonElement? Pagination { get; set; }
+    [Parameter] public JsonElement? InfiniteScroll { get; set; }
+    [Parameter] public JsonElement? LoadMore { get; set; }
+    [Parameter] public JsonElement? LoadingTemplate { get; set; }
+    [Parameter] public JsonElement? SkeletonColumnCount { get; set; }
+    [Parameter] public JsonElement? SkeletonCardCount { get; set; }
+    [Parameter] public JsonElement? ColumnState { get; set; }
+    [Parameter] public JsonElement? ColumnLoadingTemplate { get; set; }
+    [Parameter] public JsonElement? SetColumnLoading { get; set; }
+    [Parameter] public JsonElement? GetItemId { get; set; }
+    [Parameter] public JsonElement? GetItemColumnId { get; set; }
+    [Parameter] public JsonElement? SetItemColumnId { get; set; }
+    [Parameter] public JsonElement? GetItemOrder { get; set; }
+    [Parameter] public JsonElement? SetItemOrder { get; set; }
+    [Parameter] public JsonElement? GetItemTitle { get; set; }
+    [Parameter] public string? OrderMode { get; set; }
+    [Parameter] public JsonElement? RankGenerator { get; set; }
+    [Parameter] public JsonElement? OnRankExhausted { get; set; }
+    [Parameter] public JsonElement? ColumnFieldMap { get; set; }
+    [Parameter] public JsonElement? DeriveColumns { get; set; }
+    [Parameter] public JsonElement? ColumnOrder { get; set; }
+    [Parameter] public JsonElement? KeepEmptyDerivedColumns { get; set; }
+    [Parameter] public JsonElement? UnassignedColumn { get; set; }
+    [Parameter] public JsonElement? Optimistic { get; set; }
+    [Parameter] public JsonElement? OnMutationError { get; set; }
+    [Parameter] public JsonElement? OnRollback { get; set; }
+    [Parameter] public JsonElement? GenerateTempId { get; set; }
+    [Parameter] public JsonElement? OnIdReconciled { get; set; }
+    [Parameter] public JsonElement? IsTempId { get; set; }
+    [Parameter] public string? QueryMode { get; set; }
+    [Parameter] public JsonElement? Query { get; set; }
+    [Parameter] public JsonElement? DefaultQuery { get; set; }
+    [Parameter] public JsonElement? OnQueryChange { get; set; }
+    [Parameter] public JsonElement? QueryDebounceMs { get; set; }
+    [Parameter] public JsonElement? OnRequestAborted { get; set; }
+    [Parameter] public JsonElement? AbortPending { get; set; }
     [Parameter] public JsonElement? GroupHeaderTemplate { get; set; }
     [Parameter] public JsonElement? MaxNestingDepth { get; set; }
     [Parameter] public string? Orientation { get; set; }
@@ -278,6 +319,47 @@ public partial class WarKanban : IAsyncDisposable
             ["errorTemplate"] = ErrorTemplate,
             ["fieldMap"] = FieldMap,
             ["pendingTemplate"] = PendingTemplate,
+            ["defaultItems"] = DefaultItems,
+            ["defaultColumns"] = DefaultColumns,
+            ["onItemsChange"] = OnItemsChange,
+            ["onColumnsChange"] = OnColumnsChange,
+            ["onBeforeItemMove"] = OnBeforeItemMove,
+            ["pagination"] = Pagination,
+            ["infiniteScroll"] = InfiniteScroll,
+            ["loadMore"] = LoadMore,
+            ["loadingTemplate"] = LoadingTemplate,
+            ["skeletonColumnCount"] = SkeletonColumnCount,
+            ["skeletonCardCount"] = SkeletonCardCount,
+            ["columnState"] = ColumnState,
+            ["columnLoadingTemplate"] = ColumnLoadingTemplate,
+            ["setColumnLoading"] = SetColumnLoading,
+            ["getItemId"] = GetItemId,
+            ["getItemColumnId"] = GetItemColumnId,
+            ["setItemColumnId"] = SetItemColumnId,
+            ["getItemOrder"] = GetItemOrder,
+            ["setItemOrder"] = SetItemOrder,
+            ["getItemTitle"] = GetItemTitle,
+            ["orderMode"] = OrderMode,
+            ["rankGenerator"] = RankGenerator,
+            ["onRankExhausted"] = OnRankExhausted,
+            ["columnFieldMap"] = ColumnFieldMap,
+            ["deriveColumns"] = DeriveColumns,
+            ["columnOrder"] = ColumnOrder,
+            ["keepEmptyDerivedColumns"] = KeepEmptyDerivedColumns,
+            ["unassignedColumn"] = UnassignedColumn,
+            ["optimistic"] = Optimistic,
+            ["onMutationError"] = OnMutationError,
+            ["onRollback"] = OnRollback,
+            ["generateTempId"] = GenerateTempId,
+            ["onIdReconciled"] = OnIdReconciled,
+            ["isTempId"] = IsTempId,
+            ["queryMode"] = QueryMode,
+            ["query"] = Query,
+            ["defaultQuery"] = DefaultQuery,
+            ["onQueryChange"] = OnQueryChange,
+            ["queryDebounceMs"] = QueryDebounceMs,
+            ["onRequestAborted"] = OnRequestAborted,
+            ["abortPending"] = AbortPending,
             ["groupHeaderTemplate"] = GroupHeaderTemplate,
             ["maxNestingDepth"] = MaxNestingDepth,
             ["orientation"] = Orientation,

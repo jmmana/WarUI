@@ -1,9 +1,11 @@
+import { isCardLocked } from './interact-lock.js';
+import { getPlacedColumnId } from './data-columns.js';
 import { getLeafColumns } from './board-groups.js';
 import type { KanbanHost } from './kanban-host.js';
 import type { KanbanCard, KanbanColumn } from './kanban-types.js';
 import { getStringField } from './board-fields.js';
 import { getCardLane, getUniqueColumns } from './board-model.js';
-import { getBoardUi, type DropTarget } from './board-state.js';
+import type { DropTarget } from './board-state.js';
 import { getBoardText } from './kanban-text.js';
 import { applyOfferedChange, emitRejection } from './interact-commit.js';
 import { setAnnouncement } from './interact-session.js';
@@ -12,7 +14,8 @@ import { createChangeEntries } from './interact-changes.js';
 
 /** Returns the column of a card. */
 export function getColumnId(host: KanbanHost, card: KanbanCard): string {
-  return getStringField(card, host.columnKeyField) ?? '';
+  const value = getStringField(card, host.columnKeyField) ?? '';
+  return getPlacedColumnId(host, value);
 }
 
 /** Returns a card moved to the column (and lane) of a drop target. */
@@ -154,9 +157,8 @@ export function applyCardMove(
   target: DropTarget,
   reason?: 'menu',
 ): boolean {
-  const { pending } = getBoardUi(host);
   const moving = host.viewCards.filter(
-    (card) => ids.includes(card.id) && !pending.has(card.id),
+    (card) => ids.includes(card.id) && !isCardLocked(host, card.id),
   );
   if (
     !moving.length ||

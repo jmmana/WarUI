@@ -101,13 +101,12 @@ export class WarKanban extends KanbanKeyboardElement {
   static development = false;
 
   static override properties: PropertyDeclarations = {
-    columns: { attribute: false },
+    maxHeight: { attribute: 'max-height' },
     cards: { attribute: false },
     columnKeyField: { attribute: 'column-key-field' },
     boardLabel: { attribute: 'board-label' },
     height: { reflect: false },
     heightMode: { attribute: 'height-mode', reflect: true },
-    maxHeight: { attribute: 'max-height' },
     scrollable: { state: true },
     columnWidth: { type: Number, attribute: 'column-width' },
     columnWidthMode: { attribute: 'column-width-mode' },
@@ -140,6 +139,7 @@ export class WarKanban extends KanbanKeyboardElement {
     tagTemplate: { attribute: false },
     toggleModifier: { attribute: 'toggle-modifier' },
     virtualization: { attribute: false },
+    columns: { attribute: false },
   };
 
   static override styles: CSSResultGroup = [WarElement.styles, kanbanStyles];
@@ -162,7 +162,7 @@ export class WarKanban extends KanbanKeyboardElement {
       load: () => import('./features/board.js'),
     },
     data: {
-      props: { dataAdapter: undefined, fieldMap: undefined },
+      props: ['dataAdapter', 'fieldMap', 'defaultItems', 'defaultColumns'],
       load: () => import('./features/data.js'),
     },
     interact: {
@@ -243,7 +243,6 @@ export class WarKanban extends KanbanKeyboardElement {
     this.announceFooter = false;
   }
 
-  /** Emits the board-ready event after the first render. @exception default-path */
   /** Changes of the updates after the first, kept until the board code reads them. */
   declare private early?: Map<PropertyKey, unknown>[];
 

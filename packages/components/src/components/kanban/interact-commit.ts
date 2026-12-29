@@ -1,7 +1,13 @@
+import { getDataText } from './data-text.js';
 import {
   DiagramHistory,
   type DiagramHistoryCommand,
 } from '@warlockcode/warui-core/diagram/history';
+import {
+  isColumnComputed,
+  isColumnSetterFailing,
+} from './data-accessors.js';
+import { isSortLocked } from './data-query.js';
 import type { KanbanHost } from './kanban-host.js';
 import type { KanbanCard, KanbanColumn } from './kanban-types.js';
 import { getBoardText } from './kanban-text.js';
@@ -9,7 +15,7 @@ import { getBoardUi } from './board-state.js';
 import { setAnnouncement, getSession } from './interact-session.js';
 import { applyEntries, type Entry } from './interact-changes.js';
 import { handleAppAnswer } from './interact-settle.js';
-import { setOwned } from './data-access.js';
+import { applyBoardData as applyChange } from './data-binding.js';
 import { canSave, handleSaveChange } from './data-save.js';
 
 export interface Change {
@@ -21,18 +27,6 @@ interface Command extends DiagramHistoryCommand {
   change: Change;
   /** Set when the app rejected the change: the history then steps over it. */
   dead: boolean;
-}
-
-/** Writes one side of a change into the board data. */
-function applyChange(
-  host: KanbanHost,
-  change: Change,
-  side: 'before' | 'after',
-): void {
-  if (change.columns?.length)
-    host.columns = setOwned(applyEntries(host.columns, change.columns, side));
-  if (change.cards?.length)
-    host.viewCards = setOwned(applyEntries(host.viewCards, change.cards, side));
 }
 
 /** Emits a cancelable event; returns the promises its listeners registered, or null when cancelled. */
@@ -86,6 +80,36 @@ function createHistory(host: KanbanHost): DiagramHistory {
   });
 }
 
+/** Returns why a move may not happen, as a message key. */
+function getMoveRefusal(
+  host: KanbanHost,
+  detail: object,
+):
+  | 'kanbanColumnBusy'
+  | 'kanbanColumnReadOnly'
+  | 'kanbanSortLocked'
+  | 'kanbanRejected'
+  | undefined {
+  const { fromColumnId, toColumnId = '' } = detail as {
+    fromColumnId?: string;
+    toColumnId?: string;
+  };
+  if (host.columnState?.[toColumnId] === 'loading') return 'kanbanColumnBusy';
+  if (fromColumnId !== toColumnId && isColumnComputed(host))
+    return 'kanbanColumnReadOnly';
+  const { cardId = '' } = detail as { cardId?: string };
+  if (
+    fromColumnId !== toColumnId &&
+    isColumnSetterFailing(host, cardId, toColumnId)
+  )
+    return 'kanbanRejected';
+  if (fromColumnId === toColumnId && isSortLocked(host))
+    return 'kanbanSortLocked';
+  if (host.onBeforeItemMove?.(detail as never) === false)
+    return 'kanbanRejected';
+  return undefined;
+}
+
 /** Offers a change to the app and, unless cancelled, applies it and records it for undo. */
 export function applyOfferedChange(
   host: KanbanHost,
@@ -95,6 +119,14 @@ export function applyOfferedChange(
 ): boolean {
   // A change the adapter cannot store is refused before the app hears of it.
   if (host.readOnly || !canSave(host, createChange(), 'after')) return false;
+  const refusal = name === 'card-move' && getMoveRefusal(host, detail);
+  if (refusal) {
+    const message =
+      refusal === 'kanbanColumnReadOnly'
+        ? getDataText(host, refusal)
+        : getBoardText(host)(refusal);
+    return emitRejection(host, 'rejected', message, detail);
+  }
   const waits = emitChange(host, name, detail);
   if (!waits) return false;
   const change = createChange();

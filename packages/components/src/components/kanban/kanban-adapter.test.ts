@@ -41,7 +41,10 @@ it('loads columns, then cards, with a signal and a logged call each', async () =
   });
   expect(adapter.loadItems).toHaveBeenCalledWith(
     { columnId: 'todo' },
-    { signal: expect.any(AbortSignal) as AbortSignal },
+    {
+      signal: expect.any(AbortSignal) as AbortSignal,
+      requestKey: expect.any(String) as string,
+    },
   );
 });
 

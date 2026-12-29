@@ -97,6 +97,8 @@ export function renderColumnError(
 /** Tells the app to repeat the request of a column, or of the whole board. */
 export function handleRetry(host: KanbanHost, columnId?: string): void {
   if (!columnId) {
+    const { attempts } = getBoardUi(host);
+    attempts.set('', (attempts.get('') ?? 0) + 1);
     host.emit('retry', {});
     return;
   }

@@ -59,11 +59,27 @@ export function renderEmptyColumn(
   const template = column.emptyTemplate ?? host.emptyColumnTemplate;
   const custom = model.isFiltered
     ? undefined
-    : template?.({ column, cardCount: 0, isCollapsed: false });
+    : template?.({
+        column,
+        columnId: column.id,
+        cardCount: 0,
+        totalCount: model.totals.get(column.id) ?? 0,
+        isFiltered: false,
+        isCollapsed: false,
+      });
   const fallback = model.isFiltered
     ? text('kanbanNoMatches')
     : host.emptyColumnText || text('kanbanNoCards');
-  const body = custom ?? fallback;
+  const clear = model.isFiltered
+    ? html`<button
+        type="button"
+        class="war-kanban-button"
+        data-action="clear-filters"
+      >
+        ${text('kanbanClearFilters')}
+      </button>`
+    : nothing;
+  const body = [custom ?? fallback, clear];
   // Grid mode has no lists, so nothing in it is a list item.
   return host.keyboard?.semantics === 'grid'
     ? html`<div class="war-kanban-none" role="presentation" id=${id}>

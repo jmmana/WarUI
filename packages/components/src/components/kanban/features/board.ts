@@ -21,6 +21,7 @@ import { getBoardUi } from '../board-state.js';
 import { getBoardText, type KanbanText } from '../kanban-text.js';
 import { renderToolbar } from '../board-toolbar.js';
 import { renderCustomError } from '../board-errors.js';
+import { renderBoardLoading } from '../board-loading.js';
 
 export { boardStyles as styles } from '../board-styles.js';
 export { setBoardScroll } from '../board-layout.js';
@@ -52,19 +53,18 @@ function renderStatus(
   if (host.errorText)
     return html`<div class="war-kanban-state" role="alert">
       <p>${host.errorText}</p>
+      ${renderAttempts(host, text)}
       <button type="button" class="war-kanban-button" data-action="retry">
         ${text('kanbanRetry')}
       </button>
     </div>`;
-  if (!host.loading) return undefined;
-  return html`<div class="war-kanban-skeletons" role="status" aria-busy="true">
-    <span class="war-kanban-sr">${text('kanbanLoading')}</span>${[3, 2, 4].map(
-      (count) =>
-        html`<div class="war-kanban-skeleton" aria-hidden="true">
-          ${Array.from({ length: count }, () => html`<i></i>`)}
-        </div>`,
-    )}
-  </div>`;
+  return host.loading ? renderBoardLoading(host, text) : undefined;
+}
+
+/** Says how many times Retry has failed for the whole board. */
+function renderAttempts(host: KanbanHost, text: KanbanText): unknown {
+  const count = getBoardUi(host).attempts.get('');
+  return count ? html`<p>${text('kanbanAttempts', { count })}</p>` : nothing;
 }
 
 /** Renders the control that adds a column. */

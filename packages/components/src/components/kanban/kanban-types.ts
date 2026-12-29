@@ -38,6 +38,10 @@ export interface KanbanBreakpoint {
 }
 
 export interface KanbanColumnContext {
+  /** Given to empty templates, with `totalCount` and `isFiltered`. */
+  readonly columnId?: string;
+  readonly totalCount?: number;
+  readonly isFiltered?: boolean;
   readonly column: KanbanColumn;
   readonly cardCount: number;
   readonly isCollapsed: boolean;

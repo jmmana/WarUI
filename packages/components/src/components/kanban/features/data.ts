@@ -2,7 +2,18 @@ import type { WarFeatureController } from '../../../base/features.js';
 import { getBoardUi } from '../board-state.js';
 import { isOwned, setOwned } from '../data-access.js';
 import { loadBoard, loadColumnItems } from '../data-load.js';
+import { handleTypedQuery, setQueryControl } from '../data-query-control.js';
+import { handleAbortPending } from '../data-requests.js';
 import { handleAbort } from '../data-save.js';
+import { isTempId } from '../data-temp.js';
+import {
+  getColumnTotal,
+  handleColumnScroll,
+  handlePageKey,
+  handlePagingAbort,
+  loadMorePage,
+  renderPager,
+} from '../data-paging.js';
 import { getRecordDetail, getViewCards, setViewCards } from '../data-fields.js';
 import type { KanbanCard } from '../kanban-types.js';
 import type { KanbanDataAdapter, KanbanItemsQuery } from '../data-types.js';
@@ -67,12 +78,68 @@ function setRecordShape(host: KanbanHost): void {
     );
 }
 
-/** Loads through the data adapter, repeats on Retry and stops with the board. */
-export function createController(host: KanbanHost): WarFeatureController {
-  setRecordShape(host);
-  let adapter: KanbanDataAdapter | undefined;
-  let isStopped = false;
-  const onRetry = (event: Event): void => {
+/** What `defaultItems` and `defaultColumns` held when the board started. */
+const initial = new WeakMap<
+  KanbanHost,
+  Pick<KanbanHost, 'defaultItems' | 'defaultColumns'>
+>();
+
+/** Copies the initial lists into the board; later values of the properties are ignored. */
+function handleDefaults(host: KanbanHost): void {
+  const { defaultItems, defaultColumns } = host;
+  const kept = initial.get(host);
+  if (kept) {
+    const isSame =
+      kept.defaultItems === defaultItems &&
+      kept.defaultColumns === defaultColumns;
+    const { development } = host.constructor as unknown as {
+      development: boolean;
+    };
+    if (!isSame && development)
+      console.warn(
+        'WarKanban: `defaultItems` and `defaultColumns` are read once, at mount',
+      );
+    return;
+  }
+  if (defaultItems === undefined && defaultColumns === undefined) return;
+  initial.set(host, { defaultItems, defaultColumns });
+  applyDefaults(host);
+}
+
+/** Puts fresh copies of the initial lists on the board. */
+function applyDefaults(host: KanbanHost): void {
+  const { defaultItems, defaultColumns } = initial.get(host)!;
+  if (defaultColumns)
+    host.columns = setOwned(defaultColumns.map((column) => ({ ...column })));
+  if (defaultItems)
+    host.cards = setOwned(defaultItems.map((card) => ({ ...card })));
+}
+
+/** Puts the board back as `defaultItems` and `defaultColumns` had it, for its `reset` method. */
+export function handleReset(element: WarKanban): void {
+  const host = getKanbanHost(element);
+  if (!initial.has(host)) return;
+  const session = getSession(host);
+  if (session) session.history = undefined;
+  applyDefaults(host);
+}
+
+/** Gives the board the members that pages need. */
+function setPaging(host: KanbanHost): void {
+  host.isTempId = (id) => isTempId(host, id);
+  host.loadMore = (columnId) => loadMorePage(host, columnId);
+  host.renderPager = (columnId) => renderPager(host, columnId);
+  host.getColumnTotal = (columnId, shown) =>
+    getColumnTotal(host, columnId, shown);
+  host.abortPending = () => {
+    handleAbortPending(host);
+    handlePagingAbort(host);
+  };
+}
+
+/** Returns what repeats the load that failed: the board's or one column's. */
+function createRetry(host: KanbanHost): (event: Event) => void {
+  return (event) => {
     if (event.target !== host || !host.dataAdapter) return;
     const { columnId, query } = (event as CustomEvent).detail as {
       columnId?: string;
@@ -81,19 +148,42 @@ export function createController(host: KanbanHost): WarFeatureController {
     if (columnId === undefined) void loadBoard(host);
     else void loadColumnItems(host, query ?? { columnId });
   };
+}
+
+/** Loads through the data adapter, repeats on Retry and stops with the board. */
+export function createController(host: KanbanHost): WarFeatureController {
+  setRecordShape(host);
+  setPaging(host);
+  setQueryControl(host);
+  const onScroll = (event: Event): void => {
+    if (event.target instanceof HTMLElement)
+      handleColumnScroll(host, event.target);
+  };
+  const onKey = (event: Event): void =>
+    handlePageKey(host, event as KeyboardEvent);
+  let adapter: KanbanDataAdapter | undefined;
+  let isStopped = false;
+  const onRetry = createRetry(host);
   return {
     hostConnected() {
       host.addEventListener('war-retry', onRetry);
+      // Scroll does not bubble: it is heard on its way down.
+      host.renderRoot?.addEventListener('scroll', onScroll, true);
+      host.addEventListener('keydown', onKey);
       if (isStopped) void loadBoard(host);
       isStopped = false;
     },
     hostDisconnected() {
       host.removeEventListener('war-retry', onRetry);
+      host.renderRoot?.removeEventListener('scroll', onScroll, true);
+      host.removeEventListener('keydown', onKey);
       // Saves keep going, so a change made just before leaving still reaches the server.
       handleAbort(host, 'load');
       isStopped = Boolean(adapter);
     },
     updated(changed) {
+      handleDefaults(host);
+      handleTypedQuery(host);
       // Changes recorded under another map no longer fit the cards.
       const session = changed.get('fieldMap') ? getSession(host) : undefined;
       if (session) session.history = undefined;

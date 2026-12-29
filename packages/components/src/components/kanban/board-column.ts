@@ -12,6 +12,7 @@ import { getPositiveNumber } from './kanban-layout.js';
 import { renderTitleInput, type CardContext } from './board-card.js';
 import { getDrawnEmptyId, renderCell } from './board-cell.js';
 import { renderColumnError } from './board-errors.js';
+import { renderColumnLoading } from './board-loading.js';
 import { isVertical } from './board-axis.js';
 import { getModelWidth, isColumnVirtual } from './board-column-window.js';
 import { getSectionId } from './board-group.js';
@@ -247,8 +248,15 @@ export function renderColumn(
     body: collapsed
       ? nothing
       : renderBodyShell(
-          renderCell(context, column, lane?.id),
-          lane?.index ? nothing : renderColumnError(context, column),
+          host.columnState?.[column.id] === 'loading'
+            ? renderColumnLoading(host, column.id, context.text)
+            : renderCell(context, column, lane?.id),
+          lane?.index
+            ? nothing
+            : [
+                renderColumnError(context, column),
+                host.renderPager?.(column.id) ?? nothing,
+              ],
           renderAddCard(context, column, lane?.id),
         ),
     resizer: collapsed ? nothing : renderResizer(host, context.text, column),

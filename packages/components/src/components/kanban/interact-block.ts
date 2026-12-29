@@ -1,3 +1,4 @@
+import { isColumnComputed } from './data-accessors.js';
 import { getLeafColumns } from './board-groups.js';
 import type { KanbanHost } from './kanban-host.js';
 import type { KanbanDrop } from './kanban-types.js';
@@ -55,6 +56,8 @@ export function getMoveBlock(
   const values = { column: column.title, limit: column.limit! };
   if (isOverBlockingLimit(host, column, entering))
     return { code: 'WIP_MAX', message: text('kanbanBlocked', values) };
+  if (entering && isColumnComputed(host))
+    return { code: 'CAN_DROP', message: text('kanbanRefused', values) };
   const answer = getDropAnswer(host, {
     cardIds: ids,
     toColumnId: column.id,

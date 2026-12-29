@@ -1,5 +1,6 @@
 import { getCardLane } from './board-model.js';
 import { getRecordDetail } from './data-fields.js';
+import { handleQueuedCall } from './data-temp.js';
 import type { KanbanDataAdapter, KanbanMoveRequest } from './data-types.js';
 import type { KanbanHost } from './kanban-host.js';
 import type { Change } from './interact-commit.js';
@@ -38,6 +39,7 @@ export function handleAdapterCall(
   method: keyof KanbanDataAdapter,
   params: unknown,
   signal: AbortSignal,
+  requestKey?: string,
 ): Promise<unknown> {
   const adapter = host.dataAdapter!;
   const isItem = method === 'createItem' || method === 'updateItem';
@@ -48,7 +50,12 @@ export function handleAdapterCall(
   const run = Reflect.get(adapter, method) as (...args: unknown[]) => unknown;
   const args = method === 'loadColumns' ? [] : [params];
   return new Promise((resolve) =>
-    resolve(run.call(adapter, ...args, { signal })),
+    resolve(
+      run.call(adapter, ...args, {
+        signal,
+        ...(requestKey === undefined ? {} : { requestKey }),
+      }),
+    ),
   );
 }
 
@@ -71,7 +78,8 @@ function getMove(
   const column = applyEntries(host.viewCards, change.cards ?? [], side).filter(
     (card) => card[key] === toColumnId,
   );
-  const rank = to.item[host.fieldMap?.order ? 'order' : 'rank'];
+  const isMapped = host.fieldMap?.order || host.orderMode === 'rank';
+  const rank = to.item[host.fieldMap && isMapped ? 'order' : 'rank'];
   return {
     id: to.item.id,
     fromColumnId: String(from.item[key]),
@@ -118,7 +126,9 @@ export function handleSaveChange(
   const signal = getSignal(host, 'save');
   const isStale = (): boolean => signal.aborted || !host.isConnected;
   return getCalls(host, change, side).map((call) =>
-    handleAdapterCall(host, call.method, call.params, signal).then(
+    handleQueuedCall(host, call.method, call.params, (params) =>
+      handleAdapterCall(host, call.method, params, signal),
+    ).then(
       (result) => (isStale() ? undefined : result),
       (error: unknown) => {
         if (!isStale()) throw error;

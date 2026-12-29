@@ -1,3 +1,4 @@
+import { getPlacedColumnId } from './data-columns.js';
 import { foldText } from '@warlockcode/warui-core/listbox/filter-mode';
 import type { KanbanHost } from './kanban-host.js';
 import type {
@@ -49,8 +50,10 @@ function createMatcher(
 ): ((card: KanbanCard) => boolean) | undefined {
   const fold = (text: string): string =>
     foldText(text, { ignoreDiacritics: true });
-  const needle = fold((host.searchText ?? '').trim());
-  const { labels } = getBoardUi(host);
+  // The server has already answered a search and labels in `server` mode.
+  const isServer = host.queryMode === 'server';
+  const needle = isServer ? '' : fold((host.searchText ?? '').trim());
+  const labels = isServer ? new Set<string>() : getBoardUi(host).labels;
   const filter = host.filter;
   if (!needle && !labels.size && !filter) return undefined;
   return (card) => {
@@ -118,10 +121,7 @@ export function createBoardModel(
   host: KanbanHost,
   unassigned = '',
 ): BoardModel {
-  const leaves = getPinnedOrder(
-    host,
-    getUniqueColumns(getLeafColumns(host)),
-  );
+  const leaves = getPinnedOrder(host, getUniqueColumns(getLeafColumns(host)));
   const matches = createMatcher(host);
   const cells = new Map<string, KanbanCard[]>();
   const totals = new Map<string, number>(
@@ -129,7 +129,10 @@ export function createBoardModel(
   );
   const shown = new Map<string, number>(totals);
   for (const card of host.viewCards) {
-    const columnId = getStringField(card, host.columnKeyField) ?? '';
+    const columnId = getPlacedColumnId(
+      host,
+      getStringField(card, host.columnKeyField) ?? '',
+    );
     const total = totals.get(columnId);
     if (total === undefined) {
       handleOrphanCard(host, card);

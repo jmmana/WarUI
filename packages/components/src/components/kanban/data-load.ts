@@ -2,6 +2,13 @@ import { getLeafColumns } from './board-groups.js';
 import { getBoardUi } from './board-state.js';
 import { setOwned } from './data-access.js';
 import { getViews } from './data-fields.js';
+import {
+  getPageQuery,
+  handlePageAnswer,
+  handlePageShown,
+  handlePagingReset,
+} from './data-paging.js';
+import { getColumnRequest } from './data-requests.js';
 import { getSignal, handleAbort, handleAdapterCall } from './data-save.js';
 import { getBoardText } from './kanban-text.js';
 import type { KanbanItemsQuery } from './data-types.js';
@@ -22,9 +29,19 @@ function setColumnCards(
   host: KanbanHost,
   columnId: string,
   loaded: readonly KanbanCard[],
+  isAppended: boolean,
 ): void {
   const views = getViews(host, loaded);
   const ids = new Set(views.map((card) => card.id));
+  if (isAppended) {
+    // A part read while the server changed may repeat cards already shown.
+    const known = new Set(host.viewCards.map((card) => card.id));
+    host.viewCards = setOwned([
+      ...host.viewCards,
+      ...views.filter((card) => !known.has(card.id)),
+    ]);
+    return;
+  }
   const rest = host.viewCards.filter(
     (card) => card[host.columnKeyField] !== columnId && !ids.has(card.id),
   );
@@ -36,22 +53,43 @@ export async function loadColumnItems(
   host: KanbanHost,
   query: KanbanItemsQuery,
 ): Promise<void> {
-  const signal = getSignal(host, 'load');
+  const { signal, key, release } = getColumnRequest(host, query);
   const { columnId } = query;
   try {
-    const loaded = await handleAdapterCall(host, 'loadItems', query, signal);
+    const loaded = await handleAdapterCall(
+      host,
+      'loadItems',
+      query,
+      signal,
+      key,
+    );
     if (signal.aborted) return;
     const others = { ...host.columnErrors };
     delete others[columnId];
     host.columnErrors = others;
-    setColumnCards(host, columnId, loaded as readonly KanbanCard[]);
+    const cards = handlePageAnswer(host, query, loaded);
+    setColumnCards(host, columnId, cards, query.cursor !== undefined);
+    handlePageShown(host, columnId);
   } catch (error) {
     if (signal.aborted) return;
     host.columnErrors = {
       ...host.columnErrors,
       [columnId]: { ...parseError(error), phase: 'load', cause: error, query },
     };
+  } finally {
+    release();
   }
+}
+
+/** After a retry that failed again, gives Retry the focus it had. */
+async function focusBoardRetry(host: KanbanHost): Promise<void> {
+  if (!getBoardUi(host).attempts.get('')) return;
+  await host.updateComplete;
+  const active = host.ownerDocument.activeElement;
+  if (active && active !== host.ownerDocument.body && active !== host) return;
+  host.renderRoot
+    .querySelector<HTMLElement>('.war-kanban-state [data-action="retry"]')
+    ?.focus();
 }
 
 /** Loads the columns; false when the answer is no longer wanted or the load failed. */
@@ -71,6 +109,7 @@ async function loadColumnList(
     if (signal.aborted) return false;
     host.columns = setOwned([...(columns as readonly KanbanColumn[])]);
     host.loading = false;
+    getBoardUi(host).attempts.delete('');
     return true;
   } catch (error) {
     if (signal.aborted) return false;
@@ -83,6 +122,7 @@ async function loadColumnList(
       retryable: true,
       cause: error,
     });
+    void focusBoardRetry(host);
     return false;
   }
 }
@@ -94,12 +134,17 @@ export async function loadBoard(host: KanbanHost): Promise<void> {
   const signal = getSignal(host, 'load');
   host.errorText = undefined;
   host.columnErrors = undefined;
-  getBoardUi(host).attempts.clear();
+  // The board's own count of retries stays until a load succeeds.
+  const { attempts } = getBoardUi(host);
+  const tries = attempts.get('');
+  attempts.clear();
+  if (tries) attempts.set('', tries);
+  handlePagingReset(host);
   if (!(await loadColumnList(host, signal))) return;
   if (!host.dataAdapter?.loadItems) return;
   await Promise.all(
     getLeafColumns(host).map((column) =>
-      loadColumnItems(host, { columnId: column.id }),
+      loadColumnItems(host, getPageQuery(host, column.id)),
     ),
   );
 }
