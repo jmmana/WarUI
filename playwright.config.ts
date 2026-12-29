@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// A busy CI runner can take minutes to start a server; locally each entry keeps its own wait.
+const ciWait = process.env.CI ? 300_000 : undefined;
+
 export default defineConfig({
   testDir: './e2e',
   // Shared CI hosts are slower than a laptop: wait longer and retry twice.
@@ -11,24 +14,26 @@ export default defineConfig({
       command:
         'pnpm exec vite --config e2e/vite.e2e.config.ts --host 127.0.0.1 --port 4173 --strictPort',
       url: 'http://127.0.0.1:4173/e2e/fixtures/war-element.html',
+      timeout: ciWait,
     },
     {
       command: 'pnpm --filter docs preview --host 127.0.0.1 --port 4321',
       url: 'http://127.0.0.1:4321/',
+      timeout: ciWait,
     },
     {
       command:
         'dotnet run --project dotnet/samples/BlazorServer --no-launch-profile --urls http://127.0.0.1:5181',
       env: { ASPNETCORE_ENVIRONMENT: 'Development' },
       url: 'http://127.0.0.1:5181/',
-      timeout: 120_000,
+      timeout: ciWait ?? 120_000,
     },
     {
       command:
         'dotnet run --project dotnet/samples/BlazorWasm --no-launch-profile --urls http://127.0.0.1:5182',
       env: { ASPNETCORE_ENVIRONMENT: 'Development' },
       url: 'http://127.0.0.1:5182/',
-      timeout: 120_000,
+      timeout: ciWait ?? 120_000,
     },
     {
       // Published and run as a user deploys it: a development build also loads the
