@@ -13,6 +13,9 @@ interface Save {
   abort: AbortController | undefined;
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
 /** A stored value as text; anything that is not a primitive shows empty. */
 export function formatValue(value: unknown): string {
   if (typeof value === 'string') return value;
@@ -37,19 +40,22 @@ export function setNodeValue(
 ): boolean {
   const { host } = context;
   const node = context.getNode(key);
-  if (!node) return false;
-  let row: Record<string, unknown> = node.row;
+  const data = node?.row;
+  if (!isRecord(data)) return false;
+  let row = data;
   if (host.editValueSetter) {
     const result = host.editValueSetter(row, value);
     if (result === false) return false;
-    if (result && typeof result === 'object')
-      row = result as Record<string, unknown>;
+    if (isRecord(result)) row = result;
   } else {
     const path = host.labelField.split('.');
     const last = path.pop()!;
     let target = row;
-    for (const part of path)
-      target = (target[part] ??= {}) as Record<string, unknown>;
+    for (const part of path) {
+      const next = (target[part] ??= {});
+      if (!isRecord(next)) return false;
+      target = next;
+    }
     target[last] = value;
   }
   TreeModel.upgrade(host.data.model).applyTransaction({ update: [row] });
