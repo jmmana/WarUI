@@ -6,6 +6,7 @@ export type {
 } from './markdown-editor-preview-renderers.js';
 export type {
   WarMarkdownEditorMode,
+  WarMarkdownEditorViewMode,
   WarMarkdownEditorChangeOrigin,
   WarMarkdownEditorPreviewUpdate,
   WarMarkdownEditorSplitOrientation,

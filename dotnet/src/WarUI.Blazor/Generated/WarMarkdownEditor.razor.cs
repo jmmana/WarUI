@@ -24,6 +24,28 @@ public partial class WarMarkdownEditor : IAsyncDisposable
     [Parameter] public JsonElement? PreviewRenderers { get; set; }
     [Parameter] public string? PreviewTheme { get; set; }
     [Parameter] public string? CodeTheme { get; set; }
+    [Parameter] public string? ViewButtons { get; set; }
+    [Parameter] public bool? LayoutShortcuts { get; set; }
+    [Parameter] public JsonElement? MinSplitRatio { get; set; }
+    [Parameter] public JsonElement? MaxSplitRatio { get; set; }
+    [Parameter] public bool? AutoResize { get; set; }
+    [Parameter] public string? Height { get; set; }
+    [Parameter] public string? MinHeight { get; set; }
+    [Parameter] public string? MaxHeight { get; set; }
+    [Parameter] public JsonElement? ResizableHeight { get; set; }
+    [Parameter] public bool? Fullscreen { get; set; }
+    [Parameter] public bool? StickyToolbar { get; set; }
+    [Parameter] public string? StickyOffset { get; set; }
+    [Parameter] public JsonElement? MobileBreakpoint { get; set; }
+    [Parameter] public string? ResponsiveMode { get; set; }
+    [Parameter] public string? MaxContentWidth { get; set; }
+    [Parameter] public string? OutlinePosition { get; set; }
+    [Parameter] public JsonElement? ShowStatusBar { get; set; }
+    [Parameter] public JsonElement? ShowCursorPosition { get; set; }
+    [Parameter] public string? MobileToolbar { get; set; }
+    [Parameter] public JsonElement? KeyboardInset { get; set; }
+    [Parameter] public JsonElement? ResizableSplit { get; set; }
+    [Parameter] public bool? WordWrap { get; set; }
     [Parameter] public bool? ShowOutline { get; set; }
     [Parameter] public JsonElement? Toolbar { get; set; }
     [Parameter] public string? Value { get; set; }
@@ -131,7 +153,13 @@ public partial class WarMarkdownEditor : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnCompositionend { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFindChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnReplace { get; set; }
-
+    [Parameter] public EventCallback<JsonElement> OnModeChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSplitResize { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnHeightResize { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnFullscreenChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnOutlineToggle { get; set; }
+    [Parameter] public RenderFragment? StatusStartContent { get; set; }
+    [Parameter] public RenderFragment? StatusEndContent { get; set; }
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
@@ -143,6 +171,20 @@ public partial class WarMarkdownEditor : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["view-buttons"] = ViewButtons,
+        ["layout-shortcuts"] = LayoutShortcuts,
+        ["auto-resize"] = AutoResize,
+        ["height"] = Height,
+        ["min-height"] = MinHeight,
+        ["max-height"] = MaxHeight,
+        ["fullscreen"] = Fullscreen,
+        ["sticky-toolbar"] = StickyToolbar,
+        ["sticky-offset"] = StickyOffset,
+        ["responsive-mode"] = ResponsiveMode,
+        ["max-content-width"] = MaxContentWidth,
+        ["outline-position"] = OutlinePosition,
+        ["mobile-toolbar"] = MobileToolbar,
+        ["word-wrap"] = WordWrap,
         ["show-outline"] = ShowOutline,
         ["default-value"] = DefaultValue,
         ["show-mode-switcher"] = ShowModeSwitcher,
@@ -243,6 +285,11 @@ public partial class WarMarkdownEditor : IAsyncDisposable
                 ["war-compositionend"] = nameof(ReceiveOnCompositionend),
                 ["war-find-change"] = nameof(ReceiveOnFindChange),
                 ["war-replace"] = nameof(ReceiveOnReplace),
+                ["war-mode-change"] = nameof(ReceiveOnModeChange),
+                ["war-split-resize"] = nameof(ReceiveOnSplitResize),
+                ["war-height-resize"] = nameof(ReceiveOnHeightResize),
+                ["war-fullscreen-change"] = nameof(ReceiveOnFullscreenChange),
+                ["war-outline-toggle"] = nameof(ReceiveOnOutlineToggle),
             });
         }
 
@@ -256,6 +303,28 @@ public partial class WarMarkdownEditor : IAsyncDisposable
             ["previewRenderers"] = PreviewRenderers,
             ["previewTheme"] = PreviewTheme,
             ["codeTheme"] = CodeTheme,
+            ["viewButtons"] = ViewButtons,
+            ["layoutShortcuts"] = LayoutShortcuts,
+            ["minSplitRatio"] = MinSplitRatio,
+            ["maxSplitRatio"] = MaxSplitRatio,
+            ["autoResize"] = AutoResize,
+            ["height"] = Height,
+            ["minHeight"] = MinHeight,
+            ["maxHeight"] = MaxHeight,
+            ["resizableHeight"] = ResizableHeight,
+            ["fullscreen"] = Fullscreen,
+            ["stickyToolbar"] = StickyToolbar,
+            ["stickyOffset"] = StickyOffset,
+            ["mobileBreakpoint"] = MobileBreakpoint,
+            ["responsiveMode"] = ResponsiveMode,
+            ["maxContentWidth"] = MaxContentWidth,
+            ["outlinePosition"] = OutlinePosition,
+            ["showStatusBar"] = ShowStatusBar,
+            ["showCursorPosition"] = ShowCursorPosition,
+            ["mobileToolbar"] = MobileToolbar,
+            ["keyboardInset"] = KeyboardInset,
+            ["resizableSplit"] = ResizableSplit,
+            ["wordWrap"] = WordWrap,
             ["showOutline"] = ShowOutline,
             ["toolbar"] = Toolbar,
             ["value"] = Value,
@@ -582,6 +651,36 @@ public partial class WarMarkdownEditor : IAsyncDisposable
     public async Task ReceiveOnReplace(JsonElement detail)
     {
         await OnReplace.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnModeChange(JsonElement detail)
+    {
+        await OnModeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSplitResize(JsonElement detail)
+    {
+        await OnSplitResize.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnHeightResize(JsonElement detail)
+    {
+        await OnHeightResize.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnFullscreenChange(JsonElement detail)
+    {
+        await OnFullscreenChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnOutlineToggle(JsonElement detail)
+    {
+        await OnOutlineToggle.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

@@ -1,5 +1,6 @@
 import type { WarMarkdownEditor } from './war-markdown-editor.js';
 import type { MdRenderOptions } from './md-render-types.js';
+import type { WarMarkdownEditorViewMode } from './markdown-editor-types.js';
 import { getMarkdownEditorHost } from './markdown-editor-host.js';
 import { handleKeyDown, handleSourceKey } from './markdown-editor-keyboard.js';
 import {
@@ -19,7 +20,6 @@ import {
 import { syncSelection } from './markdown-editor-selection.js';
 import {
   type WarMarkdownEditorChangeOrigin,
-  type WarMarkdownEditorMode,
   type WarMarkdownEditorPreviewStats,
   type WarMarkdownEditorSelection,
 } from './markdown-editor-types.js';
@@ -46,7 +46,7 @@ export class MarkdownEditorInternals {
       this.element.requestUpdate();
     },
   });
-  modeInternal: WarMarkdownEditorMode = 'source';
+  modeInternal: WarMarkdownEditorViewMode = 'source';
   splitInternal = 0.5;
   sel: WarMarkdownEditorSelection = { start: 0, end: 0, direction: 'none' };
   scroll: { line: number; offset: number } | undefined;

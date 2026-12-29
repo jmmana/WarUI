@@ -1,6 +1,7 @@
 import type { MarkdownEditorHost } from './markdown-editor-host.js';
 import type { PropertyValues } from 'lit';
-import type { WarMarkdownEditorMode } from './markdown-editor-types.js';
+import type { WarMarkdownEditorViewMode } from './markdown-editor-types.js';
+import { getCoreMode } from './markdown-editor-view-mode.js';
 import { applyCompositionCommit } from './markdown-editor-source.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { emitHistory } from './markdown-editor-history.js';
@@ -99,11 +100,11 @@ function applyModeChanges(
   const internals = getMarkdownEditorInternals(editor);
   if (changed.has('mode') && editor.mode !== undefined && internals.ready) {
     const previous =
-      (changed.get('mode') as WarMarkdownEditorMode | undefined) ??
+      (changed.get('mode') as WarMarkdownEditorViewMode | undefined) ??
       internals.modeInternal;
     if (previous !== editor.mode) {
       applyCompositionCommit(editor);
-      getViewCapture(editor, previous);
+      getViewCapture(editor, getCoreMode(previous));
       internals.restore = true;
     }
   }
@@ -111,7 +112,7 @@ function applyModeChanges(
     const allowed = getAllowedModes(editor);
     if (
       editor.mode === undefined &&
-      !allowed.includes(internals.modeInternal)
+      !allowed.includes(getCoreMode(internals.modeInternal))
     ) {
       const previous = internals.modeInternal;
       getViewCapture(editor);

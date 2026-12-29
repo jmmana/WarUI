@@ -1,6 +1,7 @@
 import { html } from 'lit';
 import type { MarkdownEditorHost } from './markdown-editor-host.js';
 import { getLabelTexts, getMessage } from './markdown-editor-messages.js';
+import { isTabbedMode } from './markdown-editor-view-mode.js';
 
 const panes = ['source', 'preview'] as const;
 
@@ -73,7 +74,7 @@ aria-selected=${editor.activeTab === t ? 'true' : 'false'}
                     editor.activeTab = t;
                   }}
 >
-${t === 'source' ? labels.source : labels.preview}
+${t === 'preview' ? labels.preview : isTabbedMode(editor) || editor.responsiveMode ? getMessage(editor, 'write', 'Write') : labels.source}
 </button>`,
             )}
 </div>`;

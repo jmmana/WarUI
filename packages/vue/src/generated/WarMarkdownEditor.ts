@@ -12,6 +12,7 @@ import type {
   WarMarkdownEditorPreviewUpdate,
   WarMarkdownEditorSplitOrientation,
   WarMarkdownEditorToolbar,
+  WarMarkdownEditorViewMode,
   WarMarkdownEditorViewState,
 } from '@warlockcode/warui';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
@@ -32,13 +33,35 @@ type NativeElement = HTMLElement & {
   previewTheme?: 'default' | 'github' | 'editorial' | 'compact' | undefined;
   codeTheme?:
     'auto' | 'github-light' | 'github-dark' | 'monokai' | 'nord' | undefined;
+  viewButtons?: string | undefined;
+  layoutShortcuts?: boolean;
+  minSplitRatio?: number | undefined;
+  maxSplitRatio?: number | undefined;
+  autoResize?: boolean;
+  height?: string | undefined;
+  minHeight?: string | undefined;
+  maxHeight?: string | undefined;
+  resizableHeight?: boolean | undefined;
+  fullscreen?: boolean;
+  stickyToolbar?: boolean;
+  stickyOffset?: string | undefined;
+  mobileBreakpoint?: number | undefined;
+  responsiveMode?: 'auto' | 'stack' | 'none' | undefined;
+  maxContentWidth?: string | undefined;
+  outlinePosition?: 'start' | 'end' | undefined;
+  showStatusBar?: boolean | undefined;
+  showCursorPosition?: boolean | undefined;
+  mobileToolbar?: 'auto' | 'bottom' | 'top' | undefined;
+  keyboardInset?: number | undefined;
+  resizableSplit?: boolean | undefined;
+  wordWrap?: boolean;
   showOutline?: boolean;
   toolbar?: WarMarkdownEditorToolbar | undefined;
   value?: string | undefined;
   answerWait?: number;
   defaultValue?: string;
-  mode?: WarMarkdownEditorMode | undefined;
-  defaultMode?: WarMarkdownEditorMode;
+  mode?: WarMarkdownEditorViewMode | undefined;
+  defaultMode?: WarMarkdownEditorViewMode;
   modes?: readonly WarMarkdownEditorMode[];
   modeLabels?: Partial<Record<WarMarkdownEditorMode, string>>;
   showModeSwitcher?: boolean;
@@ -136,6 +159,36 @@ export const WarMarkdownEditor = defineComponent({
         'auto' | 'github-light' | 'github-dark' | 'monokai' | 'nord' | undefined
       >,
     },
+    viewButtons: { type: null as unknown as PropType<string | undefined> },
+    layoutShortcuts: { type: Boolean, default: undefined },
+    minSplitRatio: { type: null as unknown as PropType<number | undefined> },
+    maxSplitRatio: { type: null as unknown as PropType<number | undefined> },
+    autoResize: { type: Boolean, default: undefined },
+    height: { type: null as unknown as PropType<string | undefined> },
+    minHeight: { type: null as unknown as PropType<string | undefined> },
+    maxHeight: { type: null as unknown as PropType<string | undefined> },
+    resizableHeight: { type: null as unknown as PropType<boolean | undefined> },
+    fullscreen: { type: Boolean, default: undefined },
+    stickyToolbar: { type: Boolean, default: undefined },
+    stickyOffset: { type: null as unknown as PropType<string | undefined> },
+    mobileBreakpoint: { type: null as unknown as PropType<number | undefined> },
+    responsiveMode: {
+      type: null as unknown as PropType<'auto' | 'stack' | 'none' | undefined>,
+    },
+    maxContentWidth: { type: null as unknown as PropType<string | undefined> },
+    outlinePosition: {
+      type: null as unknown as PropType<'start' | 'end' | undefined>,
+    },
+    showStatusBar: { type: null as unknown as PropType<boolean | undefined> },
+    showCursorPosition: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    mobileToolbar: {
+      type: null as unknown as PropType<'auto' | 'bottom' | 'top' | undefined>,
+    },
+    keyboardInset: { type: null as unknown as PropType<number | undefined> },
+    resizableSplit: { type: null as unknown as PropType<boolean | undefined> },
+    wordWrap: { type: Boolean, default: undefined },
     showOutline: { type: Boolean, default: undefined },
     toolbar: {
       type: null as unknown as PropType<WarMarkdownEditorToolbar | undefined>,
@@ -144,9 +197,11 @@ export const WarMarkdownEditor = defineComponent({
     answerWait: Number,
     defaultValue: String,
     mode: {
-      type: null as unknown as PropType<WarMarkdownEditorMode | undefined>,
+      type: null as unknown as PropType<WarMarkdownEditorViewMode | undefined>,
     },
-    defaultMode: { type: null as unknown as PropType<WarMarkdownEditorMode> },
+    defaultMode: {
+      type: null as unknown as PropType<WarMarkdownEditorViewMode>,
+    },
     modes: {
       type: null as unknown as PropType<readonly WarMarkdownEditorMode[]>,
     },
@@ -304,6 +359,11 @@ export const WarMarkdownEditor = defineComponent({
     compositionend: (event: CustomEvent) => event instanceof CustomEvent,
     'find-change': (event: CustomEvent) => event instanceof CustomEvent,
     replace: (event: CustomEvent) => event instanceof CustomEvent,
+    'mode-change': (event: CustomEvent) => event instanceof CustomEvent,
+    'split-resize': (event: CustomEvent) => event instanceof CustomEvent,
+    'height-resize': (event: CustomEvent) => event instanceof CustomEvent,
+    'fullscreen-change': (event: CustomEvent) => event instanceof CustomEvent,
+    'outline-toggle': (event: CustomEvent) => event instanceof CustomEvent,
     'update:modelValue': (value: unknown) => value !== undefined,
   },
   setup(props, { attrs, slots, emit }) {
@@ -319,6 +379,28 @@ export const WarMarkdownEditor = defineComponent({
         syncProp(node, 'previewRenderers', props.previewRenderers);
         syncProp(node, 'previewTheme', props.previewTheme);
         syncProp(node, 'codeTheme', props.codeTheme);
+        syncProp(node, 'viewButtons', props.viewButtons);
+        syncProp(node, 'layoutShortcuts', props.layoutShortcuts);
+        syncProp(node, 'minSplitRatio', props.minSplitRatio);
+        syncProp(node, 'maxSplitRatio', props.maxSplitRatio);
+        syncProp(node, 'autoResize', props.autoResize);
+        syncProp(node, 'height', props.height);
+        syncProp(node, 'minHeight', props.minHeight);
+        syncProp(node, 'maxHeight', props.maxHeight);
+        syncProp(node, 'resizableHeight', props.resizableHeight);
+        syncProp(node, 'fullscreen', props.fullscreen);
+        syncProp(node, 'stickyToolbar', props.stickyToolbar);
+        syncProp(node, 'stickyOffset', props.stickyOffset);
+        syncProp(node, 'mobileBreakpoint', props.mobileBreakpoint);
+        syncProp(node, 'responsiveMode', props.responsiveMode);
+        syncProp(node, 'maxContentWidth', props.maxContentWidth);
+        syncProp(node, 'outlinePosition', props.outlinePosition);
+        syncProp(node, 'showStatusBar', props.showStatusBar);
+        syncProp(node, 'showCursorPosition', props.showCursorPosition);
+        syncProp(node, 'mobileToolbar', props.mobileToolbar);
+        syncProp(node, 'keyboardInset', props.keyboardInset);
+        syncProp(node, 'resizableSplit', props.resizableSplit);
+        syncProp(node, 'wordWrap', props.wordWrap);
         syncProp(node, 'showOutline', props.showOutline);
         syncProp(node, 'toolbar', props.toolbar);
         syncProp(node, 'value', props.modelValue);
@@ -530,8 +612,39 @@ export const WarMarkdownEditor = defineComponent({
           'on:war-replace': (event: CustomEvent) => {
             emit('replace', event);
           },
+          'on:war-mode-change': (event: CustomEvent) => {
+            emit('mode-change', event);
+          },
+          'on:war-split-resize': (event: CustomEvent) => {
+            emit('split-resize', event);
+          },
+          'on:war-height-resize': (event: CustomEvent) => {
+            emit('height-resize', event);
+          },
+          'on:war-fullscreen-change': (event: CustomEvent) => {
+            emit('fullscreen-change', event);
+          },
+          'on:war-outline-toggle': (event: CustomEvent) => {
+            emit('outline-toggle', event);
+          },
         },
-        [...(slots.default?.() ?? [])],
+        [
+          ...(slots.default?.() ?? []),
+          slots['status-start']
+            ? h(
+                'span',
+                { slot: 'status-start', style: 'display: contents' },
+                slots['status-start']?.(),
+              )
+            : null,
+          slots['status-end']
+            ? h(
+                'span',
+                { slot: 'status-end', style: 'display: contents' },
+                slots['status-end']?.(),
+              )
+            : null,
+        ],
       );
   },
 });

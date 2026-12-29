@@ -31,6 +31,7 @@ export {
   type WarMarkdownEditorKeyBindings,
   type WarMarkdownEditorLayout,
   type WarMarkdownEditorMode,
+  type WarMarkdownEditorViewMode,
   type WarMarkdownEditorPreviewStats,
   type WarMarkdownEditorExportOptions,
   type WarMarkdownEditorFindOptions,

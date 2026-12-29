@@ -2,7 +2,7 @@
 import { html, nothing } from 'lit';
 import { getMessage } from './markdown-editor-messages.js';
 import {
-  getMinimumRatio,
+  getRatioBounds,
   handleDividerDown,
   handleDividerKey,
   handleDividerMove,
@@ -26,9 +26,9 @@ export function renderDivider(editor: MarkdownEditorHost, ratio: number) {
     tabindex=${editor.disabled || !editor.resizable ? '-1' : '0'}
     aria-orientation=${editor.layout === 'stacked' ? 'horizontal' : 'vertical'}
     aria-valuenow=${Math.round(ratio * 100)}
-    aria-valuemin=${Math.round(getMinimumRatio(editor) * 100)}
-    aria-valuemax=${Math.round((1 - getMinimumRatio(editor)) * 100)}
-    aria-label=${getMessage(editor, 'divider', 'Resize editor and preview')}
+    aria-valuemin=${Math.round(getRatioBounds(editor)[0] * 100)}
+    aria-valuemax=${Math.round(getRatioBounds(editor)[1] * 100)}
+    aria-label=${getMessage(editor, editor.resizableSplit ? 'dividerPanes' : 'divider', editor.resizableSplit ? 'Resize source and preview panes' : 'Resize editor and preview')}
     aria-disabled=${editor.disabled || !editor.resizable ? 'true' : nothing}
     @keydown=${(e: KeyboardEvent) => handleDividerKey(editor, e)}
     @pointerdown=${(e: PointerEvent) => handleDividerDown(editor, e)}

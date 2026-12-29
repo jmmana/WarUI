@@ -1,4 +1,5 @@
 import type { MarkdownEditorHost } from './markdown-editor-host.js';
+import type { WarMarkdownEditorViewMode } from './markdown-editor-types.js';
 import { getMessage } from './markdown-editor-messages.js';
 import type { PropertyDeclarations } from 'lit';
 import { getValidityState, applyReset } from './markdown-editor-form.js';
@@ -85,9 +86,9 @@ export class MarkdownEditorContentPropertiesBase extends MarkdownEditorLayoutPro
   declare defaultValue: string;
 
   /** The active mode. When defined, the editor is controlled. */
-  declare mode: WarMarkdownEditorMode | undefined;
+  declare mode: WarMarkdownEditorViewMode | undefined;
 
-  declare defaultMode: WarMarkdownEditorMode;
+  declare defaultMode: WarMarkdownEditorViewMode;
 
   declare modes: readonly WarMarkdownEditorMode[];
 

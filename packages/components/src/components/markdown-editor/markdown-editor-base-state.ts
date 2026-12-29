@@ -1,4 +1,6 @@
 import type * as ExportFeature from './features/export.js';
+import { getCoreMode } from './markdown-editor-view-mode.js';
+import type { WarMarkdownEditorViewMode } from './markdown-editor-types.js';
 import type { WarMarkdownEditorExportOptions } from './markdown-editor-types.js';
 import { loadFeature } from '../../base/features.js';
 import { isMac } from './markdown-editor-constants.js';
@@ -61,10 +63,17 @@ export class MarkdownEditorStateBase extends WarElement {
     return host.value !== undefined;
   }
 
+  /** The mode or view layout as it was asked for. */
+  get viewModeInternal(): WarMarkdownEditorViewMode {
+    return getMarkdownEditorInternals(this).modeInternal;
+  }
+
   /** The effective mode. */
   get currentMode(): WarMarkdownEditorMode {
     const host = getMarkdownEditorHost(this);
-    const wanted = host.mode ?? getMarkdownEditorInternals(this).modeInternal;
+    const wanted = getCoreMode(
+      host.mode ?? getMarkdownEditorInternals(this).modeInternal,
+    );
     const allowed = getAllowedModes(getMarkdownEditorHost(this));
     return allowed.includes(wanted) ? wanted : allowed[0]!;
   }
@@ -201,7 +210,7 @@ export class MarkdownEditorStateBase extends WarElement {
     return this.currentMode;
   }
 
-  setMode(mode: WarMarkdownEditorMode): boolean {
+  setMode(mode: WarMarkdownEditorViewMode): boolean {
     return applyModeRequest(getMarkdownEditorHost(this), mode, 'api');
   }
 

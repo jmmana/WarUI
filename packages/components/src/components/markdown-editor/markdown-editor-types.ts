@@ -19,6 +19,12 @@ import type { MdRemoval } from './md-sanitize.js';
 
 export type WarMarkdownEditorMode = 'source' | 'wysiwyg' | 'split' | 'preview';
 
+/** A mode, or one of the view layouts `edit` (source only) and `tabbed` (Write / Preview). */
+export type WarMarkdownEditorViewMode =
+  | WarMarkdownEditorMode
+  | 'edit'
+  | 'tabbed';
+
 export type WarMarkdownEditorChangeOrigin =
   | 'user'
   | 'api'

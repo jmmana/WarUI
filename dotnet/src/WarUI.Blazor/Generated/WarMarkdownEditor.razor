@@ -3,7 +3,14 @@
 @using Microsoft.AspNetCore.Components.Forms
 
 <war-markdown-editor @ref="element" @attributes="ElementAttributes">
-
+    @if (StatusStartContent is not null)
+    {
+        <span slot="status-start">@StatusStartContent</span>
+    }
+    @if (StatusEndContent is not null)
+    {
+        <span slot="status-end">@StatusEndContent</span>
+    }
 </war-markdown-editor>
 
 @if (ValueExpression is { } expression && EditContext is not null)

@@ -1,7 +1,7 @@
 import { type MdExtensionName, mdNormalizeEol } from './md-parse.js';
 import { mdAstSchemaVersion } from './md-ast.js';
 import type { PropertyValues } from 'lit';
-import { MarkdownEditorNavigateBase } from './markdown-editor-base-navigate.js';
+import { MarkdownEditorFrameBase } from './markdown-editor-base-frame-properties.js';
 import { WarElement } from '../../base/war-element.js';
 import type { WarMarkdownEditorDialectPreset } from './markdown-editor-types.js';
 import { updateForm } from './markdown-editor-form.js';
@@ -88,6 +88,13 @@ const looks = {
  * @fires {CustomEvent} war-compositionend - IME composition ended.
  * @fires {CustomEvent} war-find-change - The search changed (detail: open, query, options, total, current, error, match).
  * @fires {CustomEvent} war-replace - Matches were replaced (detail: count, query, replacement).
+ * @fires {CustomEvent} war-mode-change - The view changed (detail: mode).
+ * @fires {CustomEvent} war-split-resize - The opted-in divider moved (detail: ratio, commit).
+ * @fires {CustomEvent} war-height-resize - The grip changed the height (detail: height).
+ * @fires {CustomEvent} war-fullscreen-change - Fullscreen was entered or left (detail: fullscreen).
+ * @fires {CustomEvent} war-outline-toggle - The outline opened or closed (detail: open).
+ * @slot status-start - Before the figures of the status bar.
+ * @slot status-end - After the figures of the status bar.
  * @csspart base - The outer container.
  * @csspart workspace - The room the panes share.
  * @csspart source-pane - The pane of the markdown source.
@@ -106,12 +113,11 @@ const looks = {
  * @csspart preview - The rendered preview.
  * @csspart divider - The split divider.
  */
-export class WarMarkdownEditor extends MarkdownEditorNavigateBase {
+export class WarMarkdownEditor extends MarkdownEditorFrameBase {
   static formAssociated = true;
-  static override properties = {
-    ...MarkdownEditorNavigateBase.properties,
-    ...looks,
-  };
+  // Lit inherits the parents' declarations; repeating them would replace their accessors.
+  static override properties = looks as typeof looks &
+    typeof MarkdownEditorFrameBase.properties;
 
   /** The colours. Unset, the page's tokens only; `auto` also follows `data-theme`, `.dark` and the system. */
   declare theme: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
@@ -165,6 +171,25 @@ export class WarMarkdownEditor extends MarkdownEditorNavigateBase {
     toolbar: {
       props: ['toolbar'],
       load: () => import('./features/toolbar.js'),
+    },
+    frame: {
+      props: [
+        'viewButtons',
+        'layoutShortcuts',
+        'resizableSplit',
+        'autoResize',
+        'height',
+        'minHeight',
+        'maxHeight',
+        'resizableHeight',
+        'fullscreen',
+        'stickyToolbar',
+        'maxContentWidth',
+        'outlinePosition',
+        'showStatusBar',
+        'mobileToolbar',
+      ],
+      load: () => import('./features/frame.js'),
     },
     export: {
       props: {},
@@ -302,7 +327,9 @@ export class WarMarkdownEditor extends MarkdownEditorNavigateBase {
       changed.has('splitOrientation') ||
       changed.has('narrowFallback') ||
       changed.has('narrowBreakpoint') ||
-      changed.has('mode')
+      changed.has('mode') ||
+      changed.has('responsiveMode') ||
+      changed.has('mobileBreakpoint')
     )
       updateLayout(getMarkdownEditorHost(this));
     updateForm(getMarkdownEditorHost(this));
