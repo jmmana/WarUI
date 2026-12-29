@@ -1,0 +1,90 @@
+/** The cells panels snap to, drawn behind them in edit mode. One node per column. */
+import type { ReactiveController } from 'lit';
+import { itemPixelRect } from '@warlockcode/warui-core/dashboard/grid-geometry';
+import { createShadowSheet } from './dashboard-editing-sheet.js';
+import { styles } from './dashboard-editing-overlay-styles.js';
+import type { DashboardOverlay } from './dashboard-editing-types.js';
+import type { View } from './dashboard-layout-types.js';
+import type { WarDashboardLayout } from './war-dashboard-layout.js';
+
+interface OverlayHost {
+  view?: View;
+  drag: unknown;
+}
+
+class GridOverlay implements ReactiveController {
+  private readonly sheet;
+  private layer: HTMLElement | undefined;
+
+  constructor(
+    private readonly host: WarDashboardLayout,
+    private readonly overlay: DashboardOverlay,
+  ) {
+    this.sheet = createShadowSheet(host, styles);
+    host.addController(this);
+  }
+
+  hostUpdated(): void {
+    this.sheet.sync();
+    const { view, drag } = this.host as unknown as OverlayHost;
+    const grid = this.host.shadowRoot!.querySelector('.grid');
+    const { show = true } = this.overlay;
+    if (!show || !grid || !view || view.stacked || this.host.mode !== 'edit') {
+      this.layer?.remove();
+      return;
+    }
+    const layer = (this.layer ??= this.createLayer());
+    if (layer.parentElement !== grid) grid.prepend(layer);
+    layer.toggleAttribute('data-drag-only', !!this.overlay.showDuringDragOnly);
+    layer.toggleAttribute('data-dragging', !!drag);
+    this.syncCells(layer, view);
+  }
+
+  close(): void {
+    this.host.removeController(this);
+    this.layer?.remove();
+    this.sheet.close();
+  }
+
+  private createLayer(): HTMLElement {
+    const layer = this.host.ownerDocument.createElement('div');
+    layer.className = 'war-cells';
+    layer.setAttribute('part', 'overlay');
+    layer.setAttribute('aria-hidden', 'true');
+    layer.dataset['look'] = this.overlay.style ?? 'lines';
+    return layer;
+  }
+
+  private syncCells(layer: HTMLElement, view: View): void {
+    const { geometry, columns } = view;
+    const rows = Math.max(
+      1,
+      ...this.host.getLayout().map((panel) => panel.y + panel.h),
+    );
+    while (layer.children.length > columns) layer.lastElementChild!.remove();
+    while (layer.children.length < columns)
+      layer.append(this.host.ownerDocument.createElement('i'));
+    layer.dataset['rows'] = String(rows);
+    layer.style.setProperty('--_row', `${geometry.rowHeight}px`);
+    layer.style.setProperty(
+      '--_pitch',
+      `${geometry.rowHeight + geometry.gapY}px`,
+    );
+    [...layer.children].forEach((node, x) => {
+      const rect = itemPixelRect(geometry, { x, y: 0, w: 1, h: rows });
+      const { style } = node as HTMLElement;
+      style.setProperty('left', `${rect.left}px`);
+      style.setProperty('top', `${rect.top}px`);
+      style.setProperty('width', `${rect.width}px`);
+      style.setProperty('height', `${rect.height}px`);
+    });
+  }
+}
+
+/** Creates the grid overlay of a dashboard. */
+export function createGridOverlay(
+  host: WarDashboardLayout,
+  overlay: DashboardOverlay,
+): { close(): void } {
+  return new GridOverlay(host, overlay);
+}
