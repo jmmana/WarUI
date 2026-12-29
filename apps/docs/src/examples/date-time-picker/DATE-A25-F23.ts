@@ -1,4 +1,3 @@
-import { apiDemos } from '../../lib/datetime-demos-api.js';
-import { featureExample } from '../../lib/datetime-feature.js';
+import { createCatalogueExample } from '../../lib/datetime-demos-catalogue.js';
 
-export default featureExample('DATE-A25-F23', apiDemos['DATE-A25-F23']!);
+export default createCatalogueExample('DATE-A25-F23');
