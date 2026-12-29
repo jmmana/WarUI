@@ -19,6 +19,10 @@ import type { WarPropertyGrid } from './war-property-grid.js';
 
 export { applyLocaleMessages, closeLocaleMessages } from './locale-bundles.js';
 export type * from './language-types.js';
+export type * from './validation-rule-types.js';
+export type * from './validation-options.js';
+export type { WarExternalError, WarSetErrorsOptions } from './validation-external.js';
+export type { WarErrorFilter } from './api-validation-queries.js';
 export { memoryStateStorage } from './api-storage.js';
 export { WarPropertyPathError } from './api-write.js';
 export type { RefreshOptions } from './api-refresh.js';

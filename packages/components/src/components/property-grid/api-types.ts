@@ -80,6 +80,8 @@ export interface WarPropertyGridApiOptions {
   readonly isEqual?: (a: unknown, b: unknown, path: string) => boolean;
   /** Checks by path that `validate` waits for. */
   readonly validators?: Readonly<Record<string, WarPropertyValidator>>;
+  /** Rules, messages, summary and navigation of errors (PROP-A12). */
+  readonly validation?: import('./validation-options.js').WarValidationOptions;
   /** Id of the help pane, put in `aria-describedby` of the grid. */
   readonly descriptionTarget?: string;
   /** Keeps the selection when the search hides its row. */

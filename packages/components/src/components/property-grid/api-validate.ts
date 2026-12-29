@@ -1,114 +1,231 @@
-/** `validate` with a structured result and checks that may be slow (F18). */
+/** The validation of the API: the rules of `validation`, their UI and methods. */
 import type { Core } from './api-core.js';
 import type { createNavigation } from './api-navigate.js';
-import type { WarPropertyValidationError } from './api-types.js';
-import { getState } from './grid-state.js';
-import { getPath } from './object-path.js';
-import { formatScalar } from './property-infer.js';
-import type { PropertyRow } from './property-row.js';
+import type { MessageValues } from '@warlockcode/warui-core';
+import { getRegion } from './binding.js';
+import { getWords } from './validation-text.js';
+import { setApiMessages } from './api-messages.js';
+import { closeChecks } from './validation-async.js';
+import {
+  createChrome,
+  renderChrome,
+  createHighlight,
+  type Chrome,
+} from './validation-chrome.js';
+import { createGuard } from './validation-commit.js';
+import {
+  applyRun,
+  computeAll,
+  formatResult,
+  getBlocking,
+  getVisible,
+  type Engine,
+} from './validation-engine.js';
+import {
+  createShortcuts,
+  focusError,
+  focusStep,
+  getErrorPaths,
+  type Navigator,
+} from './validation-navigate.js';
+import { handlePending, handleSubmit } from './validation-submit.js';
+import { renderSummaryPanel, type Summary } from './validation-summary.js';
+import { createTriggers } from './validation-triggers.js';
+import { renderValidation } from './validation-view.js';
+import { type View } from './validation-message-view.js';
+import { type WarValidationResult } from './validation-rule-types.js';
+import { createQueries, createCommands } from './api-validation-queries.js';
 
 export interface ValidationResult {
   readonly valid: boolean;
-  readonly errors: readonly WarPropertyValidationError[];
+  readonly pending: boolean;
+  readonly results: readonly WarValidationResult[];
+  /** The errors and warnings, with `''` as the path of the object. */
+  readonly errors: readonly {
+    readonly path: string;
+    readonly message: string;
+    readonly severity: 'error' | 'warning';
+  }[];
 }
 
-type Errors = readonly WarPropertyValidationError[];
-
-interface Check {
-  readonly core: Core;
-  /** Rows this code marked as invalid. */
-  readonly marked: Set<string>;
-  errors: Errors;
-  running?: AbortController | undefined;
+interface Parts {
+  readonly engine: Engine;
+  readonly nav: Navigator;
 }
 
-const getRows = (core: Core): PropertyRow[] =>
-  core.rows().filter((row): row is PropertyRow => row.kind === 'property');
+let grids = 0;
 
-const hasNoError = (errors: Errors): boolean =>
-  errors.every((error) => error.severity !== 'error');
-
-async function getError(
-  core: Core,
-  row: PropertyRow,
-  signal: AbortSignal,
-): Promise<WarPropertyValidationError | undefined> {
-  const path = core.format(row.path);
-  const failed = (message: string, severity: 'error' | 'warning' = 'error') =>
-    ({ path, message, severity }) as const;
-  if (row.message) return failed(row.message);
-  const validator = core.options.validators?.[path];
-  if (!validator) return undefined;
-  try {
-    const [target] = getState(core.grid).targets;
-    const value = getPath(target, row.path);
-    const answer = await validator(value, target!, { signal });
-    if (!answer) return undefined;
-    return typeof answer === 'string'
-      ? failed(answer)
-      : failed(answer.message, answer.severity);
-  } catch {
-    return failed(core.context().text('propertyGridInvalid'));
-  }
+function createEngine(core: Core): Engine {
+  const options = core.options.validation ?? {};
+  const overrides = new Map<string, unknown>();
+  const source = {
+    options,
+    locale: () => core.context().locale,
+    text: core.context().text,
+  };
+  const emit: Core['emitter']['emit'] = (type, detail) =>
+    core.emitter.emit(type, detail);
+  const emitError = (path: string, error: unknown) =>
+    void emit('validatorError', { path, error });
+  const run = {
+    core,
+    options,
+    source: {
+      ...source,
+      text: (key: string, values?: MessageValues) =>
+        core.context().text(key, values),
+    },
+    overrides,
+    emitError,
+  };
+  const engine: Engine = {
+    core,
+    options,
+    validators: core.options.validators ?? {},
+    run,
+    checks: { run, jobs: new Map(), emit, changed: () => engine.redraw() },
+    emit,
+    overrides,
+    blocked: new Set(),
+    shown: new Map(),
+    external: [],
+    server: [],
+    touched: new Set(),
+    initial: new Map(),
+    isSubmitted: false,
+    version: 0,
+    redraw: () => undefined,
+  };
+  return engine;
 }
 
-function setErrors(check: Check, next: Errors): void {
-  if (JSON.stringify(next) === JSON.stringify(check.errors)) return;
-  check.errors = next;
-  const detail = { valid: hasNoError(next), source: 'api' };
-  check.core.emitter.emit('validationChange', detail);
-}
-
-/** The setMarks of a row goes when its value is edited. */
-function setMarks(
-  { core, marked }: Check,
-  rows: readonly PropertyRow[],
-  found: Errors,
-): void {
-  const { drafts } = getState(core.grid);
-  for (const row of rows) {
-    const path = core.format(row.path);
-    const error = found.find((one) => one.path === path);
-    if (error?.severity !== 'error' || row.message) continue;
-    const text = formatScalar(row.value);
-    drafts.set(row.id, { text, message: error.message });
-    marked.add(row.id);
-  }
-  core.grid.requestUpdate();
-}
-
-/** Nothing when a newer call took its place. */
-async function handleRun(
-  check: Check,
-  pick: (row: PropertyRow) => boolean,
-): Promise<Errors | undefined> {
-  const { core, marked } = check;
-  check.running?.abort();
-  const controller = (check.running = new AbortController());
-  const { drafts } = getState(core.grid);
-  for (const { id } of getRows(core).filter(pick))
-    if (marked.delete(id)) drafts.delete(id);
-  const rows = getRows(core).filter(pick);
-  const found = await Promise.all(
-    rows.map((row) => getError(core, row, controller.signal)),
-  );
-  if (controller.signal.aborted) return undefined;
-  const list = found.filter((one) => one !== undefined);
-  setMarks(check, rows, list);
-  return list;
-}
-
-/** A value that was fixed leaves the list. */
-function handleFixes(check: Check): void {
-  check.core.grid.addEventListener('war-value-change', (event) => {
-    const { key } = (event as CustomEvent<{ key: string }>).detail;
-    setErrors(
-      check,
-      check.errors.filter(
-        (error) => check.core.getKeys(error.path)?.join('.') !== key,
-      ),
+/** Draws after each draw of the grid and tells when validity changed. */
+function createPainter(parts: Parts, retry: () => void): void {
+  const { engine, nav } = parts;
+  const view: View = {
+    engine,
+    prefix: `war-pv${++grids}`,
+    expanded: new Set(),
+    required: new Map(),
+    levels: new Map(),
+  };
+  const chrome: Chrome = createChrome(view, retry);
+  const summary: Summary = { nav, isAll: false };
+  let said = '';
+  const paint = (): void => {
+    if (!engine.core.isReady() || !engine.core.grid.shadowRoot) return;
+    renderValidation(view);
+    renderChrome(chrome);
+    renderSummaryPanel(summary);
+    const visible = getVisible(engine);
+    const state = JSON.stringify(
+      visible.map((item) => [item.path, item.ruleId, item.severity]),
     );
-  });
+    if (state === said) return;
+    said = state;
+    const valid = !visible.some((item) =>
+      getBlocking(engine).includes(item.severity),
+    );
+    engine.emit('validationChange', { valid, source: 'api' });
+  };
+  let isWaiting = false;
+  engine.redraw = () => {
+    if (isWaiting) return;
+    isWaiting = true;
+    engine.core.grid.requestUpdate();
+    void engine.core.grid.updateComplete.then(() => {
+      isWaiting = false;
+      paint();
+    });
+  };
+  engine.core.add({ drawn: () => queueMicrotask(paint) });
+}
+
+/** Commits of the grid wait for what `validate` waits for. */
+function createManual(engine: Engine): void {
+  const { grid } = engine.core;
+  const apply = grid.apply.bind(grid);
+  grid.apply = async () => {
+    const isBlocked = computeAll(engine).some(
+      (item) =>
+        (item.path === '' || !['local', 'async'].includes(item.source)) &&
+        getBlocking(engine).includes(item.severity),
+    );
+    return isBlocked ? false : apply();
+  };
+  engine.core.add({ destroyed: () => void (grid.apply = apply) });
+}
+
+/** Says how a check with the server ended. */
+function emitOutcome(engine: Engine, { results }: ValidationResult): void {
+  const count = (severity: string) =>
+    results.filter((one) => one.severity === severity).length;
+  const errors = count('error');
+  const warnings = count('warning');
+  const { source } = engine.run;
+  getRegion(engine.core.grid).announce(
+    errors || warnings
+      ? getWords(source, 'Counts', { errors, warnings })
+      : getWords(source, 'NoIssues'),
+  );
+}
+
+/** `validate` shares what already runs; a failed one focuses what to fix. */
+function createSubmit({ engine, nav }: Parts) {
+  let running: Promise<ValidationResult> | undefined;
+  const handle = async ({
+    focusFirstInvalid = false,
+  } = {}): Promise<ValidationResult> => {
+    running ??= handleSubmit(engine).finally(() => (running = undefined));
+    const result = await running;
+    await engine.core.draw();
+    const isServer = Boolean(engine.options.asyncObjectValidators?.length);
+    if (isServer) emitOutcome(engine, result);
+    engine.emit('objectValidationComplete', {
+      valid: result.valid,
+      results: result.results,
+    });
+    const [first] = getErrorPaths(engine);
+    const options = engine.options.summary;
+    if (result.valid || first === undefined) return result;
+    if (focusFirstInvalid) await focusError(nav, first);
+    else if (options?.focusOnSubmit || (isServer && options?.enabled)) {
+      const panel = options.container ?? engine.core.grid.shadowRoot!;
+      panel
+        .querySelector<HTMLElement>('[data-validation="summary"] h3')
+        ?.focus();
+    }
+    return result;
+  };
+  return handle;
+}
+
+/** One path, with the rules that read it. */
+function createOne(engine: Engine, core: Core) {
+  return async (path: string): Promise<ValidationResult> => {
+    engine.touched.add(path);
+    engine.checks.jobs.delete(path);
+    applyRun(engine, [path], 'submit');
+    await handlePending(engine);
+    await core.draw();
+    const dependents = (engine.options.crossPropertyRules ?? []).filter(
+      (rule) => rule.dependsOn.includes(path),
+    );
+    const paths = new Set([
+      path,
+      ...dependents.flatMap((rule) => rule.dependsOn),
+    ]);
+    const results = computeAll(engine)
+      .filter((item) => paths.has(item.path))
+      .map(formatResult);
+    const valid = !results.some((one) =>
+      getBlocking(engine).includes(one.severity),
+    );
+    const errors = results.filter(
+      (one) => one.severity !== 'info',
+    ) as unknown as ValidationResult['errors'];
+    return { valid, pending: false, results, errors };
+  };
 }
 
 /** The validation methods of the API. */
@@ -116,29 +233,30 @@ export function createValidation(
   core: Core,
   { focusProperty }: ReturnType<typeof createNavigation>,
 ) {
-  const check: Check = { core, marked: new Set(), errors: [] };
-  handleFixes(check);
+  setApiMessages();
+  const engine = createEngine(core);
+  const nav: Navigator = { engine, focusProperty, current: undefined };
+  const validate = createSubmit({ engine, nav });
+  createTriggers(engine);
+  createGuard(engine);
+  createManual(engine);
+  createPainter({ engine, nav }, () => void validate());
+  const stops = [createHighlight(engine), createShortcuts(nav)];
+  core.add({
+    destroyed: () => {
+      if (core.grid.isConnected) return;
+      closeChecks(engine.checks);
+      stops.forEach((stop) => stop());
+    },
+  });
+  if (core.isReady()) core.grid.requestUpdate();
   return {
-    /** A call made while this one waits cancels it: nothing is then valid. */
-    async validate({ focusFirstInvalid = false } = {}) {
-      const errors = await handleRun(check, () => true);
-      if (!errors) return { valid: false, errors: [] };
-      setErrors(check, errors);
-      await core.draw();
-      const first = errors.find((error) => error.severity === 'error');
-      if (focusFirstInvalid && first) await focusProperty(first.path);
-      return { valid: hasNoError(errors), errors };
-    },
-    async validateProperty(path: string): Promise<ValidationResult> {
-      const id = JSON.stringify(core.getKeys(path));
-      const errors = await handleRun(check, (row) => row.id === id);
-      if (!errors) return { valid: false, errors: [] };
-      const others = check.errors.filter((error) => error.path !== path);
-      setErrors(check, [...others, ...errors]);
-      await core.draw();
-      return { valid: hasNoError(errors), errors };
-    },
-    isValid: (): boolean => hasNoError(check.errors),
-    getErrors: (): Errors => [...check.errors],
+    validate,
+    validateAsync: validate,
+    validateProperty: createOne(engine, core),
+    ...createQueries(engine),
+    ...createCommands(engine, () => focusError(nav, getErrorPaths(engine)[0]!)),
+    focusNextError: () => focusStep(nav, 1),
+    focusPreviousError: () => focusStep(nav, -1),
   };
 }

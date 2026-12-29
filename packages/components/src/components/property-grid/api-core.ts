@@ -8,6 +8,19 @@ import type { GridRow } from './property-row.js';
 import type { WarPropertyGridApiOptions } from './api-types.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 
+type Proposal = import('./property-grid-types.js').ProposedChange;
+type Decided = import('./property-grid-types.js').ChangeDecision | undefined;
+export type ChangeAnswer = Decided | PromiseLike<Decided>;
+
+export interface ChangeGuard {
+  /** True when it has to be asked before the grid's own rules. */
+  readonly isFirst: () => boolean;
+  readonly apply: (
+    change: Proposal,
+    previous: (change: Proposal) => ChangeAnswer,
+  ) => ChangeAnswer;
+}
+
 interface Hooks {
   /** Before the rows are built. */
   readonly before?: () => void;
@@ -85,6 +98,8 @@ export function createCore(
     nested: false,
     /** What the write made now says it comes from. */
     valueSource: '',
+    /** The rules of `validation`, asked around the listeners of a change. */
+    guard: undefined as ChangeGuard | undefined,
     /** Who the next change seen comes from. */
     source: 'user',
     /** What opens or closes rows now, when it is not the user. */

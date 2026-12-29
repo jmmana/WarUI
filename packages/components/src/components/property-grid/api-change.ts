@@ -20,7 +20,11 @@ interface Bridge {
   previous?: Hook | undefined;
 }
 
-const formatKeys = (core: Core, path: readonly WarPropertyKey[]): string =>
+/** A path of keys as text; a map entry is named by its key. */
+export const formatKeys = (
+  core: Core,
+  path: readonly WarPropertyKey[],
+): string =>
   core.format(
     path.map((key) =>
       String(
@@ -106,10 +110,12 @@ function emitChanges(bridge: Bridge, event: Event): void {
 export function createChanges(core: Core): void {
   const { grid, emitter } = core;
   const bridge: Bridge = { core, replaced: new Set() };
-  const dispatch = (change: ProposedChange) => handleProposal(bridge, change);
+  const ask = (change: ProposedChange) => handleProposal(bridge, change);
+  const dispatch = (change: ProposedChange) =>
+    core.guard ? core.guard.apply(change, ask) : ask(change);
   // While it has listeners, it is asked before the rules.
   Object.defineProperty(dispatch, 'isFirst', {
-    get: () => emitter.has('beforeChange'),
+    get: () => emitter.has('beforeChange') || Boolean(core.guard?.isFirst()),
   });
   // Also in front of a hook the app sets later.
   const setHook = (): void => {

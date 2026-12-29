@@ -108,6 +108,34 @@ export interface WarPropertyGridEventMap {
   validationChange: WarPropertyGridEvent<'validationChange'> & {
     readonly valid: boolean;
   };
+  validationRun: WarPropertyGridEvent<'validationRun'> & {
+    readonly reason: string;
+  };
+  validatorError: WarPropertyGridEvent<'validatorError'> & {
+    readonly error: unknown;
+  };
+  beforeCommit: WarPropertyGridEvent<'beforeCommit'> & {
+    readonly oldValue: unknown;
+    readonly newValue: unknown;
+    /** Puts `value` in place of the typed one, before the rules. */
+    setValue(value: unknown): void;
+  };
+  commitBlocked: WarPropertyGridEvent<'commitBlocked'> & {
+    readonly value: unknown;
+    readonly errors: readonly import('./validation-rule-types.js').WarValidationResult[];
+  };
+  asyncValidationStart: WarPropertyGridEvent<'asyncValidationStart'> & {
+    readonly value: unknown;
+  };
+  asyncValidationEnd: WarPropertyGridEvent<'asyncValidationEnd'> & {
+    readonly value: unknown;
+    readonly durationMs: number;
+  };
+  asyncValidationAborted: WarPropertyGridEvent<'asyncValidationAborted'>;
+  objectValidationComplete: WarPropertyGridEvent<'objectValidationComplete'> & {
+    readonly valid: boolean;
+    readonly results: readonly import('./validation-rule-types.js').WarValidationResult[];
+  };
 }
 
 export interface WarPropertyListenerOptions {
