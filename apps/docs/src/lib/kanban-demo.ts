@@ -49,6 +49,9 @@ export function scrollPanel(target: HTMLElement): HTMLElement {
 }
 
 /** Cards with labels, assignees, due dates and progress. */
+/** The columns of the work cards. */
+export const workColumns = columns;
+
 export const workCards = [
   {
     id: 'a',
