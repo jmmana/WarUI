@@ -69,7 +69,7 @@ function applySnapshot(context: ApiContext, snapshot: Snapshot): void {
 /** Holds the board's next draw until the batch is over. */
 function setRenderGate(context: ApiContext): () => void {
   const host = context.host as unknown as {
-    scheduleUpdate(): void | Promise<unknown>;
+    scheduleUpdate: (this: object) => void | Promise<unknown>;
   };
   const draw = host.scheduleUpdate;
   let open!: () => void;

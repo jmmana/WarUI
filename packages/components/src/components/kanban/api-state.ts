@@ -24,7 +24,7 @@ import type {
   KanbanState,
   KanbanStatePart,
 } from './api-types.js';
-import type { KanbanCard, KanbanColumn } from './kanban-types.js';
+import type { KanbanCard } from './kanban-types.js';
 
 const STATE_VERSION = 1;
 const PARTS: readonly KanbanStatePart[] = [
@@ -46,14 +46,7 @@ function computeDiff(
     const previous = old.get(card.id);
     old.delete(card.id);
     if (!previous) added.push(card.id);
-    else if (
-      Object.keys(
-        computeChanges(
-          previous as unknown as Record<string, unknown>,
-          card as unknown as Record<string, unknown>,
-        ),
-      ).length
-    )
+    else if (Object.keys(computeChanges(previous, card)).length)
       changed.push(card.id);
   }
   return { added, removed: [...old.keys()], changed };
@@ -240,8 +233,8 @@ export function setState(
     const { host } = context;
     const before = host.viewCards;
     applyData(context, {
-      cards: state.cards as KanbanCard[] | undefined,
-      columns: state.columns as KanbanColumn[] | undefined,
+      cards: state.cards,
+      columns: state.columns,
     });
     if (state.collapsedColumns)
       host.collapsedColumnIds = [...state.collapsedColumns];

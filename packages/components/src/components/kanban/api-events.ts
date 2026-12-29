@@ -172,7 +172,7 @@ export class ApiEmitter {
         try {
           resolve(run());
         } catch (error) {
-          reject(error as Error);
+          reject(error instanceof Error ? error : new Error(String(error)));
         }
         this.chain = before;
       });

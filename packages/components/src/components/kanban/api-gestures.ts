@@ -146,9 +146,9 @@ function handleDragEnd(
 /** Returns the selection, drag and lane hooks of a board. */
 export function createGestureBridge(context: ApiContext): {
   handlers: Handlers;
-  setOutcome(outcome: 'moved' | 'vetoed'): void;
+  setOutcome: (outcome: 'moved' | 'vetoed') => void;
   /** Resolves when no drag is in progress. */
-  getDragEnd(): Promise<void>;
+  getDragEnd: () => Promise<void>;
 } {
   const drag: DragState = {
     ids: [],
@@ -158,7 +158,8 @@ export function createGestureBridge(context: ApiContext): {
     endWaits: [],
   };
   const focus = (event: Event): void => {
-    const { cardId, previousCardId } = (event as CustomEvent).detail;
+    const { detail } = event as CustomEvent<Record<string, string | undefined>>;
+    const { cardId, previousCardId } = detail;
     emitAfter(context, 'focusChanged', {
       currentId: cardId,
       previousId: previousCardId,

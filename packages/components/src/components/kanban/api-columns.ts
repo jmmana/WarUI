@@ -182,7 +182,9 @@ export function handleColumnCollapse(
 /** Turns the board's collapse event into the column events. */
 export function createToggleBridge(context: ApiContext): void {
   const listener = (event: Event): void => {
-    const { columnId, collapsed } = (event as CustomEvent).detail;
+    const { columnId, collapsed } = (
+      event as CustomEvent<{ columnId: string; collapsed: boolean }>
+    ).detail;
     const detail = Object.freeze({
       columnId,
       changeKind: collapsed ? 'collapse' : 'expand',

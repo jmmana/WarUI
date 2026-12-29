@@ -139,9 +139,9 @@ export function handleAdd(
     const { host } = context;
     created += 1;
     const record = draft as Record<string, unknown>;
-    const columnId = String(
-      record[host.columnKeyField] ?? getLeafColumns(host)[0]?.id ?? '',
-    );
+    const asked = record[host.columnKeyField];
+    const columnId =
+      typeof asked === 'string' ? asked : (getLeafColumns(host)[0]?.id ?? '');
     const card = {
       title: '',
       id: `api-card-${Date.now().toString(36)}-${created}`,
@@ -185,10 +185,7 @@ export function handleUpdate(
   return handleOperation(context, options, () => {
     const previous = getCard(context, id);
     const card = { ...previous, ...patch, id } as KanbanCard;
-    const changes = computeChanges(
-      previous as unknown as Record<string, unknown>,
-      card as unknown as Record<string, unknown>,
-    );
+    const changes = computeChanges(previous, card);
     if (!Object.keys(changes).length) return getPlace(context, id, 'noop');
     const next = context.host.viewCards.map((item) =>
       item === previous ? card : item,

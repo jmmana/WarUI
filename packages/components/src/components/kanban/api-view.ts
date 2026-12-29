@@ -29,7 +29,7 @@ async function openPlace(
   if (!isColumnShut && !isLaneShut) return true;
   if (!canExpand) return false;
   if (isColumnShut) setColumnCollapsed(host, columnId, false);
-  if (isLaneShut) await handleLane(context, laneId!, false);
+  if (isLaneShut) await handleLane(context, laneId, false);
   await host.updateComplete;
   return !(
     host.collapsedColumnIds?.includes(columnId) ||
@@ -144,7 +144,7 @@ export function handleFocusCard(
     card.focus({
       preventScroll: options.preventScroll ?? false,
       ...(visible !== 'auto' && { focusVisible: visible === 'always' }),
-    } as FocusOptions);
+    });
     return true;
   });
 }
