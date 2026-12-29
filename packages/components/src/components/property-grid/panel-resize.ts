@@ -54,6 +54,10 @@ function handleDragEnd(context: GridContext): void {
 function handleDrag(context: GridContext, event: PointerEvent): void {
   const drag = drags.get(context.host);
   if (!drag) return;
+  // No button is down over the window: the release never arrived.
+  const { buttons, clientX: x, clientY: y } = event;
+  if (!buttons && x >= 0 && y >= 0 && x <= innerWidth && y <= innerHeight)
+    return handleDragEnd(context);
   const options = context.host.descriptionPanel;
   // The panel or the grid went away in the middle of the drag.
   if (!options || drag.on !== event.currentTarget) {

@@ -122,7 +122,7 @@ describe('validation messages in the panel (PROP-A18-F16)', () => {
 describe('late cases of the resizable panel', () => {
   const point = (target: Element, type: string, clientY: number) =>
     target.dispatchEvent(
-      new MouseEvent(type, { clientY, bubbles: true }),
+      new MouseEvent(type, { clientY, buttons: 1, bubbles: true }),
     );
 
   it('drops a drag whose panel options were removed', async () => {
@@ -167,5 +167,42 @@ describe('a description of spaces only (PROP-A18-F02)', () => {
       'No description',
     );
     expect(find(grid, '[part="info"]')).toBeNull();
+  });
+});
+
+describe('faults found by the browser proof', () => {
+  it('lets a set size pass the default cap (PROP-A18-F04)', async () => {
+    const grid = await open({
+      descriptionPanel: { resizable: true, size: 200 },
+    });
+    const panel = find(grid, '[part="description"]')!;
+    expect(panel.style.blockSize).toBe('200px');
+    expect(panel.style.maxBlockSize).toBe('none');
+  });
+
+  it('wraps a single long word (PROP-A18-F01)', async () => {
+    const grid = await open();
+    const panel = find(grid, '[part="description"]')!;
+    expect(getComputedStyle(panel).overflowWrap).toBe('anywhere');
+  });
+
+  it('ends a drag whose release was lost (PROP-A18-F04)', async () => {
+    const grid = await open({
+      descriptionPanel: { resizable: true, size: 100 },
+    });
+    const ended = vi.fn();
+    grid.addEventListener('war-description-panel-resize-end', ended);
+    const splitter = find(grid, '[part="description-splitter"]')!;
+    const point = (type: string, clientY: number, buttons: number) =>
+      splitter.dispatchEvent(
+        new MouseEvent(type, { clientY, buttons, bubbles: true }),
+      );
+    point('pointerdown', 100, 1);
+    point('pointermove', 80, 1);
+    point('pointermove', 30, 0);
+    point('pointermove', 10, 0);
+    await settle(grid);
+    expect(ended).toHaveBeenCalledOnce();
+    expect(splitter.getAttribute('aria-valuenow')).toBe('120');
   });
 });

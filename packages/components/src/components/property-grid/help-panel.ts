@@ -98,13 +98,17 @@ export function renderHelpPanel(
   const isFramed = !!(options.resizable || options.collapsible);
   const isSized = !!(options.resizable || options.size !== undefined);
   const side = host.helpPanelPosition === 'right' ? 'inlineSize' : 'blockSize';
+  // A set size also lifts the default cap of the panel.
+  const cap = side === 'blockSize' ? 'maxBlockSize' : 'maxInlineSize';
   const panel = html`<div
     part="description"
     role="region"
     id=${isFramed ? 'help-panel' : nothing}
     aria-label=${context.text('propertyGridDescriptionPanel')}
     style=${
-      isSized ? styleMap({ [side]: `${getPanelSizes(host).size}px` }) : nothing
+      isSized
+        ? styleMap({ [side]: `${getPanelSizes(host).size}px`, [cap]: 'none' })
+        : nothing
     }
     ?hidden=${isPanelCollapsed(host)}
     @keydown=${(event: KeyboardEvent) => handleHelpKey(context, event)}
