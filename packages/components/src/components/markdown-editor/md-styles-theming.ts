@@ -1,3 +1,4 @@
+import { themes } from '@warlockcode/warui-themes';
 import { unsafeCSS } from 'lit';
 
 /**
@@ -78,3 +79,35 @@ export const mdTokenRules = unsafeCSS(`
   .base[data-highlight] textarea.source::selection { background: var(--war-md-selection-bg, var(--_accent)); }
   .base .t-quote { color: var(--_token-quote); }
 `);
+
+const KEYS = [
+  'surface',
+  'on-surface',
+  'primary',
+  'on-primary',
+  'border',
+] as const;
+
+const palette = (theme: keyof typeof themes, prefix: string): string =>
+  KEYS.map(
+    (key) =>
+      `--${prefix}-${key}: ${(themes[theme] as Record<string, string>)[key]};`,
+  ).join('');
+
+/**
+ * `theme` overrides the page's tokens; a theme found around the editor (`auto`)
+ * only fills in what the page leaves unset.
+ */
+export const mdPaletteRules = unsafeCSS(
+  (['light', 'dark', 'high-contrast'] as const)
+    .map((theme) => {
+      const scheme = theme === 'light' ? 'light' : 'dark';
+      return `
+  .base[data-theme='${theme}'] { ${palette(theme, '_theme')} color-scheme: ${scheme}; }
+  :host([theme='${theme}']) .base { ${palette(theme, 'war-color')}
+    --war-color-surface-raised: initial; --war-color-on-surface-muted: initial; }`;
+    })
+    .join('') +
+    `
+  .base[data-theme='high-contrast'] { border-width: 2px; }`,
+);

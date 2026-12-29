@@ -44,4 +44,18 @@ export const markdownSpecsA22: Record<string, MarkdownSpec> = {
       state: tokenCss,
     },
   ],
+  'MARK-A22-F02': [
+    'Light, Dark and High Contrast',
+    '`theme="auto"` follows `data-theme`, a `.dark` class and the system around the editor; `light`, `dark` and `high-contrast` fix one editor.',
+    {
+      attributes: [
+        ['mode', 'split'],
+        ['source-highlighting', true],
+      ],
+      controls: [select('theme', 'auto', 'light', 'dark', 'high-contrast')],
+      apply: (element, values) => {
+        element.theme = values['theme'];
+      },
+    },
+  ],
 };

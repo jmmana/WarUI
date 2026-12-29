@@ -87,6 +87,11 @@ export {
  */
 export class WarMarkdownEditor extends MarkdownEditorNavigateBase {
   static formAssociated = true;
+  static override properties = { theme: { reflect: true } };
+
+  /** The colours: `auto` (the default) follows the page around the editor. */
+  declare theme: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
+
   static override styles = [WarElement.styles, ...mdStyles];
   /** Loaded when first needed; `markdown-editor/full` loads them up front. */
   static override features = defineFeatures({
