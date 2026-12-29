@@ -115,7 +115,9 @@ const looks = {
  */
 export class WarMarkdownEditor extends MarkdownEditorFrameBase {
   static formAssociated = true;
-  static override properties = looks;
+  // Lit inherits the parents' declarations; repeating them would replace their accessors.
+  static override properties = looks as typeof looks &
+    typeof MarkdownEditorFrameBase.properties;
 
   /** The colours. Unset, the page's tokens only; `auto` also follows `data-theme`, `.dark` and the system. */
   declare theme: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
