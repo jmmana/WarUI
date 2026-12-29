@@ -7,7 +7,11 @@
 import { devWarn } from '../../base/dev-warn.js';
 import type { DashboardItem } from './dashboard-layout-types.js';
 import { DashboardActions } from './dashboard-editing-actions.js';
-import { createEditingParts, type DashboardParts } from './dashboard-editing-parts.js';
+import {
+  createEditingParts,
+  type DashboardParts,
+} from './dashboard-editing-parts.js';
+import { DashboardEditingData } from './dashboard-editing-data.js';
 import {
   canPanelAction,
   getEnterVerdict,
@@ -27,17 +31,11 @@ export type {
   DashboardPermissionContext,
   DashboardPermissions,
 } from './dashboard-permissions.js';
-export type {
-  DashboardEditing,
-  DashboardEditingOptions,
-  DashboardLockFlags,
-  DashboardLockIndicator,
-  DashboardLockKind,
-  DashboardLockLevel,
-  DashboardModeChange,
-} from './dashboard-editing-types.js';
+export type * from './dashboard-editing-types.js';
+export type * from './dashboard-editing-layout.js';
+export type { DashboardPanelChange } from './dashboard-editing-diff.js';
 
-class Editing implements DashboardEditing {
+class Editing extends DashboardEditingData implements DashboardEditing {
   private readonly inner: Internals;
   private readonly abort = new AbortController();
   private source: DashboardModeChange['source'] = 'direct';
@@ -48,12 +46,13 @@ class Editing implements DashboardEditing {
   private asked = 0;
   isPending = false;
   private readonly actions: DashboardActions;
-  private readonly parts: DashboardParts;
+  protected readonly parts: DashboardParts;
 
   constructor(
-    private readonly host: WarDashboardLayout,
+    host: WarDashboardLayout,
     private readonly options: DashboardEditingOptions,
   ) {
+    super(host);
     this.inner = host as unknown as Internals;
     applyGates(host, options.defaults ?? {}, {
       isPermitted: (action, panel) => this.isPermitted(action, panel),
@@ -160,7 +159,9 @@ class Editing implements DashboardEditing {
     this.setPending(false);
     if (this.host.editable) {
       this.source = 'permission';
-      this.host.editable = false;
+      // With a session, what was not saved goes.
+      if (this.parts.session) this.host.revertEdit();
+      else this.host.editable = false;
     } else if (!wasEntering) return;
     this.emitDenied('enterEdit');
   }

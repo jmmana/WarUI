@@ -24,13 +24,15 @@ What is announced, each a message key that `i18n` can override: `dashEditOn`, `d
 
 ### Screen reader test plan
 
-Not run yet. With NVDA on Firefox and Chrome, and VoiceOver on Safari:
+Not tested by a person. With NVDA on Firefox and Chrome, and VoiceOver on Safari:
 
 1. Tab to the dashboard: the panel name, its position and how to move it are read.
 2. Switch to edit mode: "Edit mode on" is read once.
 3. Space, arrows, Space: pick up, each move and the drop are read.
 4. Space, arrows, Escape: the return position is read.
 5. Space on a locked or non-draggable panel: "is locked" is read and nothing moves.
+6. With `announcer`: switching mode reads the panel and lock counts; a refused removal interrupts.
+7. With `lockIndicator`: Tab to the mark of a locked panel reads why.
 
 ## What can be locked
 
@@ -96,3 +98,27 @@ The element's own `removeItem` and `addItem` stay ungated, as before.
 The panel hooks are asked on each draw, once per panel and action, with no cache to invalidate.
 
 **Permissions here are not a security boundary.** They decide what the page offers. The server that stores a layout must check who sends it.
+
+### Lock indicator
+
+`lockIndicator` marks, in edit mode only, each panel that cannot move or resize. `style` is `badge` (default), `border` or `none`; `position` is one of the four corners (`bottom-start` by default); `render(panel, kinds)` returns your own mark, or null for none. The kinds are `static`, `locked`, `position` (not draggable) and `size` (not resizable), each with its own icon and words, so they are told apart without colour. The mark takes focus and shows its words in a tooltip. The panel makes room for the badge, so it covers no content. While `lockIndicator` is set, the built-in "Locked" text is not shown. `--war-dash-locked-border` colours the mark.
+
+### Edit session
+
+With `session`, entering edit mode notes the layout. `editing.isDirty` compares place, size and lock flags with it, and `war-dirty-change` `{ isDirty }` fires, and is read politely, when that changes. `el.commitEdit()` keeps the changes; `war-edit-commit` carries `changes`: `{ id, kind: 'added' | 'removed' | 'changed', previous, next }`. `el.revertEdit()` restores the layout, its flags and its added and removed panels. Leaving edit mode without either keeps the changes, or drops them with `autoCommit: false`. Losing the permission to edit cancels the session.
+
+### Stored layouts
+
+`editing.serialize({ includeMode })` gives `{ schemaVersion: 1, mode?, layout }`: the panels of the active breakpoint, with flags that say the default left out. `editing.restore(text or data)` reads it back and returns `{ ok }` or `{ ok: false, error }`; a bad document changes nothing and also fires `war-layout-error`. A bare list of panels is read as version 0. A newer version is refused. Fields it does not know are kept. Static panels that overlap are accepted: one is moved, with a development warning. A restore drops the positions stored for other breakpoints.
+
+### Announcements
+
+With `announcer`, a mode change is read with the panel and lock counts, and a refused action interrupts. `messages` replaces `editOn`, `editOff`, `lock`, `unlock`, `denied` and `deniedPanel`, with `{count}`, `{locked}` and `{title}`. `editing.announce(message, { assertive })` says your own. `enabled: false`, or `announce = false` on the element, silences them. Polite messages of one dashboard replace each other when they come within 150 ms; the live region is the one of the page.
+
+### Content in edit mode
+
+Panel content is never removed by a mode change: what is typed and its focus stay. Read the mode with `editing.getMode()` or `war-mode-change`. `renderEditContent(panel)`, or `renderEditContent` on a panel, adds settings inside that panel, made once on entering edit mode and removed in view mode.
+
+### Grid overlay
+
+`editOverlay` draws behind the panels the cells they snap to: `style` `lines` (default), `dots` or `cells`, always or with `showDuringDragOnly`. It is `aria-hidden`, takes no pointer events, is never in view mode or in a stacked dashboard, and does not fade with reduced motion. `--war-dash-overlay-color` sets its ink.

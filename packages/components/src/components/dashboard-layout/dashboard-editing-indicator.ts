@@ -25,7 +25,7 @@ const KEYS: Record<DashboardLockKind, string> = {
 };
 
 /** What keeps this panel where it is; `static` and `locked` say all of it. */
-function getLockKinds(
+export function getLockKinds(
   panel: DashboardItem,
   defaults: NonNullable<DashboardEditingOptions['defaults']>,
 ): DashboardLockKind[] {
@@ -75,9 +75,7 @@ class LockIndicator implements ReactiveController {
 
   private syncTile(tile: HTMLElement, panel: DashboardItem | undefined): void {
     const id = tile.dataset['id']!;
-    const kinds = panel
-      ? getLockKinds(panel, this.options.defaults ?? {})
-      : [];
+    const kinds = panel ? getLockKinds(panel, this.options.defaults ?? {}) : [];
     const content = kinds.length ? this.getContent(panel!, kinds) : null;
     let badge = this.badges.get(id);
     if (content === null) {
@@ -99,7 +97,10 @@ class LockIndicator implements ReactiveController {
     }
     tile.setAttribute('data-lock-kinds', kinds.join(' '));
     tile.setAttribute('data-lock-style', this.indicator.style ?? 'badge');
-    tile.setAttribute('data-lock-at', this.indicator.position ?? 'bottom-start');
+    tile.setAttribute(
+      'data-lock-at',
+      this.indicator.position ?? 'bottom-start',
+    );
     this.setContent(badge, kinds, content);
   }
 

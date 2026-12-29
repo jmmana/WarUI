@@ -37,6 +37,8 @@ export interface DashboardItem extends LayoutItem, SizeConstraints {
   resizable?: boolean;
   /** The resize handles of this panel; the element's `resizeHandles` otherwise. */
   resizeHandles?: readonly DashboardResizeHandle[];
+  /** With the edit rules: settings shown inside this panel only in edit mode. */
+  renderEditContent?: (panel: DashboardItem) => Node | string | null;
   description?: string;
   /** Size limits that replace the base ones at a breakpoint. */
   constraints?: Record<string, SizeConstraints>;
