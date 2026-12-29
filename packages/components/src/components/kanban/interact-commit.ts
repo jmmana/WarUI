@@ -9,7 +9,7 @@ import { getBoardUi } from './board-state.js';
 import { setAnnouncement, getSession } from './interact-session.js';
 import { applyEntries, type Entry } from './interact-changes.js';
 import { handleAppAnswer } from './interact-settle.js';
-import { setOwned } from './data-access.js';
+import { applyBoardData as applyChange } from './data-binding.js';
 import { canSave, handleSaveChange } from './data-save.js';
 
 export interface Change {
@@ -21,18 +21,6 @@ interface Command extends DiagramHistoryCommand {
   change: Change;
   /** Set when the app rejected the change: the history then steps over it. */
   dead: boolean;
-}
-
-/** Writes one side of a change into the board data. */
-function applyChange(
-  host: KanbanHost,
-  change: Change,
-  side: 'before' | 'after',
-): void {
-  if (change.columns?.length)
-    host.columns = setOwned(applyEntries(host.columns, change.columns, side));
-  if (change.cards?.length)
-    host.viewCards = setOwned(applyEntries(host.viewCards, change.cards, side));
 }
 
 /** Emits a cancelable event; returns the promises its listeners registered, or null when cancelled. */
@@ -95,6 +83,16 @@ export function applyOfferedChange(
 ): boolean {
   // A change the adapter cannot store is refused before the app hears of it.
   if (host.readOnly || !canSave(host, createChange(), 'after')) return false;
+  if (
+    name === 'card-move' &&
+    host.onBeforeItemMove?.(detail as never) === false
+  )
+    return emitRejection(
+      host,
+      'rejected',
+      getBoardText(host)('kanbanRejected'),
+      detail,
+    );
   const waits = emitChange(host, name, detail);
   if (!waits) return false;
   const change = createChange();

@@ -1,8 +1,11 @@
 import type { PropertyDeclarations } from 'lit';
 import { KanbanViewElement } from './kanban-view-element.js';
+import type { KanbanBoardChange } from './board-change.js';
 import type { KanbanDataAdapter } from './data-types.js';
 import type {
   KanbanCard,
+  KanbanCardMoveDetail,
+  KanbanColumn,
   KanbanCardTemplate,
   KanbanErrorTemplate,
   KanbanFieldMap,
@@ -14,6 +17,8 @@ export class KanbanDataElement extends KanbanViewElement {
   static override properties: PropertyDeclarations = {
     dataAdapter: { attribute: false },
     adapterMode: { attribute: 'adapter-mode' },
+    defaultItems: { attribute: false },
+    defaultColumns: { attribute: false },
     errorTemplate: { attribute: false },
     fieldMap: { attribute: false },
     pendingTemplate: { attribute: false },
@@ -42,6 +47,39 @@ export class KanbanDataElement extends KanbanViewElement {
 
   protected set viewCards(cards: readonly KanbanCard[]) {
     (this as unknown as WarKanban).cards = cards;
+  }
+
+  /** Cards of a board that keeps its own data; read once, at mount. */
+  declare defaultItems: readonly KanbanCard[] | undefined;
+  /** Columns of a board that keeps its own data; read once, at mount. */
+  declare defaultColumns: readonly KanbanColumn[] | undefined;
+  /** Told the next cards after each change by the user; alone, it makes the app own them. */
+  declare onItemsChange:
+    | ((items: readonly KanbanCard[], change: KanbanBoardChange) => void)
+    | undefined;
+  /** The same for the columns. */
+  declare onColumnsChange:
+    | ((columns: readonly KanbanColumn[], change: KanbanBoardChange) => void)
+    | undefined;
+  /** Asked before cards move; `false` cancels the move. */
+  declare onBeforeItemMove:
+    ((move: KanbanCardMoveDetail) => boolean | void) | undefined;
+
+  /** Returns a copy of the cards on the board. */
+  getItems(): KanbanCard[] {
+    return (this as unknown as WarKanban).cards.map((card) => ({ ...card }));
+  }
+
+  /** Returns a copy of the columns on the board. */
+  getColumns(): KanbanColumn[] {
+    return (this as unknown as WarKanban).columns.map((column) => ({
+      ...column,
+    }));
+  }
+
+  /** Puts the board back as `defaultItems` and `defaultColumns` had it. */
+  reset(): void {
+    this.handleCall('data', 'handleReset');
   }
 
   /** Asks for the whole board again, as its Retry button does. */

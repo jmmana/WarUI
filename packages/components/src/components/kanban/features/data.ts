@@ -67,6 +67,52 @@ function setRecordShape(host: KanbanHost): void {
     );
 }
 
+/** What `defaultItems` and `defaultColumns` held when the board started. */
+const initial = new WeakMap<
+  KanbanHost,
+  Pick<KanbanHost, 'defaultItems' | 'defaultColumns'>
+>();
+
+/** Copies the initial lists into the board; later values of the properties are ignored. */
+function handleDefaults(host: KanbanHost): void {
+  const { defaultItems, defaultColumns } = host;
+  const kept = initial.get(host);
+  if (kept) {
+    const isSame =
+      kept.defaultItems === defaultItems &&
+      kept.defaultColumns === defaultColumns;
+    const { development } = host.constructor as unknown as {
+      development: boolean;
+    };
+    if (!isSame && development)
+      console.warn(
+        'WarKanban: `defaultItems` and `defaultColumns` are read once, at mount',
+      );
+    return;
+  }
+  if (defaultItems === undefined && defaultColumns === undefined) return;
+  initial.set(host, { defaultItems, defaultColumns });
+  applyDefaults(host);
+}
+
+/** Puts fresh copies of the initial lists on the board. */
+function applyDefaults(host: KanbanHost): void {
+  const { defaultItems, defaultColumns } = initial.get(host)!;
+  if (defaultColumns)
+    host.columns = setOwned(defaultColumns.map((column) => ({ ...column })));
+  if (defaultItems)
+    host.cards = setOwned(defaultItems.map((card) => ({ ...card })));
+}
+
+/** Puts the board back as `defaultItems` and `defaultColumns` had it, for its `reset` method. */
+export function handleReset(element: WarKanban): void {
+  const host = getKanbanHost(element);
+  if (!initial.has(host)) return;
+  const session = getSession(host);
+  if (session) session.history = undefined;
+  applyDefaults(host);
+}
+
 /** Loads through the data adapter, repeats on Retry and stops with the board. */
 export function createController(host: KanbanHost): WarFeatureController {
   setRecordShape(host);
@@ -94,6 +140,7 @@ export function createController(host: KanbanHost): WarFeatureController {
       isStopped = Boolean(adapter);
     },
     updated(changed) {
+      handleDefaults(host);
       // Changes recorded under another map no longer fit the cards.
       const session = changed.get('fieldMap') ? getSession(host) : undefined;
       if (session) session.history = undefined;

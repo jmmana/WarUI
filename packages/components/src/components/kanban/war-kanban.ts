@@ -162,7 +162,7 @@ export class WarKanban extends KanbanKeyboardElement {
       load: () => import('./features/board.js'),
     },
     data: {
-      props: { dataAdapter: undefined, fieldMap: undefined },
+      props: ['dataAdapter', 'fieldMap', 'defaultItems', 'defaultColumns'],
       load: () => import('./features/data.js'),
     },
     interact: {
@@ -243,7 +243,6 @@ export class WarKanban extends KanbanKeyboardElement {
     this.announceFooter = false;
   }
 
-  /** Emits the board-ready event after the first render. @exception default-path */
   /** Changes of the updates after the first, kept until the board code reads them. */
   declare private early?: Map<PropertyKey, unknown>[];
 
