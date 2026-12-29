@@ -58,11 +58,14 @@ function createAnnounce(
   return (message, how) => {
     if (announcer.enabled === false || !host.announce) return;
     if (!how?.assertive) return getSpeaker(host).speak(message);
-    urgent.announce(message);
+    // The language rules may change or stop what is said.
+    const said = getSpeaker(host).handleAnnouncement?.(message) ?? message;
+    if (!said) return;
+    urgent.announce(said);
     // As the element's own messages do, for a page that shows a transcript.
     host.dispatchEvent(
       new CustomEvent('war-announce', {
-        detail: { message, assertive: true },
+        detail: { message: said, assertive: true },
         bubbles: true,
         composed: true,
       }),

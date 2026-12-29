@@ -72,8 +72,7 @@ export const dashboardStyles = css`
   .tile {
     position: absolute;
     box-sizing: border-box;
-    /* Physical on purpose: the geometry is already mirrored in right-to-left. */
-    left: var(--_x, 0);
+    inset-inline-start: var(--_x, 0);
     inset-block-start: var(--_y, 0);
     inline-size: var(--_w, 0);
     block-size: var(--_h, 0);
@@ -87,7 +86,7 @@ export const dashboardStyles = css`
     box-shadow: var(--war-dash-tile-shadow);
     transform: translate(var(--_dx, 0), var(--_dy, 0));
     transition:
-      left var(--war-dash-duration-reflow) var(--war-dash-easing),
+      inset-inline-start var(--war-dash-duration-reflow) var(--war-dash-easing),
       inset-block-start var(--war-dash-duration-reflow) var(--war-dash-easing),
       inline-size var(--war-dash-duration-reflow) var(--war-dash-easing),
       block-size var(--war-dash-duration-reflow) var(--war-dash-easing);

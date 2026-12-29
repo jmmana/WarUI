@@ -80,10 +80,13 @@ export const styles = css`
   .handle[data-edge='nw']:dir(rtl) {
     cursor: nesw-resize;
   }
+  .handle:not([data-edge]):dir(rtl) {
+    cursor: nesw-resize;
+  }
   .placeholder {
     position: absolute;
     box-sizing: border-box;
-    left: var(--_x, 0);
+    inset-inline-start: var(--_x, 0);
     inset-block-start: var(--_y, 0);
     inline-size: var(--_w, 0);
     block-size: var(--_h, 0);
@@ -116,7 +119,7 @@ export const styles = css`
   .guides i {
     position: absolute;
     inset-block: 0;
-    left: var(--_x, 0);
+    inset-inline-start: var(--_x, 0);
     inline-size: var(--_w, 0);
     background: var(
       --war-dash-guide-bg,

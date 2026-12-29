@@ -102,7 +102,12 @@ export class KeyboardContext {
       this.urgent ??= new LiveRegionController(this.element, {
         politeness: 'assertive',
       });
-      this.urgent.announce(message);
+      const { handleAnnouncement } = this.element as unknown as {
+        handleAnnouncement?: (text: string) => string;
+      };
+      const said = handleAnnouncement?.(message) ?? message;
+      if (!said) return;
+      this.urgent.announce(said);
     } else this.host.live.announce(message);
     this.emit('war-announce', { message });
   }

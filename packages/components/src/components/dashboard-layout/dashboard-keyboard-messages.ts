@@ -1,7 +1,8 @@
 /** The texts only the keyboard rules say. */
 import { registerMessages } from '../../base/messages.js';
 
-registerMessages('dashboard-layout', 'en', {
+/** The English texts of the keyboard rules. */
+export const keyboardMessages = {
   dashKbGrab: '{title} grabbed. Column {x}, row {y}, {w} by {h}.',
   dashKbGrabbedHint:
     'Grabbed. Use arrow keys to move, {drop} to drop, {cancel} to cancel.',
@@ -40,7 +41,8 @@ registerMessages('dashboard-layout', 'en', {
   dashKbWidth: 'Width',
   dashKbHeight: 'Height',
   dashKbApply: 'Apply',
-});
+};
+registerMessages('dashboard-layout', 'en', keyboardMessages);
 
 registerMessages('dashboard-layout', 'es', {
   dashKbGrab: '{title} tomado. Columna {x}, fila {y}, {w} por {h}.',
