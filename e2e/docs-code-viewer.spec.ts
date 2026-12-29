@@ -33,7 +33,7 @@ test('the framework choice stays, and a query wins without being stored', async 
 test('identical code shows once with its note, a select on narrow screens', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.setViewportSize({ width: 900, height: 900 });
   await page.goto(`${url}#example`);
   await expect(
     page.locator('[data-group]:not([hidden]) .same-note'),

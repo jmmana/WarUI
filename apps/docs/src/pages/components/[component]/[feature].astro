@@ -94,7 +94,7 @@ const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : u
     <DocsTabs>
       {example && (
         <Fragment slot="actions-example">
-          <CodeActions example={example} />
+          <CodeActions example={example} module={example.module} />
         </Fragment>
       )}
       {example && (

@@ -1,4 +1,5 @@
 /** Collects the data of the llms files from what the pages are built from. */
+import { readScript } from '../source-files.js';
 import readme from '../../../../../README.md?raw';
 import angular from '../../../../../packages/angular/package.json';
 import components from '../../../../../packages/components/package.json';
@@ -73,7 +74,7 @@ export function getComponent(
       .sort()
       .map((element) => ({ element, rows: apiRows(element) }))
       .filter(({ rows }) => rows.length > 0),
-    example: list[0]?.sources.html ?? '',
+    example: readScript(list[0]?.sources.html ?? ''),
   };
 }
 
