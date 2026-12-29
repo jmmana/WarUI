@@ -27,6 +27,7 @@ export interface ResolverContext {
   /** The `messages` property of the element. */
   getOwnMessages(): DashboardCatalog | null | undefined;
   getFormat(): DashboardFormatOptions;
+  emitMissing(key: string, locale: string): void;
 }
 
 const getBase = (locale: string) => locale.split('-')[0]!;
@@ -57,7 +58,8 @@ export class DashboardResolver {
   /** The locales tried after the active one and its language. */
   private getFallbackChain(locale: string): string[] {
     const { fallbackLocales = [] } = this.context.options;
-    if (Array.isArray(fallbackLocales)) return [...new Set(fallbackLocales)];
+    if (Array.isArray(fallbackLocales))
+      return [...new Set(fallbackLocales as readonly string[])];
     const next = fallbackLocales as Record<string, string>;
     const seen = [locale];
     let at = next[locale] ?? next[getBase(locale)];
@@ -108,6 +110,7 @@ export class DashboardResolver {
     this.missing.add(id);
     this.applyWarning(`No text for "${key}" in "${locale}".`);
     this.context.options.onMissingMessage?.(key, locale);
+    this.context.emitMissing(key, locale);
   }
 
   /** The keys met so far that the active locale did not have, as `locale|key`. */
@@ -170,7 +173,7 @@ export class DashboardResolver {
       if (answer === undefined) return text;
       if (typeof answer !== 'string')
         this.applyWarning(`translate("${key}") did not return a string.`);
-      return String(answer);
+      return String(answer as string);
     } catch (error) {
       this.applyWarning(`translate("${key}") failed: ${String(error)}`);
       return text;

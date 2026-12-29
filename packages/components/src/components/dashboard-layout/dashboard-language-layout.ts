@@ -130,3 +130,18 @@ export function applyLayoutDocument(
   host.setLayout(layout);
   return layout.filter((p) => stored.has(p.id)).length;
 }
+
+/** Sets logical handle names on the dashboard, or on the panel `id`. */
+export function applyResizeHandles(
+  host: WarDashboardLayout,
+  names: readonly string[],
+  dir: 'ltr' | 'rtl',
+  id?: string,
+): void {
+  const handles = getDashboardHandles(names, dir);
+  if (id === undefined) host.resizeHandles = handles;
+  else
+    host.items = host.items.map((p: DashboardItem) =>
+      p.id === id ? { ...p, resizeHandles: handles } : p,
+    );
+}

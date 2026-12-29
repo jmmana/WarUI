@@ -7,8 +7,8 @@ import type { WarDashboardLayout } from './war-dashboard-layout.js';
 export interface DashboardLanguageView {
   host: WarDashboardLayout;
   options: DashboardLanguageOptions;
-  formatText(key: string, values?: Record<string, unknown>): string;
-  getDir(): 'ltr' | 'rtl';
+  formatText: (key: string, values?: Record<string, unknown>) => string;
+  getDir: () => 'ltr' | 'rtl';
 }
 
 const setText = (node: Element, text: string) => {

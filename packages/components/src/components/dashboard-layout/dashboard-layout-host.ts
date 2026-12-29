@@ -33,7 +33,7 @@ export interface WarDashboardLayoutHostInternals {
   lastVisible: string;
   lastEdit: boolean;
   tiles: () => HTMLElement[];
-  place: (el: HTMLElement, item: LayoutItem, geometry: GridGeometry) => void;
+  setProperties: (el: HTMLElement, item: LayoutItem, geometry: GridGeometry) => void;
   sizeClasses: Map<string, string>;
   canEdit: (item: DashboardItem) => boolean;
   handleKeyDown: (event: KeyboardEvent, item: DashboardItem) => void;

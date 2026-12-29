@@ -11,7 +11,7 @@ import {
   type DashboardPatched as Patched,
 } from './dashboard-language-patches.js';
 import { DEFAULT_MESSAGES } from './dashboard-language-catalog.js';
-import { createDirection } from './dashboard-language-dir.js';
+import { createDirection, parseLocaleTag } from './dashboard-language-dir.js';
 import { closeHeaders, syncHeaders } from './dashboard-language-header.js';
 import {
   getLayoutDocument,
@@ -28,7 +28,6 @@ import { handleResizeEnd, syncSizeMark } from './dashboard-language-size.js';
 import { STYLES } from './dashboard-language-styles.js';
 import { createTooltips } from './dashboard-language-tooltip.js';
 import { createShadowSheet } from './dashboard-editing-sheet.js';
-import type { DashboardItem } from './dashboard-layout-types.js';
 import type {
   DashboardCatalog,
   DashboardLanguageOptions,
@@ -98,6 +97,11 @@ class Language implements DashboardLanguage {
       getLocale: () => this.inner.language,
       getOwnMessages: () => host.messages,
       getFormat: () => getFormatOptions(this.host, this.options),
+      // Later: a key may be missed while the element is drawing.
+      emitMissing: (key, locale) =>
+        queueMicrotask(() =>
+          this.emitChange('war-missing-message', { key, locale }),
+        ),
     });
     this.direction = createDirection(host);
     this.sheet = createShadowSheet(host, STYLES);
@@ -117,6 +121,7 @@ class Language implements DashboardLanguage {
     if (options.dir) this.direction.apply(options.dir);
     this.applyIsolation();
     host.addController(this);
+    this.applyKeyWarnings(options.messages);
     host.requestUpdate();
   }
 
@@ -167,6 +172,7 @@ class Language implements DashboardLanguage {
     syncPanels(this.view);
     syncHeaders(this.view);
     syncSizeMark(this.view, getFormatOptions(this.host, this.options));
+    this.tooltips.sync();
     this.resolver.closePass();
   }
 
@@ -189,10 +195,14 @@ class Language implements DashboardLanguage {
     return this.resolver.getMissing();
   }
 
-  setMessages(messages: DashboardCatalog): void {
+  private applyKeyWarnings(messages: DashboardCatalog = {}): void {
     for (const key of Object.keys(messages))
       if (!(key in DEFAULT_MESSAGES))
         this.resolver.applyWarning(`Unknown message key "${key}".`);
+  }
+
+  setMessages(messages: DashboardCatalog): void {
+    this.applyKeyWarnings(messages);
     // A copy: changing the page's object later changes nothing until it is set.
     this.options.messages = { ...messages };
     this.host.requestUpdate();
@@ -209,13 +219,7 @@ class Language implements DashboardLanguage {
   }
 
   setLocale(locale: string): void {
-    const [tag] = [locale, locale.split(/[-_]/)[0]!].flatMap((entry) => {
-      try {
-        return Intl.getCanonicalLocales(entry);
-      } catch {
-        return [];
-      }
-    });
+    const tag = parseLocaleTag(locale);
     if (!tag) {
       this.resolver.applyWarning(`"${locale}" is not a locale.`);
       return;
@@ -238,12 +242,7 @@ class Language implements DashboardLanguage {
   }
 
   setResizeHandles(names: readonly string[], id?: string): void {
-    const handles = getDashboardHandles(names, this.getResolvedDir());
-    if (id === undefined) this.host.resizeHandles = handles;
-    else
-      this.host.items = this.host.items.map((p: DashboardItem) =>
-        p.id === id ? { ...p, resizeHandles: handles } : p,
-      );
+    applyResizeHandles(this.host, names, this.getResolvedDir(), id);
   }
 
   openTooltip(selector: string): void {

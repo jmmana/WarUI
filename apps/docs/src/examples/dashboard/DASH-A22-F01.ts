@@ -16,9 +16,20 @@ export default liveLanguage(
         const root = s.shadowRoot!;
         for (const node of root.querySelectorAll<HTMLElement>('*'))
           node.style.removeProperty('outline');
-        const hits = [...root.querySelectorAll<HTMLElement>('*')].filter(
-          (node) => node.getAttribute('aria-label') === text,
+        // A `{name}` of the template stands for whatever filled it.
+        const pattern = new RegExp(
+          `^${text
+            .split(/\{\w+\}/)
+            .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+            .join('.+')}$`,
         );
+        const isHit = (node: Element) =>
+          [
+            node.getAttribute('aria-label'),
+            node.getAttribute('aria-roledescription'),
+            node.childElementCount ? null : node.textContent?.trim(),
+          ].some((value) => value && pattern.test(value));
+        const hits = [...root.querySelectorAll<HTMLElement>('*')].filter(isHit);
         if (isOutlined)
           for (const node of hits)
             node.style.setProperty('outline', '2px dashed currentcolor');

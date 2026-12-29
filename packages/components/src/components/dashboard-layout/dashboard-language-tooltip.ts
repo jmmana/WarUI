@@ -3,6 +3,8 @@ import type { DashboardLanguageView } from './dashboard-language-panels.js';
 
 export interface DashboardTooltips {
   open(target: Element): void;
+  /** Writes the open tooltip again: the language may have changed. */
+  sync(): void;
   close(): void;
   dispose(): void;
 }
@@ -58,7 +60,9 @@ function getTip(view: DashboardLanguageView, target: HTMLElement): string {
 /** The control an event happened on, through the shadow root. */
 function getTarget(event: Event): HTMLElement | undefined {
   const [first] = event.composedPath() as HTMLElement[];
-  return first?.closest?.<HTMLElement>(TARGETS) ?? undefined;
+  const target = first?.closest?.<HTMLElement>(TARGETS) ?? undefined;
+  // What a panel holds is not the panel: only the panel itself shows its title.
+  return target?.matches('.tile') && target !== first ? undefined : target;
 }
 
 class Tooltips implements DashboardTooltips {
@@ -119,6 +123,15 @@ class Tooltips implements DashboardTooltips {
       'inset-inline-start',
       `${Math.max(0, this.view.getDir() === 'rtl' ? box.right - at.right : at.left - box.left)}px`,
     );
+  }
+
+  sync(): void {
+    if (!this.bubble) return;
+    const text = getTip(this.view, this.target as HTMLElement);
+    if (this.bubble.textContent === text) return;
+    this.bubble.textContent = text;
+    if (this.attribute === 'aria-description')
+      this.target?.setAttribute(this.attribute, text);
   }
 
   close(): void {

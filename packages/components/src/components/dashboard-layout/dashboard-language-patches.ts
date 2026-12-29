@@ -14,6 +14,7 @@ export interface DashboardPatched {
   edits: Record<string, unknown>;
   text(key: string, values?: Record<string, unknown>): string;
   speak(message: string): void;
+  asText(): string[];
   getHandleName?: (title: string, edge: string) => string;
   getArrowStep(event: KeyboardEvent): [number, number] | undefined;
 }
@@ -31,7 +32,6 @@ export function getFormatOptions(
         : bidiIsolateParams && { except: BARE },
     numberingSystem:
       options.numberingSystem || host.numberingSystem || undefined,
-    numberFormatOptions: options.numberFormatOptions,
   };
 }
 
@@ -54,13 +54,21 @@ export function applyPatches(
   element: WarDashboardLayout,
   options: DashboardLanguageOptions,
   view: {
-    formatText(key: string, values?: Record<string, unknown>): string;
-    getDir(): 'ltr' | 'rtl';
+    formatText: (key: string, values?: Record<string, unknown>) => string;
+    getDir: () => 'ltr' | 'rtl';
   },
 ): (() => void)[] {
   const host = element as unknown as DashboardPatched;
   const step = host.getArrowStep.bind(host);
   return [
+    // The "text version" of the element is written by it in English.
+    setMember(host, 'asText', () =>
+      element
+        .getLayout()
+        .map(
+          (p) => `${p.title ?? p.id}: ${element.getPanelPositionText(p.id)}`,
+        ),
+    ),
     setMember(host, 'text', (key, values) => {
       const text = view.formatText(key, values);
       return element.pseudoLocale

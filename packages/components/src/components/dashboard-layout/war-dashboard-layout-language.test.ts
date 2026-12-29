@@ -175,3 +175,38 @@ it('converts physical layouts and handle names', async () => {
   const saved = language.getLayoutDocument();
   expect(language.setLayoutDocument(saved)).toBe(1);
 });
+
+it('collapses header actions that do not fit, keeping their names', async () => {
+  const { el, language, query } = await makeLanguage();
+  const actions = [{ id: 'x', label: 'Export', icon: '⇩' }];
+  el.items = el.items.map((p) => ({ ...p, actions }));
+  await settleDashboard(el);
+  Object.defineProperty(query('header'), 'scrollWidth', { get: () => 400 });
+  language.setOptions({});
+  await settleDashboard(el);
+  expect(query('.action').getAttribute('aria-label')).toBe('Export');
+  const more = query('.war-more') as HTMLButtonElement;
+  more.click();
+  expect(more.getAttribute('aria-expanded')).toBe('true');
+  expect(query('.war-more-menu').textContent).toBe('Export');
+});
+
+it('writes the size mark and the text version in the digits of the locale', async () => {
+  const { el, language, query } = await makeLanguage({
+    sizeIndicator: { unit: 'percent' },
+    numberingSystem: 'arab',
+  });
+  language.setLocale('ar-EG');
+  Object.assign(el, {
+    drag: {
+      id: 'a',
+      mode: 'resize',
+      preview: el.getLayout(),
+      target: { x: 0, y: 0, w: 3, h: 2 },
+    },
+  });
+  el.requestUpdate();
+  await settleDashboard(el);
+  expect(query('.war-size').textContent).toContain('٢٥');
+  expect(el.asText()[0]).toContain('١');
+});

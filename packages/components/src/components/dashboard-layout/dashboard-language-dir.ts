@@ -2,7 +2,7 @@
 import type { WarDashboardLayout } from './war-dashboard-layout.js';
 
 export interface DashboardDirection {
-  getResolved(): 'ltr' | 'rtl';
+  getResolved: () => 'ltr' | 'rtl';
   apply(dir: 'ltr' | 'rtl' | 'auto'): void;
   /** Sends `war-dir-change` when the direction is not the last one seen. */
   sync(): void;
@@ -68,4 +68,16 @@ export function createDirection(host: WarDashboardLayout): DashboardDirection {
       else host.setAttribute('dir', before);
     },
   };
+}
+
+/** The locale, or the closest tag the platform takes; undefined for neither. */
+export function parseLocaleTag(locale: string): string | undefined {
+  const [tag] = [locale, locale.split(/[-_]/)[0]!].flatMap((entry) => {
+    try {
+      return Intl.getCanonicalLocales(entry);
+    } catch {
+      return [];
+    }
+  });
+  return tag;
 }

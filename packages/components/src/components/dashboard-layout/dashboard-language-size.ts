@@ -45,7 +45,7 @@ export function formatSize(
     ...(unit === 'percent'
       ? { style: 'percent' as const, maximumFractionDigits: 1 }
       : {}),
-    ...format.numberFormatOptions,
+    ...view.options.numberFormatOptions,
   };
   const getNumber = (value: number) =>
     formatDashboardNumber(value, language, { ...format, numberFormatOptions });

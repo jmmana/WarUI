@@ -149,3 +149,144 @@ The bindings are in `DASHBOARD_DEFAULT_SHORTCUTS`; change them with `setShortcut
 | open panel settings | the panel action | Shift+F10, Settings |
 | remove a panel | menu: Remove | Delete; menu: Remove |
 | open the panel menu | openMenu from a panel action | Shift+F10 or ContextMenu |
+
+## Languages and direction
+
+`createDashboardLanguage(el, options)` from `components/dashboard-layout/dashboard-language` adds catalogs and direction rules. Without it the dashboard behaves as before, and none of it is in the first load.
+
+```ts
+const language = createDashboardLanguage(el, {
+  catalogs: { 'pt-BR': { dashLabel: 'Painel' } },
+  fallbackLocales: ['es'],
+  dir: 'auto',
+});
+language.setLocale('pt-BR');
+```
+
+- A key is looked up in: the `messages` property and option, the catalog of the locale, then of its language, the registered texts, `fallbackMessages`, `fallbackLocales`, English, and last the key itself, so a control always has a name. `mergeStrategy: 'replace'` leaves the registered texts out.
+- A text is a string with `{name}` slots (`{{` and `}}` are braces), a plural object (`{ '=0', zero, one, two, few, many, other }`) or a function `(values, locale) => string`. Values are inserted as text.
+- Inserted texts are wrapped in first-strong isolates (U+2068, U+2069), also in accessible names and in text copied from them; `bidiIsolateParams` turns it off for all or for some names. Catalogs are copied when set.
+- `translate(key, params, defaultText, locale)` replaces the catalogs. `messages` are then ignored.
+- A change of language or direction during a drag keeps the drag going; the next announcement uses the new language.
+- Events: `war-messages-change`, `war-locale-change`, `war-dir-change`, `war-missing-message` and `war-announcement` (what is really said).
+- Announcements: `onAnnounce` (return `false` or `''` to say nothing), `muteAnnouncements`, `announcementPoliteness`. The dashboard has no collapse; opening and closing a hidden panel are announced.
+- Handle names are logical: `e` (`inline-end`) is the end of the line. `setResizeHandles` also takes `inline-*`, `block-*`, `start-*`, `end-*`, and maps physical names with a warning.
+- Panel styles use logical properties. The smallest browsers are the ones WarUI supports, which have them; vertical writing is out of scope.
+- `getLayoutDocument()` and `setLayoutDocument()` store logical columns, so a layout saved in one direction opens mirrored in the other. `parsePhysicalLayout(items, { dir, columns })` converts positions measured from the left.
+
+### Message keys
+
+| Key | What it is | Values |
+| --- | --- | --- |
+| `dashLabel` | Name of the dashboard region | - |
+| `dashEmpty` | Shown with no panels | - |
+| `dashCount` | Description of the dashboard: how many panels | count |
+| `dashGrab` | A panel was picked up | title, x, y |
+| `dashMoved` | A grabbed panel moved | title, x, y |
+| `dashResized` | A panel was resized | h, title, w |
+| `dashDropped` | A panel was dropped | title, x, y |
+| `dashCancelled` | A move was cancelled | title, x, y |
+| `dashRejected` | The place is taken | title |
+| `dashLocked` | The panel is locked | title |
+| `dashEditOn` | Edit mode went on | - |
+| `dashEditOff` | Edit mode went off | - |
+| `dashBreakpoint` | The layout changed with the width | columns, name |
+| `dashGrip` | Name of the move button | title |
+| `dashHandle` | Name of a resize handle | title |
+| `dashHidden` | Name of the hidden panels menu | - |
+| `dashRemoved` | A panel was removed | title |
+| `dashAdded` | A panel was added | title |
+| `dashKeyMove` | What Space does, and the hint of a panel | - |
+| `dashKeyResize` | What Shift and the arrows do | - |
+| `dashKeyFocus` | What the arrows do | - |
+| `dashLockedBadge` | Lock mark of a panel | - |
+| `dashUnlockedMsg` | The panel was unlocked | title |
+| `dashPosition` | Position and size of a panel | h, w, x, y |
+| `dashMovable` | Role description of a movable panel | - |
+| `dashRole` | Role description of the dashboard | - |
+| `dashClose` | Closes an opened hidden panel | - |
+| `dashKeyArrows` | Name of the arrow keys | - |
+| `dashKeySpace` | Name of the Space key | - |
+| `dashKeyShiftArrow` | Name of Shift with an arrow | - |
+| `dashEditOnCount` | Edit mode on, with counts | count, locked |
+| `dashEditOffCount` | Edit mode off, with counts | count, locked |
+| `dashDenied` | An action is not allowed | - |
+| `dashDeniedPanel` | An action on a panel is not allowed | title |
+| `dashDirty` | There are unsaved changes | - |
+| `dashClean` | There are no unsaved changes | - |
+| `dashLockStatic` | Mark of a static panel | - |
+| `dashLockLocked` | Mark of a locked panel | - |
+| `dashLockPosition` | Mark of a panel that cannot move | - |
+| `dashLockSize` | Mark of a panel that cannot resize | - |
+| `dashLockButton` | Name of the lock button | title |
+| `dashToolbar` | Name of the edit toolbar | - |
+| `dashKbGrab` | Keyboard rules: panel picked up | h, title, w, x, y |
+| `dashKbGrabbedHint` | Keys while a panel is grabbed | cancel, drop |
+| `dashKbStep` | Each keyboard step | cols, h, title, w, x, y |
+| `dashKbStepTerse` | Each keyboard step, short | cols, x, y |
+| `dashKbResize` | Each keyboard resize step | h, maxw, w |
+| `dashKbDrop` | Keyboard drop | h, title, w, x, y |
+| `dashKbCancel` | Keyboard cancel | title, x, y |
+| `dashKbBlocked` | The panel cannot move further | - |
+| `dashKbLimit` | A size limit was reached | h, w |
+| `dashKbStatic` | A static panel cannot move | title |
+| `dashKbLocked` | A locked panel cannot move | title |
+| `dashKbNoDrag` | The panel cannot move | title |
+| `dashKbNoResize` | The panel cannot resize | title |
+| `dashKbRejected` | A keyboard action is not possible | - |
+| `dashKbSingle` | Not available in one column | - |
+| `dashKbPosition` | Place in the order of a stacked dashboard | count, pos |
+| `dashKbAdded` | A panel was added | title, x, y |
+| `dashKbRemoved` | A panel was removed | title |
+| `dashKbMoved` | A panel was moved to a position | title, x, y |
+| `dashKbEnterHint` | How to reach the content of a panel | - |
+| `dashKbEditable` | Role description while editing | - |
+| `dashKbRestore` | Restores a maximized panel | - |
+| `dashKbSettings` | Title of the settings dialog | title |
+| `dashKbMenuMove` | Panel menu: move | - |
+| `dashKbMenuMoveTo` | Panel menu: move to a position | - |
+| `dashKbMenuResize` | Panel menu: resize | - |
+| `dashKbMenuMaximize` | Panel menu: maximize | - |
+| `dashKbMenuContent` | Panel menu: use the content | - |
+| `dashKbMenuSettings` | Panel menu: settings | - |
+| `dashKbMenuRemove` | Panel menu: remove | - |
+| `dashKbMenuEdit` | Panel menu: edit mode | - |
+| `dashKbColumn` | Field of the column | - |
+| `dashKbRow` | Field of the row | - |
+| `dashKbWidth` | Field of the width | - |
+| `dashKbHeight` | Field of the height | - |
+| `dashKbApply` | Button of the dialog | - |
+| `dashMore` | Name of the overflow button | - |
+| `dashPanelOpened` | A hidden panel was opened | title |
+| `dashPanelClosed` | A hidden panel was closed | title |
+| `dashReset` | The layout was reset | - |
+| `dashRestored` | A stored layout was restored | count |
+| `dashHiddenCount` | How many panels are hidden | count |
+| `dashArrowHelp` | Arrow keys, left to right | - |
+| `dashArrowHelpRtl` | Arrow keys, right to left | - |
+| `dashArrowHelpLogical` | Arrow keys with the logical mapping | - |
+| `dashSizeCells` | Size mark in cells | h, w |
+| `dashSizePx` | Size mark in pixels | h, w |
+| `dashSizePercent` | Size mark in percent | h, w |
+| `dashSizeSet` | Size announced after a resize | size, title |
+| `dashTipShortcut` | Tooltip with its keys | keys, text |
+| `dashKeyShift` | Name of the Shift key | - |
+| `dashKeyCtrl` | Name of the Control key | - |
+| `dashKeyEnter` | Name of the Enter key | - |
+| `dashKeyEscape` | Name of the Escape key | - |
+| `dashHandle_n` | Handle toward the top | title |
+| `dashHandle_s` | Handle toward the bottom | title |
+| `dashHandle_e` | Handle toward the end | title |
+| `dashHandle_w` | Handle toward the start | title |
+| `dashHandle_ne` | Handle toward the top end | title |
+| `dashHandle_nw` | Handle toward the top start | title |
+| `dashHandle_se` | Handle toward the bottom end | title |
+| `dashHandle_sw` | Handle toward the bottom start | title |
+| `kitLoading` | A part is loading | - |
+| `kitFailed` | A part could not load | - |
+| `kitRetry` | Retry button | - |
+| `kitEmpty` | Empty text version | - |
+| `kitAsText` | Name of the text version | - |
+| `kitKeys` | Name of the key list | - |
+| `kitChanged` | What changed | from, to |
+| `kitUnchanged` | Nothing changed | - |
