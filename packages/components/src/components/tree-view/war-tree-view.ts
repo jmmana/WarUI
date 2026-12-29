@@ -2,7 +2,6 @@ import { html, nothing } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { en } from '@warlockcode/warui-core/i18n/messages/tree-view';
 import {
-  defineFeatures,
   featureModule,
   getFeatureController,
   loadFeature,
@@ -19,13 +18,15 @@ import type {
   MoveFeature,
   VirtualModule,
 } from './tree-view-host.js';
-import { TreeViewMoves } from './tree-view-moves.js';
+import { TreeViewEditing } from './tree-view-editing.js';
 import { getCurrentKey, renderNodeRow } from './tree-view-rows.js';
+import { treeViewFeatures } from './tree-view-features.js';
 import { treeViewStyles } from './tree-view-styles.js';
 
 registerMessages('treeView', 'en', en);
 
 export type * from './tree-view-types.js';
+export type * from './tree-view-edit-types.js';
 
 /** Rows drawn while the virtual renderer is on its way. */
 const PLAIN_ROWS = 500;
@@ -33,7 +34,8 @@ const PLAIN_ROWS = 500;
 /**
  * A tree of nodes that open and close, following the WAI-ARIA tree pattern,
  * with selection, checkboxes, lazy loading, filtering, virtual rendering and
- * moving nodes, by dragging or by taps (`move-mode`). Data is `items` (nested, or flat with `parent-field`) or a
+ * moving nodes, by dragging or by taps (`move-mode`), and renaming them in
+ * place (`editable`). Data is `items` (nested, or flat with `parent-field`) or a
  * nested list in the light DOM. Slots `icon-{key}` and `label-{key}` replace
  * the icon or the label of one node. Spanish texts:
  * `@warlockcode/warui/locales/es`.
@@ -53,6 +55,13 @@ const PLAIN_ROWS = 500;
  * @csspart move-bar - The move buttons above the tree (`move-mode`).
  * @csspart move-action - One of those buttons.
  * @csspart move-status - What is being moved.
+ * @csspart editor - What takes the place of a label while it is renamed.
+ * @csspart editor-input - The text box.
+ * @csspart editor-error - Why the name is not accepted.
+ * @csspart editor-counter - Characters used (`maxLength`).
+ * @csspart editor-busy - Checking or saving.
+ * @csspart editor-retry - Checks again.
+ * @csspart node-state - Mark of a node: read only, saving or failed.
  * @cssprop --war-tree-view-indent - Indentation per level.
  * @cssprop --war-tree-view-row-height - Height of a row.
  * @cssprop --war-tree-view-max-height - Height at which a virtual tree scrolls.
@@ -67,8 +76,17 @@ const PLAIN_ROWS = 500;
  * @fires {CustomEvent<{key: string, error: unknown}>} war-load-error - Loading children failed.
  * @fires {CustomEvent<{query: string, matches: number}>} war-filter - The filter was applied.
  * @fires {CustomEvent<WarTreeMove>} war-node-move - Cancelable; a node is about to move.
+ * @fires {CustomEvent<WarTreeEditStartDetail>} war-edit-start - Cancelable; an editor is about to open. Handlers are not awaited.
+ * @fires {CustomEvent<WarTreeEditDetail>} war-edit-value-change - The text changed.
+ * @fires {CustomEvent<WarTreeEditDetail>} war-edit-commit - A new name was written.
+ * @fires {CustomEvent<WarTreeEditDetail>} war-edit-cancel - The edit was dropped.
+ * @fires {CustomEvent<WarTreeEditDetail>} war-edit-end - Once for each edit, with its `reason`.
+ * @fires {CustomEvent<object>} war-edit-refused - A node cannot be renamed.
+ * @fires {CustomEvent<object>} war-validation-change - The validity or its message changed.
+ * @fires {CustomEvent<object>} war-persist-error - `onEditPersist` failed.
+ * @fires {CustomEvent<object>} war-new-node-cancel - A new node was dropped before being named.
  */
-export class WarTreeView extends TreeViewMoves {
+export class WarTreeView extends TreeViewEditing {
   static override styles = [WarElement.styles, treeViewStyles];
   static readonly formAssociated = true;
   static override shadowRootOptions: ShadowRootInit = {
@@ -76,33 +94,7 @@ export class WarTreeView extends TreeViewMoves {
     delegatesFocus: true,
   };
 
-  static override features = defineFeatures({
-    checkboxes: {
-      props: {
-        checkboxes: false,
-        checkedKeys: undefined,
-        defaultCheckedKeys: undefined,
-      },
-      load: () => import('./features/checkboxes.js'),
-    },
-    filter: {
-      props: { filter: '' },
-      load: () => import('./features/filter.js'),
-    },
-    virtual: {
-      props: { virtual: false },
-      load: () => import('./features/virtual.js'),
-    },
-    reorder: {
-      props: { reorderable: false },
-      load: () => import('./features/reorder.js'),
-    },
-    markup: { props: {}, load: () => import('./features/markup.js') },
-    move: {
-      props: { moveMode: false },
-      load: () => import('./features/move-mode.js'),
-    },
-  });
+  static override features = treeViewFeatures;
 
   readonly #internals: ElementInternals | undefined;
   #isFormDisabled = false;
@@ -135,6 +127,7 @@ export class WarTreeView extends TreeViewMoves {
   }
 
   override willUpdate(changed: Map<string, unknown>): void {
+    this.data.formatter = this.labelFormatter;
     const dataChanged = this.data.sync(this);
     if (this.expandedKeys && (changed.has('expandedKeys') || dataChanged))
       this.data.setExpandedKeys(this.expandedKeys);
@@ -161,7 +154,10 @@ export class WarTreeView extends TreeViewMoves {
   #syncFocus(): void {
     const asked = this.wantsFocus;
     this.wantsFocus = false;
-    const lost = this.#hasKeptFocus && !this.#hasRowFocus();
+    const lost =
+      this.#hasKeptFocus &&
+      !this.#hasRowFocus() &&
+      this.restoreFocus !== 'none';
     if (!asked && !lost) return;
     const key = getCurrentKey(
       this,
@@ -175,7 +171,8 @@ export class WarTreeView extends TreeViewMoves {
   }
 
   #hasRowFocus(): boolean {
-    return !!this.shadowRoot?.activeElement?.classList.contains('row');
+    // The editor of a row is part of the row.
+    return !!this.shadowRoot?.activeElement?.closest('.row');
   }
 
   formResetCallback(): void {
@@ -244,6 +241,7 @@ export class WarTreeView extends TreeViewMoves {
       virtual: this.virtual,
       reorder: this.reorderable,
       move: this.moveMode,
+      editing: this.editable,
     };
     for (const [name, isWanted] of Object.entries(wanted))
       if (isWanted)

@@ -36,6 +36,7 @@ interface DataEvents {
 /** The tree data: the model of war-tree-grid, told what a tree view needs. */
 export class TreeViewData {
   readonly model: TreeModelReading;
+  formatter: ((item: WarTreeItem) => string) | undefined;
   #labelField = 'label';
   #source: unknown[] = [];
   #cache: { rows: unknown; list: TreeViewRow[] } | undefined;
@@ -131,6 +132,11 @@ export class TreeViewData {
 
   /** The visible text of a node. */
   label(node: TreeNode): string {
+    return this.formatter?.(this.item(node)) ?? this.rawLabel(node);
+  }
+
+  /** The text of the label field, without `labelFormatter`. */
+  rawLabel(node: TreeNode): string {
     let value: unknown = node.row;
     for (const part of this.#labelField.split('.'))
       value = (value as Record<string, unknown> | undefined)?.[part];

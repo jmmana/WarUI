@@ -1,6 +1,7 @@
 /** What the element and its on-demand features ask of each other. */
 import type { WarFeatureController } from '../../base/features.js';
 import type { TreeViewData, TreeViewRow } from './tree-view-data.js';
+import type { WarTreeNodeEditState } from './tree-view-edit-types.js';
 import type { WarTreeMovePlace } from './tree-view-types.js';
 import type { WarTreeView } from './war-tree-view.js';
 
@@ -26,6 +27,33 @@ export interface MoveFeature extends WarFeatureController {
   complete(targetKey?: string, place?: WarTreeMovePlace): Promise<boolean>;
   cancel(): void;
   renderBar(): unknown;
+}
+
+/** What a row shows while nodes can be renamed. */
+export interface RowEdit {
+  editor: unknown;
+  marks: unknown;
+  isReadOnly: boolean;
+  readOnlyStyle: 'dimmed' | undefined;
+  isBusy: boolean;
+  describedBy: string | undefined;
+}
+
+export interface EditingFeature extends WarFeatureController {
+  start(
+    key: string,
+    options?: { trigger?: string; value?: string },
+  ): Promise<boolean>;
+  stop(options?: { cancel?: boolean }): Promise<boolean>;
+  getKey(): string | null;
+  addNode(
+    parentKey: string | null,
+    data: Record<string, unknown> | undefined,
+    edit: boolean,
+  ): Promise<string | undefined>;
+  retrySave(key: string): boolean;
+  getNodeState(key: string): WarTreeNodeEditState;
+  getRowEdit(row: TreeViewRow): RowEdit;
 }
 
 /** What the virtual renderer offers. */

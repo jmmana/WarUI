@@ -1,6 +1,10 @@
 import { getFeatureController } from '../../base/features.js';
 import type { TreeViewRow } from './tree-view-data.js';
-import type { ChecksFeature, FilterFeature } from './tree-view-host.js';
+import type {
+  ChecksFeature,
+  EditingFeature,
+  FilterFeature,
+} from './tree-view-host.js';
 import { renderRow } from './tree-view-row.js';
 import type { WarTreeView } from './war-tree-view.js';
 
@@ -38,7 +42,10 @@ export function renderNodeRow(context: RowContext, row: TreeViewRow) {
     host.disabled || context.isFormDisabled || host.data.isDisabled(row.node);
   const selectable = host.selectionMode !== 'none' && !host.checkboxes;
   const isSelected = context.selection.has(row.key);
+  const editing = getFeatureController<EditingFeature>(host, 'editing');
   return renderRow({
+    edit: editing?.getRowEdit(row),
+    labelDir: host.getAttribute('dir') === 'auto' ? 'auto' : undefined,
     row,
     label,
     item: host.data.item(row.node),

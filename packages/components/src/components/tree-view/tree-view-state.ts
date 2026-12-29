@@ -6,12 +6,12 @@ import { WarUIConfig } from '../../base/war-ui-config.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { TreeViewData, type TreeViewRow } from './tree-view-data.js';
 import type { ChecksFeature, FilterFeature } from './tree-view-host.js';
-import { TreeViewProperties } from './tree-view-properties.js';
+import { TreeViewEditProperties } from './tree-view-edit-properties.js';
 import { getNextSelection, type SelectGesture } from './tree-view-selection.js';
 import type { WarTreeItem } from './tree-view-types.js';
 
 /** Expansion, selection and the methods an application calls. */
-export class TreeViewState extends TreeViewProperties {
+export class TreeViewState extends TreeViewEditProperties {
   /** @internal */
   readonly data = new TreeViewData({
     changed: () => this.requestUpdate(),

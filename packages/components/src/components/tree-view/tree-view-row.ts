@@ -1,6 +1,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { safeHref } from '../card/card-interaction.js';
 import type { TreeViewRow } from './tree-view-data.js';
+import type { RowEdit } from './tree-view-host.js';
 import type { WarTreeRenderer } from './tree-view-types.js';
 
 /** Everything one row shows. */
@@ -22,6 +23,9 @@ export interface RowView {
   folderIcons: boolean;
   render: WarTreeRenderer | undefined;
   text(key: string): string;
+  /** Present while nodes can be renamed. */
+  edit: RowEdit | undefined;
+  labelDir: string | undefined;
 }
 
 const chevron = html`<svg viewBox="0 0 16 16" aria-hidden="true">
@@ -41,6 +45,7 @@ const file = html`<svg viewBox="0 0 16 16" aria-hidden="true">
 export function renderRow(view: RowView): TemplateResult {
   const { row, checked, selected, disabled } = view;
   const loading = row.node.loadState === 'loading';
+  const { edit } = view;
   return html`<div
     part="node${selected ? ' selected' : ''}${disabled ? ' disabled' : ''}"
     class="row"
@@ -48,7 +53,10 @@ export function renderRow(view: RowView): TemplateResult {
     data-key=${row.key}
     tabindex=${view.tabbable ? '0' : '-1'}
     style="--war-tree-level:${row.level - 1}"
-    draggable=${view.draggable ? 'true' : nothing}
+    draggable=${view.draggable && !edit?.editor ? 'true' : nothing}
+    aria-readonly=${edit?.isReadOnly ? 'true' : nothing}
+    aria-describedby=${edit?.describedBy ?? nothing}
+    data-readonly=${edit?.readOnlyStyle ?? nothing}
     aria-level=${row.level}
     aria-setsize=${row.setsize}
     aria-posinset=${row.posinset}
@@ -56,7 +64,7 @@ export function renderRow(view: RowView): TemplateResult {
     aria-selected=${selected === undefined ? nothing : String(selected)}
     aria-checked=${checked === undefined ? nothing : String(checked)}
     aria-disabled=${disabled ? 'true' : nothing}
-    aria-busy=${loading ? 'true' : nothing}
+    aria-busy=${loading || edit?.isBusy ? 'true' : nothing}
   >
     <span part="expander" class=${loading ? 'busy' : ''} aria-hidden="true"
       >${row.expandable && !loading ? chevron : nothing}</span
@@ -70,7 +78,7 @@ export function renderRow(view: RowView): TemplateResult {
             aria-hidden="true"
           ></span>`
     }
-    ${renderIcon(view)} ${renderLabel(view)}
+    ${renderIcon(view)} ${edit?.editor ?? renderLabel(view)} ${edit?.marks}
     ${loading ? html`<span part="status">${view.text('treeView.loading')}</span>` : nothing}
     ${
       row.node.loadState === 'error' && row.expanded
@@ -126,5 +134,7 @@ function renderLabel(view: RowView): TemplateResult {
         draggable="false"
         >${content}</a
       >`
-    : html`<span part="label">${content}</span>`;
+    : html`<span part="label" dir=${view.labelDir ?? nothing}
+        >${content}</span
+      >`;
 }

@@ -10,6 +10,7 @@ import * as virtual from './features/virtual.js';
 import * as reorder from './features/reorder.js';
 import * as markup from './features/markup.js';
 import * as move from './features/move-mode.js';
+import * as editing from './features/editing.js';
 
 provideFeatures(WarTreeView, {
   checkboxes,
@@ -18,6 +19,7 @@ provideFeatures(WarTreeView, {
   reorder,
   markup,
   move,
+  editing,
 });
 
 export * from './war-tree-view.js';
