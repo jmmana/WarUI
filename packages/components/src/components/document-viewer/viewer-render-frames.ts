@@ -9,6 +9,7 @@ import type { WarDocumentViewerRenderer } from './viewer-render.js';
 import { ABORT, LAYER_ORDER, getRendererInternals, type PageFrame } from './viewer-render-internals.js';
 import { createPageCanvas } from './viewer-render-canvas.js';
 import { buildOverlayLayer } from './viewer-render-layers.js';
+import { syncPageExposure } from './viewer-render-exposure.js';
 import { watchDevicePixelRatio, watchScrollContainer, yieldToMainThread } from './viewer-render-offload.js';
 
 /** Stops the render worker, if one is running. */
@@ -207,6 +208,7 @@ export async function renderPageFrame(host: WarDocumentViewerRenderer, frame: Pa
     if (signal.aborted) throw ABORT();
     for (const name of ['text', 'annotations', 'forms'] as const)
       if (host.enabled(name)) buildOverlayLayer(host, frame, name);
+    syncPageExposure(frame);
     frame.state = 'done';
     internals.host.emit('pagerendered', {
       loadId: internals.loadId,

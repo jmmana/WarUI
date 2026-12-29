@@ -6,6 +6,7 @@ import type { WarDocumentViewerRenderer } from './viewer-render.js';
 import { LAYER_ORDER, getRendererInternals, type PageFrame } from './viewer-render-internals.js';
 import { createPageCanvas } from './viewer-render-canvas.js';
 import { ensurePageLayer } from './viewer-render-frames.js';
+import { syncPageExposure } from './viewer-render-exposure.js';
 
 /** Executes buildOverlayLayer for WarDocumentViewerRenderer. */
 export function buildOverlayLayer(host: WarDocumentViewerRenderer, frame: PageFrame, name: 'text' | 'annotations' | 'forms'): void {
@@ -82,6 +83,7 @@ export function syncLayers(host: WarDocumentViewerRenderer): void {
           void host.rebuild(frame, ['canvas']).catch(() => undefined);
         else buildOverlayLayer(host, frame, name);
       }
+      syncPageExposure(frame);
     }
     internals.host.emit('layerchange', {
       layer: name,
