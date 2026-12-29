@@ -223,3 +223,28 @@ it('moves to a column and a place from the dialog and from code', async () => {
   expect(readColumn(board, 'done')).toEqual(['b', 'a']);
   expect(await board.executeCommand('card.move', 'b', { index: 0 })).toBe(false);
 });
+
+it('keeps Tab and Escape, honours the platform and turns a command off', async () => {
+  const board = await mount({
+    keyboard: {
+      platform: 'mac',
+      keymap: {
+        'focus.down': 'Tab',
+        'selection.clear': false,
+        'card.moveToTop': 'Mod+m',
+        'focus.right': false,
+      },
+    },
+  });
+  const conflicts = listen(board, 'war-keymap-conflict');
+  board.keyboard = { ...board.keyboard };
+  await settle(board);
+  expect(conflicts).toEqual([
+    { binding: 'Tab', commandIds: ['focus.down'], reason: 'reserved' },
+  ]);
+  card(board, 'c').focus();
+  await key(board, 'm', { ctrlKey: true });
+  expect(readColumn(board, 'todo')).toEqual(['a', 'b', 'c']);
+  await key(board, 'm', { metaKey: true });
+  expect(readColumn(board, 'todo')).toEqual(['c', 'a', 'b']);
+});

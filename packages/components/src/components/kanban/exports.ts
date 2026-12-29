@@ -1,5 +1,8 @@
 export {
   WarKanban,
+  type KanbanMoveMenuOptions,
+  type KanbanMenuItem,
+  type KanbanCardPlacement,
   type BoardTemplate,
   type KanbanAssignee,
   type KanbanAsyncDetail,
@@ -47,3 +50,4 @@ export {
   type KanbanCommandId,
   type KanbanTypeaheadOptions,
 } from './war-kanban.js';
+export { KANBAN_DEFAULT_KEYS } from './keymap-defaults.js';

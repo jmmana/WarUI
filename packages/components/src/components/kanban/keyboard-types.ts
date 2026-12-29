@@ -6,6 +6,8 @@ export interface KanbanKeyboardOptions {
   readonly keymap?: Partial<
     Record<KanbanCommandId, string | readonly string[] | false>
   >;
+  /** Which modifier `Mod` is; `auto` asks the device. */
+  readonly platform?: 'auto' | 'mac' | 'other';
   /** Lets `keymap` take a key another command has; else that one keeps it. */
   readonly keymapOverride?: boolean;
   /** The menu that moves a card. */

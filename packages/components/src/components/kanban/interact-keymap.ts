@@ -1,45 +1,7 @@
 import { isApplePlatform } from '../../controllers/platform.js';
 import type { KanbanHost } from './kanban-host.js';
+import { KANBAN_DEFAULT_KEYS } from './keymap-defaults.js';
 import type { KanbanCommandId, KanbanKeyboardOptions } from './kanban-types.js';
-
-/** The keys of each command; `Mod` is Cmd on macOS and Ctrl elsewhere. */
-export const DEFAULT_KEYS: Readonly<
-  Record<KanbanCommandId, readonly string[]>
-> = {
-  'card.open': ['Enter'],
-  'card.edit': ['F2'],
-  'card.delete': ['Delete', 'Backspace'],
-  'card.enter': [],
-  'card.lift': ['Space'],
-  'card.select': ['Mod+Space'],
-  'card.selectRange': ['Shift+Space'],
-  'card.selectColumn': ['Mod+a'],
-  'card.moveToTop': [],
-  'card.moveToBottom': [],
-  'card.moveUp': [],
-  'card.moveDown': [],
-  'card.move': [],
-  'card.positionDialog': [],
-  'card.moveMenu': ['Shift+F10', 'ContextMenu'],
-  'selection.clear': ['Escape'],
-  'selection.up': ['Shift+ArrowUp'],
-  'selection.down': ['Shift+ArrowDown'],
-  'focus.card': [],
-  'focus.up': ['ArrowUp'],
-  'focus.down': ['ArrowDown'],
-  'focus.left': ['ArrowLeft'],
-  'focus.right': ['ArrowRight'],
-  'focus.first': ['Home'],
-  'focus.last': ['End'],
-  'focus.pageUp': ['PageUp'],
-  'focus.pageDown': ['PageDown'],
-  'focus.boardStart': ['Mod+Home'],
-  'focus.boardEnd': ['Mod+End'],
-  'focus.laneUp': ['Mod+ArrowUp'],
-  'focus.laneDown': ['Mod+ArrowDown'],
-  'history.undo': ['Mod+z'],
-  'history.redo': ['Mod+y', 'Mod+Shift+z'],
-};
 
 const MODIFIERS = ['Ctrl', 'Meta', 'Alt', 'Shift'] as const;
 
@@ -79,20 +41,46 @@ export interface Keymap {
   readonly conflicts: readonly {
     readonly binding: string;
     readonly commandIds: readonly KanbanCommandId[];
+    readonly reason?: 'reserved';
   }[];
+}
+
+/** Keys the browser and the board keep: no command can take or give them away. */
+const RESERVED = /(^|\+)(Tab|Escape)$/;
+const FIXED: KanbanCommandId = 'selection.clear';
+
+/** Returns the keys the app asked for a command, or nothing when it cannot. */
+function getAsked(
+  options: KanbanKeyboardOptions,
+  commandId: KanbanCommandId,
+): string | readonly string[] | false | undefined {
+  return commandId === FIXED ? undefined : options.keymap?.[commandId];
+}
+
+/** Returns what `Mod` stands for: Cmd on a Mac, Ctrl elsewhere. */
+function getModifier(options: KanbanKeyboardOptions): 'Meta' | 'Ctrl' {
+  const chosen = options.platform ?? 'auto';
+  if (chosen !== 'auto') return chosen === 'mac' ? 'Meta' : 'Ctrl';
+  const platform = navigator.platform || navigator.userAgent;
+  return isApplePlatform(platform) ? 'Meta' : 'Ctrl';
 }
 
 /** Returns the default bindings of the commands the app did not rebind. */
 function getDefaults(
   options: KanbanKeyboardOptions,
 ): Map<string, KanbanCommandId> {
+  // With no platform named, either modifier answers the defaults.
+  const mods =
+    (options.platform ?? 'auto') === 'auto'
+      ? ['Ctrl', 'Meta']
+      : [getModifier(options)];
   const commands = new Map<string, KanbanCommandId>();
   const enter = options.interiorFocusKey;
-  for (const [id, keys] of Object.entries(DEFAULT_KEYS)) {
+  for (const [id, keys] of Object.entries(KANBAN_DEFAULT_KEYS)) {
     const commandId = id as KanbanCommandId;
-    if (options.keymap?.[commandId] !== undefined) continue;
+    if (getAsked(options, commandId) !== undefined) continue;
     for (const text of keys)
-      for (const binding of getBindings(text, ['Ctrl', 'Meta']))
+      for (const binding of getBindings(text, mods))
         commands.set(binding, commandId);
   }
   if (enter && options.keymap?.['card.enter'] === undefined)
@@ -104,12 +92,19 @@ function getDefaults(
 function createKeymap(options: KanbanKeyboardOptions): Keymap {
   const commands = getDefaults(options);
   const conflicts: Keymap['conflicts'][number][] = [];
-  const platform = navigator.platform || navigator.userAgent;
-  const mod = isApplePlatform(platform) ? 'Meta' : 'Ctrl';
+  const mod = getModifier(options);
   for (const [id, value] of Object.entries(options.keymap ?? {})) {
     const commandId = id as KanbanCommandId;
     for (const text of [value || []].flat())
       for (const binding of getBindings(text, [mod])) {
+        if (commandId === FIXED || RESERVED.test(binding)) {
+          conflicts.push({
+            binding,
+            commandIds: [commandId],
+            reason: 'reserved',
+          });
+          continue;
+        }
         const taken = commands.get(binding);
         if (taken && taken !== commandId) {
           conflicts.push({ binding, commandIds: [taken, commandId] });
