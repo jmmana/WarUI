@@ -1,5 +1,4 @@
 /** Pure resource-timeline maths: trees, grouping, sorting, filtering, lanes, utilisation, windows, state. */
-
 export interface CalendarResource {
   id: string;
   title: string;
@@ -7,6 +6,7 @@ export interface CalendarResource {
   group?: string;
   order?: number;
   capacityMinutes?: number;
+  capacity?: number; // load it takes at the same moment before it conflicts
   /** Working window `HH:MM-HH:MM` for this resource; the lane marks time outside it. */
   hours?: string;
   extendedProps?: Readonly<Record<string, unknown>>;
