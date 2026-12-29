@@ -190,7 +190,13 @@ export const WarLineChart = defineComponent({
       event instanceof CustomEvent,
     'viewport-change': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
+    'viewport-change-start': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'viewport-change-end': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
     'zoom-reset': (event: CustomEvent<unknown>) => event instanceof CustomEvent,
+    'preset-select': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
     'zoom-limit': (event: CustomEvent<unknown>) => event instanceof CustomEvent,
     'pan-start': (event: CustomEvent<unknown>) => event instanceof CustomEvent,
     pan: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
@@ -292,8 +298,17 @@ export const WarLineChart = defineComponent({
           'on:war-viewport-change': (event: CustomEvent<unknown>) => {
             emit('viewport-change', event);
           },
+          'on:war-viewport-change-start': (event: CustomEvent<unknown>) => {
+            emit('viewport-change-start', event);
+          },
+          'on:war-viewport-change-end': (event: CustomEvent<unknown>) => {
+            emit('viewport-change-end', event);
+          },
           'on:war-zoom-reset': (event: CustomEvent<unknown>) => {
             emit('zoom-reset', event);
+          },
+          'on:war-preset-select': (event: CustomEvent<unknown>) => {
+            emit('preset-select', event);
           },
           'on:war-zoom-limit': (event: CustomEvent<unknown>) => {
             emit('zoom-limit', event);

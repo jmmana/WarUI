@@ -217,7 +217,7 @@ function handleMove(chart: LineChartHost, event: PointerEvent): void {
   }
   applyPanMove(chart, drag, distance);
   if (drag.yFrom)
-    applyYPan(chart, drag.yFrom, down / (chart.plotBox.height as number));
+    applyYPan(chart, drag.yFrom, down / chart.plotBox.height);
 }
 
 /** Acts on the release; a press that did not move stays a click. */

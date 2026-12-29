@@ -103,7 +103,10 @@ type NativeElement = HTMLElement & {
       (war-series-state-change)="handleonSeriesStateChange($event)"
       (war-curve-change)="handleonCurveChange($event)"
       (war-viewport-change)="handleonViewportChange($event)"
+      (war-viewport-change-start)="handleonViewportChangeStart($event)"
+      (war-viewport-change-end)="handleonViewportChangeEnd($event)"
       (war-zoom-reset)="handleonZoomReset($event)"
+      (war-preset-select)="handleonPresetSelect($event)"
       (war-zoom-limit)="handleonZoomLimit($event)"
       (war-pan-start)="handleonPanStart($event)"
       (war-pan)="handleonPan($event)"
@@ -173,7 +176,10 @@ export class WarLineChart {
   readonly seriesStateChange = output<CustomEvent<unknown>>();
   readonly curveChange = output<CustomEvent<unknown>>();
   readonly viewportChange = output<CustomEvent<unknown>>();
+  readonly viewportChangeStart = output<CustomEvent<unknown>>();
+  readonly viewportChangeEnd = output<CustomEvent<unknown>>();
   readonly zoomReset = output<CustomEvent<unknown>>();
+  readonly presetSelect = output<CustomEvent<unknown>>();
   readonly zoomLimit = output<CustomEvent<unknown>>();
   readonly panStart = output<CustomEvent<unknown>>();
   readonly pan = output<CustomEvent<unknown>>();
@@ -310,10 +316,28 @@ export class WarLineChart {
     this.viewportChange.emit(customEvent);
   }
 
+  protected handleonViewportChangeStart(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.viewportChangeStart.emit(customEvent);
+  }
+
+  protected handleonViewportChangeEnd(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.viewportChangeEnd.emit(customEvent);
+  }
+
   protected handleonZoomReset(event: Event): void {
     const customEvent = event as CustomEvent<unknown>;
 
     this.zoomReset.emit(customEvent);
+  }
+
+  protected handleonPresetSelect(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.presetSelect.emit(customEvent);
   }
 
   protected handleonZoomLimit(event: Event): void {

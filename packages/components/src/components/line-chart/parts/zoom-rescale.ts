@@ -70,7 +70,7 @@ function applyDomain(chart: LineChartHost, state: Rescale, to: Span): void {
     chart.requestUpdate();
   };
   if (!chart.yAxis?.rescaleAnimation || isStill(chart)) return set(to);
-  const from = chart.getAxis('y').getDomain!() as number[];
+  const from = chart.getAxis('y').getDomain!();
   const start = performance.now();
   const step = () => {
     const share = Math.min(1, (performance.now() - start) / 250);
@@ -81,6 +81,7 @@ function applyDomain(chart: LineChartHost, state: Rescale, to: Span): void {
   state.frame = view!.requestAnimationFrame(step);
 }
 
+/** Fits the y axis after a draw, or gives it back. */
 export function applyRescale(
   chart: LineChartHost,
   axis: ZoomAxis,

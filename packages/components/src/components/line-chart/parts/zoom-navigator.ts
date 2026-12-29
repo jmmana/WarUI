@@ -135,6 +135,39 @@ function getEndText(
   });
 }
 
+/** Says what each slider of the navigator holds. */
+function applySliders(
+  chart: LineChartHost,
+  panel: HTMLElement,
+  axis: ZoomAxis,
+  span: Span,
+  ends: readonly [string, string],
+): void {
+  const [start, end] = getSpanLimits(chart, axis, chart.viewport).bounds;
+  const value = (share: number) =>
+    String(
+      Math.round(
+        (axis.first + share * (axis.last - axis.first)) * 100,
+      ) / 100,
+    );
+  for (const [part, side, key] of [
+    ['from', 0, 'lineChartRangeStart'],
+    ['move', 0, 'lineChartVisibleRange'],
+    ['to', 1, 'lineChartRangeEnd'],
+  ] as const) {
+    const el = panel.querySelector(`[data-part="${part}"]`);
+    if (!el) continue;
+    el.setAttribute('aria-label', chart.localize.message(key));
+    el.setAttribute('aria-valuemin', value(start));
+    el.setAttribute('aria-valuemax', value(end));
+    el.setAttribute('aria-valuenow', value(span[side]));
+    el.setAttribute(
+      'aria-valuetext',
+      part === 'move' ? `${ends[0]} – ${ends[1]}` : ends[side],
+    );
+  }
+}
+
 /** Puts the window, the masks and the sliders where `span` is. */
 export function applyWindow(
   chart: LineChartHost,
@@ -161,37 +194,16 @@ export function applyWindow(
   place('to', right);
   const ends = [0, 1].map((side) =>
     getEndText(chart, axis, span, side as 0 | 1),
-  );
-  const value = (share: number) =>
-    String(
-      Math.round(
-        (axis.first + share * (axis.last - axis.first)) * 100,
-      ) / 100,
-    );
-  for (const [part, side, key] of [
-    ['from', 0, 'lineChartRangeStart'],
-    ['move', 0, 'lineChartVisibleRange'],
-    ['to', 1, 'lineChartRangeEnd'],
-  ] as const) {
-    const el = all(part);
-    if (!el) continue;
-    el.setAttribute('aria-label', chart.localize.message(key));
-    el.setAttribute('aria-valuemin', value(start));
-    el.setAttribute('aria-valuemax', value(end));
-    el.setAttribute('aria-valuenow', value(span[side]));
-    el.setAttribute(
-      'aria-valuetext',
-      part === 'move' ? `${ends[0]} – ${ends[1]}` : ends[side]!,
-    );
-  }
+  ) as [string, string];
+  applySliders(chart, panel, axis, span, ends);
   const share = new Intl.NumberFormat(chart.locale || undefined, {
     style: 'percent',
   }).format((span[1] - span[0]) / (end - start));
   panel.querySelector('.zoom-nav-summary')!.textContent =
     chart.localize.message('lineChartNavigatorSummary', {
       share,
-      from: ends[0]!,
-      to: ends[1]!,
+      from: ends[0],
+      to: ends[1],
     });
 }
 

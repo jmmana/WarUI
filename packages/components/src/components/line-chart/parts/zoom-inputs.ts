@@ -104,14 +104,14 @@ function handleCommit(chart: LineChartHost, panel: HTMLElement): void {
   const inputs = [...panel.querySelectorAll('input')];
   if (!axis || inputs.every((el) => el.value === el.dataset.shown)) return;
   const say = (key: string, wrong: Element[]) =>
-    applyNote(panel, chart.localize.message(key as 'lineChartFrom'), wrong);
+    applyNote(panel, chart.localize.message(key), wrong);
   const ends = inputs.map((el) =>
     getEnd(chart, axis, el.value, el.dataset.side as Side),
   );
   const wrong = inputs.filter((_, i) => ends[i] === null);
   if (wrong.length) return say('lineChartRangeInvalid', wrong);
   const [from, to] = [0, 1].map((side) =>
-    getEndShare(axis, ends[side]!, side as 0 | 1),
+    getEndShare(axis, ends[side], side as 0 | 1),
   ) as [number, number];
   if (from > to) return say('lineChartRangeReversed', inputs);
   const span = getSpan(chart, axis, {
@@ -172,6 +172,7 @@ function createInputs(chart: LineChartHost): HTMLElement {
   return panel;
 }
 
+/** Builds, names and fills the range fields. */
 export function applyRangeInputs(chart: LineChartHost): void {
   const panel = getPanel(
     chart,

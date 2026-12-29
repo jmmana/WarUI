@@ -112,6 +112,31 @@ function applyClip(chart: LineChartHost, isZoomedIn: boolean): void {
     lineParts.canvas?.renderMarkerCanvas(chart);
 }
 
+/** Places the scene so that the window fills the plot. */
+function applyZoomedScene(
+  chart: LineChartHost,
+  scene: LineScene,
+  axis: ZoomAxis,
+  span: Span,
+): void {
+  const { left, pw, xAt: base } = scene;
+  const [from, to] = span;
+  const k = 1 / (to - from);
+  const xAt = (index: number) => left + (base(index) - left - from * pw) * k;
+  const shown = getShownRange(axis, span);
+  scene.xAt = xAt;
+  scene.time = scene.time
+    ? lineParts.time!.createTimeScale(chart, left, pw, span)
+    : createCategoryScale(xAt, ...shown);
+  scene.painted = scene.painted.map((s) =>
+    getWindowSeries(
+      s,
+      shown,
+      !s.area && !s.bands.length && !scene.tops.has(s.id),
+    ),
+  );
+}
+
 /** Changes the scene of one render to show the window of `viewport`. */
 export function applyView(
   chart: LineChartHost,
@@ -146,7 +171,6 @@ export function applyView(
   }
   const axis = (state.axis = createZoomAxis(chart, scene));
   const span = getViewSpan(chart, axis);
-  const [from, to] = span;
   const isZoomedIn = isOtherSpan(span, [0, 1]);
   applyFollow(chart, axis);
   const { painted, tops } = scene;
@@ -157,22 +181,7 @@ export function applyView(
     applyClip(chart, isZoomedIn);
   });
   // The whole axis is drawn exactly as without a zoom.
-  if (!isZoomedIn) return;
-  const { left, pw, xAt: base } = scene;
-  const k = 1 / (to - from);
-  const xAt = (index: number) => left + (base(index) - left - from * pw) * k;
-  const shown = getShownRange(axis, span);
-  scene.xAt = xAt;
-  scene.time = scene.time
-    ? lineParts.time!.createTimeScale(chart, left, pw, span)
-    : createCategoryScale(xAt, ...shown);
-  scene.painted = scene.painted.map((s) =>
-    getWindowSeries(
-      s,
-      shown,
-      !s.area && !s.bands.length && !scene.tops.has(s.id),
-    ),
-  );
+  if (isZoomedIn) applyZoomedScene(chart, scene, axis, span);
 }
 
 /** The category nearest to a position in the plot; undefined without a zoom. */

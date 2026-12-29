@@ -118,6 +118,7 @@ function handleKey(chart: LineChartHost, event: KeyboardEvent): void {
   applyNext(chart, getMoved(chart, now, part, by));
 }
 
+/** Listens to the pointer and the keys of the navigator. */
 export function applyHandlers(
   chart: LineChartHost,
   panel: HTMLElement,

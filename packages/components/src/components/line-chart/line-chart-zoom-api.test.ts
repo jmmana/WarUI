@@ -20,7 +20,7 @@ describe('LINE-A10-F11 programmatic viewport', () => {
     const chart = await mountZoom({ controlled: true });
     let asked: unknown;
     chart.addEventListener('war-viewport-change', (event) => {
-      asked = (event as CustomEvent).detail.viewport;
+      asked = (event as CustomEvent<{ viewport: unknown }>).detail.viewport;
     });
     chart.setViewport({ x: [20, 60] });
     expect(chart.viewport).toBeUndefined();

@@ -11,6 +11,7 @@ interface YZoom {
 
 const zooms = new WeakMap<LineChartHost, YZoom>();
 
+/** False when the app marked the axis as not zoomable. */
 export const isZoomable = (chart: LineChartHost, id: 'x' | 'y'): boolean =>
   (id === 'x' ? chart.xAxis : chart.yAxis)?.zoomable !== false;
 
@@ -30,7 +31,7 @@ const getScale = (chart: LineChartHost) =>
 
 /** The y range shown, in the units it is zoomed in. */
 export function getYRange(chart: LineChartHost): Range {
-  const [min, max] = chart.getAxis('y').getDomain!() as number[];
+  const [min, max] = chart.getAxis('y').getDomain!();
   const { to } = getScale(chart);
   return [to(min!), to(max!)];
 }

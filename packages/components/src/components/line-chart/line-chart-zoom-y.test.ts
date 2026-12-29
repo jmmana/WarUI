@@ -27,7 +27,7 @@ describe('LINE-A10-F06 axis-constrained zoom', () => {
     const after = chart.getViewport()!;
     expect(after.x).toEqual(before.x);
     expect(after.y[1] - after.y[0]).toBeLessThan(before.y[1] - before.y[0]);
-    chart.resetZoom();
+    await chart.resetZoom();
     await settle(chart);
     expect(chart.getViewport()!.y).toEqual(before.y);
   });

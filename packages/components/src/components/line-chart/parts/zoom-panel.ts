@@ -25,7 +25,7 @@ export function getPanel<T extends { enabled?: boolean; position?: string }>(
       ? options
       : undefined;
   let all = panels.get(chart);
-  if (!all) panels.set(chart, (all = new Map()));
+  if (!all) panels.set(chart, (all = new Map<string, Panel>()));
   let panel = all.get(name);
   if (panel && panel.key !== key) {
     panel.el.remove();

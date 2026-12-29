@@ -50,7 +50,7 @@ export function isWheelOpen(chart: LineChartHost, event: WheelEvent): boolean {
         ? !!getZoomState(chart).isWheelClicked
         : !!root.activeElement;
   if (!isOpen) {
-    if (Math.abs(event.deltaY) >= Math.abs(event.deltaX)) showHint(chart, mode);
+    if (Math.abs(event.deltaY) >= Math.abs(event.deltaX)) renderHint(chart, mode);
     return false;
   }
   // The browser would zoom the page, also where the chart is at a limit.
@@ -58,7 +58,8 @@ export function isWheelOpen(chart: LineChartHost, event: WheelEvent): boolean {
   return true;
 }
 
-function showHint(chart: LineChartHost, mode: keyof typeof keys): void {
+/** Shows why the wheel did not zoom, now and then. */
+function renderHint(chart: LineChartHost, mode: keyof typeof keys): void {
   const state = getZoomState(chart);
   const { hint } = state;
   const wheel = chart.zoom?.wheel;

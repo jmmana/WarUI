@@ -82,7 +82,7 @@ export function applyBoxZoom(
   if (isAcross && to - from < least) return;
   if (tall) {
     const [low, high] = tall;
-    if ((high - low) * (chart.plotBox.height as number) < least) return;
+    if ((high - low) * chart.plotBox.height < least) return;
     // Around the middle of the band, as it was when the press began.
     const [min, max] = drag.yFrom ?? getYRange(chart);
     const [now, top] = getYRange(chart);

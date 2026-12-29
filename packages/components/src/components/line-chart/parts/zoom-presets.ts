@@ -178,6 +178,7 @@ function createPresets(chart: LineChartHost): HTMLElement {
   return panel;
 }
 
+/** Builds the range buttons and marks the one shown. */
 export function applyPresets(chart: LineChartHost): void {
   const options = chart.zoom?.rangePresets;
   let isNew = false;
