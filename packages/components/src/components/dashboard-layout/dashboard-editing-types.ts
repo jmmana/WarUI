@@ -15,7 +15,12 @@ export type DashboardLockFlags = Partial<
   Pick<DashboardItem, 'locked' | 'static' | 'draggable' | 'resizable'>
 >;
 
+/** What the lock button and `toggleLock` flip: `locked`, `static`, `draggable` or `resizable`. */
+export type DashboardLockLevel = 'locked' | 'static' | 'position' | 'size';
+
 export interface DashboardEditingOptions {
+  /** @default 'locked' */
+  lockLevel?: DashboardLockLevel;
   /** A lock button in the header of each panel the role may lock, in edit mode. */
   showLockButton?: boolean;
   /** The accessible name of that button. @default 'Lock <title>' */

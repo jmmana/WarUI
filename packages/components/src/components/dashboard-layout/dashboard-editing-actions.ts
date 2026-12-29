@@ -1,15 +1,23 @@
 /** Lock changes, adding and removing panels, the lock buttons and the edit toolbar of the editing rules. */
 import type { ReactiveController } from 'lit';
+import { devWarn } from '../../base/dev-warn.js';
+import { closeDrag, type DragHost } from './drag-session.js';
+import {
+  createDashboardToolbar,
+  focusDashboard,
+  hasFocusWithin,
+  type DashboardToolbar,
+} from './dashboard-editing-toolbar.js';
 import type { DashboardItem } from './dashboard-layout-types.js';
 import type {
   DashboardEditingOptions,
   DashboardLockFlags,
+  DashboardLockLevel,
 } from './dashboard-editing-types.js';
 import type { DashboardGateRules } from './dashboard-editing-gates.js';
 import type { WarDashboardLayout } from './war-dashboard-layout.js';
 
 const FLAGS = ['locked', 'static', 'draggable', 'resizable'] as const;
-const FOCUSABLE = 'button:not([disabled]), [href], input, select, [tabindex]';
 
 /** What the rules give these actions. */
 export interface DashboardActionRules extends Pick<
@@ -26,59 +34,74 @@ const getFlags = (panel: DashboardItem) =>
     ),
   );
 
-/** Moves focus along a toolbar with the arrow, Home and End keys. */
-function handleToolbarKey(event: Event): void {
-  const { key, target, currentTarget } = event as KeyboardEvent;
-  const bar = currentTarget as HTMLElement;
-  const items = [...bar.querySelectorAll<HTMLElement>(FOCUSABLE)];
-  const at = items.indexOf(target as HTMLElement);
-  const next = {
-    ArrowRight: (at + 1) % items.length,
-    ArrowLeft: (at + items.length - 1) % items.length,
-    Home: 0,
-    End: items.length - 1,
-  }[key];
-  if (at < 0 || next === undefined) return;
-  event.preventDefault();
-  items[next]!.focus();
+/** True when the panel is locked at the level the lock button and `toggleLock` use. */
+function isLockedAt(
+  panel: DashboardItem,
+  level: DashboardLockLevel,
+  defaults: NonNullable<DashboardEditingOptions['defaults']>,
+): boolean {
+  if (level === 'locked' || level === 'static') return !!panel[level];
+  const flag = level === 'position' ? 'draggable' : 'resizable';
+  return (panel[flag] ?? defaults[flag]) === false;
+}
+
+/** The flags that flip that lock. */
+function getLockFlip(
+  panel: DashboardItem,
+  level: DashboardLockLevel,
+  defaults: NonNullable<DashboardEditingOptions['defaults']>,
+): DashboardLockFlags {
+  const locked = isLockedAt(panel, level, defaults);
+  if (level === 'locked' || level === 'static') return { [level]: !locked };
+  return { [level === 'position' ? 'draggable' : 'resizable']: locked };
 }
 
 export class DashboardActions implements ReactiveController {
   private readonly buttons = new Map<string, HTMLButtonElement>();
-  /** Where the toolbar stands while it is out of the page. */
-  private readonly place: Comment | undefined;
+  private readonly toolbar: DashboardToolbar | undefined;
 
   constructor(
     private readonly host: WarDashboardLayout,
     private readonly options: DashboardEditingOptions,
     private readonly rules: DashboardActionRules,
   ) {
-    const { toolbar } = options;
-    if (toolbar) {
-      this.place = host.ownerDocument.createComment('toolbar');
-      toolbar.before(this.place);
-      toolbar.setAttribute('role', 'toolbar');
-      toolbar.addEventListener('keydown', handleToolbarKey);
-    }
+    if (options.toolbar)
+      this.toolbar = createDashboardToolbar(host, options.toolbar);
     host.addController(this);
   }
 
   hostUpdated(): void {
-    this.syncToolbar();
+    this.toolbar?.sync();
     this.syncLockButtons();
+  }
+
+  /** Flips the lock of the configured level; false as `setPanelLock`. */
+  toggleLock(id: string): boolean {
+    const panel = this.host.getPanel(id);
+    const { lockLevel = 'locked', defaults = {} } = this.options;
+    const flags = panel ? getLockFlip(panel, lockLevel, defaults) : {};
+    return this.setPanelLock(id, flags);
   }
 
   /** Changes the lock flags of a panel; false without the panel or the permission. */
   setPanelLock(id: string, flags: DashboardLockFlags): boolean {
     const panel = this.host.getPanel(id);
-    if (!panel) return false;
+    if (!panel) {
+      devWarn('dashboard-layout', `no panel "${id}" to lock`);
+      return false;
+    }
     if (!this.rules.isPermitted('lock', panel)) {
       this.rules.emitDenied('lock', id);
       return false;
     }
     const previous = getFlags(panel);
     const next = { ...previous, ...flags };
+    const element = this.host as unknown as DragHost;
+    // A move or resize of this panel ends first, so it never outlives the lock.
+    if (element.drag?.id === id) closeDrag(element, false);
     this.host.updateItem(id, flags);
+    if (!!previous['locked'] !== !!next['locked'])
+      this.emitLockMessage(panel, !!next['locked']);
     const locked = !!next['locked'];
     this.rules.emit('war-panel-lock-change', { id, locked, previous, next });
     return true;
@@ -104,28 +127,27 @@ export class DashboardActions implements ReactiveController {
 
   close(): void {
     this.host.removeController(this);
-    for (const button of this.buttons.values()) button.remove();
-    this.buttons.clear();
-    const { toolbar } = this.options;
-    if (!toolbar) return;
-    if (!toolbar.isConnected) this.place!.after(toolbar);
-    this.place!.remove();
-    toolbar.removeEventListener('keydown', handleToolbarKey);
-    toolbar.removeAttribute('role');
+    this.closeButtons([...this.buttons.keys()]);
+    this.toolbar?.close();
+  }
+
+  private isLocked(panel: DashboardItem): boolean {
+    const { lockLevel = 'locked', defaults = {} } = this.options;
+    return isLockedAt(panel, lockLevel, defaults);
+  }
+
+  private emitLockMessage(panel: DashboardItem, locked: boolean): void {
+    const element = this.host as unknown as DragHost;
+    const title = panel.title ?? panel.id;
+    element.speak(
+      element.text(locked ? 'dashLocked' : 'dashUnlockedMsg', { title }),
+    );
   }
 
   private isOpen(action: string, id: string, force?: boolean): boolean {
     if (force || this.host.mode === 'edit') return true;
     this.rules.emit('war-action-rejected', { action, id, reason: 'mode' });
     return false;
-  }
-
-  /** The toolbar is in the page only in edit mode. */
-  private syncToolbar(): void {
-    const { toolbar } = this.options;
-    if (!toolbar) return;
-    if (this.host.mode === 'view') toolbar.remove();
-    else if (!toolbar.isConnected) this.place!.after(toolbar);
   }
 
   private syncLockButtons(): void {
@@ -136,12 +158,23 @@ export class DashboardActions implements ReactiveController {
             .getLayout()
             .filter((panel) => this.rules.isPermitted('lock', panel))
         : [];
-    for (const [id, button] of this.buttons)
-      if (!panels.some((panel) => panel.id === id)) {
-        button.remove();
-        this.buttons.delete(id);
-      }
+    this.closeButtons(
+      [...this.buttons.keys()].filter(
+        (id) => !panels.some((panel) => panel.id === id),
+      ),
+    );
     for (const panel of panels) this.syncLockButton(panel);
+  }
+
+  private closeButtons(ids: string[]): void {
+    let hasFocus = false;
+    for (const id of ids) {
+      const button = this.buttons.get(id)!;
+      hasFocus ||= hasFocusWithin(button);
+      button.remove();
+      this.buttons.delete(id);
+    }
+    if (hasFocus) focusDashboard(this.host);
   }
 
   private syncLockButton(panel: DashboardItem): void {
@@ -152,15 +185,13 @@ export class DashboardActions implements ReactiveController {
       button.type = 'button';
       button.slot = `actions-${id}`;
       button.textContent = '\u{1F512}';
-      button.addEventListener('click', () => {
-        this.setPanelLock(id, { locked: !this.host.getPanel(id)?.locked });
-      });
+      button.addEventListener('click', () => this.toggleLock(id));
       this.buttons.set(id, button);
       this.host.append(button);
     }
     const label =
       this.options.lockButtonLabel?.(panel) ?? `Lock ${panel.title ?? id}`;
-    const pressed = String(!!panel.locked);
+    const pressed = String(this.isLocked(panel));
     if (button.getAttribute('aria-label') !== label)
       button.setAttribute('aria-label', label);
     if (button.getAttribute('aria-pressed') !== pressed)

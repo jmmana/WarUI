@@ -1,6 +1,9 @@
 /** The permissions and defaults, put in front of the element's own rules. */
 import type { DashboardItem } from './dashboard-layout-types.js';
-import type { DashboardEditingOptions, Mode } from './dashboard-editing-types.js';
+import type {
+  DashboardEditingOptions,
+  Mode,
+} from './dashboard-editing-types.js';
 import type { DashboardPermissionContext } from './dashboard-permissions.js';
 import type { WarDashboardLayout } from './war-dashboard-layout.js';
 
@@ -26,7 +29,7 @@ export interface DashboardGateRules {
   ): boolean;
   emitDenied(action: string, id?: string): void;
   handleSetMode(mode: Mode): boolean;
-  setPanelLock(id: string, flags: { locked: boolean }): boolean;
+  toggleLock(id: string): boolean;
 }
 
 /** Refuses the calls a permission denies, and says so. */
@@ -48,7 +51,7 @@ function applyApiGates(
     gate('resize', id) && base.resizeItem.call(host, id, w, h);
   // One path for every lock change, so the event always says what it was.
   inner.toggleLock = (id) => {
-    rules.setPanelLock(id, { locked: !inner.getPanel(id)?.locked });
+    rules.toggleLock(id);
   };
 }
 

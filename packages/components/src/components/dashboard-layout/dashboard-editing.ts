@@ -30,6 +30,7 @@ export type {
   DashboardEditing,
   DashboardEditingOptions,
   DashboardLockFlags,
+  DashboardLockLevel,
   DashboardModeChange,
 } from './dashboard-editing-types.js';
 
@@ -54,7 +55,7 @@ class Editing implements DashboardEditing {
       isPermitted: (action, panel) => this.isPermitted(action, panel),
       emitDenied: (action, id) => this.emitDenied(action, id),
       handleSetMode: (mode) => this.handleSetMode(mode),
-      setPanelLock: (id, flags) => this.setPanelLock(id, flags),
+      toggleLock: (id) => this.actions.toggleLock(id),
     });
     this.actions = new DashboardActions(host, options, {
       isPermitted: (action, panel) => this.isPermitted(action, panel),
