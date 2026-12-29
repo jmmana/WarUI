@@ -1,11 +1,7 @@
 /** Pick up, move, resize, drop and cancel with the keyboard. */
 import { devWarn } from '../../base/dev-warn.js';
 import type { KeyboardContext } from './dashboard-keyboard-context.js';
-import {
-  computeStackedSwap,
-  getReadingOrder,
-  type DashboardArrow,
-} from './dashboard-keyboard-geometry.js';
+import type { DashboardArrow } from './dashboard-keyboard-geometry.js';
 import { focusTileById } from './dashboard-keyboard-focus.js';
 import {
   applyStackedStep,

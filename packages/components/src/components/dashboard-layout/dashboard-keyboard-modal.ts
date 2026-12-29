@@ -31,7 +31,7 @@ function createDialog(document: Document, title: string) {
   const count = document.querySelectorAll('[data-war-dash-modal]').length;
   backdrop.setAttribute('data-war-dash-modal', '');
   backdrop.style.cssText =
-    'position:fixed;inset:0;z-index:2000;display:grid;place-items:center;background:#0006';
+    'position:fixed;inset:0;z-index:2000;display:grid;place-items:center;background:color-mix(in srgb, CanvasText 40%, transparent)';
   dialog.style.cssText =
     'background:Canvas;color:CanvasText;padding:1rem;max-width:90vw';
   heading.id = `war-dash-modal-${count}`;
