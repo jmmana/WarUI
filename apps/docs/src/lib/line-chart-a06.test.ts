@@ -6,6 +6,7 @@ import f06 from '../examples/line-chart/LINE-A06-F06.js';
 import f16 from '../examples/line-chart/LINE-A06-F16.js';
 import f17 from '../examples/line-chart/LINE-A06-F17.js';
 import f24 from '../examples/line-chart/LINE-A06-F24.js';
+import f25 from '../examples/line-chart/LINE-A06-F25.js';
 
 vi.mock('lit', async (original) => ({
   ...(await original<typeof import('lit')>()),
@@ -104,6 +105,23 @@ describe('LINE-A06 examples', () => {
     expect(demo.chart.getAxis('y').getDomain()).toEqual([0, 300000]);
     await demo.press('resetDomain');
     expect(demo.chart.getAxis('y').getDomain()[1]).toBeLessThan(300000);
+  });
+
+  it('F25 offers a tab stop on each axis until it is turned off', async () => {
+    const demo = await open(f25);
+    const stops = () =>
+      demo.chart.shadowRoot!.querySelectorAll('.axis-focus').length;
+    // The axis code arrives after the first draw.
+    await vi.waitFor(() => expect(stops()).toBe(3), { timeout: 3000 });
+    await demo.set('axis type', 'linear');
+    await demo.set('description', 'Net sales by month.');
+    await demo.set('template', '{name} from {min}');
+    expect(demo.chart.yAxis?.description).toBe('Net sales by month.');
+    expect(demo.chart.accessibility?.axisSummaryTemplate).toBe(
+      '{name} from {min}',
+    );
+    await demo.set('focusable', false);
+    expect(stops()).toBe(0);
   });
 
   it('F17 reverses each axis of each type', async () => {

@@ -23,6 +23,7 @@ import { render } from './line-chart-template.js';
 
 export type * from './line-chart-types.js';
 export type * from './line-chart-position-types.js';
+export type * from './line-chart-a11y-types.js';
 
 registerMessages('line-chart', 'en', lineChartEnglish);
 
