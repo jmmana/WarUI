@@ -2042,19 +2042,20 @@ export class WarCalendar {
   getEvents(range?: EventRange): EventApi[] {
     return this.store.getEvents(range ?? this.visibleEventRange());
   }
-  /** The events that clash, over everything the calendar holds. */
-  async checkConflicts(): Promise<import('./conflict-layer.js').CalendarDetectedConflict[]> {
+  /** The events that clash in `range`; without it, among every event held, a recurring series only in the visible range. */
+  async checkConflicts(range?: EventRange): Promise<import('./conflict-layer.js').CalendarDetectedConflict[]> {
     const rules = await import('./conflict-layer.js');
-    return rules.getConflicts(this.getRuleData());
+    const events = range ? this.store.getEvents(range) : rules.getHeldEvents(this.store.getEvents(null), this.store.getEvents());
+    return rules.getConflicts(this.getRuleData(events));
   }
-  /** Load of a resource between two dates against its `capacity`. */
+  /** Load of a resource between two dates against its `capacity`, from the events of that range. */
   async getResourceLoad(resourceId: string, start: Date, end: Date): Promise<import('./conflicts.js').CalendarResourceLoad> {
     const rules = await import('./conflict-layer.js');
-    return rules.getResourceLoad(this.getRuleData(), resourceId, start, end);
+    return rules.getResourceLoad(this.getRuleData(this.store.getEvents({ start, end })), resourceId, start, end);
   }
-  private getRuleData(): import('./conflict-layer.js').CalendarRuleData {
+  private getRuleData(events = this.store.getEvents()): import('./conflict-layer.js').CalendarRuleData {
     const o = this.resolved;
-    return { events: this.store.getEvents(), resources: [...(o.resources ?? []), ...this.fetchedResources], scope: o.conflictDetection?.scope ?? 'resource', loadField: o.loadField };
+    return { events, resources: [...(o.resources ?? []), ...this.fetchedResources], scope: o.conflictDetection?.scope ?? 'resource', loadField: o.loadField };
   }
   /** Marks the drawn conflicts and reports them when the set changes; the rules load on first use. */
   private async syncConflicts(): Promise<void> {

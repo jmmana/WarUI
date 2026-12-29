@@ -21,6 +21,25 @@ describe('calendar conflict examples', () => {
     expect(target.querySelectorAll('[data-conflict]').length).toBeGreaterThan(0);
   });
 
+  it('CALE-A15-F01 lists the conflicts, moves focus to the event and clears with detection off', async () => {
+    const target = draw(f01);
+    const report = target.querySelector('[aria-label="Detected conflicts"]')!;
+    await vi.waitFor(() => expect(report.textContent).toBe('Check-up and X-ray'));
+    report.querySelector('button')!.click();
+    expect((document.activeElement as HTMLElement).dataset['eventId']).toBe('a');
+    target.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+    await vi.waitFor(() => expect(report.textContent).toBe(''));
+  });
+
+  it('CALE-A15-F03 changes the style of the marks', async () => {
+    const target = draw(f03);
+    await vi.waitFor(() => expect(target.querySelector('.war-calendar__event--conflict-stripe')).not.toBeNull());
+    const select = target.querySelector('select')!;
+    select.value = 'badge';
+    select.dispatchEvent(new Event('change'));
+    await vi.waitFor(() => expect(target.querySelector('.war-calendar__event--conflict-badge')).not.toBeNull());
+  });
+
   it('CALE-A15-F05 allows the overlap until the capacity is lowered', async () => {
     const target = draw(f05);
     const lower = [...target.querySelectorAll('button')].find((b) => b.textContent === 'Capacity 1')!;

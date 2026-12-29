@@ -36,12 +36,64 @@ describe('conflict detection', () => {
     expect(found.map((c) => c.a + c.b).sort()).toEqual(['ab', 'ad', 'bd']);
   });
 
-  it('marks the events with a class, an attribute and a named sign', async () => {
+  it('marks the events with a class, an attribute and a sign', async () => {
     make();
     await shows(['a', 'b']);
     const first = host.querySelector('[data-event-id="a"]')!;
     expect(first.classList.contains('war-calendar__event--conflict')).toBe(true);
-    expect(first.querySelector('.war-calendar__conflict-sign')!.getAttribute('aria-label')).toBe('Conflicts with Event b');
+    expect(first.querySelector('.war-calendar__conflict-sign')!.textContent).toBe('! ');
+  });
+
+  it('describes the event with the ids and times of the others, and keeps what described it', async () => {
+    make({ eventDidMount: ({ element }) => element.setAttribute('aria-describedby', 'own') });
+    await shows(['a', 'b']);
+    const described = (): string[] => host.querySelector('[data-event-id="a"]')!.getAttribute('aria-describedby')!.split(' ');
+    const [own, ours] = described();
+    expect(own).toBe('own');
+    expect(document.getElementById(ours!)!.textContent).toMatch(/^Conflicts with 1 event: Event b \(b, Mar 12, 9:30.*11:00/);
+    calendar.setOptions({ conflictIndicator: { enabled: false } });
+    calendar.flush();
+    await shows([]);
+    expect(host.querySelector('[data-event-id="a"]')!.getAttribute('aria-describedby')).toBe('own');
+  });
+
+  it('shows that text on focus and on hover, unless the tooltip is off', async () => {
+    make();
+    await shows(['a', 'b']);
+    const tooltip = (): string | undefined => host.querySelector('.war-calendar__conflict-tooltip')?.textContent;
+    const first = (): HTMLElement => host.querySelector<HTMLElement>('[data-event-id="a"]')!;
+    first().focus();
+    expect(tooltip()).toContain('Event b');
+    first().blur();
+    expect(tooltip()).toBeUndefined();
+    first().dispatchEvent(new Event('pointerover', { bubbles: true }));
+    expect(tooltip()).toContain('Event b');
+    calendar.setOptions({ conflictIndicator: { tooltip: false } });
+    calendar.flush();
+    await vi.waitFor(() => expect(tooltip()).toBeUndefined());
+    first().focus();
+    expect(tooltip()).toBeUndefined();
+  });
+
+  it('marks the events of the "more" list when it opens', async () => {
+    make({ view: 'month', maxEventsPerDay: 1 });
+    await vi.waitFor(() => expect(host.querySelector('[data-conflict]')).not.toBeNull());
+    host.querySelector<HTMLElement>('.war-calendar__more')!.click();
+    await vi.waitFor(() => {
+      const list = host.querySelector('[aria-label^="Events on"]')!;
+      expect([...list.querySelectorAll<HTMLElement>('[data-conflict]')].map((el) => el.dataset['eventId']).sort()).toEqual(['a', 'b']);
+    });
+  });
+
+  it('checks every event held without a range, and a series where it is drawn', async () => {
+    const later = (day: number, hour: number): Date => new Date(2025, 2, day, hour);
+    make({ events: [event('x', later(26, 9), later(26, 10), 'r2'), event('y', later(26, 9), later(26, 10), 'r2')] });
+    expect(await calendar.checkConflicts()).toHaveLength(1);
+    expect(await calendar.checkConflicts({ start: later(10, 0), end: later(17, 0) })).toEqual([]);
+    expect(await calendar.checkConflicts({ start: later(26, 0), end: later(27, 0) })).toHaveLength(1);
+    calendar.addEvent({ ...event('s', later(10, 9), later(10, 10), 'r1'), recurrence: { freq: 'daily', count: 5 } });
+    calendar.addEvent(event('z', at(9, 30), at(10), 'r1'));
+    expect(await calendar.checkConflicts()).toHaveLength(2);
   });
 
   it('reports after the first draw and after each change that alters the result', async () => {
@@ -78,6 +130,12 @@ describe('conflict detection', () => {
 });
 
 describe('capacity', () => {
+  it('counts the load of a range outside the visible one', async () => {
+    const day = (hour: number): Date => new Date(2025, 2, 26, hour);
+    make({ events: [event('a', day(9), day(10), 'r2'), event('b', day(9), day(10), 'r2')], resources: [{ id: 'r2', title: 'Room 2', capacity: 1 }] });
+    expect(await calendar.getResourceLoad('r2', day(0), day(23))).toMatchObject({ peak: 2, exceeded: true });
+  });
+
   it('lets overlapping events share a resource up to its capacity, at each moment', async () => {
     make({ resources: [{ id: 'r2', title: 'Room 2', capacity: 2 }] });
     expect(await calendar.checkConflicts()).toEqual([]);

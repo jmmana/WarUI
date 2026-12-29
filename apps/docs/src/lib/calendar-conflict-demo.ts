@@ -34,6 +34,8 @@ export interface ConflictDemo {
   openCriteria?: Example['openCriteria'];
   api: Example['api'];
   options: WarCalendarOptions;
+  /** Adds the style and tooltip controls of the marks. */
+  marks?: boolean;
   /** A capacity field that the reader can lower or raise. */
   capacity?: number;
 }
@@ -42,11 +44,55 @@ function getSource(options: WarCalendarOptions): string {
   return `import { WarCalendar } from '@warlockcode/warui';\n\nconst calendar = new WarCalendar(document.querySelector('#host'), {\n  view: 'week',\n  events,\n  resources,\n  ...${JSON.stringify(options)},\n});\ncalendar.on('conflictsdetected', ({ conflicts }) => console.log(conflicts));\ncalendar.mount();\nconsole.log(await calendar.checkConflicts());`;
 }
 
+/** A list of the conflicts found; activating an item moves focus to its event. */
+function createReport(doc: Document, host: () => HTMLElement, titles: (id: string) => string) {
+  const element = doc.createElement('ul');
+  element.setAttribute('aria-label', 'Detected conflicts');
+  return {
+    element,
+    write(conflicts: readonly { a: string; b: string }[]): void {
+      element.replaceChildren(
+        ...conflicts.map(({ a, b }) => {
+          const item = doc.createElement('li');
+          item.append(action(doc, `${titles(a)} and ${titles(b)}`, () => host().querySelector<HTMLElement>(`[data-event-id="${a}"]`)?.focus()));
+          return item;
+        }),
+      );
+    },
+  };
+}
+
+/** The style and tooltip controls of the marks. */
+function createMarkControls(doc: Document, set: (options: WarCalendarOptions) => void, style: 'stripe' | 'badge' | 'outline'): HTMLElement[] {
+  const marks = { style, tooltip: true };
+  const select = doc.createElement('select');
+  for (const value of ['stripe', 'outline', 'badge']) {
+    const option = doc.createElement('option');
+    option.textContent = value;
+    select.append(option);
+  }
+  select.value = style;
+  select.addEventListener('change', () => {
+    marks.style = select.value as typeof style;
+    set({ conflictIndicator: { ...marks } });
+  });
+  const label = doc.createElement('label');
+  label.append('Indicator style ', select);
+  return [
+    label,
+    toggle(doc, 'Tooltip', true, (tooltip) => {
+      marks.tooltip = tooltip;
+      set({ conflictIndicator: { ...marks } });
+    }),
+  ];
+}
+
 /** Draws the calendar with detection on, a report of what it finds and the controls of the demo. */
 function renderDemo(demo: ConflictDemo, target: HTMLElement): void {
   const doc = target.ownerDocument;
   const log = eventLog(doc);
-  const { calendar } = mountCalendar(doc, target, (host) => {
+  const report = createReport(doc, () => host, (id) => BOOKINGS.find((b) => b.id === id)!.title);
+  const { calendar, host } = mountCalendar(doc, target, (host) => {
     const made = new WarCalendar(host, {
       view: 'week',
       date: at(0),
@@ -55,7 +101,10 @@ function renderDemo(demo: ConflictDemo, target: HTMLElement): void {
       toolbarLayout: { start: ['prev', 'next'], center: ['title'], end: ['views'] },
       ...demo.options,
     });
-    made.on('conflictsdetected', ({ conflicts }) => log.write(`conflictsdetected: ${conflicts.map((c) => `${c.a}+${c.b}`).join(', ') || 'none'}`));
+    made.on('conflictsdetected', ({ conflicts }) => {
+      report.write(conflicts);
+      log.write(`conflictsdetected: ${conflicts.map((c) => `${c.a}+${c.b}`).join(', ') || 'none'}`);
+    });
     made.on('capacityexceeded', (load) => log.write(`capacityexceeded: ${load.resourceId} holds ${load.peak} of ${load.capacity}`));
     return made;
   });
@@ -69,8 +118,9 @@ function renderDemo(demo: ConflictDemo, target: HTMLElement): void {
   ];
   if (demo.capacity !== undefined)
     controls.push(action(doc, 'Capacity 1', () => set({ resources: roomsWith(1) })), action(doc, 'Capacity 3', () => set({ resources: roomsWith(3) })));
+  if (demo.marks) controls.push(...createMarkControls(doc, set, demo.options.conflictIndicator?.style ?? 'stripe'));
   target.prepend(...controls);
-  target.append(log.element);
+  target.append(report.element, log.element);
 }
 
 /** The docs example of one conflict feature. */

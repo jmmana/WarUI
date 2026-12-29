@@ -115,11 +115,11 @@ export interface ExtraOptions {
   eventConstrainToBusinessHours: boolean;
   /** Moving or resizing is rejected when it overlaps another event. */
   eventOverlap: boolean;
-  /** Finds events that overlap on a resource and reports them with `conflictsdetected`. */
+  /** Finds events that overlap on a resource; the marks and `conflictsdetected` cover the visible range. */
   conflictDetection: import('./conflict-layer.js').CalendarConflictDetection | null;
   /** Marks the events that conflict; on by default while detection is on. */
   conflictIndicator: import('./conflict-layer.js').CalendarConflictMarks | null;
-  /** Text of a conflict mark, from the events it clashes with. */
+  /** Text of a conflict mark, from the events it clashes with; the default is English, so use this to translate it. */
   conflictTooltip: ((others: import('./events.js').EventApi[]) => string) | null;
   /** Property of `extendedProps` with the capacity an event takes; 1 when missing. */
   loadField: string;
