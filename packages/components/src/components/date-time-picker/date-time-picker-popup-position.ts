@@ -1,3 +1,4 @@
+import { featureModule, loadFeature } from '../../base/features.js';
 import { getEscapeTaken } from './date-time-picker-escape-owner.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { isoDay } from './day-rules.js';
@@ -165,31 +166,12 @@ export function getResolvedPlacement(host: DateTimePickerHost): string {
   return host.resolvedPlacement ?? host.placement ?? 'bottom-start';
 }
 
-/** Executes syncDirectionObserver for WarDateTimePicker. */
+/** Lets the direction module, when the picker uses it, apply and watch the direction. */
 export function syncDirectionObserver(host: DateTimePickerHost): void {
-  if (!host.observeDirection) {
-    host.dirObserver?.disconnect();
-    host.dirObserver = undefined;
-    return;
-  }
-  if (host.dirObserver) return;
-  host.lastDirection = host.direction;
-  host.dirObserver = new MutationObserver(() => {
-    const now = host.direction;
-    if (now === host.lastDirection) return;
-    host.lastDirection = now;
-    host.emit('direction-change', { direction: now });
-    host.requestUpdate();
-  });
-  const doc = host.ownerDocument.documentElement;
-  host.dirObserver.observe(doc, {
-    attributes: true,
-    attributeFilter: ['dir'],
-  });
-  host.dirObserver.observe(host, {
-    attributes: true,
-    attributeFilter: ['dir'],
-  });
+  const rules = featureModule<typeof import('./features/direction.js')>(host, 'direction');
+  if (rules) rules.syncDirection(host);
+  // `dir` is not a property that loads features, so a later `dir="auto"` asks here.
+  else if ((host as unknown as HTMLElement).getAttribute('dir') === 'auto') void loadFeature(host, 'direction');
 }
 
 /** Executes rtlSign for WarDateTimePicker. */

@@ -13,14 +13,6 @@ const rangeBase = {
 };
 
 export const batch3Demos: Record<string, Feature> = {
-  'DATE-A14-F03': {
-    title: 'Locale-derived direction',
-    behaviour:
-      'directionSource="locale" takes the direction from the locale (Arabic is rtl) instead of the page; getResolvedDirection() reports it.',
-    props: { ...base, locale: 'ar', directionSource: 'locale' },
-    setup: (h) =>
-      h.button('Log direction', () => h.log(h.el.getResolvedDirection())),
-  },
   'DATE-A14-F05': {
     title: 'Weekday header and first day of week in RTL',
     behaviour:
@@ -38,19 +30,6 @@ export const batch3Demos: Record<string, Feature> = {
     behaviour:
       'The range band flows from the right in rtl: the start cap is on the right edge.',
     props: { ...rangeBase, locale: 'ar', directionSource: 'locale' },
-  },
-  'DATE-A14-F11': {
-    title: 'Bidi-isolated formatted value in the input',
-    behaviour:
-      'bidiIsolation isolates the input text and inputDir="ltr" keeps digits in order inside an rtl page.',
-    props: {
-      ...base,
-      locale: 'ar',
-      directionSource: 'locale',
-      bidiIsolation: true,
-      inputDir: 'ltr',
-      showInput: true,
-    },
   },
   'DATE-A14-F15': {
     title: 'Mirrored month and year selection views',
@@ -79,13 +58,6 @@ export const batch3Demos: Record<string, Feature> = {
         root.dir = root.dir === 'rtl' ? 'ltr' : 'rtl';
       });
     },
-  },
-  'DATE-A14-F19': {
-    title: 'Opposite-direction picker in a mixed page',
-    behaviour:
-      'The picker has its own dir="rtl" while the page stays ltr; navigation arrows and grid follow the picker.',
-    props: { ...base },
-    setup: (h) => h.el.setAttribute('dir', 'rtl'),
   },
   'DATE-A14-F21': {
     title: 'Swipe month navigation in RTL',

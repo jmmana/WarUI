@@ -85,7 +85,7 @@ export function handleUpdated(host: DateTimePickerHost, changed: PropertyValues<
   syncPopupBox(host);
   handleReportComparison(host);
   syncDirectionObserver(host);
-  host.toggleAttribute('data-bidi-isolation', !!host.bidiIsolation);
+  host.toggleAttribute('data-bidi-isolation', host.bidiIsolation === true || host.bidiIsolation === 'on');
   syncFocusRing(host);
   handleReportOpen(host);
   syncPanelLoad(host);
