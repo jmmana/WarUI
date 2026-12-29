@@ -1,5 +1,5 @@
 import { getSelectionMode } from './date-time-picker-multi-select.js';
-import { addUnits, periodBounds, startOfDay } from '@warlockcode/warui-core/datetime/period';
+import { addUnits, periodBounds, resolveViews, startOfDay } from '@warlockcode/warui-core/datetime/period';
 import type { ViewName } from '@warlockcode/warui-core/datetime/period';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { DAY_MS, dayProblem, dayWall, isoDay } from './day-rules.js';
@@ -9,7 +9,7 @@ import { handleClampWall } from './date-time-picker-time-limits.js';
 import { getPeriodOptions, handlePeriodOfDay } from './date-time-picker-periods.js';
 import { handleRtlSign } from './date-time-picker-popup-position.js';
 import { getRangeLimits } from './range-limits.js';
-import { handleRules } from './date-time-picker-constraints.js';
+import { handleRules, handleViewConfig } from './date-time-picker-constraints.js';
 import { getModifierTarget } from './date-time-picker-pick-gestures.js';
 import { formatTodayWall } from './date-time-picker-formatting.js';
 import { handleSameUnit } from './date-time-picker-period-picking.js';
@@ -165,6 +165,8 @@ export function getSelectTarget(host: DateTimePickerHost, command: WarDateTimePi
   if (command !== 'select' || host.view === 'day') return undefined;
   const cell = (event.composedPath()[0] as HTMLElement).closest('[data-cell]');
   if (!cell || cell.matches(':disabled, [aria-disabled="true"]')) return undefined;
+  // A drill keeps the place inside the period; only the last view takes its first day.
+  if (host.view !== resolveViews(host.mode, handleViewConfig(host)).minView) return host.cursor;
   return periodBounds(host.view, host.cursor, getPeriodOptions(host)).start;
 }
 

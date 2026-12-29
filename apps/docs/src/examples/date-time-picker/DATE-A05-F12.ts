@@ -15,6 +15,8 @@ export default pickerExample({
     'Buttons and navigate() page the current view and emit navigation.',
   controls: [
     select('startView', 'startView', 'day', ['day', 'month', 'year', 'decade']),
+    check('bounds', 'min / max (this year and the next)', false),
+    check('log', 'Event log', true),
     text('prevLabel', 'prevLabel', 'Back'),
     text('nextLabel', 'nextLabel', 'Forward'),
   ],
@@ -28,8 +30,9 @@ export default pickerExample({
     {
       kind: 'Event',
       name: 'war-navigation',
-      type: '{ view, direction }',
-      description: 'Fires on every page change.',
+      type: '{ view, direction, start, end }',
+      description:
+        'Fires on every page change; start and end are the new window.',
     },
     {
       kind: 'Property',
@@ -50,18 +53,25 @@ export default pickerExample({
     ...{
       mode: 'date',
       startView: v.startView,
+      ...(v.bounds
+        ? {
+            // valueType "date" takes the bounds as dates too.
+            min: new Date(Date.UTC(new Date().getFullYear(), 0, 1)),
+            max: new Date(Date.UTC(new Date().getFullYear() + 1, 11, 31)),
+          }
+        : {}),
       prevLabel: String(v.prevLabel),
       nextLabel: String(v.nextLabel),
     },
   }),
   setup(h, v) {
-    void v;
     h.el.show();
     h.button("navigate('next')", () => {
       h.el.navigate('next');
     });
-    h.el.addEventListener('war-navigation', (e) => {
-      h.log(`navigation ${show((e as CustomEvent).detail)}`);
-    });
+    if (v.log)
+      h.el.addEventListener('war-navigation', (e) => {
+        h.log(`navigation ${show((e as CustomEvent).detail)}`);
+      });
   },
 });

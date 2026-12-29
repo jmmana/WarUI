@@ -1,7 +1,7 @@
 import { handlePanelCall } from './date-time-picker-panel-loader.js';
 
 import { addUnits, periodBounds, startOfDay } from '@warlockcode/warui-core/datetime/period';
-import { wallParts } from '@warlockcode/warui-core/datetime/zone';
+import { partsToWall, wallParts } from '@warlockcode/warui-core/datetime/zone';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { DAY_MS, dayProblem, dayWall, isoDay } from './day-rules.js';
 
@@ -29,6 +29,29 @@ export function handleYearPage(host: DateTimePickerHost, year: number): { start:
     first: start,
     last: start + n - 1,
   };
+}
+
+/** First and last moment of what the view shows, adjacent years and decades apart. */
+export function getViewWindow(host: DateTimePickerHost): { start: number; end: number } {
+  const view = host.view;
+  const { year, month } = wallParts(host.cursor);
+  const span = (first: number, last: number, from = 1) => ({
+    start: partsToWall({ year: first, month: from, day: 1 }) ?? 0,
+    end: (partsToWall({ year: last + 1, month: from, day: 1 }) ?? 0) - 1,
+  });
+  if (view === 'day') return periodBounds('month', host.cursor, getPeriodOptions(host));
+  if (view === 'month') return span(year, year);
+  if (view === 'quarter') {
+    const from = host.fiscalYearStartMonth;
+    const started = month >= from ? year : year - 1;
+    return span(started, started, from);
+  }
+  if (view === 'year') {
+    const page = handleYearPage(host, year);
+    return span(page.first, page.last);
+  }
+  const century = Math.floor(year / 100) * 100;
+  return span(century, century + 99);
 }
 
 /** Executes chooseToday for WarDateTimePicker. */
@@ -103,7 +126,8 @@ export function handleNavigate(host: DateTimePickerHost, direction: 'previous' |
   if (redirected !== undefined) host.cursor = handleClampWall(host, redirected);
   host.slideKey = `${direction}-${host.slideCount++ % 2}`;
   host.pendingFocus = false;
-  host.emit('navigation', { view: host.view, direction });
+  const shown = getViewWindow(host);
+  host.emit('navigation', { view: host.view, direction, start: isoDay(shown.start), end: isoDay(shown.end) });
   host.requestUpdate();
 }
 

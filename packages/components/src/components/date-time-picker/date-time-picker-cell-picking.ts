@@ -1,7 +1,7 @@
 import { getDatetimeLayout } from './date-time-picker-layout.js';
 import { getSelectionMode } from './date-time-picker-multi-select.js';
-import { representative, resolveViews, viewLadder } from '@warlockcode/warui-core/datetime/period';
-import type { ViewName } from '@warlockcode/warui-core/datetime/period';
+import { periodBounds, representative, resolveViews, viewLadder } from '@warlockcode/warui-core/datetime/period';
+import type { PickerMode, ViewName } from '@warlockcode/warui-core/datetime/period';
 import { partsToWall, wallParts } from '@warlockcode/warui-core/datetime/zone';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { dayProblem, dayWall, isoDay } from './day-rules.js';
@@ -17,7 +17,7 @@ import { handlePeriodSpan, handlePickPeriodDay, handleSameUnit } from './date-ti
 import { handlePickDates } from './date-time-picker-day-selection.js';
 import { handlePickGesture } from './date-time-picker-pick-gestures.js';
 import { handleSelectedWall } from './date-time-picker-formatting.js';
-import { handleAllowedWall } from './date-time-picker-time-limits.js';
+import { handleAllowedWall, handleClampWall } from './date-time-picker-time-limits.js';
 import { handleMarkDirty, syncForm, syncRefresh } from './date-time-picker-form-state.js';
 import { handleApi } from './date-time-picker-api-events.js';
 import { handleShiftPanesForPick } from './date-time-picker-pane-shift.js';
@@ -118,11 +118,27 @@ function applyPeriodCell(host: DateTimePickerHost, wall: number): void {
   }
 }
 
+/**
+ * The day to stand on inside a drilled period: the same place in it as before,
+ * on the same day of the month, or on the last one when the month is shorter.
+ */
+function getDrillTarget(host: DateTimePickerHost, view: ViewName, before: number, wall: number): number {
+  const old = wallParts(before);
+  const from = wallParts(periodBounds(view as PickerMode, before, getPeriodOptions(host)).start);
+  const into = (old.year - from.year) * 12 + old.month - from.month;
+  const start = wallParts(wall);
+  const month = start.month - 1 + into;
+  const at = { year: start.year + Math.floor(month / 12), month: (month % 12) + 1 };
+  const last = new Date(Date.UTC(at.year, at.month, 0)).getUTCDate();
+  return partsToWall({ ...at, day: Math.min(old.day, last) }) ?? wall;
+}
+
 /** Drills from a coarse cell down to the next finer view. */
 function handleDrillDownFromCell(host: DateTimePickerHost, view: ViewName, wall: number): void {
   const finer = viewLadder(host.mode)[viewLadder(host.mode).indexOf(view) - 1];
   if (!finer) return;
   handleChangeView(host, finer, 'drill-down');
+  host.pendingFocus = true;
   host.emit('drill-down', { from: view, to: finer, date: new Date(wall) });
 }
 
@@ -134,7 +150,10 @@ export function handlePickCell(host: DateTimePickerHost, view: ViewName, wall: n
   host.cursor = wall;
   if (view === 'day' && views.minView === 'day')
     handleAdjacentMonthPick(host, before, wall);
-  if (view !== views.minView) return handleDrillDownFromCell(host, view, wall);
+  if (view !== views.minView) {
+    host.cursor = handleClampWall(host, getDrillTarget(host, view, before, wall));
+    return handleDrillDownFromCell(host, view, wall);
+  }
   if (host.locked) return;
   if (view === 'day' && dayProblem(wall, handleRules(host))) return;
   if (view === 'day' && handlePickGesture(host, wall, event)) return;

@@ -2,7 +2,6 @@ import {
   check,
   pickerExample,
   select,
-  text,
   show,
 } from '../../lib/datetime-example.js';
 
@@ -12,8 +11,8 @@ export default pickerExample({
   description:
     'Choosing a year or month drills down to the next finer view with the chosen period active.',
   expectedBehavior:
-    'From the decade view, a click opens years, then months, then days; drill-down is emitted at each step.',
-  controls: [],
+    'From the decade view, a click opens years, then months, then days, on the same month and day of month as before; drill-down is emitted at each step.',
+  controls: [check('log', 'Event log', true)],
   api: [
     {
       kind: 'Event',
@@ -28,10 +27,10 @@ export default pickerExample({
     ...{ mode: 'date', startView: 'decade' },
   }),
   setup(h, v) {
-    void v;
     h.el.show();
-    h.el.addEventListener('war-drill-down', (e) => {
-      h.log(`drill-down ${show((e as CustomEvent).detail)}`);
-    });
+    if (v.log)
+      h.el.addEventListener('war-drill-down', (e) => {
+        h.log(`drill-down ${show((e as CustomEvent).detail)}`);
+      });
   },
 });
