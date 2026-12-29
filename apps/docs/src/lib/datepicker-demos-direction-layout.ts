@@ -53,7 +53,7 @@ export const directionLayoutDemos: Record<string, Feature> = {
   },
   'DATE-A14-F07': {
     title: 'Logical popup placement',
-    behaviour: 'Start and end placements flip with the direction; left and right are refused with a warning.',
+    behaviour: 'Start and end placements flip with the direction; left and right still work but warn, and 3.0.0 will refuse them.',
     props: { display: 'popup', placement: 'bottom-start', now },
     controls: [select('dir', 'dir', ['rtl', 'ltr'])],
     setup: (h) => {

@@ -73,14 +73,18 @@ describe('F05 first day of the week', () => {
 });
 
 describe('F07 placement', () => {
-  it('refuses a physical side', async () => {
+  it('still honours a physical side, and warns once that 3.0.0 will refuse it', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const el = await create({ display: 'popup', placement: 'left', devWarnings: true });
     el.show();
     await el.updateComplete;
     const { popupOptions } = el as unknown as { popupOptions: { placement?: string } };
-    await vi.waitFor(() => expect(popupOptions.placement).toBe('bottom-start'));
-    expect(warn.mock.calls.filter(([message]) => String(message).includes('placement "left"'))).toHaveLength(1);
+    await vi.waitFor(() => expect(popupOptions.placement).toBe('left'));
+    el.hide();
+    await el.updateComplete;
+    el.show();
+    await el.updateComplete;
+    expect(warn.mock.calls.filter(([message]) => String(message).includes('placement "left" is physical and 3.0.0 will refuse it'))).toHaveLength(1);
     warn.mockRestore();
   });
 });

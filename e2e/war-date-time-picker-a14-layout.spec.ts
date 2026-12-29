@@ -53,6 +53,22 @@ test('F07 start placement opens from the reading start', async ({ page }) => {
   }
 });
 
+test('F07 left and right are still honoured, as 2.0.0 published them', async ({ page }) => {
+  for (const [dir, side] of [['rtl', 'left'], ['ltr', 'left'], ['rtl', 'right'], ['ltr', 'right']] as const) {
+    await mount(page, dir, { display: 'popup', placement: side });
+    await page.evaluate(() => (document.body.style.padding = '8rem 32rem'));
+    await part(page, 'trigger').click();
+    await expect(part(page, 'popup')).toBeVisible();
+    await expect
+      .poll(async () => {
+        const host = (await page.locator(PICKER).boundingBox())!;
+        const popup = (await part(page, 'popup').boundingBox())!;
+        return side === 'left' ? popup.x + popup.width <= host.x : popup.x >= host.x + host.width;
+      }, `${dir} ${side}`)
+      .toBe(true);
+  }
+});
+
 test('F10 the tokens change the start side only', async ({ page }) => {
   for (const [dir, start, end] of [['rtl', 'padding-right', 'padding-left'], ['ltr', 'padding-left', 'padding-right']] as const) {
     await mount(page, dir, { display: 'inline' });
