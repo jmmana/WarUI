@@ -63,7 +63,8 @@ export const treeViewStyles = css`
     flex: none;
     justify-content: center;
     align-items: center;
-    inline-size: 1.25rem;
+    inline-size: 1.5rem;
+    min-block-size: 1.5rem;
     align-self: stretch;
   }
   [part='expander'] svg {
@@ -104,13 +105,6 @@ export const treeViewStyles = css`
   }
   a[part~='label'] {
     color: var(--war-color-primary);
-  }
-  mark {
-    background: var(
-      --war-tree-view-match,
-      color-mix(in srgb, var(--war-color-warning) 40%, transparent)
-    );
-    color: inherit;
   }
   [part='status'],
   [part='error'] {

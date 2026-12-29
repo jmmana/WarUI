@@ -1,9 +1,13 @@
-import { getFeatureController } from '../../base/features.js';
+import { repeat } from 'lit/directives/repeat.js';
+import { featureModule, getFeatureController } from '../../base/features.js';
 import type { TreeViewRow } from './tree-view-data.js';
 import type {
   ChecksFeature,
   EditingFeature,
+  ExpansionFeature,
   FilterFeature,
+  TreeViewHost,
+  VirtualModule,
 } from './tree-view-host.js';
 import { renderRow } from './tree-view-row.js';
 import type { WarTreeView } from './war-tree-view.js';
@@ -33,6 +37,41 @@ export function getCurrentKey(
   );
 }
 
+/** Rows drawn while the virtual renderer is on its way. */
+export const PLAIN_ROWS = 500;
+
+/** The rows of the tree: plain, grouped by the checks, or virtual. */
+export function renderRowList(
+  host: WarTreeView,
+  rows: readonly TreeViewRow[],
+  state: {
+    selection: ReadonlySet<string>;
+    focused: string | undefined;
+    isFormDisabled: boolean;
+  },
+) {
+  const current = getCurrentKey(host, rows, state.focused, state.selection);
+  const context = { host, current, ...state };
+  const draw = (row: TreeViewRow) => renderNodeRow(context, row);
+  const virtual =
+    rows.length > PLAIN_ROWS || host.virtual
+      ? featureModule<VirtualModule>(host, 'virtual')
+      : undefined;
+  if (virtual)
+    return virtual.renderRows(
+      host as TreeViewHost,
+      rows,
+      rows.findIndex((row) => row.key === current),
+      draw,
+    );
+  const shown = rows.slice(0, PLAIN_ROWS);
+  const checks = getFeatureController<ChecksFeature>(host, 'checkboxes');
+  return (
+    (host.checkboxes && checks?.renderGroups(shown, draw)) ||
+    repeat(shown, (row) => row.key, draw)
+  );
+}
+
 /** One row with the state of the element applied. */
 export function renderNodeRow(context: RowContext, row: TreeViewRow) {
   const { host, current } = context;
@@ -52,7 +91,11 @@ export function renderNodeRow(context: RowContext, row: TreeViewRow) {
     row,
     label,
     item: host.data.item(row.node),
-    match: filter?.range(label),
+    match:
+      filter?.range(label) ??
+      getFeatureController<ExpansionFeature>(host, 'expansion')?.getRange(
+        label,
+      ),
     tabbable: row.key === current,
     selected: selectable || isSelected ? isSelected : undefined,
     // Until the code of the checks arrives every box is empty.

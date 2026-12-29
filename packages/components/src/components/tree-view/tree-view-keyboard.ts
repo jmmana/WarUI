@@ -10,6 +10,7 @@ export interface TreeKeyboardHost {
   focusKey(key: string): void;
   toggle(row: TreeViewRow, open: boolean): void;
   retry(row: TreeViewRow): void;
+  canExpandSiblings(): boolean;
   select(key: string, gesture: SelectGesture): void;
   selectAll(): void;
   /** Toggles the check of a row. */
@@ -112,7 +113,7 @@ export class TreeKeyboard {
       if (event.shiftKey && this.host.isMultiple())
         this.host.select(row.key, { range: true });
       else this.host.select(row.key, { toggle: true });
-    } else if (event.key === '*') {
+    } else if (event.key === '*' && this.host.canExpandSiblings()) {
       for (const other of rows)
         if (other.node.parent === row.node.parent && other.expandable)
           if (!other.expanded) this.host.toggle(other, true);

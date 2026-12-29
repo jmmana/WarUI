@@ -76,18 +76,26 @@ export function renderRow(view: RowView): TemplateResult {
     >
     ${view.check ? view.check.box : renderBox(checked)} ${renderIcon(view)}
     ${edit?.editor ?? renderLabel(view)} ${edit?.marks} ${view.check?.extra}
-    ${loading ? html`<span part="status">${view.text('treeView.loading')}</span>` : nothing}
-    ${
-      row.node.loadState === 'error' && row.expanded
-        ? html`<span part="error"
-            >${view.text('treeView.loadError')}
-            <button part="retry" type="button" tabindex="-1">
-              ${view.text('treeView.retry')}
-            </button></span
-          >`
-        : nothing
-    }
+    ${renderState(view)}
   </div>`;
+}
+
+/** What goes on with the children: loading, none, or the error. */
+function renderState(view: RowView) {
+  const { loadState, children } = view.row.node;
+  const status =
+    loadState === 'loading'
+      ? 'treeView.loading'
+      : loadState === 'loaded' && !children.length && 'treeView.leaf';
+  if (status) return html`<span part="status">${view.text(status)}</span>`;
+  return loadState === 'error' && view.row.expanded
+    ? html`<span part="error"
+        >${view.text('treeView.loadError')}
+        <button part="retry" type="button" tabindex=${view.tabbable ? 0 : -1}>
+          ${view.text('treeView.retry')}
+        </button></span
+      >`
+    : nothing;
 }
 
 function renderBox(checked: RowView['checked']) {

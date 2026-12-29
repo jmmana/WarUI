@@ -1,6 +1,7 @@
 import type { TreeViewRow } from './tree-view-data.js';
 import { TreeKeyboard } from './tree-view-keyboard.js';
 import { TreeViewChecking } from './tree-view-checking.js';
+import type { WarTreeExpandReason } from './tree-view-expand-types.js';
 
 /** What the pointer and the keyboard do on the rows. */
 export class TreeViewInteraction extends TreeViewChecking {
@@ -10,7 +11,8 @@ export class TreeViewInteraction extends TreeViewChecking {
     labelOf: (row) => this.data.label(row.node),
     pageSize: () => this.#getPageSize(),
     focusKey: (key) => this.focusKey(key),
-    toggle: (row, open) => this.#toggleOpen(row, open),
+    toggle: (row, open) => this.#toggleOpen(row, open, 'keyboard'),
+    canExpandSiblings: () => this.expandSiblingsOnAsterisk !== false,
     canFocus: (row) => this.canFocus(row),
     checkKey: (row) => this.#getCheckKey(row),
     retry: (row) => void this.data.model.retryNodeLoad(row.key),
@@ -27,12 +29,17 @@ export class TreeViewInteraction extends TreeViewChecking {
 
   /** @internal Whether the keys and the pointer can land on a row. */
   canFocus(row: TreeViewRow): boolean {
+    if (this.getExpansion()?.isClosing(row.key)) return false;
     return this.focusableWhenDisabled || !this.data.isDisabled(row.node);
   }
 
   /** A disabled node is not opened or closed by the user. */
-  #toggleOpen(row: TreeViewRow, open: boolean): void {
-    if (!this.data.isDisabled(row.node)) this.setOpen(row.key, open);
+  #toggleOpen(
+    row: TreeViewRow,
+    open: boolean,
+    reason: WarTreeExpandReason,
+  ): void {
+    if (!this.data.isDisabled(row.node)) this.setOpen(row.key, open, reason);
   }
 
   #getPageSize(): number {
@@ -78,7 +85,11 @@ export class TreeViewInteraction extends TreeViewChecking {
     this.select(row.key, {});
     const link = this.getRowElement(row.key)?.querySelector('a');
     if (link) link.click();
-    else if (row.expandable) this.setOpen(row.key, !row.expanded);
+    else if (row.expandable) {
+      const expansion = this.getExpansion();
+      if (expansion) expansion.handleTrigger(row, 'keyboard');
+      else this.#toggleOpen(row, !row.expanded, 'keyboard');
+    }
   }
 
   #getRowOf(event: Event): TreeViewRow | undefined {
@@ -98,26 +109,38 @@ export class TreeViewInteraction extends TreeViewChecking {
     }
     if (!this.canFocus(row)) return;
     this.focusKey(row.key);
-    if (target.closest('[part="expander"]') && row.expandable)
-      return this.#toggleOpen(row, !row.expanded);
+    if (target.closest('[part="expander"]') && row.expandable) {
+      this.onToggleClick?.(row.key, event);
+      return this.#toggleOpen(row, !row.expanded, 'toggle');
+    }
     if (target.closest('[part="checkbox"]'))
       return void this.#toggleCheck(row.key);
-    this.select(row.key, {
-      range: event.shiftKey,
-      toggle: event.ctrlKey || event.metaKey,
-    });
-    this.#handleActivate(row, event);
-    if (this.expandOnClick && row.expandable)
-      this.#toggleOpen(row, !row.expanded);
+    this.#handleRowClick(row, event);
   };
+
+  /** A click on the row itself: selects, activates and may open. */
+  #handleRowClick(row: TreeViewRow, event: MouseEvent): void {
+    const expansion = this.getExpansion();
+    if (expansion?.keepsSelection(row, event) !== true)
+      this.select(row.key, {
+        range: event.shiftKey,
+        toggle: event.ctrlKey || event.metaKey,
+      });
+    this.#handleActivate(row, event);
+    if (expansion?.handleRowClick(row, event)) return;
+    if (this.expandOnClick && row.expandable)
+      this.#toggleOpen(row, !row.expanded, 'click');
+  }
 
   protected readonly handleDoubleClick = (event: MouseEvent): void => {
     const row = this.#getRowOf(event);
     const control = (event.target as Element).closest(
-      '[part="expander"], [part="checkbox"], [part="retry"], a',
+      '[part="expander"],[part="checkbox"],[part="retry"],a',
     );
-    if (row?.expandable && !control && !this.expandOnClick)
-      this.#toggleOpen(row, !row.expanded);
+    if (!row?.expandable || control) return;
+    if (this.getExpansion()?.handleDoubleClick(row, event)) return;
+    if (!this.expandOnClick)
+      this.#toggleOpen(row, !row.expanded, 'doubleClick');
   };
 
   protected readonly handleKeydown = (event: KeyboardEvent): void => {

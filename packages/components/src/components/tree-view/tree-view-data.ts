@@ -1,9 +1,12 @@
 import { isDevMode } from '../../base/dev-warn.js';
-import { TreeModelReading } from '../tree-grid/tree-model-reading.js';
+import { TreeModelCache } from '../tree-grid/tree-model-cache.js';
 import type { TreeNode, TreeOptions } from '../tree-grid/tree-model.js';
 import type { WarTreeItem, WarTreeLoader } from './tree-view-types.js';
 
 export type { TreeNode };
+
+/** The model of war-tree-grid without the saved state, which a view does not use. */
+class TreeViewModel extends TreeModelCache {}
 
 /** A node on screen, with what ARIA needs to know about its place. */
 export interface TreeViewRow {
@@ -26,6 +29,7 @@ export interface TreeDataConfig {
   loadChildren: WarTreeLoader | undefined;
   defaultExpandDepth: number;
   defaultExpandedKeys: readonly string[] | undefined;
+  abortOnCollapse?: boolean | undefined;
 }
 
 interface DataEvents {
@@ -33,20 +37,26 @@ interface DataEvents {
   loaded(key: string, count: number): void;
   failed(key: string, error: unknown): void;
   isNodeDisabled?(item: WarTreeItem): boolean;
+  /** The first data has arrived. */
+  bound?(): void;
 }
 
 /** The tree data: the model of war-tree-grid, told what a tree view needs. */
 export class TreeViewData {
-  readonly model: TreeModelReading;
+  readonly model: TreeViewModel;
   formatter: ((item: WarTreeItem) => string) | undefined;
+  #hasData = false;
   #labelField = 'label';
   #source: unknown[] = [];
   #isRuledOut: ((item: WarTreeItem) => boolean) | undefined;
   #cache: { rows: unknown; list: TreeViewRow[] } | undefined;
 
+  readonly #events: DataEvents;
+
   constructor(events: DataEvents) {
+    this.#events = events;
     this.#isRuledOut = (item) => events.isNodeDisabled?.(item) === true;
-    this.model = new TreeModelReading({
+    this.model = new TreeViewModel({
       emit: (name, detail) => {
         const info = detail as { id: string; count: number; error: unknown };
         if (name === 'children-loaded') events.loaded(info.id, info.count);
@@ -72,6 +82,7 @@ export class TreeViewData {
       config.childrenField,
       config.parentField,
       config.loadChildren,
+      config.abortOnCollapse,
     ];
     if (source.every((value, index) => value === this.#source[index]))
       return false;
@@ -83,8 +94,27 @@ export class TreeViewData {
     model.opt = getModelOptions(config);
     model.bind(config.items);
     this.#cache = undefined;
+    this.#applyDefaults(config);
     this.loadExpanded();
     return true;
+  }
+
+  /**
+   * On the first data: `defaultExpandDepth` adds to `defaultExpandedKeys`, and
+   * a key of no node is reported while developing.
+   */
+  #applyDefaults(config: TreeDataConfig): void {
+    const model = this.model;
+    const keys = config.defaultExpandedKeys;
+    if (this.#hasData || !config.items.length) return;
+    this.#hasData = true;
+    this.#events.bound?.();
+    if (!keys?.length) return;
+    const depth = computeDepth(config.defaultExpandDepth);
+    model.forEachNode((node) => {
+      if (node.level < depth && !model.isLeafNode(node) && !model.isLazy(node))
+        model.expanded.add(node.id);
+    });
   }
 
   /** Loads the children of every node that is open and still has none. */
@@ -97,8 +127,8 @@ export class TreeViewData {
   }
 
   /** Makes the open nodes exactly these. */
-  setExpandedKeys(keys: readonly string[]): void {
-    const open = new Set(keys.map(String));
+  setExpandedKeys(keys: Iterable<string>): void {
+    const open = new Set(Array.from(keys, String));
     const expanded = this.model.expanded;
     for (const key of [...expanded])
       if (!open.has(key)) void this.model.setExpanded(key, false);
@@ -159,6 +189,10 @@ export class TreeViewData {
   }
 }
 
+/** A depth as a whole number that is not negative. */
+export const computeDepth = (depth: number): number =>
+  Math.max(0, Math.floor(depth)) || 0;
+
 /** Translates the element's properties into the options of the model. */
 function getModelOptions(config: TreeDataConfig): TreeOptions {
   const loader = config.loadChildren;
@@ -170,10 +204,10 @@ function getModelOptions(config: TreeDataConfig): TreeOptions {
     hasChildrenField: loader ? 'hasChildren' : undefined,
     expandedField: 'expanded',
     expansionReconcile: 'identity',
-    defaultExpandDepth: config.defaultExpandDepth,
+    defaultExpandDepth: computeDepth(config.defaultExpandDepth),
     initialExpandedRowIds: config.defaultExpandedKeys?.map(String),
     autoLoadOnDefaultExpand: true,
-    abortOnCollapse: true,
+    abortOnCollapse: config.abortOnCollapse !== false,
     loadChildren: loader
       ? (node, { signal }) =>
           loader(node.row as WarTreeItem, { key: node.id, signal })

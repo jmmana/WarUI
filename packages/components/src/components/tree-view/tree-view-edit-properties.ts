@@ -16,16 +16,16 @@ import type {
   WarTreeValidate,
   WarTreeValidateAsync,
 } from './tree-view-edit-types.js';
-import { TreeViewProperties } from './tree-view-properties.js';
+import { TreeViewExpansion } from './tree-view-expansion.js';
 import type { WarTreeItem } from './tree-view-types.js';
 
 const callback = { attribute: false };
 const createWordProperty = (attribute: string) => ({ type: String, attribute });
 
 /** The properties of renaming in place. */
-export class TreeViewEditProperties extends TreeViewProperties {
+export abstract class TreeViewEditProperties extends TreeViewExpansion {
   static override properties = {
-    ...TreeViewProperties.properties,
+    ...TreeViewExpansion.properties,
     editable: { type: Boolean, reflect: true },
     editTriggers: {
       attribute: 'edit-triggers',

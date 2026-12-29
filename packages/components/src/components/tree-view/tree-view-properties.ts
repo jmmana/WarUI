@@ -91,7 +91,7 @@ export class TreeViewProperties extends WarElement {
   declare selectedKeys: readonly string[] | undefined;
   declare defaultSelectedKeys: readonly string[] | undefined;
   /** Controlled expansion: set it and the tree only asks for changes. */
-  declare expandedKeys: readonly string[] | undefined;
+  declare expandedKeys: readonly string[] | ReadonlySet<string> | undefined;
   declare defaultExpandedKeys: readonly string[] | undefined;
   /** Levels open at first. */
   declare defaultExpandDepth: number;

@@ -3,6 +3,13 @@ import type { WarFeatureController } from '../../base/features.js';
 import type { TreeViewData, TreeViewRow } from './tree-view-data.js';
 import type { WarTreeNodeEditState } from './tree-view-edit-types.js';
 import type {
+  WarTreeBulkOptions,
+  WarTreeDepthOptions,
+  WarTreeExpandReason,
+  WarTreeRevealOptions,
+  WarTreeRevealResult,
+} from './tree-view-expand-types.js';
+import type {
   WarTreeCheckOptions,
   WarTreeCheckStrategy,
   WarTreeItem,
@@ -51,6 +58,39 @@ export interface RowCheck {
   describedBy: string | undefined;
   box: unknown;
   extra: unknown;
+}
+
+export interface ExpansionFeature extends WarFeatureController {
+  /** The rows with those that are still closing. */
+  getRows(rows: readonly TreeViewRow[]): readonly TreeViewRow[];
+  /** Whether a row is on its way out. */
+  isClosing(key: string): boolean;
+  prepareChange(key: string, open: boolean): void;
+  applyChange(key: string, open: boolean, reason: WarTreeExpandReason): void;
+  applyAll(open: boolean, options: number | WarTreeBulkOptions): void;
+  applyData(before: {
+    open: readonly string[];
+    rows: readonly TreeViewRow[];
+    focused: string | undefined;
+  }): void;
+  applyDepth(depth: number, options: WarTreeDepthOptions): void;
+  openPath(
+    key: string,
+    options: WarTreeRevealOptions,
+  ): Promise<WarTreeRevealResult>;
+  handleClear(): void;
+  /** Reports, while developing, options that match no node. */
+  handleCheck(): void;
+  /** The part of a label the search matched. */
+  getRange(label: string): readonly [number, number] | undefined;
+  /** Opens or closes as `expandTrigger` says. */
+  handleTrigger(row: TreeViewRow, reason: WarTreeExpandReason): void;
+  /** Whether this click opens without selecting. */
+  keepsSelection(row: TreeViewRow, event: MouseEvent): boolean;
+  /** Says whether it took care of what the click opens. */
+  handleRowClick(row: TreeViewRow, event: MouseEvent): boolean;
+  handleDoubleClick(row: TreeViewRow, event: MouseEvent): boolean;
+  renderBar(): unknown;
 }
 
 export interface MoveFeature extends WarFeatureController {
@@ -105,4 +145,5 @@ export type TreeViewHost = WarTreeView & {
   announce(text: string): void;
   focusKey(key: string): void;
   visibleRows(): readonly TreeViewRow[];
+  setOpen(key: string, open: boolean, reason?: WarTreeExpandReason): boolean;
 };
