@@ -82,6 +82,8 @@ export interface WarPropertyGridApiOptions {
   readonly isEqual?: (a: unknown, b: unknown, path: string) => boolean;
   /** Checks by path that `validate` waits for. */
   readonly validators?: Readonly<Record<string, WarPropertyValidator>>;
+  /** Id of the help pane, put in `aria-describedby` of the grid. */
+  readonly descriptionTarget?: string;
   /** Keeps the selection when the search hides its row. */
   readonly keepFilteredSelection?: boolean;
   /** What `resetState` puts on top of the configuration of the grid. */

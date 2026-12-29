@@ -36,6 +36,7 @@ export function createSnapshot(core: Core) {
     return [...comparators].find(([, fn]) => fn === used)?.[0] ?? mode;
   };
 
+  let unscrolled = false;
   /** The position last asked for. */
   let position: WarPropertyApiState['scroll'];
 
@@ -43,6 +44,9 @@ export function createSnapshot(core: Core) {
   async function restoreScroll(scroll = position): Promise<void> {
     if (!Number.isFinite(scroll?.top)) return;
     position = scroll;
+    // Before the first rows there is nothing to scroll yet.
+    unscrolled = !core.isReady();
+    if (unscrolled) return;
     await core.grid.updateComplete;
     await applyScroll(core, scroll!);
   }
@@ -130,8 +134,9 @@ export function createSnapshot(core: Core) {
     return () => void comparators.delete(name);
   }
 
-  /** Applies the width once the hidden grid has one. */
-  function handleWaitingWidth(): void {
+  /** Applies what waited for the rows, or for the hidden grid to show. */
+  function handleWaiting(): void {
+    if (unscrolled && core.isReady()) void restoreScroll();
     if (!waiting) return;
     const percent = applyWidth(waiting);
     if (percent !== undefined) core.grid.nameWidth = Math.round(percent);
@@ -142,7 +147,7 @@ export function createSnapshot(core: Core) {
     applyState,
     setSortMode,
     registerSortComparator,
-    handleWaitingWidth,
+    handleWaiting,
     restoreScroll,
   };
 }

@@ -15,6 +15,8 @@ export function createPersistence(core: Core, snapshot: Snapshot) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let loading = false;
   let written = '';
+  /** The state the user started from while an adapter answers. */
+  let before: WarPropertyApiState | undefined;
 
   const fail = (
     operation: 'load' | 'save' | 'clear',
@@ -66,12 +68,10 @@ export function createPersistence(core: Core, snapshot: Snapshot) {
   }
 
   /** Parts the user touched while a slow adapter answered keep their value. */
-  function applyLoaded(text: string, before: WarPropertyApiState): boolean {
+  function applyLoaded(text: string): boolean {
     const saved = JSON.parse(text) as WarPropertyApiState;
     if (saved?.version !== 1) throw new Error('Not a saved state.');
-    const touched = core.isReady()
-      ? getChangedParts(before, snapshot.getState())
-      : [];
+    const touched = before ? getChangedParts(before, snapshot.getState()) : [];
     const parts = getStored().filter((part) => !touched.includes(part));
     core.source = 'restore';
     core.trigger = 'restore';
@@ -82,12 +82,12 @@ export function createPersistence(core: Core, snapshot: Snapshot) {
   function loadState(): Promise<boolean> {
     const { stateKey } = options;
     if (!stateKey) return Promise.resolve(false);
-    const before = snapshot.getState();
+    before = core.isReady() ? snapshot.getState() : undefined;
     const take = (text: string | null | undefined): boolean => {
       loading = false;
       if (text === null || text === undefined) return false;
       try {
-        return applyLoaded(text, before);
+        return applyLoaded(text);
       } catch (error) {
         return fail('load', error);
       }
@@ -105,6 +105,10 @@ export function createPersistence(core: Core, snapshot: Snapshot) {
     } catch (error) {
       return Promise.resolve(refuse(error));
     }
+  }
+
+  function handleReady(): void {
+    if (loading) before ??= snapshot.getState();
   }
 
   /** Saves after a quiet moment; one write for many changes. */
@@ -134,7 +138,7 @@ export function createPersistence(core: Core, snapshot: Snapshot) {
     }
   }
 
-  return { saveState, loadState, clearState, schedule, flush };
+  return { saveState, loadState, clearState, schedule, flush, handleReady };
 }
 
 /** Back to the configured defaults, all parts or some (F10). */

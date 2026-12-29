@@ -90,7 +90,7 @@ export function createExpansion(core: Core) {
     for (const id of closed)
       if (!state.closed.has(id)) changes.push([id, true]);
     input = undefined;
-    if (changes.length) core.trigger = '';
+    core.trigger = '';
     if (started)
       for (const [id, expanded] of changes) handle(id, expanded, trigger);
     open = new Set(state.open);

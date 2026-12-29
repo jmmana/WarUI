@@ -1,5 +1,6 @@
 /** `beforeChange` and `change`, over the hook and the event of the grid. */
 import type { Core } from './api-core.js';
+import { getMessage } from './property-commit.js';
 import type { ChangeDecision, ProposedChange } from './property-grid-types.js';
 import type { WarPropertyKey } from './property-grid-types.js';
 
@@ -44,6 +45,9 @@ export function createChanges(core: Core) {
     const decide = () => {
       if (event.defaultPrevented) return refused();
       const isNew = !Object.is(value, change.next);
+      const message =
+        isNew && getMessage(core.context(), core.getKeys(path)!, value);
+      if (message) return { reject: message };
       if (isNew) replaced.add(path);
       const answer = previous?.({ ...change, next: value });
       const keep = isNew ? { value } : undefined;

@@ -24,7 +24,13 @@ export function createCore(
   const controller = {
     hostUpdate: () => hooks.forEach((hook) => hook.before?.()),
     hostUpdated: () => hooks.forEach((hook) => hook.drawn?.()),
-    hostDisconnected: () => hooks.forEach((hook) => hook.destroyed?.()),
+    hostDisconnected: () => {
+      hooks.forEach((hook) => hook.destroyed?.());
+      // A grid that was only moved is back by now.
+      queueMicrotask(() => {
+        if (!grid.isConnected) emitter.clear();
+      });
+    },
   };
   grid.addController(controller);
   const context = (): GridContext =>
@@ -42,6 +48,9 @@ export function createCore(
     emitter,
     context,
     rows,
+    /** True while `stateChange` runs, and after a `setState` made then. */
+    emitting: false,
+    nested: false,
     /** What the write made now says it comes from. */
     valueSource: '',
     /** Who the next change seen comes from. */

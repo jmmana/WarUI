@@ -34,7 +34,8 @@ export function createNotifier(
   let timer: ReturnType<typeof setTimeout> | undefined;
   let waiting = new Set<WarPropertyStatePart>();
   let waitingSource = 'user';
-  let depth = 0;
+  /** `setState` calls made from the handlers, one after another. */
+  let loops = 0;
 
   function emit(): void {
     clearTimeout(timer);
@@ -42,14 +43,17 @@ export function createNotifier(
     const changedParts = [...waiting];
     waiting = new Set();
     if (!changedParts.length) return;
-    if (depth >= DEPTH) {
+    loops = core.nested ? loops + 1 : 0;
+    core.nested = false;
+    if (loops >= DEPTH) {
+      loops = 0;
       devWarn(core.grid.localName, 'stateChange: a handler loops on setState.');
       return;
     }
     const state = snapshot.getState() as never;
     const source = waitingSource;
     const detail = { changedParts, state, source };
-    depth++;
+    core.emitting = true;
     core.emitter.emit('stateChange', detail);
     core.grid.dispatchEvent(
       new CustomEvent('war-state-change', { detail, bubbles: true }),
@@ -59,7 +63,7 @@ export function createNotifier(
         searchText: core.grid.search,
         source,
       });
-    queueMicrotask(() => depth--);
+    core.emitting = false;
   }
 
   /** Compares with what was seen; dragging and scrolling are throttled. */
@@ -70,8 +74,10 @@ export function createNotifier(
     core.source = 'user';
     if (next === stamp) return;
     stamp = next;
+    // The first look is what everything is compared with.
+    if (!last) return reset();
     const state = snapshot.getState();
-    const parts = last ? getChangedParts(last, state) : [];
+    const parts = getChangedParts(last, state);
     last = state;
     if (!parts.length) return;
     parts.forEach((part) => waiting.add(part));

@@ -60,6 +60,9 @@ export function createSelection(core: Core) {
     grid.selectedProperty = undefined;
   }
 
+  const { descriptionTarget } = core.options;
+  if (descriptionTarget)
+    grid.setAttribute('aria-describedby', descriptionTarget);
   grid.addEventListener('war-selection-change', () => check('user'));
   core.add({
     drawn: () => {

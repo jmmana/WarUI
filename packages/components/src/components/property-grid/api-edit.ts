@@ -81,6 +81,7 @@ export function createEditing(
   root.addEventListener('focusin', onFocusIn);
   root.addEventListener('focusout', onFocusOut as EventListener);
   root.addEventListener('keydown', onKey, true);
+  root.addEventListener('pointerdown', () => (pressed = undefined), true);
   grid.addEventListener('war-value-change', onChange);
   core.add({
     drawn: () => {

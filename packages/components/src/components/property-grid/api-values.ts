@@ -1,6 +1,7 @@
 /** Single and bulk values by path, through the rules of the grid (F12, F13). */
 import type { Core } from './api-core.js';
 import { applyTransaction } from './batch.js';
+import { getRegion } from './binding.js';
 import { applyHook } from './change-hook.js';
 import { getPathDescriptor } from './host-descriptors.js';
 import { getState } from './grid-state.js';
@@ -103,6 +104,21 @@ export function createValues(core: Core) {
     return silent ? applySilently(core, run) : run();
   }
 
+  /** The row flashes; the focused one says its new value. */
+  async function showChange(keys: readonly string[]): Promise<void> {
+    await core.draw();
+    const row = core.element(JSON.stringify(keys));
+    if (!row) return;
+    row.animate?.([{ opacity: 0.4 }, { opacity: 1 }], { duration: 400 });
+    if (!row.contains((core.grid.renderRoot as ShadowRoot).activeElement))
+      return;
+    const text = core.context().text('propertyGridUpdatedOutside', {
+      name: keys.at(-1)!,
+      value: String(read(keys)),
+    });
+    getRegion(core.grid).announce(text);
+  }
+
   async function setValue(
     path: string,
     value: unknown,
@@ -130,6 +146,7 @@ export function createValues(core: Core) {
     const applied = await write(keys, typed, options);
     core.valueSource = '';
     core.grid.requestUpdate();
+    if (applied && !options.silent) await showChange(keys);
     return { applied, value: read(keys), errors: message ? [message] : [] };
   }
 

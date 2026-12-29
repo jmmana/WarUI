@@ -37,24 +37,38 @@ export function createState(core: Core) {
   const notifier = createNotifier(core, snapshot, persistence.schedule);
   let started = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const release = createRelays(core, persistence.flush);
+  const release = createRelays(core, () => {
+    notifier.check();
+    persistence.flush();
+  });
+  // A hidden grid gets its width when it is shown.
+  const observer =
+    globalThis.ResizeObserver &&
+    new ResizeObserver(() => snapshot.handleWaiting());
+  observer?.observe(core.grid);
 
   function start(): void {
     if (started) return;
     started = true;
-    notifier.reset();
+    if (core.isReady()) notifier.reset();
     if (core.options.persistState) void persistence.loadState();
   }
 
   core.add({
     drawn: () => {
-      snapshot.handleWaitingWidth();
+      snapshot.handleWaiting();
+      if (core.isReady()) persistence.handleReady();
       clearTimeout(timer);
       // After the rows, the scroll and the widths are in the page.
       timer = setTimeout(notifier.check);
     },
     destroyed: () => {
+      clearTimeout(timer);
+      // A change made just before is saved too.
+      notifier.check();
+      notifier.stop();
       persistence.flush();
+      observer?.disconnect();
       release();
     },
   });
@@ -69,6 +83,7 @@ export function createState(core: Core) {
       { merge = true }: { readonly merge?: boolean } = {},
     ): Promise<boolean> {
       core.source = 'api';
+      core.nested ||= core.emitting;
       if (!merge) reset();
       const taken = snapshot.applyState(state, merge);
       await core.draw();
