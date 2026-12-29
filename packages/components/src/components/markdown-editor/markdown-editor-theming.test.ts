@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from 'vitest';
 import { mdMake } from './md-test-kit.js';
-import { mdTokenRules } from './md-styles-theming.js';
+import { mdTokenRules, mdVariantRules } from './md-styles-theming.js';
 
 afterEach(() => document.body.replaceChildren());
 
@@ -43,4 +43,14 @@ it('follows data-theme and .dark around it, and lets theme override them', async
   await el.updateComplete;
   await settle();
   expect(base(el).dataset['theme']).toBeUndefined();
+});
+
+it('reflects variant and frames each one, keeping the focus outline', async () => {
+  const el = await mdMake({ defaultValue: 'a' });
+  el.variant = 'borderless';
+  await el.updateComplete;
+  expect(el.getAttribute('variant')).toBe('borderless');
+  for (const name of ['bordered', 'borderless', 'elevated'])
+    expect(mdVariantRules.cssText).toContain(`[variant='${name}']`);
+  expect(mdVariantRules.cssText).toContain('.base:focus-within');
 });

@@ -111,3 +111,14 @@ export const mdPaletteRules = unsafeCSS(
     `
   .base[data-theme='high-contrast'] { border-width: 2px; }`,
 );
+
+/** The four frames of `variant`. Focus stays outlined in all of them. */
+export const mdVariantRules = unsafeCSS(`
+  .base:focus-within { outline: 2px solid var(--_accent); outline-offset: -1px; }
+  :host([variant='bordered']) .base { border-radius: 0; }
+  :host([variant='borderless']) .base { border-color: transparent; border-radius: 0; background: transparent; }
+  :host([variant='elevated']) .base {
+    border-color: transparent;
+    box-shadow: var(--war-shadow-md, 0 0.25rem 0.75rem color-mix(in srgb, CanvasText 18%, transparent));
+  }
+`);

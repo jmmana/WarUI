@@ -58,4 +58,17 @@ export const markdownSpecsA22: Record<string, MarkdownSpec> = {
       },
     },
   ],
+  'MARK-A22-F03': [
+    'Surface Variants',
+    '`variant` frames the editor as `default`, `bordered`, `borderless` or `elevated`. The focused editor is outlined in every variant.',
+    {
+      controls: [
+        select('variant', 'default', 'bordered', 'borderless', 'elevated'),
+      ],
+      apply: (element, values) => {
+        element.variant = values['variant'];
+      },
+      actions: { 'Focus editor': (element) => element.focus() },
+    },
+  ],
 };
