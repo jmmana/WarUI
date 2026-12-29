@@ -14,8 +14,8 @@ function computeViewReason(ctx: PickerEvents): WarDateTimeReason<'viewChange'> {
 
 /** `viewChange`, only when the view really differs. */
 export function emitView(ctx: PickerEvents, detail: Record<string, unknown>, reason = computeViewReason(ctx), source: WarDateTimeSource = getSource(ctx)): void {
-  const view = String(detail.view);
-  const previousView = String(detail.previousView ?? ctx.lastView);
+  const view = detail.view as string;
+  const previousView = (detail.previousView as string | undefined) ?? ctx.lastView;
   ctx.lastView = view;
   if (view !== previousView) emitEvent(ctx, 'viewChange', { view, previousView, reason }, { source });
 }
@@ -61,7 +61,7 @@ export function syncView(ctx: PickerEvents, isOpening: boolean): void {
 
 /** A change of the time view (hours, minutes, seconds). */
 export function emitTimeView(ctx: PickerEvents, detail: Record<string, unknown>): void {
-  const view = String(detail.view);
-  const previousView = String(detail.previousView ?? '');
+  const view = detail.view as string;
+  const previousView = (detail.previousView as string | undefined) ?? '';
   if (view !== previousView) emitEvent(ctx, 'viewChange', { view, previousView, reason: computeViewReason(ctx) });
 }

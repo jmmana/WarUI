@@ -39,9 +39,8 @@ function applyQueue(ctx: PickerEvents): void {
 /** Sends one event to listeners and to `onPickerEvent`; false when vetoed. */
 function emitNow(ctx: PickerEvents, type: WarDateTimeEventType, data: object, options: EmitOptions): boolean {
   const name = `war-picker-${type.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
-  let event: Event | undefined;
-  const detail = createDetail(ctx, type, data, options, () => event!);
-  event = new CustomEvent(name, { detail, bubbles: true, composed: true, cancelable: !!options.isCancelable });
+  const detail = createDetail(ctx, type, data, options, () => event);
+  const event: Event = new CustomEvent(name, { detail, bubbles: true, composed: true, cancelable: !!options.isCancelable });
   ctx.running++;
   try {
     ctx.host.dispatchEvent(event);
@@ -83,7 +82,7 @@ export function applyCall<T>(ctx: PickerEvents, run: () => T | Promise<T>): Prom
     try {
       return Promise.resolve(run());
     } catch (error) {
-      return Promise.reject(error);
+      return Promise.reject(error instanceof Error ? error : new Error(String(error)));
     } finally {
       ctx.apiDepth--;
     }

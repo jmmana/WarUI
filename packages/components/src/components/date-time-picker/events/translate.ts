@@ -48,7 +48,7 @@ const HANDLERS: Record<string, (ctx: PickerEvents, detail: Detail) => void> = {
   'range-start': (ctx) => emitRange(ctx, getCommitted(ctx) as never),
   'range-change': (ctx, detail) => emitRange(ctx, ('value' in detail ? detail.value : detail) as never),
   'range-cancel': (ctx) => emitRange(ctx, null, 'cancel'),
-  'range-preview': (ctx, detail) => emitRangeHover(ctx, detail as never),
+  'range-preview': (ctx, detail) => emitRangeHover(ctx, detail),
 };
 
 /** Turns the published events of the picker into catalogue events; returns the undo. */

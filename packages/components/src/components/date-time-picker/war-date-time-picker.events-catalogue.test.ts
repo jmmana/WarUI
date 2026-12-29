@@ -57,7 +57,7 @@ describe('date-time picker event catalogue', () => {
 
   it('lets beforeChange replace and veto, and beforeOpen reject the method', async () => {
     const { el, log } = await mount({ defaultValue: '2025-03-14' });
-    el.addEventListener('war-picker-before-change', (e) => (e as CustomEvent).detail.setValue(new Date('2025-03-25T12:00:00Z')), { once: true });
+    el.addEventListener('war-picker-before-change', (e) => (e as CustomEvent<{ setValue(value: Date): void }>).detail.setValue(new Date('2025-03-25T12:00:00Z')), { once: true });
     await el.openPopup();
     await day(el, '2025-03-20');
     expect(log.find((e) => e.type === 'change')).toMatchObject({ adjusted: true });

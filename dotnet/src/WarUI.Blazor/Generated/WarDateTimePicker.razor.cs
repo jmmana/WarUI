@@ -24,6 +24,11 @@ public partial class WarDateTimePicker : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? EventCatalogue { get; set; }
+    [Parameter] public JsonElement? EmitOnPropChange { get; set; }
+    [Parameter] public JsonElement? RangeHoverEvents { get; set; }
+    [Parameter] public JsonElement? OnPickerEvent { get; set; }
+    [Parameter] public JsonElement? InputRef { get; set; }
     [Parameter] public JsonElement? MinRangeDays { get; set; }
     [Parameter] public JsonElement? MaxRangeDays { get; set; }
     [Parameter] public JsonElement? RangeInclusive { get; set; }
@@ -683,6 +688,20 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnExternalUpdateConflict { get; set; }
     [Parameter] public EventCallback<JsonElement> OnResetRequest { get; set; }
     [Parameter] public EventCallback<WarDateTimePickerCalendarUpdateDetail> OnCalendarUpdate { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPickerChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPickerInput { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPickerAccept { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPickerOpen { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPickerClose { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPickerFocus { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPickerBlur { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPickerViewChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPickerMonthNavigate { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPickerError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPickerRangeProgress { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPickerBeforeOpen { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPickerBeforeClose { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPickerBeforeChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCurrentViewChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnActiveDateChange { get; set; }
     [Parameter] public RenderFragment? StartAdornmentContent { get; set; }
@@ -997,6 +1016,20 @@ public partial class WarDateTimePicker : IAsyncDisposable
                 ["war-external-update-conflict"] = nameof(ReceiveOnExternalUpdateConflict),
                 ["war-reset-request"] = nameof(ReceiveOnResetRequest),
                 ["war-calendar-update"] = nameof(ReceiveOnCalendarUpdate),
+                ["war-picker-change"] = nameof(ReceiveOnPickerChange),
+                ["war-picker-input"] = nameof(ReceiveOnPickerInput),
+                ["war-picker-accept"] = nameof(ReceiveOnPickerAccept),
+                ["war-picker-open"] = nameof(ReceiveOnPickerOpen),
+                ["war-picker-close"] = nameof(ReceiveOnPickerClose),
+                ["war-picker-focus"] = nameof(ReceiveOnPickerFocus),
+                ["war-picker-blur"] = nameof(ReceiveOnPickerBlur),
+                ["war-picker-view-change"] = nameof(ReceiveOnPickerViewChange),
+                ["war-picker-month-navigate"] = nameof(ReceiveOnPickerMonthNavigate),
+                ["war-picker-error"] = nameof(ReceiveOnPickerError),
+                ["war-picker-range-progress"] = nameof(ReceiveOnPickerRangeProgress),
+                ["war-picker-before-open"] = nameof(ReceiveOnPickerBeforeOpen),
+                ["war-picker-before-close"] = nameof(ReceiveOnPickerBeforeClose),
+                ["war-picker-before-change"] = nameof(ReceiveOnPickerBeforeChange),
                 ["war-current-view-change"] = nameof(ReceiveOnCurrentViewChange),
                 ["war-active-date-change"] = nameof(ReceiveOnActiveDateChange),
             }, new Dictionary<string, string> { ["war-value-change"] = nameof(ReceiveValue1) });
@@ -1005,6 +1038,11 @@ public partial class WarDateTimePicker : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["eventCatalogue"] = EventCatalogue,
+            ["emitOnPropChange"] = EmitOnPropChange,
+            ["rangeHoverEvents"] = RangeHoverEvents,
+            ["onPickerEvent"] = OnPickerEvent,
+            ["inputRef"] = InputRef,
             ["minRangeDays"] = MinRangeDays,
             ["maxRangeDays"] = MaxRangeDays,
             ["rangeInclusive"] = RangeInclusive,
@@ -1746,6 +1784,90 @@ public partial class WarDateTimePicker : IAsyncDisposable
     public async Task ReceiveOnCalendarUpdate(WarDateTimePickerCalendarUpdateDetail detail)
     {
         await OnCalendarUpdate.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPickerChange(JsonElement detail)
+    {
+        await OnPickerChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPickerInput(JsonElement detail)
+    {
+        await OnPickerInput.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPickerAccept(JsonElement detail)
+    {
+        await OnPickerAccept.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPickerOpen(JsonElement detail)
+    {
+        await OnPickerOpen.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPickerClose(JsonElement detail)
+    {
+        await OnPickerClose.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPickerFocus(JsonElement detail)
+    {
+        await OnPickerFocus.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPickerBlur(JsonElement detail)
+    {
+        await OnPickerBlur.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPickerViewChange(JsonElement detail)
+    {
+        await OnPickerViewChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPickerMonthNavigate(JsonElement detail)
+    {
+        await OnPickerMonthNavigate.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPickerError(JsonElement detail)
+    {
+        await OnPickerError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPickerRangeProgress(JsonElement detail)
+    {
+        await OnPickerRangeProgress.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPickerBeforeOpen(JsonElement detail)
+    {
+        await OnPickerBeforeOpen.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPickerBeforeClose(JsonElement detail)
+    {
+        await OnPickerBeforeClose.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPickerBeforeChange(JsonElement detail)
+    {
+        await OnPickerBeforeChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

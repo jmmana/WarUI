@@ -11,7 +11,7 @@ const wrapped = new WeakSet<DateTimeModel>();
 function parseReplacement(model: DateTimeModel, value: unknown): number | null {
   if (value === null || value === undefined) return null;
   if (value instanceof Date) return value.getTime();
-  return typeof value === 'number' ? value : new Date(String(value)).getTime();
+  return typeof value === 'number' ? value : new Date(value as string).getTime();
 }
 
 /** Asks `beforeChange` before the model takes a date, a time or typed text. */
