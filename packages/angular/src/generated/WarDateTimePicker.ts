@@ -200,6 +200,7 @@ type NativeElement = HTMLElement & {
   panelOrientation?: 'horizontal' | 'vertical' | 'auto' | undefined;
   responsiveBreakpoint?: number | undefined;
   panelGap?: number | undefined;
+  monthsPerRow?: number | undefined;
   navigationStep?: number | undefined;
   pagedNavigation?: boolean | undefined;
   showFastJump?: boolean | undefined;
@@ -281,6 +282,7 @@ type NativeElement = HTMLElement & {
     'selection-start' | 'today' | 'first-enabled' | 'none' | undefined;
   focusOnOpen?: boolean | undefined;
   showKeyboardPreview?: boolean | undefined;
+  showRangePreview?: boolean | undefined;
   escapeBehavior?: 'layered' | 'close' | undefined;
   crossOffset?: number | undefined;
   disablePortal?: boolean | undefined;
@@ -425,6 +427,7 @@ type NativeElement = HTMLElement & {
   segmentDirection?: 'locale' | 'ltr' | 'rtl' | undefined;
   dayPeriodLabels?: { am: string; pm: string } | undefined;
   segmentNavigation?: 'visual' | 'logical' | undefined;
+  keyboardMode?: 'visual' | 'logical' | undefined;
   selectOnFocus?: boolean | undefined;
   columnOrder?: 'match-segments' | 'mirror' | undefined;
   icons?:
@@ -458,7 +461,7 @@ type NativeElement = HTMLElement & {
   highContrast?: boolean | undefined;
   directionSource?: 'dom' | 'locale' | undefined;
   observeDirection?: boolean | undefined;
-  bidiIsolation?: boolean | 'auto' | 'on' | 'off' | undefined;
+  bidiIsolation?: boolean | 'auto' | 'on' | 'off' | 'unicode' | undefined;
   inputDir?: 'ltr' | 'rtl' | 'auto' | undefined;
   comparison?: boolean | undefined;
   comparisonMode?: 'previousPeriod' | 'previousYear' | 'custom' | undefined;
@@ -1078,6 +1081,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   >();
   readonly responsiveBreakpoint = input<number | undefined>();
   readonly panelGap = input<number | undefined>();
+  readonly monthsPerRow = input<number | undefined>();
   readonly navigationStep = input<number | undefined>();
   readonly pagedNavigation = input<boolean | undefined>();
   readonly showFastJump = input<boolean | undefined>();
@@ -1187,6 +1191,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   >();
   readonly focusOnOpen = input<boolean | undefined>();
   readonly showKeyboardPreview = input<boolean | undefined>();
+  readonly showRangePreview = input<boolean | undefined>();
   readonly escapeBehavior = input<'layered' | 'close' | undefined>();
   readonly crossOffset = input<number | undefined>();
   readonly disablePortal = input<boolean | undefined>();
@@ -1363,6 +1368,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly segmentDirection = input<'locale' | 'ltr' | 'rtl' | undefined>();
   readonly dayPeriodLabels = input<{ am: string; pm: string } | undefined>();
   readonly segmentNavigation = input<'visual' | 'logical' | undefined>();
+  readonly keyboardMode = input<'visual' | 'logical' | undefined>();
   readonly selectOnFocus = input<boolean | undefined>();
   readonly columnOrder = input<'match-segments' | 'mirror' | undefined>();
   readonly icons = input<
@@ -1401,7 +1407,9 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly highContrast = input<boolean | undefined>();
   readonly directionSource = input<'dom' | 'locale' | undefined>();
   readonly observeDirection = input<boolean | undefined>();
-  readonly bidiIsolation = input<boolean | 'auto' | 'on' | 'off' | undefined>();
+  readonly bidiIsolation = input<
+    boolean | 'auto' | 'on' | 'off' | 'unicode' | undefined
+  >();
   readonly inputDir = input<'ltr' | 'rtl' | 'auto' | undefined>();
   readonly comparison = input<boolean | undefined>();
   readonly comparisonMode = input<
@@ -2121,6 +2129,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'panelOrientation', this.panelOrientation());
       syncProp(control, 'responsiveBreakpoint', this.responsiveBreakpoint());
       syncProp(control, 'panelGap', this.panelGap());
+      syncProp(control, 'monthsPerRow', this.monthsPerRow());
       syncProp(control, 'navigationStep', this.navigationStep());
       syncProp(control, 'pagedNavigation', this.pagedNavigation());
       syncProp(control, 'showFastJump', this.showFastJump());
@@ -2191,6 +2200,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'initialFocus', this.initialFocus());
       syncProp(control, 'focusOnOpen', this.focusOnOpen());
       syncProp(control, 'showKeyboardPreview', this.showKeyboardPreview());
+      syncProp(control, 'showRangePreview', this.showRangePreview());
       syncProp(control, 'escapeBehavior', this.escapeBehavior());
       syncProp(control, 'crossOffset', this.crossOffset());
       syncProp(control, 'disablePortal', this.disablePortal());
@@ -2310,6 +2320,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'segmentDirection', this.segmentDirection());
       syncProp(control, 'dayPeriodLabels', this.dayPeriodLabels());
       syncProp(control, 'segmentNavigation', this.segmentNavigation());
+      syncProp(control, 'keyboardMode', this.keyboardMode());
       syncProp(control, 'selectOnFocus', this.selectOnFocus());
       syncProp(control, 'columnOrder', this.columnOrder());
       syncProp(control, 'icons', this.icons());

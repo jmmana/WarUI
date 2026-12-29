@@ -190,6 +190,7 @@ type NativeElement = HTMLElement & {
   panelOrientation?: 'horizontal' | 'vertical' | 'auto' | undefined;
   responsiveBreakpoint?: number | undefined;
   panelGap?: number | undefined;
+  monthsPerRow?: number | undefined;
   navigationStep?: number | undefined;
   pagedNavigation?: boolean | undefined;
   showFastJump?: boolean | undefined;
@@ -271,6 +272,7 @@ type NativeElement = HTMLElement & {
     'selection-start' | 'today' | 'first-enabled' | 'none' | undefined;
   focusOnOpen?: boolean | undefined;
   showKeyboardPreview?: boolean | undefined;
+  showRangePreview?: boolean | undefined;
   escapeBehavior?: 'layered' | 'close' | undefined;
   crossOffset?: number | undefined;
   disablePortal?: boolean | undefined;
@@ -415,6 +417,7 @@ type NativeElement = HTMLElement & {
   segmentDirection?: 'locale' | 'ltr' | 'rtl' | undefined;
   dayPeriodLabels?: { am: string; pm: string } | undefined;
   segmentNavigation?: 'visual' | 'logical' | undefined;
+  keyboardMode?: 'visual' | 'logical' | undefined;
   selectOnFocus?: boolean | undefined;
   columnOrder?: 'match-segments' | 'mirror' | undefined;
   icons?:
@@ -448,7 +451,7 @@ type NativeElement = HTMLElement & {
   highContrast?: boolean | undefined;
   directionSource?: 'dom' | 'locale' | undefined;
   observeDirection?: boolean | undefined;
-  bidiIsolation?: boolean | 'auto' | 'on' | 'off' | undefined;
+  bidiIsolation?: boolean | 'auto' | 'on' | 'off' | 'unicode' | undefined;
   inputDir?: 'ltr' | 'rtl' | 'auto' | undefined;
   comparison?: boolean | undefined;
   comparisonMode?: 'previousPeriod' | 'previousYear' | 'custom' | undefined;
@@ -988,6 +991,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'panelOrientation'
   | 'responsiveBreakpoint'
   | 'panelGap'
+  | 'monthsPerRow'
   | 'navigationStep'
   | 'pagedNavigation'
   | 'showFastJump'
@@ -1054,6 +1058,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'initialFocus'
   | 'focusOnOpen'
   | 'showKeyboardPreview'
+  | 'showRangePreview'
   | 'escapeBehavior'
   | 'crossOffset'
   | 'disablePortal'
@@ -1165,6 +1170,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'segmentDirection'
   | 'dayPeriodLabels'
   | 'segmentNavigation'
+  | 'keyboardMode'
   | 'selectOnFocus'
   | 'columnOrder'
   | 'icons'
@@ -1660,6 +1666,7 @@ export interface WarDateTimePickerProps extends Omit<
   panelOrientation?: 'horizontal' | 'vertical' | 'auto' | undefined;
   responsiveBreakpoint?: number | undefined;
   panelGap?: number | undefined;
+  monthsPerRow?: number | undefined;
   navigationStep?: number | undefined;
   pagedNavigation?: boolean | undefined;
   showFastJump?: boolean | undefined;
@@ -1741,6 +1748,7 @@ export interface WarDateTimePickerProps extends Omit<
     'selection-start' | 'today' | 'first-enabled' | 'none' | undefined;
   focusOnOpen?: boolean | undefined;
   showKeyboardPreview?: boolean | undefined;
+  showRangePreview?: boolean | undefined;
   escapeBehavior?: 'layered' | 'close' | undefined;
   crossOffset?: number | undefined;
   disablePortal?: boolean | undefined;
@@ -1885,6 +1893,7 @@ export interface WarDateTimePickerProps extends Omit<
   segmentDirection?: 'locale' | 'ltr' | 'rtl' | undefined;
   dayPeriodLabels?: { am: string; pm: string } | undefined;
   segmentNavigation?: 'visual' | 'logical' | undefined;
+  keyboardMode?: 'visual' | 'logical' | undefined;
   selectOnFocus?: boolean | undefined;
   columnOrder?: 'match-segments' | 'mirror' | undefined;
   icons?:
@@ -1918,7 +1927,7 @@ export interface WarDateTimePickerProps extends Omit<
   highContrast?: boolean | undefined;
   directionSource?: 'dom' | 'locale' | undefined;
   observeDirection?: boolean | undefined;
-  bidiIsolation?: boolean | 'auto' | 'on' | 'off' | undefined;
+  bidiIsolation?: boolean | 'auto' | 'on' | 'off' | 'unicode' | undefined;
   inputDir?: 'ltr' | 'rtl' | 'auto' | undefined;
   comparison?: boolean | undefined;
   comparisonMode?: 'previousPeriod' | 'previousYear' | 'custom' | undefined;
@@ -2549,6 +2558,7 @@ export const WarDateTimePicker = forwardRef<
     panelOrientation,
     responsiveBreakpoint,
     panelGap,
+    monthsPerRow,
     navigationStep,
     pagedNavigation,
     showFastJump,
@@ -2615,6 +2625,7 @@ export const WarDateTimePicker = forwardRef<
     initialFocus,
     focusOnOpen,
     showKeyboardPreview,
+    showRangePreview,
     escapeBehavior,
     crossOffset,
     disablePortal,
@@ -2726,6 +2737,7 @@ export const WarDateTimePicker = forwardRef<
     segmentDirection,
     dayPeriodLabels,
     segmentNavigation,
+    keyboardMode,
     selectOnFocus,
     columnOrder,
     icons,
@@ -3224,6 +3236,7 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'panelOrientation', panelOrientation);
     syncProp(node, 'responsiveBreakpoint', responsiveBreakpoint);
     syncProp(node, 'panelGap', panelGap);
+    syncProp(node, 'monthsPerRow', monthsPerRow);
     syncProp(node, 'navigationStep', navigationStep);
     syncProp(node, 'pagedNavigation', pagedNavigation);
     syncProp(node, 'showFastJump', showFastJump);
@@ -3290,6 +3303,7 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'initialFocus', initialFocus);
     syncProp(node, 'focusOnOpen', focusOnOpen);
     syncProp(node, 'showKeyboardPreview', showKeyboardPreview);
+    syncProp(node, 'showRangePreview', showRangePreview);
     syncProp(node, 'escapeBehavior', escapeBehavior);
     syncProp(node, 'crossOffset', crossOffset);
     syncProp(node, 'disablePortal', disablePortal);
@@ -3401,6 +3415,7 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'segmentDirection', segmentDirection);
     syncProp(node, 'dayPeriodLabels', dayPeriodLabels);
     syncProp(node, 'segmentNavigation', segmentNavigation);
+    syncProp(node, 'keyboardMode', keyboardMode);
     syncProp(node, 'selectOnFocus', selectOnFocus);
     syncProp(node, 'columnOrder', columnOrder);
     syncProp(node, 'icons', icons);

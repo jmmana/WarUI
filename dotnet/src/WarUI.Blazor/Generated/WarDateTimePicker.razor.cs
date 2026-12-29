@@ -130,6 +130,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? PanelOrientation { get; set; }
     [Parameter] public JsonElement? ResponsiveBreakpoint { get; set; }
     [Parameter] public JsonElement? PanelGap { get; set; }
+    [Parameter] public JsonElement? MonthsPerRow { get; set; }
     [Parameter] public JsonElement? NavigationStep { get; set; }
     [Parameter] public JsonElement? PagedNavigation { get; set; }
     [Parameter] public JsonElement? ShowFastJump { get; set; }
@@ -196,6 +197,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? InitialFocus { get; set; }
     [Parameter] public JsonElement? FocusOnOpen { get; set; }
     [Parameter] public JsonElement? ShowKeyboardPreview { get; set; }
+    [Parameter] public JsonElement? ShowRangePreview { get; set; }
     [Parameter] public string? EscapeBehavior { get; set; }
     [Parameter] public JsonElement? CrossOffset { get; set; }
     [Parameter] public JsonElement? DisablePortal { get; set; }
@@ -307,6 +309,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? SegmentDirection { get; set; }
     [Parameter] public JsonElement? DayPeriodLabels { get; set; }
     [Parameter] public string? SegmentNavigation { get; set; }
+    [Parameter] public string? KeyboardMode { get; set; }
     [Parameter] public JsonElement? SelectOnFocus { get; set; }
     [Parameter] public string? ColumnOrder { get; set; }
     [Parameter] public JsonElement? Icons { get; set; }
@@ -779,6 +782,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["popup-layout"] = PopupLayout,
         ["segment-direction"] = SegmentDirection,
         ["segment-navigation"] = SegmentNavigation,
+        ["keyboard-mode"] = KeyboardMode,
         ["column-order"] = ColumnOrder,
         ["trigger-aria-label"] = TriggerAriaLabel,
         ["when-anchor-hidden"] = WhenAnchorHidden,
@@ -1107,6 +1111,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["panelOrientation"] = PanelOrientation,
             ["responsiveBreakpoint"] = ResponsiveBreakpoint,
             ["panelGap"] = PanelGap,
+            ["monthsPerRow"] = MonthsPerRow,
             ["navigationStep"] = NavigationStep,
             ["pagedNavigation"] = PagedNavigation,
             ["showFastJump"] = ShowFastJump,
@@ -1173,6 +1178,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["initialFocus"] = InitialFocus,
             ["focusOnOpen"] = FocusOnOpen,
             ["showKeyboardPreview"] = ShowKeyboardPreview,
+            ["showRangePreview"] = ShowRangePreview,
             ["escapeBehavior"] = EscapeBehavior,
             ["crossOffset"] = CrossOffset,
             ["disablePortal"] = DisablePortal,
@@ -1284,6 +1290,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["segmentDirection"] = SegmentDirection,
             ["dayPeriodLabels"] = DayPeriodLabels,
             ["segmentNavigation"] = SegmentNavigation,
+            ["keyboardMode"] = KeyboardMode,
             ["selectOnFocus"] = SelectOnFocus,
             ["columnOrder"] = ColumnOrder,
             ["icons"] = Icons,

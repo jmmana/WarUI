@@ -185,6 +185,7 @@ type NativeElement = HTMLElement & {
   panelOrientation?: 'horizontal' | 'vertical' | 'auto' | undefined;
   responsiveBreakpoint?: number | undefined;
   panelGap?: number | undefined;
+  monthsPerRow?: number | undefined;
   navigationStep?: number | undefined;
   pagedNavigation?: boolean | undefined;
   showFastJump?: boolean | undefined;
@@ -266,6 +267,7 @@ type NativeElement = HTMLElement & {
     'selection-start' | 'today' | 'first-enabled' | 'none' | undefined;
   focusOnOpen?: boolean | undefined;
   showKeyboardPreview?: boolean | undefined;
+  showRangePreview?: boolean | undefined;
   escapeBehavior?: 'layered' | 'close' | undefined;
   crossOffset?: number | undefined;
   disablePortal?: boolean | undefined;
@@ -410,6 +412,7 @@ type NativeElement = HTMLElement & {
   segmentDirection?: 'locale' | 'ltr' | 'rtl' | undefined;
   dayPeriodLabels?: { am: string; pm: string } | undefined;
   segmentNavigation?: 'visual' | 'logical' | undefined;
+  keyboardMode?: 'visual' | 'logical' | undefined;
   selectOnFocus?: boolean | undefined;
   columnOrder?: 'match-segments' | 'mirror' | undefined;
   icons?:
@@ -443,7 +446,7 @@ type NativeElement = HTMLElement & {
   highContrast?: boolean | undefined;
   directionSource?: 'dom' | 'locale' | undefined;
   observeDirection?: boolean | undefined;
-  bidiIsolation?: boolean | 'auto' | 'on' | 'off' | undefined;
+  bidiIsolation?: boolean | 'auto' | 'on' | 'off' | 'unicode' | undefined;
   inputDir?: 'ltr' | 'rtl' | 'auto' | undefined;
   comparison?: boolean | undefined;
   comparisonMode?: 'previousPeriod' | 'previousYear' | 'custom' | undefined;
@@ -1140,6 +1143,7 @@ export const WarDateTimePicker = defineComponent({
       type: null as unknown as PropType<number | undefined>,
     },
     panelGap: { type: null as unknown as PropType<number | undefined> },
+    monthsPerRow: { type: null as unknown as PropType<number | undefined> },
     navigationStep: { type: null as unknown as PropType<number | undefined> },
     pagedNavigation: { type: null as unknown as PropType<boolean | undefined> },
     showFastJump: { type: null as unknown as PropType<boolean | undefined> },
@@ -1338,6 +1342,9 @@ export const WarDateTimePicker = defineComponent({
     },
     focusOnOpen: { type: null as unknown as PropType<boolean | undefined> },
     showKeyboardPreview: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    showRangePreview: {
       type: null as unknown as PropType<boolean | undefined>,
     },
     escapeBehavior: {
@@ -1667,6 +1674,9 @@ export const WarDateTimePicker = defineComponent({
     segmentNavigation: {
       type: null as unknown as PropType<'visual' | 'logical' | undefined>,
     },
+    keyboardMode: {
+      type: null as unknown as PropType<'visual' | 'logical' | undefined>,
+    },
     selectOnFocus: { type: null as unknown as PropType<boolean | undefined> },
     columnOrder: {
       type: null as unknown as PropType<
@@ -1733,7 +1743,7 @@ export const WarDateTimePicker = defineComponent({
     },
     bidiIsolation: {
       type: null as unknown as PropType<
-        boolean | 'auto' | 'on' | 'off' | undefined
+        boolean | 'auto' | 'on' | 'off' | 'unicode' | undefined
       >,
     },
     inputDir: {
@@ -2850,6 +2860,7 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'panelOrientation', props.panelOrientation);
         syncProp(node, 'responsiveBreakpoint', props.responsiveBreakpoint);
         syncProp(node, 'panelGap', props.panelGap);
+        syncProp(node, 'monthsPerRow', props.monthsPerRow);
         syncProp(node, 'navigationStep', props.navigationStep);
         syncProp(node, 'pagedNavigation', props.pagedNavigation);
         syncProp(node, 'showFastJump', props.showFastJump);
@@ -2916,6 +2927,7 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'initialFocus', props.initialFocus);
         syncProp(node, 'focusOnOpen', props.focusOnOpen);
         syncProp(node, 'showKeyboardPreview', props.showKeyboardPreview);
+        syncProp(node, 'showRangePreview', props.showRangePreview);
         syncProp(node, 'escapeBehavior', props.escapeBehavior);
         syncProp(node, 'crossOffset', props.crossOffset);
         syncProp(node, 'disablePortal', props.disablePortal);
@@ -3035,6 +3047,7 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'segmentDirection', props.segmentDirection);
         syncProp(node, 'dayPeriodLabels', props.dayPeriodLabels);
         syncProp(node, 'segmentNavigation', props.segmentNavigation);
+        syncProp(node, 'keyboardMode', props.keyboardMode);
         syncProp(node, 'selectOnFocus', props.selectOnFocus);
         syncProp(node, 'columnOrder', props.columnOrder);
         syncProp(node, 'icons', props.icons);
