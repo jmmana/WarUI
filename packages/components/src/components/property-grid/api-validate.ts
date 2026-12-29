@@ -1,6 +1,9 @@
 /** The validation of the API: the rules of `validation`, their UI and methods. */
 import type { Core } from './api-core.js';
 import type { createNavigation } from './api-navigate.js';
+import type { MessageValues } from '@warlockcode/warui-core';
+import { getRegion } from './binding.js';
+import { getWords } from './validation-text.js';
 import { setApiMessages } from './api-messages.js';
 import { closeChecks } from './validation-async.js';
 import {
@@ -60,8 +63,7 @@ function createEngine(core: Core): Engine {
     locale: () => core.context().locale,
     text: core.context().text,
   };
-  const emit = (type: string, detail: Record<string, unknown>) =>
-    core.emitter.emit(type as 'validationChange', detail as never);
+  const { emit } = core.emitter;
   const emitError = (path: string, error: unknown) =>
     void emit('validatorError', { path, error });
   const run = {
@@ -69,7 +71,8 @@ function createEngine(core: Core): Engine {
     options,
     source: {
       ...source,
-      text: (key: string, values?: never) => core.context().text(key, values),
+      text: (key: string, values?: MessageValues) =>
+        core.context().text(key, values),
     },
     overrides,
     emitError,

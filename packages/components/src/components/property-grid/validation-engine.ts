@@ -33,10 +33,7 @@ export interface Engine {
   readonly validators: Readonly<Record<string, WarPropertyValidator>>;
   readonly run: Run;
   readonly checks: Checks;
-  readonly emit: (
-    type: string,
-    detail: Record<string, unknown>,
-  ) => { defaultPrevented: boolean };
+  readonly emit: Core['emitter']['emit'];
   /** Values typed or refused, by path. */
   readonly overrides: Map<string, unknown>;
   /** Paths whose refused draft is in the editor. */

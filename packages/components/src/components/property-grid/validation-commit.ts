@@ -1,6 +1,9 @@
 /** What happens to a value the rules refuse (F10) or still check (F19). */
 import type { ChangeAnswer } from './api-core.js';
+import { formatKeys } from './api-change.js';
 import { getRegion } from './binding.js';
+import { LiveRegionController } from '../../controllers/live-region.js';
+import type { WarPropertyGrid } from './war-property-grid.js';
 import { getState } from './grid-state.js';
 import { formatScalar } from './property-infer.js';
 import type { ChangeDecision, ProposedChange } from './property-grid-types.js';
@@ -8,6 +11,7 @@ import { closeCheck, isPendingPath } from './validation-async.js';
 import {
   applyAsync,
   applyRun,
+  formatResult,
   getBlocking,
   getDescriptor,
   type Engine,
@@ -28,6 +32,27 @@ interface Attempt {
   readonly errors: readonly Item[];
 }
 
+const alerts = new WeakMap<WarPropertyGrid, LiveRegionController>();
+
+/** Says a refused value at once, and only once. */
+function emitAlert(
+  grid: WarPropertyGrid,
+  message: string,
+  notice: string,
+): void {
+  let alert = alerts.get(grid);
+  if (!alert) {
+    alert = new LiveRegionController(grid, { politeness: 'assertive' });
+    alerts.set(grid, alert);
+  }
+  // After the grid's own refusal has queued its polite message.
+  setTimeout(() => {
+    getRegion(grid).clear();
+    if (notice) getRegion(grid).announce(notice);
+    alert.announce(message);
+  });
+}
+
 /** The keep of the draft: the text stays with its message. */
 function applyBlocked({ engine, path, value, errors }: Attempt): void {
   const { grid } = engine.core;
@@ -37,22 +62,20 @@ function applyBlocked({ engine, path, value, errors }: Attempt): void {
   // After the hook answered: a refusal may set a draft of its own.
   queueMicrotask(() => {
     const { drafts } = getState(grid);
+    let notice = '';
     if (behavior === 'revert') {
       drafts.delete(id);
       const label = getDescriptor(engine, path)?.label;
-      getRegion(grid).announce(
-        getWords(engine.run.source, 'Reverted', {
-          label: typeof label === 'string' ? label : path,
-        }),
-      );
+      notice = getWords(engine.run.source, 'Reverted', {
+        label: typeof label === 'string' ? label : path,
+      });
     } else {
       // Added with the draft: a draw without one drops the refused value.
       engine.overrides.set(path, value);
       engine.blocked.add(path);
       drafts.set(id, { text: formatScalar(value), message: errors[0]!.text() });
     }
-    // Takes the place of the polite announcement of the refusal.
-    getRegion(grid).announce(errors[0]!.text(), { politeness: 'assertive' });
+    emitAlert(grid, errors[0]!.text(), notice);
     engine.touched.add(path);
     applyRun(engine, [path], 'commit');
     if (behavior === 'keep-editing' && row?.dataset['row'] === id)
@@ -63,11 +86,7 @@ function applyBlocked({ engine, path, value, errors }: Attempt): void {
   engine.emit('commitBlocked', {
     path,
     value,
-    errors: errors.map((one) => ({
-      ruleId: one.ruleId,
-      message: one.text(),
-      severity: one.severity,
-    })),
+    errors: errors.map(formatResult),
   });
 }
 
@@ -147,7 +166,7 @@ function handleCommit(
   change: ProposedChange,
   previous: Hook,
 ): Answer {
-  const path = engine.core.format(change.path);
+  const path = formatKeys(engine.core, change.path);
   let value = change.next;
   const event = engine.emit('beforeCommit', {
     path,

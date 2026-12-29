@@ -31,7 +31,7 @@ interface Job {
 export interface Checks {
   readonly run: Run;
   readonly jobs: Map<string, Job>;
-  readonly emit: (type: string, detail: Record<string, unknown>) => void;
+  readonly emit: import('./api-core.js').Core['emitter']['emit'];
   readonly changed: (path: string) => void;
 }
 

@@ -98,6 +98,12 @@ describe('property grid validation', () => {
     );
     expect(value.port).toBe(8080);
     expect(blocked).toHaveBeenCalledOnce();
+    await vi.waitFor(() =>
+      expect(
+        document.querySelector('[data-war-live-region="assertive"]')!
+          .textContent,
+      ).toBe('Must be at most 65,535.'),
+    );
     getEditor(grid, 'port').dispatchEvent(
       new KeyboardEvent('keydown', {
         key: 'Escape',

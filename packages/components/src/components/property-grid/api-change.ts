@@ -20,7 +20,11 @@ interface Bridge {
   previous?: Hook | undefined;
 }
 
-const formatKeys = (core: Core, path: readonly WarPropertyKey[]): string =>
+/** A path of keys as text; a map entry is named by its key. */
+export const formatKeys = (
+  core: Core,
+  path: readonly WarPropertyKey[],
+): string =>
   core.format(
     path.map((key) =>
       String(

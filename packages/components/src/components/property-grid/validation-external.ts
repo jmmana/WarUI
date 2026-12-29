@@ -35,10 +35,11 @@ function createAnchor(
   engine: Engine,
   keys: readonly string[],
 ): External['anchor'] {
-  const at = keys.findLastIndex((key, index) => {
+  const isIndex = keys.map((key, index) => {
     const parent = getPath(getObject(engine.core), keys.slice(0, index));
     return Array.isArray(parent) && /^\d+$/.test(key);
   });
+  const at = isIndex.lastIndexOf(true);
   if (at < 0) return undefined;
   const item = getPath(getObject(engine.core), keys.slice(0, at + 1));
   if (typeof item !== 'object' || item === null) return undefined;
