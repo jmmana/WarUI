@@ -35,6 +35,8 @@ export interface WarLineChartPan {
    * springs back on release.
    */
   overscroll?: number;
+  /** Fingers that pan on a touch screen; touch does not pan until set. */
+  touchFingers?: 1 | 2;
 }
 
 /**
@@ -171,6 +173,10 @@ export interface WarLineChartZoom {
    */
   events?: { debounceMs?: number };
   toolbar?: WarLineChartZoomToolbar;
+  /** Two fingers zoom around the point between them. */
+  pinch?: { enabled?: boolean };
+  /** CSS `touch-action` of the plot while touch gestures are on; `pan-y`. */
+  touchAction?: string;
   rangeInputs?: WarLineChartRangeInputs;
   rangePresets?: WarLineChartRangePresets;
   navigator?: WarLineChartNavigator;

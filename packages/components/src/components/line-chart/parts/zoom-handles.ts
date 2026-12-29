@@ -71,10 +71,10 @@ function handleDown(
   const stop = new AbortController();
   const isLive = chart.zoom!.navigator!.liveUpdate !== false;
   let next = before;
-  state.isHeld = true;
+  state.isGrabbed = true;
   const done = () => {
     stop.abort();
-    state.isHeld = false;
+    state.isGrabbed = false;
     if (!isLive) applyNext(chart, next);
     applyGestureRelease(chart);
   };
