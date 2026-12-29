@@ -17,7 +17,7 @@ header .subtitle, header .lock, header .action {
 }
 .title[data-overflow='fade'] {
   text-overflow: clip;
-  mask-image: linear-gradient(var(--_fade-to, to right), black 80%, transparent);
+  mask-image: linear-gradient(var(--_fade-to, to right), var(--_text) 80%, transparent);
 }
 .title[data-resolved-dir='rtl'] { --_fade-to: to left; }
 .action[data-compact] { font-size: 0; }

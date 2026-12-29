@@ -173,7 +173,7 @@ export class DashboardResolver {
       if (answer === undefined) return text;
       if (typeof answer !== 'string')
         this.applyWarning(`translate("${key}") did not return a string.`);
-      return String(answer as string);
+      return `${answer as string}`;
     } catch (error) {
       this.applyWarning(`translate("${key}") failed: ${String(error)}`);
       return text;
