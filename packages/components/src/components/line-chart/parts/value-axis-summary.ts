@@ -1,6 +1,7 @@
 /** The name, the summary and the tick texts of each drawn axis. */
 import { devWarn } from '../../../base/dev-warn.js';
 import type { Domain } from '../line-chart-core-types.js';
+import type { LineChartHost } from '../line-chart-host.js';
 import { getYLabel } from '../line-chart-label-text.js';
 import type { LineScene } from '../line-chart-scene.js';
 import type {
@@ -19,6 +20,20 @@ export interface SpokenAxis {
   summary: string;
   ticks: string[];
   options: WarLineChartXAxis | WarLineChartYAxis;
+}
+
+/** A value as its label writes it, or as a plain number when the label is blank. */
+export function getSpokenValue(
+  chart: LineChartHost,
+  value: number,
+  index: number,
+  domain: Domain,
+  labels: Parameters<typeof getYLabel>[4],
+): string {
+  return (
+    getYLabel(chart, value, index, domain, labels).trim() ||
+    getYLabel(chart, value, index, domain, {})
+  );
 }
 
 /** The title of an axis, or its fallback name, with its unit. */
@@ -86,7 +101,7 @@ function getValueSpoken(
   const { chart } = scene;
   const options = (id === 'y' ? chart.yAxis : chart.y2Axis) ?? {};
   const write = (value: number, index: number) =>
-    getYLabel(chart, value, index, domain, options.labels);
+    getSpokenValue(chart, value, index, domain, options.labels);
   const axis = {
     id,
     name: getSpokenName(scene, id, options),
@@ -110,7 +125,11 @@ export function getSpokenAxes(scene: LineScene): SpokenAxis[] {
   const axis = {
     id: 'x' as const,
     name: getSpokenName(scene, 'x', options),
-    ticks: time?.ticks?.map((tick) => tick.text) ?? xTexts,
+    // Labels a formatter leaves blank are still read, as the category itself.
+    ticks: time?.ticks?.map((tick) => tick.text).filter((text) => text.trim())
+      .length
+      ? time.ticks.map((tick) => tick.text)
+      : xTexts.map((text, i) => text.trim() || cats[i]!),
     options,
   };
   const x = {

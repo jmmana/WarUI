@@ -119,6 +119,20 @@ describe('focusable axes', () => {
     expect(await press('y', 'End')).toMatch(/USD$/);
   });
 
+  it('read plain numbers and categories where the labels are blank', async () => {
+    const { focus, press } = await mount({
+      xAxis: { ...props.xAxis, labels: { formatter: () => '' } },
+      yAxis: {
+        ...props.yAxis,
+        type: 'linear',
+        labels: { formatter: () => '' },
+      },
+    });
+    expect(await focus('y')).toMatch(/linear scale from 0 to [\d,]+\.$/);
+    expect(await press('y', 'End')).toMatch(/^[\d,]+ USD$/);
+    expect(await focus('x')).toBe('Month: category scale from Jan to Mar.');
+  });
+
   it('give the focus back to the chart with Escape', async () => {
     const { root, press } = await mount();
     const focus = vi.spyOn(root.querySelector<SVGElement>('svg')!, 'focus');

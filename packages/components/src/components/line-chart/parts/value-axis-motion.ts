@@ -4,11 +4,11 @@ import { getExtent } from '../../../base/get-extent.js';
 import type { Domain } from '../line-chart-core-types.js';
 import type { SourcedScene } from '../line-chart-domain-events.js';
 import type { LineChartHost } from '../line-chart-host.js';
-import { getYLabel } from '../line-chart-label-text.js';
 import type { LineScene } from '../line-chart-scene.js';
 import type { WarLineChartYAxis } from '../line-chart-types.js';
 import { getAxisDomain } from './value-axis-domain.js';
 import { getAxisText } from './value-axis-notes.js';
+import { getSpokenValue } from './value-axis-summary.js';
 
 type ValueAxisId = 'y' | 'y2';
 
@@ -104,7 +104,7 @@ function handleDomainSpeech(chart: LineChartHost, scene: LineScene): void {
     .flatMap(([domain, axis, name]) => {
       if (!domain) return [];
       const [min, max] = [domain.min, domain.max].map((value) =>
-        getYLabel(chart, value, 0, domain, axis?.labels),
+        getSpokenValue(chart, value, 0, domain, axis?.labels),
       );
       const values = {
         axis: chart.localize.message(name),
