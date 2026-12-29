@@ -11,10 +11,17 @@ const example: Example = {
   featureId: 'PROP-A12-F04',
   title: 'length',
   description: 'Length of texts and of collections, with a counter.',
-  expectedBehavior: 'The counter follows the typing; past the limit an error shows, or the input stops.',
+  expectedBehavior:
+    'The counter follows the typing; past the limit an error shows, or the input stops.',
   element: 'war-property-grid',
   status: 'stable',
-  controls: [amount('min', 'minLength', 0), amount('max', 'maxLength', 72), choice('mode', 'length mode', 'codeUnits', ['codeUnits', 'graphemes']), check('counter', 'show counter', true), check('hard', 'hard limit')],
+  controls: [
+    amount('min', 'minLength', 0),
+    amount('max', 'maxLength', 72),
+    choice('mode', 'length mode', 'codeUnits', ['codeUnits', 'graphemes']),
+    check('counter', 'show counter', true),
+    check('hard', 'hard limit'),
+  ],
   sources: validationSources("{ validation: { validationTrigger: 'change' } }"),
   async render(target, values) {
     await renderValidationGrid(target, {

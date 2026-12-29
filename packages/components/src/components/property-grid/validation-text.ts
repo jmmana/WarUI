@@ -1,10 +1,9 @@
 /** The words of a result: the rule's, the grid's or the locale bundle's. */
 import { lookupMessage } from '../../base/messages.js';
 import { devWarn } from '../../base/dev-warn.js';
-import { registeredMessage } from '@warlockcode/warui-core/i18n/registry';
 import type { MessageValues } from '@warlockcode/warui-core';
-import type { WarValidationOptions } from './validation-options.js';
-import type { WarValidationMessage } from './validation-rule-types.js';
+import { type WarValidationOptions } from './validation-options.js';
+import { type WarValidationMessage } from './validation-rule-types.js';
 
 export interface TextSource {
   readonly options: WarValidationOptions;
@@ -16,27 +15,39 @@ export interface TextSource {
 const missing = new Set<string>();
 
 /** A built-in text of validation in the active locale. */
-export function getWords(source: TextSource, name: string, values?: MessageValues): string {
+export function getWords(
+  source: TextSource,
+  name: string,
+  values?: MessageValues,
+): string {
   const key = `propertyGridRule${name}`;
   const own = source.options.locale;
   const locale = own ?? source.locale();
   const language = locale.split('-')[0]!;
+  const found = own
+    ? lookupMessage(key, own, values)
+    : source.text(key, values);
   if (
     language !== 'en' &&
-    registeredMessage(key, locale) === undefined &&
-    registeredMessage(key, language) === undefined &&
-    !missing.has(language)
+    !missing.has(language) &&
+    found === lookupMessage(key, 'en', values)
   ) {
     missing.add(language);
-    devWarn('war-property-grid', `No validation texts for "${locale}": English is shown.`);
+    devWarn(
+      'war-property-grid',
+      `No validation text for "${locale}": English is shown.`,
+    );
   }
-  return own ? lookupMessage(key, own, values) : source.text(key, values);
+  return found;
 }
 
 const formatValue = (value: unknown, locale: string): string => {
   if (value instanceof Date)
-    return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(value);
-  if (typeof value === 'number') return new Intl.NumberFormat(locale).format(value);
+    return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(
+      value,
+    );
+  if (typeof value === 'number')
+    return new Intl.NumberFormat(locale).format(value);
   return value === undefined || value === null ? '' : String(value);
 };
 
@@ -66,7 +77,9 @@ export function formatBroken(
   for (const [name, value] of Object.entries(values))
     // Plural forms need the number itself.
     shown[name] =
-      typeof value === 'number' && /(Chars|Items)$/.test(key) && name !== 'actual'
+      typeof value === 'number' &&
+      /(Chars|Items)$/.test(key) &&
+      name !== 'actual'
         ? value
         : formatValue(value, locale);
   return getWords(source, key, shown);

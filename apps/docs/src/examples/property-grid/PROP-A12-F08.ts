@@ -14,8 +14,19 @@ const example: Example = {
   expectedBehavior: 'The log shows each run and why it ran.',
   element: 'war-property-grid',
   status: 'stable',
-  controls: [choice('trigger', 'grid trigger', 'blur', ['change', 'blur', 'commit', 'manual']), choice('again', 'after a first error', 'change', ['change', 'same']), check('email', 'Email runs on change')],
-  sources: validationSources("{ validation: { validationTrigger: 'blur', revalidateTrigger: 'change' } }"),
+  controls: [
+    choice('trigger', 'grid trigger', 'blur', [
+      'change',
+      'blur',
+      'commit',
+      'manual',
+    ]),
+    choice('again', 'after a first error', 'change', ['change', 'same']),
+    check('email', 'Email runs on change'),
+  ],
+  sources: validationSources(
+    "{ validation: { validationTrigger: 'blur', revalidateTrigger: 'change' } }",
+  ),
   async render(target, values) {
     const trigger = values['trigger'] as 'blur';
     const { api, log } = await renderValidationGrid(target, {
@@ -33,11 +44,14 @@ const example: Example = {
       options: {
         validation: {
           validationTrigger: trigger,
-          ...(values['again'] === 'change' && trigger !== 'manual' && { revalidateTrigger: 'change' }),
+          ...(values['again'] === 'change' &&
+            trigger !== 'manual' && { revalidateTrigger: 'change' }),
         },
       },
     });
-    api.on('validationRun', ({ path, reason }) => log(`${reason}: ${path || 'all'}`));
+    api.on('validationRun', ({ path, reason }) =>
+      log(`${reason}: ${path || 'all'}`),
+    );
     addButton(target, 'Validate now', () => api.validate());
   },
 };

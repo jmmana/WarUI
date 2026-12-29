@@ -13,10 +13,33 @@ const example: Example = {
   expectedBehavior: 'It updates as errors are fixed and shows their count.',
   element: 'war-property-grid',
   status: 'stable',
-  controls: [choice('position', 'position', 'top', ['top', 'bottom', 'side', 'external']), choice('group', 'group by', 'none', ['none', 'category', 'severity']), choice('when', 'show when', 'always', ['always', 'afterSubmit', 'hasErrors']), check('warnings', 'include warnings', true)],
-  sources: validationSources("{ validation: { summary: { enabled: true, position: 'top' } } }"),
+  controls: [
+    choice('position', 'position', 'top', [
+      'top',
+      'bottom',
+      'side',
+      'external',
+    ]),
+    choice('group', 'group by', 'none', ['none', 'category', 'severity']),
+    choice('when', 'show when', 'always', [
+      'always',
+      'afterSubmit',
+      'hasErrors',
+    ]),
+    check('warnings', 'include warnings', true),
+  ],
+  sources: validationSources(
+    "{ validation: { summary: { enabled: true, position: 'top' } } }",
+  ),
   async render(target, values) {
-    const value = { name: '', owner: '', port: 70000, host: 'Web', replicas: 0, note: 'ok' };
+    const value = {
+      name: '',
+      owner: '',
+      port: 70000,
+      host: 'Web',
+      replicas: 0,
+      note: 'ok',
+    };
     const network = { category: 'Network' };
     const container = target.ownerDocument.createElement('div');
     await renderValidationGrid(target, {
@@ -26,7 +49,10 @@ const example: Example = {
         owner: { category: 'General', validation: { required: true } },
         port: { ...network, validation: { max: 65535 } },
         host: { ...network, validation: { pattern: '^[a-z]+$' } },
-        replicas: { category: 'Scale', validation: { min: 1, severity: { min: 'warning' } } },
+        replicas: {
+          category: 'Scale',
+          validation: { min: 1, severity: { min: 'warning' } },
+        },
       },
       options: {
         validation: {
@@ -36,7 +62,9 @@ const example: Example = {
             container,
             groupBy: values['group'] as 'none',
             showWhen: values['when'] as 'always',
-            includeSeverities: values['warnings'] ? ['error', 'warning'] : ['error'],
+            includeSeverities: values['warnings']
+              ? ['error', 'warning']
+              : ['error'],
           },
         },
       },

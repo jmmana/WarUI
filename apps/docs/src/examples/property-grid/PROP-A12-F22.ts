@@ -10,17 +10,27 @@ import {
 const example: Example = {
   featureId: 'PROP-A12-F22',
   title: 'server errors',
-  description: 'Errors that the app gets from outside, such as a save response.',
-  expectedBehavior: 'They show whatever the gating and leave when the field is edited.',
+  description:
+    'Errors that the app gets from outside, such as a save response.',
+  expectedBehavior:
+    'They show whatever the gating and leave when the field is edited.',
   element: 'war-property-grid',
   status: 'stable',
-  controls: [check('clear', 'clear on edit', true), choice('mode', 'mode', 'replace', ['replace', 'merge']), check('navigate', 'go to the first error', true)],
-  sources: validationSources("{ validation: {} } // api.setErrors([{ path: 'spec.replicas', message: 'Exceeds quota' }])"),
+  controls: [
+    check('clear', 'clear on edit', true),
+    choice('mode', 'mode', 'replace', ['replace', 'merge']),
+    check('navigate', 'go to the first error', true),
+  ],
+  sources: validationSources(
+    "{ validation: {} } // api.setErrors([{ path: 'spec.replicas', message: 'Exceeds quota' }])",
+  ),
   async render(target, values) {
     const { api } = await renderValidationGrid(target, {
       value: { spec: { replicas: 3 }, name: 'web' },
       descriptors: {},
-      options: { validation: { summary: { enabled: true, showWhen: 'hasErrors' } } },
+      options: {
+        validation: { summary: { enabled: true, showWhen: 'hasErrors' } },
+      },
     });
     await api.expandPath('spec');
     addButton(target, 'Simulate server save', () =>

@@ -15,7 +15,10 @@ export type ChangeAnswer = Decided | PromiseLike<Decided>;
 export interface ChangeGuard {
   /** True when it has to be asked before the grid's own rules. */
   readonly isFirst: () => boolean;
-  readonly apply: (change: Proposal, previous: (change: Proposal) => ChangeAnswer) => ChangeAnswer;
+  readonly apply: (
+    change: Proposal,
+    previous: (change: Proposal) => ChangeAnswer,
+  ) => ChangeAnswer;
 }
 
 interface Hooks {

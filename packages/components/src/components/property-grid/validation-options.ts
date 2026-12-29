@@ -1,11 +1,11 @@
 /** The `validation` options of `createPropertyGridApi` (PROP-A12). */
-import type {
-  WarValidationAnswer,
-  WarValidationContext,
-  WarPropertyValidation,
-  WarValidationMessage,
-  WarValidationSeverity,
-  WarValidationTrigger,
+import {
+  type WarValidationAnswer,
+  type WarValidationContext,
+  type WarPropertyValidation,
+  type WarValidationMessage,
+  type WarValidationSeverity,
+  type WarValidationTrigger,
 } from './validation-rule-types.js';
 
 export type WarMessagePlacement = 'below' | 'inline-right' | 'tooltip-only';
@@ -14,7 +14,10 @@ export interface WarCrossRule {
   readonly ruleId?: string;
   /** Paths; a change of any runs the rule. */
   readonly dependsOn: readonly string[];
-  readonly validate: (object: never, context: WarValidationContext) => WarValidationAnswer;
+  readonly validate: (
+    object: never,
+    context: WarValidationContext,
+  ) => WarValidationAnswer;
   /** `all` unset; or the paths that show the message. */
   readonly targets?: 'first' | 'last' | 'all' | readonly string[];
   readonly severity?: WarValidationSeverity;
@@ -22,7 +25,10 @@ export interface WarCrossRule {
   readonly runWithEmpty?: boolean;
 }
 
-export type WarObjectValidator = (object: never, context: WarValidationContext) => WarValidationAnswer;
+export type WarObjectValidator = (
+  object: never,
+  context: WarValidationContext,
+) => WarValidationAnswer;
 
 export type WarAsyncObjectValidator = (
   object: never,
@@ -103,7 +109,10 @@ export interface WarValidationOptions {
   readonly asyncRetry?: number;
   /** First wait between tries, doubled each time; 200 unset. */
   readonly asyncRetryDelayMs?: number;
-  readonly asyncFailure?: { readonly message?: string; readonly severity?: WarValidationSeverity };
+  readonly asyncFailure?: {
+    readonly message?: string;
+    readonly severity?: WarValidationSeverity;
+  };
   /** Hidden properties are checked. */
   readonly validateHidden?: boolean;
   /** `badge` unset. */

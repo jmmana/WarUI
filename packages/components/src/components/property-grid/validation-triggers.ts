@@ -1,18 +1,32 @@
 /** When the rules run: typing, leaving an editor, commits and new objects. */
 import { getRegion } from './binding.js';
 import { applyFlush, closeCheck } from './validation-async.js';
-import { applyPruned, applyReset, applyRun, getTrigger, type Engine } from './validation-engine.js';
+import {
+  applyPruned,
+  applyReset,
+  applyRun,
+  getTrigger,
+  type Engine,
+} from './validation-engine.js';
 import { applyAnchors, applyEdited } from './validation-external.js';
-import { emitCycles, getObject, getRows, getRules } from './validation-run.js';
+import { emitCycles } from './validation-cycles.js';
+import { getObject, getRows } from './validation-answers.js';
+import { getRules } from './validation-run.js';
 import { computeLength } from './validation-rules.js';
 import { getWords } from './validation-text.js';
 
 /** The row an element is in. */
-export const getRowElement = (node: EventTarget | null | undefined): HTMLElement | null =>
-  (node as Element | null | undefined)?.closest?.<HTMLElement>('[data-row]') ?? null;
+export const getRowElement = (
+  node: EventTarget | null | undefined,
+): HTMLElement | null =>
+  (node as Element | null | undefined)?.closest?.<HTMLElement>('[data-row]') ??
+  null;
 
 /** The path of the row an element is in. */
-export function getRowPath(engine: Engine, node: EventTarget | null | undefined): string | undefined {
+export function getRowPath(
+  engine: Engine,
+  node: EventTarget | null | undefined,
+): string | undefined {
   const id = getRowElement(node)?.dataset['row'];
   const row = getRows(engine.core).find((one) => one.id === id);
   return row && engine.core.format(row.path);
@@ -25,29 +39,47 @@ const getRulesAt = (engine: Engine, path: string) => {
 };
 
 /** Cuts what is past a hard limit and says so. */
-function applyLimit(engine: Engine, input: HTMLInputElement, path: string): void {
+function applyLimit(
+  engine: Engine,
+  input: HTMLInputElement,
+  path: string,
+): void {
   const rules = getRulesAt(engine, path);
   const max = rules?.hardLimit ? rules.maxLength : undefined;
-  if (max === undefined || computeLength(input.value, rules!.lengthMode)! <= max) return;
+  if (
+    max === undefined ||
+    computeLength(input.value, rules!.lengthMode)! <= max
+  )
+    return;
   const parts =
     rules!.lengthMode === 'graphemes'
       ? [...new Intl.Segmenter().segment(input.value)].map((one) => one.segment)
       : input.value.split('');
   input.value = parts.slice(0, max).join('');
-  getRegion(engine.core.grid).announce(getWords(engine.run.source, 'Truncated', { max }));
+  getRegion(engine.core.grid).announce(
+    getWords(engine.run.source, 'Truncated', { max }),
+  );
 }
 
 function handleInput(engine: Engine, event: Event): void {
   const input = event.composedPath()[0] as HTMLInputElement;
   // While an input method composes, the text is not there yet.
-  if ((event as InputEvent).isComposing || !input.matches?.('[part="editor"]')) return;
+  if ((event as InputEvent).isComposing || !input.matches?.('[part="editor"]'))
+    return;
   const path = getRowPath(engine, input);
   if (path === undefined) return;
   if (input.type !== 'checkbox') applyLimit(engine, input, path);
   engine.blocked.delete(path);
   if (getTrigger(engine, path) !== 'change') return engine.redraw();
   const isNumber = input.type === 'number';
-  const value = input.type === 'checkbox' ? input.checked : isNumber ? (input.value === '' ? null : Number(input.value)) : input.value;
+  const value =
+    input.type === 'checkbox'
+      ? input.checked
+      : isNumber
+        ? input.value === ''
+          ? null
+          : Number(input.value)
+        : input.value;
   engine.overrides.set(path, value);
   applyRun(engine, [path], 'change');
 }
@@ -55,23 +87,31 @@ function handleInput(engine: Engine, event: Event): void {
 /** A blur by the window keeps the focus where it was. */
 function handleLeave(engine: Engine, event: FocusEvent): void {
   const row = getRowElement(event.composedPath()[0]);
-  if (!row || (event.relatedTarget && row.contains(event.relatedTarget as Node))) return;
+  if (
+    !row ||
+    (event.relatedTarget && row.contains(event.relatedTarget as Node))
+  )
+    return;
   const path = getRowPath(engine, row);
   if (path === undefined) return;
   setTimeout(() => {
     const active = (engine.core.grid.renderRoot as ShadowRoot).activeElement;
-    if (active && row.contains(active) && !engine.options.validateOnWindowBlur) return;
+    if (active && row.contains(active) && !engine.options.validateOnWindowBlur)
+      return;
     engine.touched.add(path);
     if (!engine.blocked.has(path)) engine.overrides.delete(path);
     applyFlush(engine.checks, path);
     const trigger = getTrigger(engine, path);
-    if (trigger === 'blur' || trigger === 'change') applyRun(engine, [path], 'blur');
+    if (trigger === 'blur' || trigger === 'change')
+      applyRun(engine, [path], 'blur');
     else engine.redraw();
   });
 }
 
 function handleCommit(engine: Engine, event: Event): void {
-  const { key, source } = (event as CustomEvent<{ key: string; source?: string }>).detail;
+  const { key, source } = (
+    event as CustomEvent<{ key: string; source?: string }>
+  ).detail;
   const path = engine.core.format(key.split('.'));
   engine.version++;
   engine.overrides.delete(path);
@@ -82,8 +122,11 @@ function handleCommit(engine: Engine, event: Event): void {
   void engine.core.draw().then(() => {
     applyAnchors(engine);
     const trigger = getTrigger(engine, path);
-    const isAsked = isUser ? trigger !== 'blur' : engine.options.validateProgrammatic !== false;
-    if (trigger !== 'manual' && isAsked) applyRun(engine, [path], isUser ? 'commit' : 'programmatic');
+    const isAsked = isUser
+      ? trigger !== 'blur'
+      : engine.options.validateProgrammatic !== false;
+    if (trigger !== 'manual' && isAsked)
+      applyRun(engine, [path], isUser ? 'commit' : 'programmatic');
     else engine.redraw();
   });
 }
@@ -136,7 +179,8 @@ export function createTriggers(engine: Engine): void {
       root.removeEventListener('compositionend', input);
       root.removeEventListener('focusout', leave);
       grid.removeEventListener('war-value-change', commit);
-      for (const path of [...engine.checks.jobs.keys()]) closeCheck(engine.checks, path);
+      for (const path of [...engine.checks.jobs.keys()])
+        closeCheck(engine.checks, path);
     },
   });
 }

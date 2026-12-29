@@ -1,5 +1,10 @@
 /** Checks that take time: debounce, abort, timeout and failure (F18, F19). */
-import { applyValidator, createContext, type Item, type Run } from './validation-run.js';
+import {
+  applyValidator,
+  createContext,
+  type Item,
+  type Run,
+} from './validation-answers.js';
 import { getWords } from './validation-text.js';
 import type * as Rule from './validation-rule-types.js';
 
@@ -68,12 +73,20 @@ export async function handleTimeout<T>(
 }
 
 /** The result for a check that could not answer. */
-export function createFailure(checks: Pick<Checks, 'run'>, path: string, kind: 'timeout' | 'asyncFailure', label: string): Item {
+export function createFailure(
+  checks: Pick<Checks, 'run'>,
+  path: string,
+  kind: 'timeout' | 'asyncFailure',
+  label: string,
+): Item {
   const { options, source } = checks.run;
   const isLate = kind === 'timeout';
-  const severity = isLate ? (options.timeoutSeverity ?? 'error') : (options.asyncFailure?.severity ?? 'warning');
+  const severity = isLate
+    ? (options.timeoutSeverity ?? 'error')
+    : (options.asyncFailure?.severity ?? 'warning');
   const own = isLate ? undefined : options.asyncFailure?.message;
-  const text = () => own ?? getWords(source, isLate ? 'Timeout' : 'AsyncFailed', { label });
+  const text = () =>
+    own ?? getWords(source, isLate ? 'Timeout' : 'AsyncFailed', { label });
   return { ruleId: kind, severity, path, source: 'async', gate: [path], text };
 }
 
@@ -83,35 +96,59 @@ async function handleValidator(
   validator: Rule.WarRuleAsyncValidator,
   controller: AbortController,
 ): Promise<Item[]> {
-  const context = { ...createContext(checks.run, path, descriptor, 'async'), signal: controller.signal };
+  const context = {
+    ...createContext(checks.run, path, descriptor, 'async'),
+    signal: controller.signal,
+  };
   const time = checks.run.options.asyncTimeoutMs ?? 10_000;
   try {
-    const answer = await handleTimeout(validator(value as never, context, controller.signal), time, controller);
+    const answer = await handleTimeout(
+      validator(value as never, context, controller.signal),
+      time,
+      controller,
+    );
     if (answer === 'aborted') return [];
-    if (answer === 'timeout') return [createFailure(checks, path, 'timeout', path)];
-    return applyValidator(checks.run, path, undefined, () => answer).map((one) => ({ ...one, source: 'async' }));
+    if (answer === 'timeout')
+      return [createFailure(checks, path, 'timeout', path)];
+    return applyValidator(checks.run, path, undefined, () => answer).map(
+      (one) => ({ ...one, source: 'async' }),
+    );
   } catch (error) {
     checks.run.emitError(path, error);
     return [createFailure(checks, path, 'asyncFailure', path)];
   }
 }
 
-async function handleJob(checks: Checks, check: Check, job: Job): Promise<Item[] | undefined> {
+async function handleJob(
+  checks: Checks,
+  check: Check,
+  job: Job,
+): Promise<Item[] | undefined> {
   const { path } = check;
   const started = Date.now();
   checks.emit('asyncValidationStart', { path, value: check.value });
   const found = await Promise.all(
-    check.validators.map((validator) => handleValidator(checks, check, validator, job.controller)),
+    check.validators.map((validator) =>
+      handleValidator(checks, check, validator, job.controller),
+    ),
   );
-  if (job.controller.signal.aborted || checks.jobs.get(path) !== job) return undefined;
+  if (job.controller.signal.aborted || checks.jobs.get(path) !== job)
+    return undefined;
   job.items = found.flat();
-  checks.emit('asyncValidationEnd', { path, value: check.value, durationMs: Date.now() - started });
+  checks.emit('asyncValidationEnd', {
+    path,
+    value: check.value,
+    durationMs: Date.now() - started,
+  });
   checks.changed(path);
   return job.items;
 }
 
 /** Checks a value once: the same value asks nothing again. */
-export function applyCheck(checks: Checks, check: Check): Promise<Item[] | undefined> {
+export function applyCheck(
+  checks: Checks,
+  check: Check,
+): Promise<Item[] | undefined> {
   const before = checks.jobs.get(check.path);
   if (before && Object.is(before.value, check.value)) return before.done;
   closeCheck(checks, check.path);

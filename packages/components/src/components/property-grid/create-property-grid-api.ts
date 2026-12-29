@@ -22,7 +22,7 @@ export type * from './language-types.js';
 export type * from './validation-rule-types.js';
 export type * from './validation-options.js';
 export type { WarExternalError, WarSetErrorsOptions } from './validation-external.js';
-export type { WarErrorFilter } from './api-validate.js';
+export type { WarErrorFilter } from './api-validation-queries.js';
 export { memoryStateStorage } from './api-storage.js';
 export { WarPropertyPathError } from './api-write.js';
 export type { RefreshOptions } from './api-refresh.js';

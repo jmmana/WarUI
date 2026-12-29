@@ -9,12 +9,19 @@ import {
 const example: Example = {
   featureId: 'PROP-A12-F23',
   title: 'nested and collections',
-  description: 'Results by path, counts on closed parents and unique keys. Deep objects are cut at maxDepth.',
-  expectedBehavior: 'The closed list shows its errors; removing an item moves the paths.',
+  description:
+    'Results by path, counts on closed parents and unique keys. Deep objects are cut at maxDepth.',
+  expectedBehavior:
+    'The closed list shows its errors; removing an item moves the paths.',
   element: 'war-property-grid',
   status: 'stable',
-  controls: [choice('bubble', 'bubble to parent', 'badge', ['badge', 'icon', 'none']), check('unique', 'unique by key', true)],
-  sources: validationSources("{ validation: { errorBubbling: 'badge' } } // { env: { validation: { unique: 'key' } } }"),
+  controls: [
+    choice('bubble', 'bubble to parent', 'badge', ['badge', 'icon', 'none']),
+    check('unique', 'unique by key', true),
+  ],
+  sources: validationSources(
+    "{ validation: { errorBubbling: 'badge' } } // { env: { validation: { unique: 'key' } } }",
+  ),
   async render(target, values) {
     await renderValidationGrid(target, {
       value: {
@@ -28,8 +35,15 @@ const example: Example = {
           },
         },
         env: {
-          validation: { unique: Boolean(values['unique']) && 'key', minLength: 1 },
-          itemValidation: { validators: [(item: { key: string }) => (item.key ? null : 'A key is needed.')] },
+          validation: {
+            unique: Boolean(values['unique']) && 'key',
+            minLength: 1,
+          },
+          itemValidation: {
+            validators: [
+              (item: { key: string }) => (item.key ? null : 'A key is needed.'),
+            ],
+          },
         },
       },
       options: { validation: { errorBubbling: values['bubble'] as 'badge' } },

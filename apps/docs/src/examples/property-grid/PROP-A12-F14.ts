@@ -8,12 +8,18 @@ import {
 const example: Example = {
   featureId: 'PROP-A12-F14',
   title: 'conditional rules',
-  description: 'Rules that depend on other values. A predicate that throws turns its rule off.',
+  description:
+    'Rules that depend on other values. A predicate that throws turns its rule off.',
   expectedBehavior: 'Turning on Use proxy makes Proxy URL required.',
   element: 'war-property-grid',
   status: 'stable',
-  controls: [check('proxy', 'Use proxy'), check('hidden', 'hide the field while inactive')],
-  sources: validationSources('{ validation: {} } // { url: { validation: { requiredWhen: (object) => object.proxy } } }'),
+  controls: [
+    check('proxy', 'Use proxy'),
+    check('hidden', 'hide the field while inactive'),
+  ],
+  sources: validationSources(
+    '{ validation: {} } // { url: { validation: { requiredWhen: (object) => object.proxy } } }',
+  ),
   async render(target, values) {
     const proxy = Boolean(values['proxy']);
     await renderValidationGrid(target, {

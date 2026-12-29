@@ -10,12 +10,18 @@ import {
 const example: Example = {
   featureId: 'PROP-A12-F13',
   title: 'cross-property rules',
-  description: 'Rules over several properties. Words should name the other field.',
+  description:
+    'Rules over several properties. Words should name the other field.',
   expectedBehavior: 'Both fields show the error until the relation holds.',
   element: 'war-property-grid',
   status: 'stable',
-  controls: [choice('targets', 'error target', 'all', ['first', 'last', 'all']), check('highlight', 'highlight dependency on hover', true)],
-  sources: validationSources("{ validation: { crossPropertyRules: [{ dependsOn: ['min', 'max'], validate }] } }"),
+  controls: [
+    choice('targets', 'error target', 'all', ['first', 'last', 'all']),
+    check('highlight', 'highlight dependency on hover', true),
+  ],
+  sources: validationSources(
+    "{ validation: { crossPropertyRules: [{ dependsOn: ['min', 'max'], validate }] } }",
+  ),
   async render(target, values) {
     const value = { min: 2, max: 5 };
     const { api } = await renderValidationGrid(target, {
@@ -29,7 +35,9 @@ const example: Example = {
               dependsOn: ['min', 'max'],
               targets: values['targets'] as 'all',
               validate: (object: { min: number; max: number }) =>
-                object.min > object.max ? 'Min instances must be at most Max instances.' : null,
+                object.min > object.max
+                  ? 'Min instances must be at most Max instances.'
+                  : null,
             },
           ],
         },

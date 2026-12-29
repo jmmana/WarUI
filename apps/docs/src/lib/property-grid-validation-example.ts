@@ -23,7 +23,11 @@ export const field = (name: string, label: string, value: string): Control => ({
 });
 
 /** Number control. */
-export const amount = (name: string, label: string, value: number): Control => ({
+export const amount = (
+  name: string,
+  label: string,
+  value: number,
+): Control => ({
   name,
   label,
   type: 'number',

@@ -1,11 +1,10 @@
 /** Errors the app puts in from outside, such as a server answer (F22). */
-import { getRows, type Item } from './validation-run.js';
-import { getPath } from './object-path.js';
-import { getObject } from './validation-run.js';
+import { getRows, type Item, getObject } from './validation-answers.js';
 import { getWords } from './validation-text.js';
 import { closeCheck } from './validation-async.js';
-import type { Engine } from './validation-engine.js';
-import type { WarValidationSeverity } from './validation-rule-types.js';
+import { type Engine } from './validation-engine.js';
+import { type WarValidationSeverity } from './validation-rule-types.js';
+import { getPath } from './object-path.js';
 
 export interface WarExternalError {
   readonly path?: string | null;
@@ -31,7 +30,10 @@ export interface External {
   readonly anchor?: { item: unknown; list: string[]; rest: string[] };
 }
 
-function createAnchor(engine: Engine, keys: readonly string[]): External['anchor'] {
+function createAnchor(
+  engine: Engine,
+  keys: readonly string[],
+): External['anchor'] {
   const at = keys.findLastIndex((key, index) => {
     const parent = getPath(getObject(engine.core), keys.slice(0, index));
     return Array.isArray(parent) && /^\d+$/.test(key);
@@ -52,10 +54,17 @@ export function createExternal(
   const rows = getRows(engine.core);
   const keys = error.path ? engine.core.getKeys(error.path) : undefined;
   const id = JSON.stringify(keys);
-  const path = rows.some((row) => row.id === id) ? engine.core.format(keys!) : '';
+  const path = rows.some((row) => row.id === id)
+    ? engine.core.format(keys!)
+    : '';
   const isUnknown = !path && Boolean(error.path);
   const text = () =>
-    isUnknown ? getWords(engine.run.source, 'UnknownPath', { path: error.path!, message: error.message }) : error.message;
+    isUnknown
+      ? getWords(engine.run.source, 'UnknownPath', {
+          path: error.path!,
+          message: error.message,
+        })
+      : error.message;
   const item: Item = {
     ruleId: error.ruleId ?? 'external',
     severity: error.severity ?? 'error',
@@ -76,22 +85,33 @@ export function applyAnchors(engine: Engine): void {
     const list = getPath(getObject(engine.core), anchor.list);
     const index = Array.isArray(list) ? list.indexOf(anchor.item) : -1;
     if (index < 0) return [];
-    const path = engine.core.format([...anchor.list, String(index), ...anchor.rest]);
+    const path = engine.core.format([
+      ...anchor.list,
+      String(index),
+      ...anchor.rest,
+    ]);
     return [{ ...one, item: { ...one.item, path, gate: [path] } }];
   });
 }
 
 /** An edit takes away the injected errors of its path and its stale check. */
 export function applyEdited(engine: Engine, path: string): void {
-  engine.external = engine.external.filter((one) => !one.clearOnEdit || one.item.path !== path);
+  engine.external = engine.external.filter(
+    (one) => !one.clearOnEdit || one.item.path !== path,
+  );
   engine.server = engine.server.filter((item) => item.path !== path);
   closeCheck(engine.checks, path);
 }
 
 /** Takes results away, all or those of a path and a source. */
-export function closeErrors(engine: Engine, path?: string, source?: string): void {
+export function closeErrors(
+  engine: Engine,
+  path?: string,
+  source?: string,
+): void {
   const isKept = (item: Item) =>
-    (path !== undefined && item.path !== path) || (source !== undefined && item.source !== source);
+    (path !== undefined && item.path !== path) ||
+    (source !== undefined && item.source !== source);
   engine.external = engine.external.filter((one) => isKept(one.item));
   engine.server = engine.server.filter(isKept);
   for (const [key, list] of engine.shown) {

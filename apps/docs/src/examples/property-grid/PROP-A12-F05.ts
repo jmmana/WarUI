@@ -10,11 +10,23 @@ const example: Example = {
   featureId: 'PROP-A12-F05',
   title: 'inline messages',
   description: 'Where the messages of a property show.',
-  expectedBehavior: 'Placement changes without running the rules again; "+n more" opens the rest.',
+  expectedBehavior:
+    'Placement changes without running the rules again; "+n more" opens the rest.',
   element: 'war-property-grid',
   status: 'stable',
-  controls: [choice('placement', 'placement', 'below', ['below', 'inline-right', 'tooltip-only']), choice('max', 'messages per property', 'all', ['1', 'all']), check('icon', 'show icon', true), check('compact', 'compact')],
-  sources: validationSources("{ validation: { messagePlacement: 'below', maxMessagesPerProperty: 1 } }"),
+  controls: [
+    choice('placement', 'placement', 'below', [
+      'below',
+      'inline-right',
+      'tooltip-only',
+    ]),
+    choice('max', 'messages per property', 'all', ['1', 'all']),
+    check('icon', 'show icon', true),
+    check('compact', 'compact'),
+  ],
+  sources: validationSources(
+    "{ validation: { messagePlacement: 'below', maxMessagesPerProperty: 1 } }",
+  ),
   async render(target, values) {
     await renderValidationGrid(target, {
       value: { code: 'A', name: '', port: 70000, title: 'Ok', size: 2 },

@@ -1,6 +1,6 @@
 /** The built-in rules of `validation`: pure, from a value to what it breaks. */
 import { devWarn } from '../../base/dev-warn.js';
-import type { WarPropertyValidation } from './validation-rule-types.js';
+import { type WarPropertyValidation } from './validation-rule-types.js';
 
 const TAG = 'war-property-grid';
 
@@ -22,11 +22,16 @@ export function isEmptyValue(
   if (value === undefined) return true;
   if (value === '') return true;
   if (Array.isArray(value)) return kinds.includes('[]') && !value.length;
-  return typeof value === 'string' && kinds.includes('whitespace') && !value.trim();
+  return (
+    typeof value === 'string' && kinds.includes('whitespace') && !value.trim()
+  );
 }
 
 /** The length of a text in code units or graphemes, or of a collection. */
-export function computeLength(value: unknown, mode?: string): number | undefined {
+export function computeLength(
+  value: unknown,
+  mode?: string,
+): number | undefined {
   if (typeof value === 'string') {
     if (mode !== 'graphemes') return value.length;
     return [...new Intl.Segmenter().segment(value)].length;
@@ -51,19 +56,37 @@ function getRange(value: unknown, rules: WarPropertyValidation): Broken[] {
   if (typeof value === 'number' && Number.isNaN(value))
     return [{ ruleId: 'type', key: 'NotNumber' }];
   if (min !== undefined && max !== undefined && getOrder(min, max) > 0)
-    devWarn(TAG, `validation.min ${String(min)} is greater than max ${String(max)}.`);
+    devWarn(
+      TAG,
+      `validation.min ${String(min)} is greater than max ${String(max)}.`,
+    );
   const found: Broken[] = [];
-  const check = (bound: unknown, side: 'min' | 'max', isExclusive?: boolean) => {
+  const check = (
+    bound: unknown,
+    side: 'min' | 'max',
+    isExclusive?: boolean,
+  ) => {
     if (bound === undefined) return;
     const actual = getComparable(value, bound);
     const order = compare
       ? compare(actual as never, bound as never)
       : getOrder(actual, bound);
-    if (Number.isNaN(order)) return found.push({ ruleId: 'type', key: 'NotNumber' });
+    if (Number.isNaN(order))
+      return found.push({ ruleId: 'type', key: 'NotNumber' });
     const past = side === 'min' ? -order : order;
     if (isExclusive ? past < -epsilon : past <= epsilon) return;
-    const name = isExclusive ? (side === 'min' ? 'More' : 'Less') : side === 'min' ? 'Min' : 'Max';
-    found.push({ ruleId: side, key: name, params: { [side]: bound, actual: value } });
+    const name = isExclusive
+      ? side === 'min'
+        ? 'More'
+        : 'Less'
+      : side === 'min'
+        ? 'Min'
+        : 'Max';
+    found.push({
+      ruleId: side,
+      key: name,
+      params: { [side]: bound, actual: value },
+    });
   };
   check(min, 'min', rules.exclusiveMin);
   check(max, 'max', rules.exclusiveMax);
@@ -73,14 +96,22 @@ function getRange(value: unknown, rules: WarPropertyValidation): Broken[] {
 const bad = new Set<string>();
 
 /** The expression of a rule without the flags that keep a position. */
-export function createPattern(pattern: string | RegExp, flags?: string): RegExp | undefined {
+export function createPattern(
+  pattern: string | RegExp,
+  flags?: string,
+): RegExp | undefined {
   const source = typeof pattern === 'string' ? pattern : pattern.source;
   const own = flags ?? (typeof pattern === 'string' ? '' : pattern.flags);
   try {
     return new RegExp(source, own.replace(/[gy]/g, ''));
   } catch (error) {
     const id = `/${source}/${own}`;
-    if (!bad.has(id)) devWarn(TAG, `validation.pattern ${id} is not valid: ${String(error)}`, true);
+    if (!bad.has(id))
+      devWarn(
+        TAG,
+        `validation.pattern ${id} is not valid: ${String(error)}`,
+        true,
+      );
     bad.add(id);
     return undefined;
   }
@@ -89,24 +120,39 @@ export function createPattern(pattern: string | RegExp, flags?: string): RegExp 
 function getLength(value: unknown, rules: WarPropertyValidation): Broken[] {
   const { minLength: min, maxLength: max, lengthMode } = rules;
   if (min !== undefined && max !== undefined && min > max)
-    devWarn(TAG, `validation.minLength ${min} is greater than maxLength ${max}.`);
+    devWarn(
+      TAG,
+      `validation.minLength ${min} is greater than maxLength ${max}.`,
+    );
   const actual = computeLength(value, lengthMode);
   if (actual === undefined) return [];
   const kind = typeof value === 'string' ? 'Chars' : 'Items';
   const found: Broken[] = [];
   if (min !== undefined && actual < min)
-    found.push({ ruleId: 'minLength', key: `Min${kind}`, params: { min, actual } });
+    found.push({
+      ruleId: 'minLength',
+      key: `Min${kind}`,
+      params: { min, actual },
+    });
   if (max !== undefined && actual > max)
-    found.push({ ruleId: 'maxLength', key: `Max${kind}`, params: { max, actual } });
+    found.push({
+      ruleId: 'maxLength',
+      key: `Max${kind}`,
+      params: { max, actual },
+    });
   return found;
 }
 
 /** Positions of the items that repeat another, by value or by `key`. */
-export function computeRepeats(value: unknown, key: boolean | string): number[] {
+export function computeRepeats(
+  value: unknown,
+  key: boolean | string,
+): number[] {
   if (!Array.isArray(value) || !key) return [];
   const seen = new Map<unknown, number[]>();
   value.forEach((item: unknown, index) => {
-    const id = typeof key === 'string' ? (item as Record<string, unknown>)?.[key] : item;
+    const id =
+      typeof key === 'string' ? (item as Record<string, unknown>)?.[key] : item;
     if (id === undefined || id === '') return;
     seen.set(id, [...(seen.get(id) ?? []), index]);
   });

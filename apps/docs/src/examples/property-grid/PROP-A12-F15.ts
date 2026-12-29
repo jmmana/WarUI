@@ -9,12 +9,19 @@ import {
 const example: Example = {
   featureId: 'PROP-A12-F15',
   title: 'object rules',
-  description: 'Invariants of the whole object, in a banner. A rule of one field should give its path.',
+  description:
+    'Invariants of the whole object, in a banner. A rule of one field should give its path.',
   expectedBehavior: 'The banner says the total until it is 100.',
   element: 'war-property-grid',
   status: 'stable',
-  controls: [choice('placement', 'banner', 'top', ['top', 'bottom', 'summary-only']), check('related', 'highlight related', true), choice('severity', 'severity', 'error', ['error', 'warning'])],
-  sources: validationSources('{ validation: { objectValidators: [(object) => ({ message, relatedPaths })] } }'),
+  controls: [
+    choice('placement', 'banner', 'top', ['top', 'bottom', 'summary-only']),
+    check('related', 'highlight related', true),
+    choice('severity', 'severity', 'error', ['error', 'warning']),
+  ],
+  sources: validationSources(
+    '{ validation: { objectValidators: [(object) => ({ message, relatedPaths })] } }',
+  ),
   async render(target, values) {
     await renderValidationGrid(target, {
       value: { blue: 50, green: 30, canary: 30 },

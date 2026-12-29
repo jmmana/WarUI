@@ -11,11 +11,19 @@ const example: Example = {
   featureId: 'PROP-A12-F01',
   title: 'required property',
   description: 'A property that must be filled.',
-  expectedBehavior: 'Clearing Name shows "Name is required." and typing removes it.',
+  expectedBehavior:
+    'Clearing Name shows "Name is required." and typing removes it.',
   element: 'war-property-grid',
   status: 'stable',
-  controls: [check('required', 'Name is required', true), choice('indicator', 'indicator', 'asterisk', ['asterisk', 'text', 'none']), check('spaces', 'spaces count as empty'), field('message', 'own message', '')],
-  sources: validationSources("{ validation: { requiredIndicator: 'asterisk', revalidateTrigger: 'change' } }"),
+  controls: [
+    check('required', 'Name is required', true),
+    choice('indicator', 'indicator', 'asterisk', ['asterisk', 'text', 'none']),
+    check('spaces', 'spaces count as empty'),
+    field('message', 'own message', ''),
+  ],
+  sources: validationSources(
+    "{ validation: { requiredIndicator: 'asterisk', revalidateTrigger: 'change' } }",
+  ),
   async render(target, values) {
     await renderValidationGrid(target, {
       value: { name: 'api-gateway', description: '', port: 8080 },
@@ -23,7 +31,9 @@ const example: Example = {
         name: {
           validation: {
             required: Boolean(values['required']),
-            ...(values['message'] && { requiredMessage: String(values['message']) }),
+            ...(values['message'] && {
+              requiredMessage: String(values['message']),
+            }),
             ...(values['spaces'] && { emptyValues: ['whitespace'] }),
           },
         },

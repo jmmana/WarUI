@@ -25,9 +25,11 @@ const getEditor = (grid: WarPropertyGrid, key: string) =>
   getRow(grid, key)!.querySelector<HTMLInputElement>('[part="editor"]')!;
 
 const getMessages = (grid: WarPropertyGrid, key: string): string[] =>
-  [...getRow(grid, key)!.querySelectorAll('[data-validation="message"] [data-validation="text"]')].map(
-    (node) => node.textContent!,
-  );
+  [
+    ...getRow(grid, key)!.querySelectorAll(
+      '[data-validation="message"] [data-validation="text"]',
+    ),
+  ].map((node) => node.textContent!);
 
 const applyTyped = (grid: WarPropertyGrid, key: string, text: string) => {
   const editor = getEditor(grid, key);
@@ -39,15 +41,30 @@ const applyTyped = (grid: WarPropertyGrid, key: string, text: string) => {
 
 describe('property grid validation', () => {
   it('applies required, range, pattern and length', async () => {
-    const value = { name: '', count: 75, host: 'Web_01', tags: [], flag: false };
+    const value = {
+      name: '',
+      count: 75,
+      host: 'Web_01',
+      tags: [],
+      flag: false,
+    };
     const { grid, api } = await open(value, {
       name: { validation: { required: true } },
       count: { validation: { min: 1, max: 50 } },
-      host: { validation: { pattern: /^[a-z0-9-]+$/g, patternMessage: 'Lowercase only.' } },
+      host: {
+        validation: {
+          pattern: /^[a-z0-9-]+$/g,
+          patternMessage: 'Lowercase only.',
+        },
+      },
       tags: { validation: { minLength: 1 } },
       flag: { validation: { required: true } },
     });
-    await vi.waitFor(() => expect(getMessages(grid, 'name')).toEqual(['name is required.'.replace('name', 'Name')]));
+    await vi.waitFor(() =>
+      expect(getMessages(grid, 'name')).toEqual([
+        'name is required.'.replace('name', 'Name'),
+      ]),
+    );
     expect(getMessages(grid, 'count')).toEqual(['Must be at most 50.']);
     expect(getMessages(grid, 'host')).toEqual(['Lowercase only.']);
     expect(getMessages(grid, 'tags')).toEqual(['At least 1 item required.']);
@@ -55,23 +72,38 @@ describe('property grid validation', () => {
     const editor = getEditor(grid, 'name');
     expect(editor.getAttribute('aria-required')).toBe('true');
     expect(editor.getAttribute('aria-invalid')).toBe('true');
-    const id = getRow(grid, 'name')!.querySelector('[data-validation="message"]')!.id;
+    const id = getRow(grid, 'name')!.querySelector(
+      '[data-validation="message"]',
+    )!.id;
     expect(editor.getAttribute('aria-describedby')).toContain(id);
-    expect(api.getMessageElementId('name')).toBe(id.slice(0, id.lastIndexOf('-')));
-    expect(api.getValidationState()).toMatchObject({ valid: false, errorCount: 4 });
+    expect(api.getMessageElementId('name')).toBe(
+      id.slice(0, id.lastIndexOf('-')),
+    );
+    expect(api.getValidationState()).toMatchObject({
+      valid: false,
+      errorCount: 4,
+    });
   });
 
   it('keeps a refused value out of the object until Escape', async () => {
     const value = { port: 8080 };
-    const { grid, api } = await open(value, { port: { validation: { min: 1, max: 65535 } } });
+    const { grid, api } = await open(value, {
+      port: { validation: { min: 1, max: 65535 } },
+    });
     const blocked = vi.fn();
     api.on('commitBlocked', blocked);
     applyTyped(grid, 'port', '70000');
-    await vi.waitFor(() => expect(getMessages(grid, 'port')).toEqual(['Must be at most 65,535.']));
+    await vi.waitFor(() =>
+      expect(getMessages(grid, 'port')).toEqual(['Must be at most 65,535.']),
+    );
     expect(value.port).toBe(8080);
     expect(blocked).toHaveBeenCalledOnce();
     getEditor(grid, 'port').dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }),
+      new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        composed: true,
+      }),
     );
     await vi.waitFor(() => expect(getMessages(grid, 'port')).toEqual([]));
     expect(getEditor(grid, 'port').value).toBe('8080');
@@ -84,14 +116,21 @@ describe('property grid validation', () => {
         name: { validation: { required: true } },
         timeout: { validation: { max: 300, severity: { max: 'warning' } } },
       },
-      { validation: { showErrorsWhen: 'submitted', summary: { enabled: true } } },
+      {
+        validation: { showErrorsWhen: 'submitted', summary: { enabled: true } },
+      },
     );
     expect(getMessages(grid, 'name')).toEqual([]);
     expect(api.isValid()).toBe(false);
     const result = await api.validate({ focusFirstInvalid: true });
-    expect(result.results.map((one) => one.severity)).toEqual(['error', 'warning']);
+    expect(result.results.map((one) => one.severity)).toEqual([
+      'error',
+      'warning',
+    ]);
     await vi.waitFor(() =>
-      expect(grid.shadowRoot!.querySelectorAll('[data-validation="item"]')).toHaveLength(2),
+      expect(
+        grid.shadowRoot!.querySelectorAll('[data-validation="item"]'),
+      ).toHaveLength(2),
     );
     api.resetValidationState();
     await vi.waitFor(() => expect(getMessages(grid, 'name')).toEqual([]));
@@ -99,44 +138,87 @@ describe('property grid validation', () => {
 
   it('runs cross, conditional and object rules', async () => {
     const value = { low: 10, high: 5, proxy: false, url: '' };
-    const { grid, api } = await open(value, { url: { validation: { requiredWhen: (o: { proxy: boolean }) => o.proxy } } }, {
-      validation: {
-        crossPropertyRules: [
-          {
-            dependsOn: ['low', 'high'],
-            validate: (o: { low: number; high: number }) => (o.low > o.high ? 'Low is over high.' : null),
-          },
-        ],
-        objectValidators: [() => 'Totals differ.'],
-        objectRulesAlways: true,
-      },
-    });
-    await vi.waitFor(() => expect(getMessages(grid, 'low')).toEqual(['Low is over high.']));
-    expect(getMessages(grid, 'high')).toEqual(['Low is over high.']);
-    expect(grid.shadowRoot!.querySelector('[data-validation="banner"]')!.textContent).toContain('Totals differ.');
-    await api.setValue('low', 4);
-    await vi.waitFor(() => expect(getMessages(grid, 'high')).toEqual([]));
-    await api.setValue('proxy', true);
-    await vi.waitFor(() => expect(getMessages(grid, 'url')).toEqual(['Url is required.']));
-  });
-
-  it('checks async, times out and takes server errors', async () => {
-    const value = { name: 'logs', other: 'x', list: [{ key: 'a' }, { key: 'a' }] };
     const { grid, api } = await open(
       value,
       {
-        name: { validation: { asyncValidators: [async (v: string) => (v === 'logs' ? 'Taken.' : null)] } },
-        other: { validation: { asyncValidators: [() => new Promise<null>(() => undefined)] } },
+        url: {
+          validation: { requiredWhen: (o: { proxy: boolean }) => o.proxy },
+        },
+      },
+      {
+        validation: {
+          crossPropertyRules: [
+            {
+              dependsOn: ['low', 'high'],
+              validate: (o: { low: number; high: number }) =>
+                o.low > o.high ? 'Low is over high.' : null,
+            },
+          ],
+          objectValidators: [() => 'Totals differ.'],
+          objectRulesAlways: true,
+        },
+      },
+    );
+    await vi.waitFor(() =>
+      expect(getMessages(grid, 'low')).toEqual(['Low is over high.']),
+    );
+    expect(getMessages(grid, 'high')).toEqual(['Low is over high.']);
+    expect(
+      grid.shadowRoot!.querySelector('[data-validation="banner"]')!.textContent,
+    ).toContain('Totals differ.');
+    await api.setValue('low', 4);
+    await vi.waitFor(() => expect(getMessages(grid, 'high')).toEqual([]));
+    await api.setValue('proxy', true);
+    await vi.waitFor(() =>
+      expect(getMessages(grid, 'url')).toEqual(['Url is required.']),
+    );
+  });
+
+  it('checks async, times out and takes server errors', async () => {
+    const value = {
+      name: 'logs',
+      other: 'x',
+      list: [{ key: 'a' }, { key: 'a' }],
+    };
+    const { grid, api } = await open(
+      value,
+      {
+        name: {
+          validation: {
+            asyncValidators: [
+              async (v: string) => (v === 'logs' ? 'Taken.' : null),
+            ],
+          },
+        },
+        other: {
+          validation: {
+            asyncValidators: [() => new Promise<null>(() => undefined)],
+          },
+        },
         list: { validation: { unique: 'key' } },
       },
       { validation: { asyncTimeoutMs: 20 } },
     );
     const result = await api.validate();
-    expect(result.results.map((one) => one.ruleId).sort()).toEqual(['custom', 'timeout', 'unique', 'unique', 'unique']);
+    expect(result.results.map((one) => one.ruleId).sort()).toEqual([
+      'custom',
+      'timeout',
+      'unique',
+      'unique',
+      'unique',
+    ]);
     api.clearErrors();
-    api.setErrors([{ path: 'name', message: 'Over quota.' }, { path: 'nope', message: 'Lost.' }]);
-    await vi.waitFor(() => expect(getMessages(grid, 'name')).toEqual(['Over quota.']));
-    expect(api.getErrors({ source: 'server' }).map((one) => one.path)).toEqual([null, 'name']);
+    api.setErrors([
+      { path: 'name', message: 'Over quota.' },
+      { path: 'nope', message: 'Lost.' },
+    ]);
+    await vi.waitFor(() =>
+      expect(getMessages(grid, 'name')).toEqual(['Over quota.']),
+    );
+    expect(api.getErrors({ source: 'server' }).map((one) => one.path)).toEqual([
+      null,
+      'name',
+    ]);
     await api.setValue('name', 'free');
     await vi.waitFor(() => expect(getMessages(grid, 'name')).toEqual([]));
   });

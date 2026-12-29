@@ -73,7 +73,9 @@ export interface WarPropertyValidation {
   readonly requiredMessage?: string;
   readonly requiredWhen?: (object: never) => boolean;
   /** What counts as empty: `null`, `undefined`, `''`, `[]`, `whitespace`. */
-  readonly emptyValues?: readonly ('null' | 'undefined' | '' | '[]' | 'whitespace')[];
+  readonly emptyValues?: readonly (
+    'null' | 'undefined' | '' | '[]' | 'whitespace'
+  )[];
   readonly min?: number | Date;
   readonly max?: number | Date;
   readonly exclusiveMin?: boolean;

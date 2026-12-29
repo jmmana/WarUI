@@ -13,8 +13,14 @@ const example: Example = {
   expectedBehavior: 'Values out of the range say which bound they break.',
   element: 'war-property-grid',
   status: 'stable',
-  controls: [amount('min', 'minimum of replicas', 1), amount('max', 'maximum of replicas', 50), check('exclusive', 'exclusive bounds')],
-  sources: validationSources('{ validation: {} } // descriptors: { replicas: { validation: { min: 1, max: 50 } } }'),
+  controls: [
+    amount('min', 'minimum of replicas', 1),
+    amount('max', 'maximum of replicas', 50),
+    check('exclusive', 'exclusive bounds'),
+  ],
+  sources: validationSources(
+    '{ validation: {} } // descriptors: { replicas: { validation: { min: 1, max: 50 } } }',
+  ),
   async render(target, values) {
     const exclusive = Boolean(values['exclusive']);
     const today = new Date(new Date().toDateString());
@@ -30,7 +36,13 @@ const example: Example = {
           },
         },
         opacity: {
-          validation: { min: 0, max: 1, exclusiveMin: true, exclusiveMax: true, epsilon: 1e-9 },
+          validation: {
+            min: 0,
+            max: 1,
+            exclusiveMin: true,
+            exclusiveMax: true,
+            epsilon: 1e-9,
+          },
         },
         start: { validation: { min: today } },
       },

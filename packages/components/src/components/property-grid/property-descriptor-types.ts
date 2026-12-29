@@ -104,9 +104,8 @@ export interface WarPropertyEditorContext {
 export type WarPropertyEditor = (context: WarPropertyEditorContext) => unknown;
 
 /** Optional metadata of one property. Without it the type comes from the value. */
-export interface WarPropertyDescriptor <
-  Meta = Record<string, unknown>,
-> extends WarPropertyFormatFields, WarPropertyRuleFields {
+export interface WarPropertyDescriptor<Meta = Record<string, unknown>>
+  extends WarPropertyFormatFields, WarPropertyRuleFields {
   /**
    * Data of your own: units, icons, permission tags. It reaches editors,
    * predicates and `war-value-change`; the grid never reads it.
