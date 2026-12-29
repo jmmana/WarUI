@@ -1,3 +1,4 @@
+import { handleBoundColumns } from './data-columns.js';
 import { createViewWatcher } from './board-view.js';
 import { setBoardBusy, setLoadingControl } from './board-loading.js';
 import { getAxisKey } from './board-axis.js';
@@ -182,7 +183,10 @@ export function createBoardController(host: KanbanHost): WarFeatureController {
   const reporter = createReporter(host);
   setLoadingControl(host);
   return {
-    willUpdate: (changes) => reporter.willUpdate(changes),
+    willUpdate(changes) {
+      handleBoundColumns(host);
+      reporter.willUpdate(changes);
+    },
     hostConnected() {
       setListeners(host, listeners, 'addEventListener');
       columnState.connect();

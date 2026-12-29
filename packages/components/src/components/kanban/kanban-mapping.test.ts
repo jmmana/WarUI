@@ -85,3 +85,44 @@ it('KANB-A15-F07 changes only the rank of the moved card', async () => {
   expect(next.find((card) => card.id === 'b')).toEqual(cards[1]);
   expect(next.find((card) => card.id === 'a')).toMatchObject({ rank: 3 });
 });
+
+it('KANB-A15-F03 warns about a missing property and keeps the shape', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  WarKanban.development = true;
+  const board = await mountBoard({
+    columns,
+    cards: [{ key: 'k', status: 'todo', extra: 1 }] as unknown as KanbanCard[],
+    fieldMap: { id: 'key', title: 'summary', columnId: 'status' },
+  });
+  expect(warn).toHaveBeenCalledWith(expect.stringContaining('fieldMap.title'));
+  expect(board.getItems()[0]).toEqual({ key: 'k', status: 'todo', extra: 1 });
+  WarKanban.development = false;
+  warn.mockRestore();
+});
+
+it('KANB-A15-F05 derives columns in the order asked and maps column records', async () => {
+  const board = await mountBoard({
+    columns: [{ key: 'todo', name: 'To Do' }] as never,
+    columnFieldMap: { id: 'key', title: 'name' },
+    deriveColumns: true,
+    columnOrder: ['todo', 'qa'],
+    unassignedColumn: true,
+    cards: [
+      { id: 'a', title: 'A', columnId: 'Review' },
+      { id: 'b', title: 'B', columnId: 'review ' },
+      { id: 'c', title: 'C', columnId: 'qa' },
+      { id: 'd', title: 'D', columnId: '' },
+    ],
+  });
+  expect(board.getColumns().map((column) => column.id)).toEqual([
+    'todo',
+    'qa',
+    'Review',
+    'unassigned',
+  ]);
+  expect(readColumn(board, 'Review')).toEqual(['a', 'b']);
+  expect(readColumn(board, 'unassigned')).toEqual(['d']);
+  board.cards = board.cards.filter((card) => card.id !== 'c');
+  await settle(board);
+  expect(board.getColumns().map((column) => column.id)).not.toContain('qa');
+});

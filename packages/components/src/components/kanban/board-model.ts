@@ -1,3 +1,4 @@
+import { getPlacedColumnId } from './data-columns.js';
 import { foldText } from '@warlockcode/warui-core/listbox/filter-mode';
 import type { KanbanHost } from './kanban-host.js';
 import type {
@@ -128,7 +129,10 @@ export function createBoardModel(
   );
   const shown = new Map<string, number>(totals);
   for (const card of host.viewCards) {
-    const columnId = getStringField(card, host.columnKeyField) ?? '';
+    const columnId = getPlacedColumnId(
+      host,
+      getStringField(card, host.columnKeyField) ?? '',
+    );
     const total = totals.get(columnId);
     if (total === undefined) {
       handleOrphanCard(host, card);

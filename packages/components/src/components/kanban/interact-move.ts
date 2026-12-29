@@ -1,3 +1,4 @@
+import { getPlacedColumnId } from './data-columns.js';
 import { getLeafColumns } from './board-groups.js';
 import type { KanbanHost } from './kanban-host.js';
 import type { KanbanCard, KanbanColumn } from './kanban-types.js';
@@ -12,7 +13,8 @@ import { createChangeEntries } from './interact-changes.js';
 
 /** Returns the column of a card. */
 export function getColumnId(host: KanbanHost, card: KanbanCard): string {
-  return getStringField(card, host.columnKeyField) ?? '';
+  const value = getStringField(card, host.columnKeyField) ?? '';
+  return getPlacedColumnId(host, value);
 }
 
 /** Returns a card moved to the column (and lane) of a drop target. */

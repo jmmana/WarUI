@@ -23,8 +23,8 @@ import type { WarKanban } from './war-kanban.js';
 /** Where the board gets its data: from the app's properties or from an adapter. */
 export class KanbanDataElement extends KanbanViewElement {
   static override properties: PropertyDeclarations = {
-    dataAdapter: { attribute: false },
     adapterMode: { attribute: 'adapter-mode' },
+    dataAdapter: { attribute: false },
     defaultItems: { attribute: false },
     defaultColumns: { attribute: false },
     errorTemplate: { attribute: false },
@@ -127,6 +127,15 @@ export class KanbanDataElement extends KanbanViewElement {
   declare onRankExhausted:
     | ((columnId: string, ranks: { id: string; rank: number }[]) => void)
     | undefined;
+  /** Which properties of each column record hold its `id` and `title`. */
+  declare columnFieldMap: { id?: string; title?: string } | undefined;
+  /** One column for each distinct column value of the cards. */
+  declare deriveColumns: boolean | undefined;
+  /** Column ids in the order preferred; the others follow. */
+  declare columnOrder: readonly string[] | undefined;
+  declare keepEmptyDerivedColumns: boolean | undefined;
+  /** A column, `unassigned`, for the cards whose value no column has. */
+  declare unassignedColumn: boolean | { title?: string } | undefined;
   /** `server` leaves search, labels and sort to the adapter. */
   declare queryMode: 'client' | 'server' | undefined;
   /** Set it to hold the query yourself; the board then only offers changes. */
