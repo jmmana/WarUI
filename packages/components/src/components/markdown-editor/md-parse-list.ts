@@ -57,7 +57,8 @@ function getItemBody(
     body.pop();
     trailing++;
   }
-  return { body, end: j - trailing };
+  // An empty marker line is popped with the blanks: the item still takes it.
+  return { body, end: Math.max(j - trailing, start + 1) };
 }
 
 /** Strips a task checkbox from the first line and returns whether it is checked, or null when absent. */
