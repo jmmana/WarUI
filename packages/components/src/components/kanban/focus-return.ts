@@ -5,7 +5,7 @@ import type { WarKanban } from './war-kanban.js';
  * settles, focus returns to the card that had it, to a new card when one
  * appeared, or to a neighbour when it is gone.
  */
-export function withKanbanFocusReturn<T>(
+export function handleKanbanFocusReturn<T>(
   board: WarKanban,
   open: () => T | Promise<T>,
 ): Promise<T> {

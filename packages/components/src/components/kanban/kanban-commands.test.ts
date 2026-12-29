@@ -5,7 +5,7 @@ import {
   readColumn,
   settle,
 } from './__fixtures__/kanban-adapter.js';
-import { withKanbanFocusReturn } from './focus-return.js';
+import { handleKanbanFocusReturn } from './focus-return.js';
 import type { WarKanban } from './full.js';
 
 afterEach(() => document.body.replaceChildren());
@@ -279,14 +279,14 @@ it('returns focus after an overlay of the app, to a copy or a neighbour', async 
   const board = await mount();
   card(board, 'b').focus();
   const outside = document.body.appendChild(document.createElement('button'));
-  await withKanbanFocusReturn(board, () => outside.focus());
+  await handleKanbanFocusReturn(board, () => outside.focus());
   expect(readFocus(board)).toBe('b');
-  await withKanbanFocusReturn(board, () => {
+  await handleKanbanFocusReturn(board, () => {
     outside.focus();
     board.cards = cards.filter((item) => item.id !== 'b');
   });
   expect(readFocus(board)).toBe('c');
-  await withKanbanFocusReturn(board, () => {
+  await handleKanbanFocusReturn(board, () => {
     outside.focus();
     board.cards = [
       ...board.cards,
@@ -295,6 +295,6 @@ it('returns focus after an overlay of the app, to a copy or a neighbour', async 
   });
   expect(readFocus(board)).toBe('copy');
   board.keyboard = { restoreFocusOnClose: false };
-  await withKanbanFocusReturn(board, () => outside.focus());
+  await handleKanbanFocusReturn(board, () => outside.focus());
   expect(document.activeElement).toBe(outside);
 });

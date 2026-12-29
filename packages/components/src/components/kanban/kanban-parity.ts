@@ -51,7 +51,7 @@ const POINTER_EVENT = /^(dblclick|click|contextmenu|pointer|mouse|touch|drag)/;
  * listeners added to the board with no command in `keyboard.commands`.
  * Returns the function that ends the audit; does nothing otherwise, as in production.
  */
-export function auditKanbanParity(board: WarKanban): () => void {
+export function createKanbanParityAudit(board: WarKanban): () => void {
   const { development } = board.constructor as unknown as {
     development: boolean;
   };

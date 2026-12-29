@@ -53,7 +53,7 @@ export async function handleCommand(
       code: 'CARD_NOT_FOUND',
       cardId,
     });
-  if (commandId === 'focus.card') await prepareFocus(host, id);
+  if (commandId === 'focus.card') await handleFocusTarget(host, id);
   const isDone = applyCommand(host, commandId, id, 'api', place);
   if (commandId !== 'focus.card') return isDone;
   await host.updateComplete;
@@ -65,7 +65,10 @@ export async function handleCommand(
 }
 
 /** Ends a move and opens the column of a card that is about to take focus. */
-async function prepareFocus(host: KanbanHost, cardId: string): Promise<void> {
+async function handleFocusTarget(
+  host: KanbanHost,
+  cardId: string,
+): Promise<void> {
   handleLiftEnd(host, false, false);
   const card = host.viewCards.find((item) => item.id === cardId);
   if (!card) return;

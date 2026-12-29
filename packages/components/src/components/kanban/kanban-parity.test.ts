@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { findAll, mountBoard, settle } from './__fixtures__/kanban-adapter.js';
-import { auditKanbanParity, getKanbanParity } from './kanban-parity.js';
+import { createKanbanParityAudit, getKanbanParity } from './kanban-parity.js';
 
 afterEach(() => document.body.replaceChildren());
 
@@ -17,7 +17,7 @@ it('runs your commands, lists them and warns about a pointer action without one'
   );
   const type = board.constructor as unknown as { development: boolean };
   type.development = true;
-  const stop = auditKanbanParity(board);
+  const stop = createKanbanParityAudit(board);
   board.addEventListener('dblclick', () => undefined);
   await settle(board);
   expect(seen).toEqual(['dblclick']);

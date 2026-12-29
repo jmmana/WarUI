@@ -1,4 +1,4 @@
-import { withKanbanFocusReturn } from '@warlockcode/warui';
+import { handleKanbanFocusReturn } from '@warlockcode/warui';
 import {
   createLog,
   createWorkBoard,
@@ -18,14 +18,14 @@ export default {
   api: [
     {
       kind: 'Function',
-      name: 'withKanbanFocusReturn(board, open)',
+      name: 'handleKanbanFocusReturn(board, open)',
       type: '(WarKanban, () => T | Promise<T>) => Promise<T>',
       description:
         'Runs open and then returns focus: to the card, a new card or a neighbour. keyboard.restoreFocusOnClose turns it off.',
     },
   ],
   sources: workSources(
-    "withKanbanFocusReturn(board, () => window.confirm('Delete the card?'));",
+    "handleKanbanFocusReturn(board, () => window.confirm('Delete the card?'));",
   ),
   render(target, values) {
     const document = target.ownerDocument;
@@ -45,7 +45,7 @@ export default {
       button.addEventListener('click', () => {
         const id = board.activeItem;
         if (!id) return log('Focus a card first');
-        void withKanbanFocusReturn(board, () => change(id));
+        void handleKanbanFocusReturn(board, () => change(id));
       });
     };
     add('Cancel', () => undefined);

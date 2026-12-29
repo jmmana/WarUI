@@ -1,5 +1,5 @@
 import {
-  auditKanbanParity,
+  createKanbanParityAudit,
   getKanbanParity,
   WarKanban,
 } from '@warlockcode/warui';
@@ -31,14 +31,14 @@ export default {
     },
     {
       kind: 'Function',
-      name: 'auditKanbanParity(board) / getKanbanParity(board)',
+      name: 'createKanbanParityAudit(board) / getKanbanParity(board)',
       type: '() => void / KanbanParityRow[]',
       description:
         'Development-only warnings, and the matrix of pointer actions and keys.',
     },
   ],
   sources: workSources(
-    "const stop = auditKanbanParity(board);\nboard.keyboard = { commands: [{ id: 'archive', label: 'Archive', keys: 'e', pointer: 'dblclick', run: archive }] };",
+    "const stop = createKanbanParityAudit(board);\nboard.keyboard = { commands: [{ id: 'archive', label: 'Archive', keys: 'e', pointer: 'dblclick', run: archive }] };",
   ),
   render(target, values) {
     const board = createWorkBoard(target, { reorderable: true });
@@ -63,7 +63,7 @@ export default {
       log((event as CustomEvent<{ message: string }>).detail.message),
     );
     WarKanban.development = values.audit !== false;
-    auditKanbanParity(board);
+    createKanbanParityAudit(board);
     board.addEventListener('dblclick', () => {
       if (board.activeItem) archive(board.activeItem);
     });
