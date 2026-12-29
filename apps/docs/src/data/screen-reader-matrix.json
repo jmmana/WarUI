@@ -1,0 +1,384 @@
+{
+  "$schema": "./screen-reader-matrix.schema.json",
+  "schemaVersion": 1,
+  "matrixVersion": "1.0.0",
+  "combinations": [
+    {
+      "id": "nvda-firefox",
+      "kind": "screen-reader",
+      "label": "NVDA with Firefox on Windows",
+      "screenReader": "NVDA",
+      "browser": "Firefox",
+      "os": "Windows"
+    },
+    {
+      "id": "nvda-chrome",
+      "kind": "screen-reader",
+      "label": "NVDA with Chrome on Windows",
+      "screenReader": "NVDA",
+      "browser": "Chrome",
+      "os": "Windows"
+    },
+    {
+      "id": "jaws-chrome",
+      "kind": "screen-reader",
+      "label": "JAWS with Chrome on Windows",
+      "screenReader": "JAWS",
+      "browser": "Chrome",
+      "os": "Windows"
+    },
+    {
+      "id": "narrator-edge",
+      "kind": "screen-reader",
+      "label": "Narrator with Edge on Windows",
+      "screenReader": "Narrator",
+      "browser": "Edge",
+      "os": "Windows"
+    },
+    {
+      "id": "voiceover-safari-macos",
+      "kind": "screen-reader",
+      "label": "VoiceOver with Safari on macOS",
+      "screenReader": "VoiceOver",
+      "browser": "Safari",
+      "os": "macOS"
+    },
+    {
+      "id": "voiceover-safari-ios",
+      "kind": "screen-reader",
+      "label": "VoiceOver with Safari on iOS",
+      "screenReader": "VoiceOver",
+      "browser": "Safari",
+      "os": "iOS"
+    },
+    {
+      "id": "talkback-chrome-android",
+      "kind": "screen-reader",
+      "label": "TalkBack with Chrome on Android",
+      "screenReader": "TalkBack",
+      "browser": "Chrome",
+      "os": "Android"
+    },
+    {
+      "id": "orca-firefox",
+      "kind": "screen-reader",
+      "label": "Orca with Firefox on Linux",
+      "screenReader": "Orca",
+      "browser": "Firefox",
+      "os": "Linux"
+    },
+    {
+      "id": "forced-colors",
+      "kind": "forced-colors",
+      "label": "Forced colors (operating system high contrast)",
+      "screenReader": "none",
+      "browser": "any",
+      "os": "any"
+    },
+    {
+      "id": "reduced-motion",
+      "kind": "reduced-motion",
+      "label": "Reduced motion preference",
+      "screenReader": "none",
+      "browser": "any",
+      "os": "any"
+    }
+  ],
+  "features": [
+    {
+      "id": "DOCU-A19-F01",
+      "title": "ARIA landmark regions and accessible names",
+      "inViewer": "partial",
+      "assistiveImpact": true,
+      "note": "Each page is a named region. There are no toolbar or sidebar landmarks."
+    },
+    {
+      "id": "DOCU-A19-F02",
+      "title": "Skip-to-content link",
+      "inViewer": "no",
+      "assistiveImpact": true,
+      "note": "There is no skip link."
+    },
+    {
+      "id": "DOCU-A19-F03",
+      "title": "Visible focus indicators",
+      "inViewer": "partial",
+      "assistiveImpact": true,
+      "note": "The buttons keep the focus ring of the browser. The viewer draws no indicator of its own."
+    },
+    {
+      "id": "DOCU-A19-F04",
+      "title": "Toolbar keyboard operation with roving tabindex",
+      "inViewer": "no",
+      "assistiveImpact": true,
+      "note": "The top bar is not a toolbar: each button is a separate Tab stop."
+    },
+    {
+      "id": "DOCU-A19-F05",
+      "title": "Page navigation by keyboard",
+      "inViewer": "no",
+      "assistiveImpact": true,
+      "note": "There are no page keys and no go-to-page field."
+    },
+    {
+      "id": "DOCU-A19-F06",
+      "title": "Live region announcements for page changes",
+      "inViewer": "no",
+      "assistiveImpact": true,
+      "note": "Only the load state is announced, never the current page."
+    },
+    {
+      "id": "DOCU-A19-F07",
+      "title": "Keyboard shortcut reference dialog",
+      "inViewer": "no",
+      "assistiveImpact": true,
+      "note": "The viewer has no shortcuts and no dialog."
+    },
+    {
+      "id": "DOCU-A19-F08",
+      "title": "Accessible text layer for rendered pages",
+      "inViewer": "partial",
+      "assistiveImpact": true,
+      "note": "A decoder that gives text items gets a real DOM text layer. Known issue, found by reading the DOM and not with a screen reader: the built-in text and Markdown pages sit inside a layer marked aria-hidden."
+    },
+    {
+      "id": "DOCU-A19-F09",
+      "title": "Text alternatives for image-only and scanned pages",
+      "inViewer": "no",
+      "assistiveImpact": true,
+      "note": "Image pages have no text alternative."
+    },
+    {
+      "id": "DOCU-A19-F10",
+      "title": "Reading order from PDF tag structure",
+      "inViewer": "no",
+      "assistiveImpact": true,
+      "note": "PDF tags are not read."
+    },
+    {
+      "id": "DOCU-A19-F11",
+      "title": "Fallback reading order for untagged documents",
+      "inViewer": "no",
+      "assistiveImpact": true,
+      "note": "No reading order is computed."
+    },
+    {
+      "id": "DOCU-A19-F12",
+      "title": "Accessible search with live result announcements",
+      "inViewer": "no",
+      "assistiveImpact": true,
+      "note": "There is no search field."
+    },
+    {
+      "id": "DOCU-A19-F13",
+      "title": "Search match highlight semantics and results list",
+      "inViewer": "no",
+      "assistiveImpact": true,
+      "note": "There is no search."
+    },
+    {
+      "id": "DOCU-A19-F14",
+      "title": "Outline tree view",
+      "inViewer": "no",
+      "assistiveImpact": true,
+      "note": "There is no outline panel."
+    },
+    {
+      "id": "DOCU-A19-F15",
+      "title": "Accessible thumbnails panel",
+      "inViewer": "no",
+      "assistiveImpact": true,
+      "note": "There is no thumbnails panel."
+    },
+    {
+      "id": "DOCU-A19-F16",
+      "title": "Accessible links and annotations",
+      "inViewer": "no",
+      "assistiveImpact": true,
+      "note": "A decoder can draw annotation boxes with a title, but they are not focusable and there are no links."
+    },
+    {
+      "id": "DOCU-A19-F17",
+      "title": "Document title and language exposure",
+      "inViewer": "no",
+      "assistiveImpact": true,
+      "note": "The bar shows the file name. The PDF title and language are not read."
+    },
+    {
+      "id": "DOCU-A19-F18",
+      "title": "Forced-colors mode support",
+      "inViewer": "partial",
+      "assistiveImpact": true,
+      "note": "Page frames use system colors. The buttons rely on the browser."
+    },
+    {
+      "id": "DOCU-A19-F19",
+      "title": "High-contrast theme and contrast verification",
+      "inViewer": "no",
+      "assistiveImpact": true,
+      "note": "The viewer has no high-contrast option and does not follow prefers-contrast."
+    },
+    {
+      "id": "DOCU-A19-F20",
+      "title": "Reduced motion support",
+      "inViewer": "partial",
+      "assistiveImpact": true,
+      "note": "Animated images start paused and the page fade is off. There is no reducedMotion option."
+    },
+    {
+      "id": "DOCU-A19-F21",
+      "title": "Reflow and zoom accessibility",
+      "inViewer": "partial",
+      "assistiveImpact": false,
+      "note": "Plain text wraps. There is no reflow mode. Visual only, so no screen reader script."
+    },
+    {
+      "id": "DOCU-A19-F22",
+      "title": "Text spacing override resilience",
+      "inViewer": "no",
+      "assistiveImpact": false,
+      "note": "No dedicated support. Visual only."
+    },
+    {
+      "id": "DOCU-A19-F23",
+      "title": "Target size and pointer alternatives",
+      "inViewer": "partial",
+      "assistiveImpact": false,
+      "note": "Native buttons with padding. No size is enforced. Pointer only, so no screen reader script."
+    },
+    {
+      "id": "DOCU-A19-F24",
+      "title": "Focus management and focus not obscured",
+      "inViewer": "no",
+      "assistiveImpact": true,
+      "note": "Opening the password prompt does not move focus."
+    },
+    {
+      "id": "DOCU-A19-F25",
+      "title": "Shortcut remapping and character-key safety",
+      "inViewer": "no",
+      "assistiveImpact": true,
+      "note": "The viewer has no shortcuts."
+    },
+    {
+      "id": "DOCU-A19-F26",
+      "title": "Announcement verbosity and localization",
+      "inViewer": "partial",
+      "assistiveImpact": true,
+      "note": "The load state announcement uses the registered messages of the element language. There is no verbosity setting."
+    },
+    {
+      "id": "DOCU-A19-F27",
+      "title": "Document accessibility report API",
+      "inViewer": "no",
+      "assistiveImpact": true,
+      "note": "There is no report API."
+    }
+  ],
+  "procedures": [
+    {
+      "id": "page-regions",
+      "feature": "DOCU-A19-F01",
+      "title": "Jump to a page region",
+      "appliesTo": "screen-reader",
+      "steps": [
+        {
+          "action": "Open the sample text document with the Run guided script button.",
+          "target": "pages",
+          "expected": "The document area shows one page."
+        },
+        {
+          "action": "Browse mode: use the region or landmark command (rotor on VoiceOver, swipe by landmark on touch).",
+          "target": "page",
+          "expected": "Announces a region with the page number and the total."
+        },
+        {
+          "action": "Focus mode: press Tab through the viewer.",
+          "target": "pages",
+          "expected": "Focus does not stop on the region itself; no page is announced."
+        }
+      ]
+    },
+    {
+      "id": "page-text",
+      "feature": "DOCU-A19-F08",
+      "title": "Read the text of a page",
+      "appliesTo": "screen-reader",
+      "steps": [
+        {
+          "action": "Open the sample text document.",
+          "target": "page",
+          "expected": "The first lines of the document are visible."
+        },
+        {
+          "action": "Browse mode: read line by line from the start of the page region (swipe right on touch).",
+          "target": "text",
+          "expected": "Intent: announces the line text of the document. Record a failure when the page is silent."
+        },
+        {
+          "action": "Focus mode: press Tab once after the last button.",
+          "target": "text",
+          "expected": "No page text is announced by Tab alone."
+        }
+      ]
+    },
+    {
+      "id": "load-state",
+      "feature": "DOCU-A19-F26",
+      "title": "Hear the load state",
+      "appliesTo": "screen-reader",
+      "steps": [
+        {
+          "action": "Load the document again while the screen reader is running.",
+          "target": "status",
+          "expected": "Intent: announces that the document is loading, then that it is loaded, once each, without moving focus."
+        },
+        {
+          "action": "Repeat in focus mode with focus on a viewer button.",
+          "target": "status",
+          "expected": "Intent: the same announcements, and focus stays on the button."
+        }
+      ]
+    },
+    {
+      "id": "focus-ring",
+      "feature": "DOCU-A19-F03",
+      "title": "Find the focused control",
+      "appliesTo": "forced-colors",
+      "steps": [
+        {
+          "action": "Turn on forced colors and press Tab to the viewer buttons.",
+          "target": "button",
+          "expected": "A focus ring in a system color is visible around the focused button."
+        }
+      ]
+    },
+    {
+      "id": "page-frame-colors",
+      "feature": "DOCU-A19-F18",
+      "title": "See the page boundary",
+      "appliesTo": "forced-colors",
+      "steps": [
+        {
+          "action": "Turn on forced colors and open the sample document.",
+          "target": "page",
+          "expected": "The page has a visible border in the text system color and its text is readable."
+        }
+      ]
+    },
+    {
+      "id": "calm-motion",
+      "feature": "DOCU-A19-F20",
+      "title": "Open without motion",
+      "appliesTo": "reduced-motion",
+      "steps": [
+        {
+          "action": "Ask the system to reduce motion and open the sample document.",
+          "target": "page",
+          "expected": "The page appears at once, with no fade. An animated image stays on its first frame."
+        }
+      ]
+    }
+  ],
+  "results": []
+}
