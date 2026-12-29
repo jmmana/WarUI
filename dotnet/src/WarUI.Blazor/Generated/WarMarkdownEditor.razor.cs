@@ -143,11 +143,6 @@ public partial class WarMarkdownEditor : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
-        ["theme"] = Theme,
-        ["variant"] = Variant,
-        ["density"] = Density,
-        ["preview-theme"] = PreviewTheme,
-        ["code-theme"] = CodeTheme,
         ["show-outline"] = ShowOutline,
         ["default-value"] = DefaultValue,
         ["show-mode-switcher"] = ShowModeSwitcher,

@@ -28,7 +28,7 @@ export function focusMarkdownEditor(
   if (!editor.isConnected) {
     devWarn(
       'war-markdown-editor',
-      'focus() called before the editor was connected.',
+      'focus() before connect.',
     );
     return;
   }
@@ -53,7 +53,7 @@ export function setValue(
   if (!editor.isConnected) {
     devWarn(
       'war-markdown-editor',
-      'setValue() called while the editor is not connected.',
+      'setValue() before connect.',
     );
     return;
   }

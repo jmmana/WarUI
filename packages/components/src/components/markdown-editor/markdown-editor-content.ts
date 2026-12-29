@@ -33,14 +33,6 @@ export function getOutline(
   return outline;
 }
 
-/** Slug key for the markdown editor. */
-export function getHeadingSlugKey(editor: MarkdownEditorHost): number {
-  const internals = getMarkdownEditorInternals(editor);
-  if (!editor.slugify) return 0;
-  let id = internals.slugIds.get(editor.slugify);
-  if (!id) internals.slugIds.set(editor.slugify, (id = ++internals.slugSeq));
-  return id;
-}
 
 /**
  * Registers a renderer for `::: name` containers. It receives { name, args, children, node, position }

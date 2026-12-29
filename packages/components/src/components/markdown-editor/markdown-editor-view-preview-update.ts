@@ -8,11 +8,19 @@ import {
 } from './markdown-editor-preview-schedule.js';
 import type { MdSanitizeReport } from './md-sanitize.js';
 import { getDialectKey } from './markdown-editor-misc.js';
-import { getHeadingSlugKey } from './markdown-editor-content.js';
 import { getMarkdownEditorInternals } from './markdown-editor-internals.js';
 import { setTableWatch } from './markdown-editor-table-region.js';
 import { getRenderOptions } from './markdown-editor-render-options.js';
 import type { MarkdownEditorHost } from './markdown-editor-host.js';
+
+/** Slug key for the markdown editor. */
+function getHeadingSlugKey(editor: MarkdownEditorHost): number {
+  const internals = getMarkdownEditorInternals(editor);
+  if (!editor.slugify) return 0;
+  let id = internals.slugIds.get(editor.slugify);
+  if (!id) internals.slugIds.set(editor.slugify, (id = ++internals.slugSeq));
+  return id;
+}
 
 /** Render preview for the markdown editor. */
 export function renderPreview(
