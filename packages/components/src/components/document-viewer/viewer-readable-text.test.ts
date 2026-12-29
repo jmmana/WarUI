@@ -3,7 +3,6 @@ import {
   fakeCanvas,
   makeViewer,
   openPages,
-  settle,
 } from './viewer-test-kit.js';
 
 afterEach(() => document.body.replaceChildren());
@@ -17,7 +16,9 @@ const items = () => [{ text: 'Hello', x: 0, y: 0, width: 40, height: 12 }];
 test('a text document is exposed to assistive technology', async () => {
   const el = await makeViewer({});
   await el.load(new Blob(['First line\nSecond line'], { type: 'text/plain' }));
-  await settle(el);
+  await vi.waitFor(() =>
+    expect(el.getPageElement(1)?.querySelector('.page-text')).toBeTruthy(),
+  );
   const page = el.getPageElement(1)!.querySelector('.page-text')!;
   expect(page.textContent).toContain('Second line');
   expect(isHidden(page)).toBe(false);
@@ -75,8 +76,9 @@ test('text drawn as DOM is read once, never again from the text layer', async ()
   expect(layer(el, 'canvas').hasAttribute('aria-hidden')).toBe(false);
   expect(layer(el, 'text').getAttribute('aria-hidden')).toBe('true');
   el.layers = { canvas: false };
-  await settle(el);
-  expect(layer(el, 'text').hasAttribute('aria-hidden')).toBe(false);
+  await vi.waitFor(() =>
+    expect(layer(el, 'text').hasAttribute('aria-hidden')).toBe(false),
+  );
 });
 
 const labelled = (markup: string) => ({
@@ -92,8 +94,9 @@ test('a label over a picture does not hide the text of the page', async () => {
   expect(layer(el, 'text').hasAttribute('aria-hidden')).toBe(false);
   expect(layer(el, 'canvas').getAttribute('aria-hidden')).toBe('true');
   el.layers = { text: false };
-  await settle(el);
-  expect(layer(el, 'canvas').hasAttribute('aria-hidden')).toBe(false);
+  await vi.waitFor(() =>
+    expect(layer(el, 'canvas').hasAttribute('aria-hidden')).toBe(false),
+  );
 });
 
 test('a link over a picture is exposed, and so is the text of the page', async () => {
