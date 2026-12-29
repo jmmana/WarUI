@@ -48,7 +48,7 @@ describe('F16, F17 and F19 isolation', () => {
     await vi.waitFor(() => expect(input.value.startsWith('\u2068')).toBe(true));
     input.focus();
     expect(input.value).not.toContain('\u2068');
-    expect(String(el.value ?? '')).not.toContain('\u2068');
+    expect(JSON.stringify(el.value ?? '')).not.toContain('\u2068');
   });
 
   it('copies without the marks', async () => {
