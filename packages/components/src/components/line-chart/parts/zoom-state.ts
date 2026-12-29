@@ -39,6 +39,12 @@ export interface ZoomState {
   isClickTaken?: boolean;
   /** A press was held when the zoom code arrived. */
   isHeld?: boolean;
+  /** Clicked, and the pointer has not left since. */
+  isWheelClicked?: boolean;
+  hint?: HTMLElement;
+  hintTimer?: ReturnType<typeof setTimeout>;
+  /** No hint before this time. */
+  hintAfter?: number;
 }
 
 /** A press on the plot that may pan or draw a band. */

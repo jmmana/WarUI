@@ -1,5 +1,8 @@
 export const en = {
   lineChartResetZoom: 'Reset zoom',
+  lineChartWheelHint: 'Use Ctrl + scroll to zoom',
+  lineChartWheelHintClick: 'Click the chart to zoom with the wheel',
+  lineChartWheelHintFocus: 'Focus the chart to zoom with the wheel',
   lineChartZoomRange: 'Showing {from} to {to}',
   lineChartFullRange: 'Showing full range',
   lineChartZoomInLimit: 'Maximum zoom reached',
@@ -12,6 +15,10 @@ export const en = {
 
 export const es = {
   lineChartResetZoom: 'Restablecer zoom',
+  lineChartWheelHint: 'Usa Ctrl + rueda para hacer zoom',
+  lineChartWheelHintClick:
+    'Haz clic en el gráfico para hacer zoom con la rueda',
+  lineChartWheelHintFocus: 'Enfoca el gráfico para hacer zoom con la rueda',
   lineChartZoomRange: 'Mostrando de {from} a {to}',
   lineChartFullRange: 'Mostrando todo el rango',
   lineChartZoomInLimit: 'Zoom máximo alcanzado',

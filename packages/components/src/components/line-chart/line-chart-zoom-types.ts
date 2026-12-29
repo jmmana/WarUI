@@ -51,11 +51,28 @@ export interface WarLineChartBoxZoom {
   style?: { fill?: string; stroke?: string };
 }
 
+/**
+ * The mouse wheel and the sideways trackpad pan. `activation` says when the
+ * wheel zooms instead of scrolling the page: `always` (default), with Ctrl or
+ * Cmd held, after a click until the pointer leaves, or while the chart has the
+ * focus. `requireModifier: true` is short for `modifier`. A wheel that does not
+ * zoom shows a hint for 1.5 s, unless `hint` is false.
+ */
+export interface WarLineChartWheel {
+  enabled?: boolean;
+  /** Zoom per notch, from 0 to 0.9. */
+  speed?: number;
+  requireModifier?: boolean;
+  activation?: 'always' | 'modifier' | 'after-click' | 'after-focus';
+  hint?: boolean;
+  /** Replaces the built-in hint text. */
+  hintText?: string;
+}
+
 /** How the x axis is zoomed. Off until `zoom` is set. */
 export interface WarLineChartZoom {
   enabled?: boolean;
-  /** The mouse wheel and the sideways trackpad pan. `speed` is per notch. */
-  wheel?: { enabled?: boolean; speed?: number };
+  wheel?: WarLineChartWheel;
   /** What stays in place: the point under the cursor, or the middle. */
   anchor?: 'cursor' | 'center';
   /** Narrowest window: categories, or milliseconds on a time axis. */
