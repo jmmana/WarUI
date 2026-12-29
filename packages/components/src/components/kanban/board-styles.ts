@@ -129,6 +129,8 @@ const layoutStyles = css`
     margin: 0;
   }
   .war-kanban-skeletons {
+    /* A load shorter than 150 ms shows nothing, so the board does not flash. */
+    animation: war-kanban-appear 150ms step-end;
     display: flex;
     flex: 1;
     gap: var(--war-kanban-column-gap, 0.75rem);
@@ -139,11 +141,19 @@ const layoutStyles = css`
     flex-direction: column;
     gap: 0.5rem;
   }
+  .war-kanban-column-loading {
+    animation: war-kanban-appear 150ms step-end;
+  }
   .war-kanban-skeleton i {
     block-size: 4.5rem;
     border-radius: 0.5rem;
     background: color-mix(in srgb, var(--war-color-on-surface) 9%, transparent);
     animation: war-kanban-pulse 1.4s ease-in-out infinite alternate;
+  }
+  @keyframes war-kanban-appear {
+    from {
+      visibility: hidden;
+    }
   }
   @keyframes war-kanban-pulse {
     to {

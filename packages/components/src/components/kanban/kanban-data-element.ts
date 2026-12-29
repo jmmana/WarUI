@@ -10,6 +10,7 @@ import type {
   KanbanCard,
   KanbanCardMoveDetail,
   KanbanColumn,
+  KanbanColumnTemplate,
   KanbanCardTemplate,
   KanbanErrorTemplate,
   KanbanFieldMap,
@@ -92,6 +93,18 @@ export class KanbanDataElement extends KanbanViewElement {
   declare infiniteScroll: boolean | KanbanInfiniteScroll | undefined;
   /** Appends the next part of a column, once the data code is on the board. */
   declare loadMore: (columnId: string) => Promise<void>;
+
+  /** Draws the loading board in place of the skeleton columns. */
+  declare loadingTemplate: (() => unknown) | undefined;
+  /** Skeleton columns and cards per column while `loading`. */
+  declare skeletonColumnCount: number | undefined;
+  declare skeletonCardCount: number | undefined;
+  /** State of each column by id; a `loading` one shows a placeholder and takes no cards. */
+  declare columnState:
+    Readonly<Record<string, 'loaded' | 'loading'>> | undefined;
+  declare columnLoadingTemplate: KanbanColumnTemplate | undefined;
+  /** Marks one column as loading, once the board code is here. */
+  declare setColumnLoading: (columnId: string, isLoading: boolean) => void;
 
   /** Asks for the whole board again, as its Retry button does. */
   retryLoad(): void {

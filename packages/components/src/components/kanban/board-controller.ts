@@ -1,4 +1,5 @@
 import { createViewWatcher } from './board-view.js';
+import { setColumnLoading } from './board-loading.js';
 import { getAxisKey } from './board-axis.js';
 import type { WarFeatureController } from '../../base/features.js';
 import { watchLocale } from '../../base/locale-watch.js';
@@ -169,6 +170,8 @@ export function createBoardController(host: KanbanHost): WarFeatureController {
   const reported = new WeakSet<KanbanColumnError>();
   const ranges = new Map<string, string>();
   const reporter = createReporter(host);
+  host.setColumnLoading = (columnId, isLoading) =>
+    setColumnLoading(host, columnId, isLoading);
   return {
     willUpdate: (changes) => reporter.willUpdate(changes),
     hostConnected() {
@@ -194,6 +197,9 @@ export function createBoardController(host: KanbanHost): WarFeatureController {
     },
     updated(changes) {
       reporter.updated(changes);
+      host.renderRoot
+        .querySelector('[part="board"]')
+        ?.setAttribute('aria-busy', String(Boolean(host.loading)));
       laneSignature = emitLanesBuilt(host, laneSignature);
       // A new size changes which cards the next window must mount.
       if (setMeasures(host)) queueMicrotask(() => host.requestUpdate());

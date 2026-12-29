@@ -83,6 +83,14 @@ export function applyOfferedChange(
 ): boolean {
   // A change the adapter cannot store is refused before the app hears of it.
   if (host.readOnly || !canSave(host, createChange(), 'after')) return false;
+  const target = (detail as { toColumnId?: string }).toColumnId;
+  if (name === 'card-move' && host.columnState?.[target!] === 'loading')
+    return emitRejection(
+      host,
+      'rejected',
+      getBoardText(host)('kanbanColumnBusy'),
+      detail,
+    );
   if (
     name === 'card-move' &&
     host.onBeforeItemMove?.(detail as never) === false
