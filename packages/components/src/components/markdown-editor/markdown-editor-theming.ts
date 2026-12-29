@@ -19,12 +19,12 @@ const getThemeName = (
 const getDarkMedia = (): MediaQueryList | undefined =>
   globalThis.matchMedia?.('(prefers-color-scheme: dark)');
 
-/** `theme` itself, or for `auto` the closest ancestor's theme, then the system's. */
+/** `theme` itself; for `auto` the closest ancestor's theme, then the system's; unset, none. */
 function resolveEditorTheme(
   editor: WarMarkdownEditor,
 ): ResolvedTheme | undefined {
+  if (editor.theme !== 'auto') return getThemeName(editor.theme);
   return (
-    getThemeName(editor.theme) ??
     nearestAncestor(
       editor,
       (element) =>
@@ -45,6 +45,11 @@ function setLookAttributes(editor: WarMarkdownEditor): void {
   const theme = resolveEditorTheme(editor);
   if (theme) base.dataset['theme'] = theme;
   else delete base.dataset['theme'];
+  // Restyle the selection only when the token is set, else the browser's stays.
+  base.toggleAttribute(
+    'data-selection',
+    !!getComputedStyle(editor).getPropertyValue('--war-md-selection-bg').trim(),
+  );
   const density = editor.density ?? getRatingProviderValues(editor).density;
   if (density === 'compact') base.dataset['density'] = density;
   else delete base.dataset['density'];
@@ -57,12 +62,41 @@ function setAlertsExtension(editor: WarMarkdownEditor, on: boolean): void {
   editor.extensions = on ? { ...others, admonitions: true } : others;
 }
 
+/** Watches what `theme="auto"` follows, only while it is asked for. */
+function createThemeWatcher(editor: WarMarkdownEditor, apply: () => void) {
+  const observer = new MutationObserver(apply);
+  let isWatching = false;
+  return (on: boolean): void => {
+    if (on === isWatching) return;
+    isWatching = on;
+    if (!on) {
+      observer.disconnect();
+      getDarkMedia()?.removeEventListener('change', apply);
+      return;
+    }
+    for (
+      let node: Node | null = editor.parentNode;
+      node;
+      node = node.parentNode ?? (node as ShadowRoot).host
+    )
+      observer.observe(node, {
+        attributeFilter: ['data-theme', 'data-war-theme', 'class', 'style'],
+      });
+    getDarkMedia()?.addEventListener('change', apply);
+  };
+}
+
 /** Keeps `data-theme` of the base in step with the page. */
 export function createController(
   editor: WarMarkdownEditor,
 ): ReactiveController {
-  const apply = () => setLookAttributes(editor);
-  const observer = new MutationObserver(apply);
+  const apply = () => {
+    setWatching(editor.theme === 'auto' && editor.isConnected);
+    setLookAttributes(editor);
+  };
+  const setWatching = createThemeWatcher(editor, () =>
+    setLookAttributes(editor),
+  );
   let stop: (() => void) | undefined;
   let renderers = editor.previewRenderers;
   let hasAlerts = false;
@@ -79,22 +113,12 @@ export function createController(
       setAlertsExtension(editor, wanted);
     },
     hostConnected() {
-      for (
-        let node: Node | null = editor.parentNode;
-        node;
-        node = node.parentNode ?? (node as ShadowRoot).host
-      )
-        observer.observe(node, {
-          attributeFilter: ['data-theme', 'data-war-theme', 'class', 'style'],
-        });
-      getDarkMedia()?.addEventListener('change', apply);
       stop = syncUiConfig(apply);
       apply();
     },
     hostDisconnected() {
-      observer.disconnect();
+      setWatching(false);
       stop?.();
-      getDarkMedia()?.removeEventListener('change', apply);
     },
     hostUpdated: apply,
   };

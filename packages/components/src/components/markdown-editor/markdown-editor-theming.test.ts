@@ -26,7 +26,7 @@ const base = (el: Element) =>
 const settle = () => new Promise((done) => setTimeout(done));
 
 it('follows data-theme and .dark around it, and lets theme override them', async () => {
-  const el = await mdMake({ defaultValue: 'a' });
+  const el = await mdMake({ defaultValue: 'a', theme: 'auto' });
   expect(base(el).dataset['theme']).toBeUndefined();
   document.documentElement.classList.add('dark');
   await settle();
@@ -138,4 +138,23 @@ it('renders own nodes sanitized, keeps the source line and survives a throw', as
   el.previewRenderers = undefined;
   await el.updateComplete;
   expect(preview.querySelector('[role="note"]')).not.toBeNull();
+});
+
+it('ignores a dark system and page until theme="auto" asks for it', async () => {
+  const system = window.matchMedia;
+  window.matchMedia = ((query: string) => ({
+    matches: query.includes('dark'),
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  })) as unknown as typeof window.matchMedia;
+  const el = await mdMake({ defaultValue: 'a' });
+  await settle();
+  expect(base(el).dataset['theme']).toBeUndefined();
+  el.theme = 'auto';
+  await el.updateComplete;
+  expect(base(el).dataset['theme']).toBe('dark');
+  el.theme = undefined;
+  await el.updateComplete;
+  expect(base(el).dataset['theme']).toBeUndefined();
+  window.matchMedia = system;
 });

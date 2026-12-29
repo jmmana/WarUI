@@ -109,7 +109,7 @@ export class WarMarkdownEditor extends MarkdownEditorNavigateBase {
     codeTheme: { reflect: true, attribute: 'code-theme' },
   };
 
-  /** The colours: `auto` (the default) follows the page around the editor. */
+  /** The colours. Unset, the page's tokens only; `auto` also follows `data-theme`, `.dark` and the system. */
   declare theme: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
   /** The frame: `default`, `bordered`, `borderless` or `elevated`. */
   declare variant:

@@ -73,7 +73,7 @@ export const markdownSpecsA22: Record<string, MarkdownSpec> = {
   ],
   'MARK-A22-F02': [
     'Light, Dark and High Contrast',
-    '`theme="auto"` follows `data-theme`, a `.dark` class and the system around the editor; `light`, `dark` and `high-contrast` fix one editor.',
+    'Unset, the editor uses only the tokens of the page. `theme="auto"` also follows `data-theme`, a `.dark` class and the system around the editor; `light`, `dark` and `high-contrast` fix one editor.',
     {
       attributes: [
         ['mode', 'split'],
