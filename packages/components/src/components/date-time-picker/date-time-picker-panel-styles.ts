@@ -52,6 +52,10 @@ export const dateTimePickerPanelStyles = css`
         border: 1px solid var(--war-color-border);
         border-radius: var(--war-radius-sm);
       }
+      .title,
+      .month-title {
+        unicode-bidi: isolate;
+      }
       .title {
         font-weight: var(--war-font-weight-semibold);
       }

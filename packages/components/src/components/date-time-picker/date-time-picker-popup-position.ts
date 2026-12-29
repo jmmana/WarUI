@@ -26,6 +26,14 @@ function getAskedPlacement(host: DateTimePickerHost): NonNullable<DateTimePicker
   return placement;
 }
 
+/** `bottom-start` as the screen has it: the side and the edge it lines up with. */
+function getPhysicalPlacement(host: DateTimePickerHost, placement: string): string {
+  const [side = 'bottom', align] = placement.split('-');
+  if (!align || side === 'left' || side === 'right') return placement;
+  const isRight = (align === 'end') !== (host.direction === 'rtl');
+  return `${side}-${isRight ? 'right' : 'left'}`;
+}
+
 /** Executes syncPopupOptions for WarDateTimePicker. */
 export function syncPopupOptions(host: DateTimePickerHost): void {
   Object.assign(host.popupOptions, {
@@ -46,7 +54,7 @@ export function syncPopupOptions(host: DateTimePickerHost): void {
     collisionPadding: host.collisionPadding,
     onPlacement: (placement: string) => {
       host.resolvedPlacement = placement;
-      host.emit('placement-change', { placement });
+      host.emit('placement-change', { placement, physical: getPhysicalPlacement(host, placement) });
     },
     arrow: () =>
       host.showArrow

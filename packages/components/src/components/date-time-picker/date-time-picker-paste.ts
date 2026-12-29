@@ -74,3 +74,13 @@ export function handlePasteFragment(host: DateTimePickerHost, text: string): boo
   host.emit('paste', { text, fragment: kinds });
   return true;
 }
+
+/** Copies the field's text without the direction marks and isolates it may carry. */
+export function handleCopy(event: ClipboardEvent): void {
+  const input = event.target as HTMLInputElement;
+  const text = input.value.slice(input.selectionStart ?? 0, input.selectionEnd ?? 0);
+  const clean = text.replace(/[\u200e\u200f\u061c\u2066-\u2069]/g, '');
+  if (clean === text || !event.clipboardData) return;
+  event.clipboardData.setData('text/plain', clean);
+  event.preventDefault();
+}

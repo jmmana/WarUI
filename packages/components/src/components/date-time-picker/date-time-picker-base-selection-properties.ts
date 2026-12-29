@@ -66,6 +66,7 @@ export class DateTimePickerSelectionPropertiesBase extends DateTimePickerCompare
     panelOrientation: { attribute: 'panel-orientation' },
     responsiveBreakpoint: { type: Number, attribute: 'responsive-breakpoint' },
     panelGap: { type: Number, attribute: 'panel-gap' },
+    monthsPerRow: { type: Number, attribute: 'months-per-row' },
     navigationStep: { type: Number, attribute: 'navigation-step' },
     pagedNavigation: { type: Boolean, attribute: 'paged-navigation' },
     showFastJump: { type: Boolean, attribute: 'show-fast-jump' },
@@ -155,6 +156,9 @@ export class DateTimePickerSelectionPropertiesBase extends DateTimePickerCompare
   declare responsiveBreakpoint: number | undefined;
 
   declare panelGap: number | undefined;
+
+  /** Month panels in one row; more panels wrap to new rows, filled from the reading start. */
+  declare monthsPerRow: number | undefined;
 
   /** Months moved by the arrows (default 1). */
   declare navigationStep: number | undefined;

@@ -3,9 +3,9 @@ import { type PropertyDeclarations } from 'lit';
 import { DateTimePickerAnnouncePropertiesBase } from './date-time-picker-base-announce-properties.js';
 
 /** Reads `bidi-isolation`: `auto`, `on`, `off`, or a bare attribute for on. */
-function parseIsolationMode(value: string | null): boolean | 'auto' | 'on' | 'off' | undefined {
+function parseIsolationMode(value: string | null): boolean | 'auto' | 'on' | 'off' | 'unicode' | undefined {
   if (value === null) return undefined;
-  return value === 'auto' || value === 'on' || value === 'off' ? value : true;
+  return value === 'auto' || value === 'on' || value === 'off' || value === 'unicode' ? value : true;
 }
 
 /** Declares the clock input mode and popup height properties of the date-time picker. */
@@ -216,7 +216,7 @@ export class DateTimePickerClockPropertiesBase extends DateTimePickerAnnouncePro
   declare observeDirection: boolean | undefined;
 
   /** Isolates the input text so mixed-direction values do not reorder neighbours. */
-  declare bidiIsolation: boolean | 'auto' | 'on' | 'off' | undefined;
+  declare bidiIsolation: boolean | 'auto' | 'on' | 'off' | 'unicode' | undefined;
 
   declare inputDir: 'ltr' | 'rtl' | 'auto' | undefined;
 

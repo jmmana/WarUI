@@ -130,6 +130,13 @@ function renderSubMinuteColumns(host: DateTimePickerHost, seconds: TimeItem[], m
     }`;
 }
 
+/** Whether the locale writes the day period before the hour, as Korean and Chinese do. */
+function isPeriodFirst(locale: string | undefined): boolean {
+  if (!locale) return false;
+  const parts = new Intl.DateTimeFormat(locale, { hour: 'numeric', hourCycle: 'h12' }).formatToParts(0);
+  return parts[0]?.type === 'dayPeriod';
+}
+
 /** Executes renderTimeView for WarDateTimePicker. */
 export function renderTimeView(host: DateTimePickerHost, view: WarDateTimePickerTimeView) {
   const sel = host.draft ?? handleSelectedWall(host);
@@ -150,6 +157,7 @@ export function renderTimeView(host: DateTimePickerHost, view: WarDateTimePicker
       handleEarlyColumnKey(host, event);
     })}
   >
+    ${h12 && isPeriodFirst(getFormatLocale(host)) ? renderPeriodColumn(host, t, pm) : nothing}
     ${host.column(
       host.getUi('hours', 'Hours'),
       hours,
@@ -168,7 +176,7 @@ export function renderTimeView(host: DateTimePickerHost, view: WarDateTimePicker
       'minute',
     )}
     ${renderSubMinuteColumns(host, seconds, millis)}
-    ${h12 ? renderPeriodColumn(host, t, pm) : nothing}
+    ${h12 && !isPeriodFirst(getFormatLocale(host)) ? renderPeriodColumn(host, t, pm) : nothing}
   </div>`;
 }
 

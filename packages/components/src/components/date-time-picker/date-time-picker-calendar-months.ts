@@ -1,5 +1,5 @@
-import { getFormatLocale, getTranslated, hasAppText } from './date-time-picker-locale.js';
-import { resolveViews } from '@warlockcode/warui-core/datetime/period';
+import { getContentLang, getFormatLocale, getTranslated, hasAppText } from './date-time-picker-locale.js';
+import { resolveViews, viewLadder } from '@warlockcode/warui-core/datetime/period';
 import type { ViewName } from '@warlockcode/warui-core/datetime/period';
 import { wallParts } from '@warlockcode/warui-core/datetime/zone';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
@@ -21,7 +21,7 @@ import { renderWheel } from './date-time-picker-wheel.js';
 /** Renders one month of the scroll list; outside the window only its title. */
 function renderListMonth(host: DateTimePickerHost, month: number, index: number, live: boolean) {
   return html`<div class="month" part="month" data-index=${index} data-rendered=${live}>
-    <div class="month-title">${handleHeaderText(host, month)}</div>
+    <div class="month-title" lang=${ifDefined(getContentLang(host))}>${handleHeaderText(host, month)}</div>
     ${live ? renderDays(host, month, true) : nothing}
   </div>`;
 }
@@ -78,6 +78,13 @@ export function renderScrollMonths(host: DateTimePickerHost) {
   </div>`;
 }
 
+/** The gap and the grid of the month panels, when either was asked for. */
+function getMonthsStyle(host: DateTimePickerHost): string | undefined {
+  const gap = host.panelGap === undefined ? '' : `gap: ${host.panelGap}px;`;
+  const grid = host.monthsPerRow ? `display: grid; grid-template-columns: repeat(${host.monthsPerRow}, auto);` : '';
+  return `${grid}${gap}` || undefined;
+}
+
 /** Executes renderMonths for WarDateTimePicker. */
 export function renderMonths(host: DateTimePickerHost) {
   if (host.scrollMode && host.view === 'day')
@@ -98,13 +105,13 @@ export function renderMonths(host: DateTimePickerHost) {
     role="group"
     aria-label=${`${handleHeaderText(host, left)} – ${handleHeaderText(host, Date.UTC(p.year, p.month - 2 + count, 1))}`}
     data-orientation=${vertical ? 'vertical' : (orientation ?? 'auto')}
-    style=${ifDefined(host.panelGap === undefined ? undefined : `gap: ${host.panelGap}px`)}
+    style=${ifDefined(getMonthsStyle(host))}
   >
     ${Array.from({ length: count }, (_, i) => {
       const month = Date.UTC(p.year, p.month - 1 + i, 1);
       const first = i === 0 ? left : month;
       return html`<div class="month" part="month">
-        <div class="month-title">${handleHeaderText(host, first)}</div>
+        <div class="month-title" lang=${ifDefined(getContentLang(host))}>${handleHeaderText(host, first)}</div>
         ${renderDays(host, first, true)}
       </div>`;
     })}
@@ -212,6 +219,7 @@ function renderHeaderTitle(host: DateTimePickerHost, ladder: readonly ViewName[]
     type="button"
     part="title"
     class="title"
+    lang=${ifDefined(getContentLang(host))}
     aria-live=${host.announceViewChanges === false || host.announcementDebounceMs !== undefined ? nothing : 'polite'}
     aria-expanded=${host.wheelOpen || host.view !== ladder[0] ? 'true' : 'false'}
     ?disabled=${!canUp && !host.headerWheel}

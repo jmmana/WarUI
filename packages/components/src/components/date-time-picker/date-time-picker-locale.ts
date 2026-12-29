@@ -19,6 +19,13 @@ export function getTextLocale(host: DateTimePickerHost): string {
   return host.uiLocale ?? getFormatLocale(host) ?? host.i18n.locale;
 }
 
+/** The `lang` of dates written in another language than the labels around them. */
+export function getContentLang(host: DateTimePickerHost): string | undefined {
+  const locale = getFormatLocale(host);
+  if (!locale || !host.uiLocale) return undefined;
+  return locale.split('-')[0] === host.uiLocale.split('-')[0] ? undefined : locale;
+}
+
 /** Computes translated for WarDateTimePicker. */
 export function getTranslated(host: DateTimePickerHost): boolean {
   return !!(host.localizedUi || host.uiLocale || host.messages);
