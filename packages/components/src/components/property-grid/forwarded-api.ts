@@ -24,7 +24,8 @@ import type {
   WarPropertySortModeName,
   WarPropertySortState,
 } from './sort-types.js';
-import { PropertyGridGuardApi } from './guard-api.js';
+import { PropertyGridDescriptionApi } from './description-api.js';
+import type { WarPropertyFocused } from './description-types.js';
 import type { WarPropertyReplaceOptions } from './guard-types.js';
 import type {
   WarPropertySourceConflict,
@@ -33,7 +34,7 @@ import type {
 import type { WarPropertyGrid } from './war-property-grid.js';
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging -- see above
-export abstract class PropertyGridForwardedApi extends PropertyGridGuardApi {}
+export abstract class PropertyGridForwardedApi extends PropertyGridDescriptionApi {}
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging -- see above
 export interface PropertyGridForwardedApi {
@@ -148,4 +149,6 @@ export interface PropertyGridForwardedApi {
     options?: WarPropertyReplaceOptions,
   ): Promise<boolean>;
   enableUnloadGuard(isOn?: boolean): Promise<boolean>;
+  getFocusedProperty(): WarPropertyFocused | undefined;
+  clearFocus(): Promise<boolean>;
 }

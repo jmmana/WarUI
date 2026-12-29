@@ -2,7 +2,9 @@
  * A description as text or, with `descriptionFormat: 'markdown'`, with bold,
  * italic, code and links. Everything is text in a template: no HTML is read.
  */
-import { html, type TemplateResult } from 'lit';
+import { html, render, type TemplateResult } from 'lit';
+import type { WarPropertyDescriptor } from './property-grid-types.js';
+import type { WarPropertyGrid } from './war-property-grid.js';
 
 const MARKS =
   /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[^\]]+\]\((?:https?:\/\/|mailto:)[^\s)]+\))/g;
@@ -24,4 +26,27 @@ export function formatMarkdown(text: string): (TemplateResult | string)[] {
   return text
     .split(MARKS)
     .map((piece, i) => (i % 2 ? formatPiece(piece) : piece));
+}
+
+/** The words of a description as it is drawn, for screen readers. */
+export function getPlainDescription(
+  host: WarPropertyGrid,
+  description: string,
+  descriptor: WarPropertyDescriptor,
+): string {
+  const draw = host.descriptionRenderer;
+  if (!draw && descriptor.descriptionFormat !== 'markdown') return description;
+  let content: unknown;
+  try {
+    content = draw
+      ? draw(description, descriptor)
+      : formatMarkdown(description);
+  } catch {
+    return description;
+  }
+  // A node of the app is read where it is: drawing it here would move it.
+  if (content instanceof Node) return content.textContent ?? '';
+  const box = document.createElement('div');
+  render(content, box);
+  return box.textContent.replace(/\s+/g, ' ').trim();
 }

@@ -100,6 +100,11 @@ export type {
   WarPropertyUpdateOptions,
   WarPropertyUpdatePolicy,
 } from './source-types.js';
+export type {
+  WarPropertyDescriptionA11y,
+  WarPropertyDescriptionPanel,
+  WarPropertyFocused,
+} from './description-types.js';
 export { invalidateOptions } from './async-options.js';
 export type {
   WarPropertyCategorySorting,

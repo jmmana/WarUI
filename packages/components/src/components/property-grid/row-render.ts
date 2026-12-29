@@ -16,6 +16,8 @@ import {
   getReasonId,
   getStateId,
 } from './row-ids.js';
+import { guard } from 'lit/directives/guard.js';
+import { getPlainDescription } from './format-description.js';
 import { renderDescriptionText } from './help-panel.js';
 import {
   loadOptional,
@@ -130,7 +132,9 @@ function renderAbout(context: GridContext, row: PropertyRow): unknown {
   if (!description) return nothing;
   const tip = context.host.showDescriptionTooltips;
   return html`<span class="hidden" id=${getDescriptionId(row)}
-      >${description}</span
+      >${guard([description, context.host.descriptionRenderer], () =>
+        getPlainDescription(context.host, description, row.descriptor),
+      )}</span
     >${
       tip
         ? html`<span class="tip" role="tooltip" popover="manual"

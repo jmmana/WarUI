@@ -1,13 +1,12 @@
 /** The data options of `war-property-grid`: binding, commits and history. */
 import type { PropertyDeclarations } from 'lit';
-import { PropertyGridRestoreOptions } from './property-grid-restore-options.js';
+import { PropertyGridHelpOptions } from './property-grid-help-options.js';
 import type { WarPropertySorting } from './sort-types.js';
 import type {
   WarPropertyChangeDecision,
   WarPropertyProposedChange,
   ChangeRecord,
   WarPropertyCollectionOptions,
-  WarPropertyDescriptor,
   WarPropertyDescriptors,
   WarPropertyDescriptorSource,
   WarPropertyMergeStrategy,
@@ -31,7 +30,7 @@ import type {
 } from './property-grid-types.js';
 
 /** Reactive options that only the lazy code reads. */
-export abstract class PropertyGridOptions extends PropertyGridRestoreOptions {
+export abstract class PropertyGridOptions extends PropertyGridHelpOptions {
   static override properties: PropertyDeclarations = {
     // Read by the lazy code only; no attribute. These three load it; the rest
     // become reactive when it arrives (`lazy-options.ts`).
@@ -204,15 +203,6 @@ export abstract class PropertyGridOptions extends PropertyGridRestoreOptions {
   declare trackDirty: boolean | undefined;
   /** `block` (the default) keeps an invalid value out of the object. */
   declare invalidCommitPolicy: 'block' | 'allowAndFlag' | undefined;
-  /** `false` takes the description panel away; so does `hideDescription`. */
-  declare showHelpPanel: boolean | undefined;
-  declare helpPanelPosition: 'bottom' | 'right' | undefined;
-  /** Draws a description instead of the built-in formats. */
-  declare descriptionRenderer:
-    | ((description: string, descriptor: WarPropertyDescriptor) => unknown)
-    | undefined;
-  /** Shows the description of a row in a tooltip. */
-  declare showDescriptionTooltips: boolean | undefined;
   /** Merged, field by field, over the descriptor of each key. */
   declare descriptorOverrides: WarPropertyDescriptors | undefined;
   /** Reads this source only; without it, all of them are merged. */

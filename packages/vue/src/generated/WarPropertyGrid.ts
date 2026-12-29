@@ -9,6 +9,8 @@ import type {
   WarPropertyCollectionChange,
   WarPropertyCollectionOptions,
   WarPropertyComputed,
+  WarPropertyDescriptionA11y,
+  WarPropertyDescriptionPanel,
   WarPropertyDescriptor,
   WarPropertyDescriptorDiagnostic,
   WarPropertyDescriptorEntry,
@@ -123,12 +125,6 @@ type NativeElement = HTMLElement & {
   highlightNonDefault?: boolean | undefined;
   trackDirty?: boolean | undefined;
   invalidCommitPolicy?: 'block' | 'allowAndFlag' | undefined;
-  showHelpPanel?: boolean | undefined;
-  helpPanelPosition?: 'bottom' | 'right' | undefined;
-  descriptionRenderer?:
-    | ((description: string, descriptor: WarPropertyDescriptor) => unknown)
-    | undefined;
-  showDescriptionTooltips?: boolean | undefined;
   descriptorOverrides?: WarPropertyDescriptors | undefined;
   descriptorSource?: 'explicit' | 'decorators' | 'schema' | undefined;
   descriptorSources?: readonly WarPropertyDescriptorSource[] | undefined;
@@ -160,6 +156,14 @@ type NativeElement = HTMLElement & {
     | undefined;
   locale?: string | undefined;
   showMissingKeys?: boolean | undefined;
+  showHelpPanel?: boolean | undefined;
+  helpPanelPosition?: 'bottom' | 'right' | undefined;
+  descriptionRenderer?:
+    | ((description: string, descriptor: WarPropertyDescriptor) => unknown)
+    | undefined;
+  showDescriptionTooltips?: boolean | undefined;
+  descriptionPanel?: WarPropertyDescriptionPanel | undefined;
+  a11y?: WarPropertyDescriptionA11y | undefined;
   showResetButton?: 'hover' | 'always' | 'never' | undefined;
   showRevertButton?: boolean | undefined;
   resetShortcut?: string | false | undefined;
@@ -341,19 +345,6 @@ export const WarPropertyGrid = defineComponent({
     invalidCommitPolicy: {
       type: null as unknown as PropType<'block' | 'allowAndFlag' | undefined>,
     },
-    showHelpPanel: { type: null as unknown as PropType<boolean | undefined> },
-    helpPanelPosition: {
-      type: null as unknown as PropType<'bottom' | 'right' | undefined>,
-    },
-    descriptionRenderer: {
-      type: null as unknown as PropType<
-        | ((description: string, descriptor: WarPropertyDescriptor) => unknown)
-        | undefined
-      >,
-    },
-    showDescriptionTooltips: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
     descriptorOverrides: {
       type: null as unknown as PropType<WarPropertyDescriptors | undefined>,
     },
@@ -438,6 +429,27 @@ export const WarPropertyGrid = defineComponent({
     },
     locale: { type: null as unknown as PropType<string | undefined> },
     showMissingKeys: { type: null as unknown as PropType<boolean | undefined> },
+    showHelpPanel: { type: null as unknown as PropType<boolean | undefined> },
+    helpPanelPosition: {
+      type: null as unknown as PropType<'bottom' | 'right' | undefined>,
+    },
+    descriptionRenderer: {
+      type: null as unknown as PropType<
+        | ((description: string, descriptor: WarPropertyDescriptor) => unknown)
+        | undefined
+      >,
+    },
+    showDescriptionTooltips: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    descriptionPanel: {
+      type: null as unknown as PropType<
+        WarPropertyDescriptionPanel | undefined
+      >,
+    },
+    a11y: {
+      type: null as unknown as PropType<WarPropertyDescriptionA11y | undefined>,
+    },
     showResetButton: {
       type: null as unknown as PropType<
         'hover' | 'always' | 'never' | undefined
@@ -757,14 +769,6 @@ export const WarPropertyGrid = defineComponent({
         syncProp(node, 'highlightNonDefault', props.highlightNonDefault);
         syncProp(node, 'trackDirty', props.trackDirty);
         syncProp(node, 'invalidCommitPolicy', props.invalidCommitPolicy);
-        syncProp(node, 'showHelpPanel', props.showHelpPanel);
-        syncProp(node, 'helpPanelPosition', props.helpPanelPosition);
-        syncProp(node, 'descriptionRenderer', props.descriptionRenderer);
-        syncProp(
-          node,
-          'showDescriptionTooltips',
-          props.showDescriptionTooltips,
-        );
         syncProp(node, 'descriptorOverrides', props.descriptorOverrides);
         syncProp(node, 'descriptorSource', props.descriptorSource);
         syncProp(node, 'descriptorSources', props.descriptorSources);
@@ -792,6 +796,16 @@ export const WarPropertyGrid = defineComponent({
         syncProp(node, 'translateText', props.translateText);
         syncProp(node, 'locale', props.locale);
         syncProp(node, 'showMissingKeys', props.showMissingKeys);
+        syncProp(node, 'showHelpPanel', props.showHelpPanel);
+        syncProp(node, 'helpPanelPosition', props.helpPanelPosition);
+        syncProp(node, 'descriptionRenderer', props.descriptionRenderer);
+        syncProp(
+          node,
+          'showDescriptionTooltips',
+          props.showDescriptionTooltips,
+        );
+        syncProp(node, 'descriptionPanel', props.descriptionPanel);
+        syncProp(node, 'a11y', props.a11y);
         syncProp(node, 'showResetButton', props.showResetButton);
         syncProp(node, 'showRevertButton', props.showRevertButton);
         syncProp(node, 'resetShortcut', props.resetShortcut);

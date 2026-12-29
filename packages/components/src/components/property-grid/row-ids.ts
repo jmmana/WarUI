@@ -1,4 +1,5 @@
 /** Ids of the parts of a row that its editor points to. */
+import type { WarPropertyGrid } from './war-property-grid.js';
 import type { PropertyRow } from './property-row.js';
 
 const getId = (prefix: string, row: PropertyRow): string =>
@@ -22,3 +23,7 @@ export const getDiffId = (row: PropertyRow): string => getId('diff', row);
 /** Id of the description of a row. */
 export const getDescriptionId = (row: PropertyRow): string =>
   getId('about', row);
+
+/** True when the editor of a row is described by its description. */
+export const isDescribed = (host: WarPropertyGrid, row: PropertyRow): boolean =>
+  !!row.descriptor.description && host.a11y?.describeEditors !== false;

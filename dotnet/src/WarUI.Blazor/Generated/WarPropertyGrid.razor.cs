@@ -94,10 +94,6 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public JsonElement? HighlightNonDefault { get; set; }
     [Parameter] public JsonElement? TrackDirty { get; set; }
     [Parameter] public string? InvalidCommitPolicy { get; set; }
-    [Parameter] public JsonElement? ShowHelpPanel { get; set; }
-    [Parameter] public string? HelpPanelPosition { get; set; }
-    [Parameter] public JsonElement? DescriptionRenderer { get; set; }
-    [Parameter] public JsonElement? ShowDescriptionTooltips { get; set; }
     [Parameter] public JsonElement? DescriptorOverrides { get; set; }
     [Parameter] public string? DescriptorSource { get; set; }
     [Parameter] public JsonElement? DescriptorSources { get; set; }
@@ -121,6 +117,12 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public JsonElement? TranslateText { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public JsonElement? ShowMissingKeys { get; set; }
+    [Parameter] public JsonElement? ShowHelpPanel { get; set; }
+    [Parameter] public string? HelpPanelPosition { get; set; }
+    [Parameter] public JsonElement? DescriptionRenderer { get; set; }
+    [Parameter] public JsonElement? ShowDescriptionTooltips { get; set; }
+    [Parameter] public JsonElement? DescriptionPanel { get; set; }
+    [Parameter] public JsonElement? A11y { get; set; }
     [Parameter] public string? ShowResetButton { get; set; }
     [Parameter] public JsonElement? ShowRevertButton { get; set; }
     [Parameter] public JsonElement? ResetShortcut { get; set; }
@@ -345,10 +347,6 @@ public partial class WarPropertyGrid : IAsyncDisposable
             ["highlightNonDefault"] = HighlightNonDefault,
             ["trackDirty"] = TrackDirty,
             ["invalidCommitPolicy"] = InvalidCommitPolicy,
-            ["showHelpPanel"] = ShowHelpPanel,
-            ["helpPanelPosition"] = HelpPanelPosition,
-            ["descriptionRenderer"] = DescriptionRenderer,
-            ["showDescriptionTooltips"] = ShowDescriptionTooltips,
             ["descriptorOverrides"] = DescriptorOverrides,
             ["descriptorSource"] = DescriptorSource,
             ["descriptorSources"] = DescriptorSources,
@@ -372,6 +370,12 @@ public partial class WarPropertyGrid : IAsyncDisposable
             ["translateText"] = TranslateText,
             ["locale"] = Locale,
             ["showMissingKeys"] = ShowMissingKeys,
+            ["showHelpPanel"] = ShowHelpPanel,
+            ["helpPanelPosition"] = HelpPanelPosition,
+            ["descriptionRenderer"] = DescriptionRenderer,
+            ["showDescriptionTooltips"] = ShowDescriptionTooltips,
+            ["descriptionPanel"] = DescriptionPanel,
+            ["a11y"] = A11y,
             ["showResetButton"] = ShowResetButton,
             ["showRevertButton"] = ShowRevertButton,
             ["resetShortcut"] = ResetShortcut,
