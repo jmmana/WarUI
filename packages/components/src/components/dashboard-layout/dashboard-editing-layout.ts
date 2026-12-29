@@ -76,7 +76,7 @@ export function parseDashboardDocument(
       return { error: `not JSON: ${(error as Error).message}` };
     }
   const document = (
-    Array.isArray(data) ? { schemaVersion: 0, layout: data } : data
+    Array.isArray(data) ? { schemaVersion: 0, layout: data as DashboardItem[] } : data
   ) as DashboardDocument | null;
   const version = document?.schemaVersion ?? 0;
   if (!document || typeof document !== 'object')
@@ -116,7 +116,9 @@ export function applyDashboardDocument(
     );
     return { ...Object.fromEntries(own), ...panel };
   });
-  const { mode, layout, schemaVersion, ...extras } = parsed.document;
+  const { mode } = parsed.document;
+  const extras: Record<string, unknown> = { ...parsed.document };
+  for (const key of ['mode', 'layout', 'schemaVersion']) delete extras[key];
   EXTRAS.set(host, extras);
   return { ok: true, ...(mode ? { mode } : {}) };
 }

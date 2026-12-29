@@ -41,7 +41,7 @@ export interface DashboardVoice {
   close(): void;
 }
 
-const fill = (text: string, values: Record<string, unknown>) =>
+const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (all, name: string) =>
     String(values[name] ?? all),
   );
@@ -68,13 +68,13 @@ export function createDashboardAnnouncer(
     );
   };
   const speaker = getSpeaker(host);
-  const base = speaker.text;
-  const own = Object.prototype.hasOwnProperty.call(speaker, 'text');
+  const own = Object.getOwnPropertyDescriptor(speaker, 'text');
+  const base = speaker.text.bind(host);
   speaker.text = (key, values) => {
     const name = ELEMENT_KEYS[key];
     const text = name && announcer.messages?.[name];
     return text === undefined
-      ? base.call(host, key, values)
+      ? base(key, values)
       : fill(text, values ?? {});
   };
   const format = (key: OwnKey, id?: string) => {
@@ -89,7 +89,7 @@ export function createDashboardAnnouncer(
     const text = announcer.messages?.[key];
     // `base`: the lock text is not the one of a refused move.
     return text === undefined
-      ? base.call(host, TEXT_KEYS[key], values)
+      ? base(TEXT_KEYS[key], values)
       : fill(text, values);
   };
   const on = (
@@ -98,7 +98,8 @@ export function createDashboardAnnouncer(
   ) =>
     host.addEventListener(
       type,
-      (event) => handle((event as CustomEvent).detail),
+      (event) =>
+        handle((event as CustomEvent<{ [key: string]: unknown }>).detail),
       { signal: abort.signal },
     );
   const deny = ({ id }: { [key: string]: unknown }) =>
@@ -125,7 +126,7 @@ export function createDashboardAnnouncer(
     announce,
     close() {
       abort.abort();
-      if (own) speaker.text = base;
+      if (own) Object.defineProperty(speaker, 'text', own);
       else delete (speaker as Partial<typeof speaker>).text;
       urgent.hostDisconnected();
       host.removeController(urgent);
