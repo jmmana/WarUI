@@ -28,14 +28,19 @@ export class CalendarRuleNotice {
   private note: HTMLElement | undefined;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private speech: ReturnType<typeof setTimeout> | undefined;
+  private said = '';
+  /** Grows with every message and with Escape; a search started for an older one is dropped. */
+  version = 0;
   private readonly handleEscape = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape') this.closeNote();
+    if (e.key !== 'Escape') return;
+    this.version++;
+    this.closeNote();
   };
 
   constructor(private readonly host: CalendarRuleGuardHost) {}
 
-  /** Announces `text`, and shows it unless the mode is `none`. */
-  render(text: string, eventId: string | undefined): void {
+  /** Announces `text`, and shows it unless the mode is `none`. With choices or `isShown` it is always shown; with choices it stays. */
+  render(text: string, eventId: string | undefined, choices: readonly { label: string; press: () => void }[] = [], isFocused = false, isShown = false): void {
     const root = this.host.root();
     if (!root) return;
     if (!this.alert?.isConnected) {
@@ -45,26 +50,43 @@ export class CalendarRuleNotice {
       this.alert.style.cssText = 'position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
       root.append(this.alert);
     }
-    const alert = this.alert;
+    this.version++;
+    // The buttons that arrive under a message already read do not read it again.
+    if (!choices.length || text !== this.said) this.renderSpeech(text);
+    this.renderNote(root, text, eventId, choices, isShown || !!choices.length);
+    if (isFocused) this.note?.querySelector('button')?.focus();
+  }
+
+  private renderSpeech(text: string): void {
+    const alert = this.alert!;
+    this.said = text;
     // Emptied first so the same message is read again; many refusals in a row end in one.
     alert.textContent = '';
     clearTimeout(this.speech);
     this.speech = setTimeout(() => {
       alert.textContent = text;
     }, 50);
-    this.renderNote(root, text, eventId);
   }
 
-  private renderNote(root: HTMLElement, text: string, eventId: string | undefined): void {
+  private renderNote(root: HTMLElement, text: string, eventId: string | undefined, choices: readonly { label: string; press: () => void }[], isShown: boolean): void {
     this.closeNote();
     const o = this.host.options();
-    const mode = o.rejectionFeedback?.mode ?? (o.rejectionFeedback ? 'toast' : 'none');
+    const asked = o.rejectionFeedback?.mode ?? (o.rejectionFeedback ? 'toast' : 'none');
+    const mode = asked === 'none' && isShown ? 'toast' : asked;
     if (mode === 'none') return;
     const note = root.ownerDocument.createElement('div');
     note.className = `war-calendar__rejection war-calendar__rejection--${mode}`;
-    // The alert region already speaks it.
-    note.setAttribute('aria-hidden', 'true');
+    // The alert region already speaks it; buttons must stay reachable.
+    if (!choices.length) note.setAttribute('aria-hidden', 'true');
     note.textContent = text;
+    for (const choice of choices) {
+      const button = root.ownerDocument.createElement('button');
+      button.type = 'button';
+      button.textContent = choice.label;
+      button.style.cssText = 'display:block;margin-block-start:0.25rem';
+      button.addEventListener('click', choice.press);
+      note.append(button);
+    }
     note.dir = RIGHT_TO_LEFT.has((o.locale ?? '').split('-')[0]!.toLowerCase()) ? 'rtl' : 'auto';
     note.style.cssText =
       'position:absolute;z-index:20;inline-size:max-content;max-inline-size:min(24rem,100%);box-sizing:border-box;padding:0.5rem 0.75rem;font-size:0.875rem;border:2px solid currentColor;border-radius:var(--war-radius-sm, 0.25rem);background:var(--war-color-surface, Canvas);color:var(--war-color-on-surface, CanvasText)';
@@ -77,11 +99,12 @@ export class CalendarRuleNotice {
     }
     this.note = note;
     root.ownerDocument.addEventListener('keydown', this.handleEscape);
-    this.timer = setTimeout(() => this.closeNote(), o.rejectionFeedback?.duration ?? 4000);
+    if (!choices.length) this.timer = setTimeout(() => this.closeNote(), o.rejectionFeedback?.duration ?? 4000);
   }
 
   /** Removes the message and what was still going to be announced. */
   destroy(): void {
+    this.version++;
     clearTimeout(this.speech);
     this.closeNote();
   }

@@ -63,6 +63,47 @@ export interface CalendarConstraint {
   message?: string;
 }
 
+export interface CalendarSlotQuery {
+  /** Minutes the slot must last. */
+  duration: number;
+  /** Minutes between possible starts, counted from midnight; the duration when missing. */
+  step?: number;
+  /** Every resource when missing. */
+  resourceIds?: readonly string[];
+  range: { start: Date; end: Date };
+  /** Asks where this event could move, with its `eventAllow` answers awaited. */
+  eventId?: string;
+  /** Most slots returned; 100 when missing. Ask again from the last end for more. */
+  limit?: number;
+}
+
+export interface CalendarSlot {
+  start: Date;
+  end: Date;
+  resourceId: string | null;
+}
+
+export interface CalendarSuggestions {
+  enabled?: boolean;
+  /** 1 to 5; 3 when missing. */
+  count?: number;
+  /** `same-resource` (default), `any-resource`, or `nearest-time`: any resource, one suggestion per time. */
+  strategy?: 'same-resource' | 'any-resource' | 'nearest-time';
+}
+
+export interface CalendarFreeBusy {
+  enabled?: boolean;
+  /** `busy-only` never puts a title in the page. */
+  privacy?: 'full' | 'busy-only';
+}
+
+export interface CalendarFreeBusyBlock {
+  resourceId: string;
+  start: Date | string;
+  end: Date | string;
+  state: 'busy' | 'tentative' | 'free' | 'unavailable';
+}
+
 /** Give `dependencies` a new array to change it: the circles are worked out once per array. */
 export interface CalendarDependency {
   /** Id of the predecessor and of the successor. */
@@ -113,12 +154,13 @@ export interface CalendarRefusedChange {
 
 export interface CalendarRuleGuardHost {
   root(): HTMLElement | undefined;
-  options(): ExtraOptions & { locale?: string | null };
+  options(): ExtraOptions & { locale?: string | null; timeZone?: string };
   resources(): readonly CalendarResource[];
   getEvents(range?: EventRange | null): EventApi[];
   getEvent(id: string): EventApi | null;
   /** The event with the wall-clock dates the grid shows in the calendar's `timeZone`. */
   getShown(event: EventApi): EventApi;
-  emit(type: 'eventchangerejected' | 'beforeeventchange' | 'conflictsdetected' | 'capacityexceeded' | 'dependencyViolation' | 'dragValidity', detail: never): boolean;
+  emit(type: 'eventchangerejected' | 'beforeeventchange' | 'conflictsdetected' | 'capacityexceeded' | 'dependencyViolation' | 'dragValidity' | 'suggestionAccepted', detail: never): boolean;
   pixelsPerMinute(): number;
+  updateEvent(id: string, patch: { start: Date; end: Date; resourceIds: string[] }): EventApi | null;
 }

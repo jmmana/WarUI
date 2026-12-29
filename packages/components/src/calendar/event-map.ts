@@ -4,7 +4,7 @@ import type { EditorEventMap } from './editor.js';
 import type { EventApi, EventRange } from './events.js';
 import type { InteractionEventMap } from './interactions.js';
 import type { OptionChange, RegionName, ResolvedWarCalendarOptions } from './options.js';
-import type { CalendarAttemptedChange, CalendarDragValidity, CalendarLinkViolation, CalendarRefusedChange } from './rule-guard.js';
+import type { CalendarAttemptedChange, CalendarDragValidity, CalendarLinkViolation, CalendarRefusedChange, CalendarSlot } from './rule-guard.js';
 
 export interface WarCalendarEventMap extends InteractionEventMap, EditorEventMap {
   /** A rule refused a change; needs one of the rule options, as `rejectionFeedback`. */
@@ -15,6 +15,8 @@ export interface WarCalendarEventMap extends InteractionEventMap, EditorEventMap
   dependencyViolation: CalendarLinkViolation;
   /** The target of a drag or of a keyboard move changed; needs `dragFeedback`. */
   dragValidity: CalendarDragValidity;
+  /** A suggested time was taken up. */
+  suggestionAccepted: { event: EventApi; suggestion: CalendarSlot };
   /** The set of clashing events changed. */
   conflictsdetected: { conflicts: CalendarDetectedConflict[] };
   /** A resource holds more than its `capacity`. */

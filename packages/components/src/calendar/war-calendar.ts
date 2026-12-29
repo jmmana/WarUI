@@ -305,7 +305,7 @@ export class WarCalendar {
   private readonly rules = new CalendarRuleConnection({
     root: () => this.root, options: () => this.resolved, getEvent: (id) => this.getEventById(id), getEvents: (range) => this.store.getEvents(range),
     resources: () => [...(this.resolved.resources ?? []), ...this.fetchedResources], getShown: (event) => this.getShownEvent(event),
-    emit: (type, detail) => !this.emitter.emit(type, detail).cancelled, pixelsPerMinute: () => this.geometry.slotHeight / this.geometry.slotMinutes,
+    emit: (type, detail) => !this.emitter.emit(type, detail).cancelled, pixelsPerMinute: () => this.geometry.slotHeight / this.geometry.slotMinutes, updateEvent: (id, patch) => this.updateEvent(id, patch),
   });
   private pickerPending: string[] = [];
   private pickerCommitted: string[] = [];
@@ -2072,6 +2072,14 @@ export class WarCalendar {
   removeConstraint(id: string): void {
     this.setOptions({ constraints: (this.resolved.constraints ?? []).filter((c) => c.id !== id) });
   }
+  /** Free slots that pass every rule; download the query on first use (CALE-A15-F19). */
+  async getAvailableSlots(query: import('./rule-types.js').CalendarSlotQuery): Promise<import('./rule-types.js').CalendarSlot[]> {
+    return (await import('./slot-query.js')).getFreeSlots(this.rules, query);
+  }
+  /** Highlights slots on the grid and focuses one of them. */
+  async showSlots(slots: readonly import('./rule-types.js').CalendarSlot[], focused?: import('./rule-types.js').CalendarSlot): Promise<void> {
+    (await import('./slot-marks.js')).renderSlots(this.rules.host, slots, focused);
+  }
   private getShownEvent(event: EventApi): EventApi {
     return this.projectEvents([event])[0] ?? event;
   }
@@ -2083,11 +2091,11 @@ export class WarCalendar {
     return this.store.getEventById(String(id));
   }
   addEvent(input: EventInput): EventApi | null {
-    return this.store.addEvent(input);
+    return this.rules.isLoadRefused(input, null, 'loadField' in this.baseInput) ? null : this.store.addEvent(input);
   }
   /** A locked event is left as it is unless `force` is given. */
   updateEvent(id: string | number, patch: Partial<EventInput>, { force = false } = {}): EventApi | null {
-    return !force && this.rules.isProtected(String(id), patch) ? null : this.store.updateEvent(String(id), patch);
+    return (!force && this.rules.isProtected(String(id), patch)) || this.rules.isLoadRefused(patch, String(id), 'loadField' in this.baseInput) ? null : this.store.updateEvent(String(id), patch);
   }
   removeEvent(id: string | number, { force = false } = {}): boolean {
     return !force && this.rules.isProtected(String(id), null) ? false : this.store.removeEvent(String(id));

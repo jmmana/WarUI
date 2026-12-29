@@ -4,7 +4,7 @@
  */
 import type { EventApi } from './events.js';
 import type { CalendarRuleGuardHost } from './rule-types.js';
-import { getAway, getBlackouts, getBuffers, getWall, isLocked, type CalendarBlocked } from './time-rules.js';
+import { getAway, getBlackouts, getBuffers, getWall, getWindows, isLocked, type CalendarBlocked } from './time-rules.js';
 
 const MINUTE = 60_000;
 const DAY = 86_400_000;
@@ -75,6 +75,51 @@ function renderEventMarks(host: CalendarRuleGuardHost, element: HTMLElement, eve
   if (texts.length) setDescription(element, texts.join(', '));
 }
 
+/** The parts of a slot outside every window, as percentages of the slot. */
+function getClosedParts(open: readonly (readonly [number, number])[], from: number, length: number): [number, number][] {
+  const parts: [number, number][] = [];
+  let at = from;
+  for (const [start, end] of [...open].sort((a, b) => a[0] - b[0])) {
+    if (end <= at || start >= from + length) continue;
+    if (start > at) parts.push([at, start]);
+    at = end;
+  }
+  if (at < from + length) parts.push([at, from + length]);
+  return parts.map(([a, b]) => [((a - from) / length) * 100, ((b - from) / length) * 100]);
+}
+
+/**
+ * Shades, to the minute, the time no resource is available for; with `enforce` a slot with none at all is also disabled.
+ */
+function renderAwayCells(host: CalendarRuleGuardHost, root: HTMLElement): void {
+  const resources = host.resources();
+  if (!resources.length || !resources.every((r) => r.availability)) return;
+  const cells = [...root.querySelectorAll<HTMLElement>('.war-calendar__slot[data-date][data-minutes]')];
+  const first = Number(cells[0]?.dataset['minutes']);
+  const next = cells.map((cell) => Number(cell.dataset['minutes'])).find((minutes) => minutes > first);
+  const length = next === undefined ? 30 : next - first;
+  const isEnforced = host.options().availabilityConstraint === 'enforce';
+  const days = new Map<string, (readonly [number, number])[]>();
+  const getOpen = (iso: string): (readonly [number, number])[] => {
+    const [year, month, day] = iso.split('-').map(Number) as [number, number, number];
+    return resources.flatMap((r) => getWindows(r.availability!, new Date(year, month - 1, day)));
+  };
+  for (const cell of cells) {
+    const iso = cell.dataset['date']!;
+    const open = days.get(iso) ?? getOpen(iso);
+    days.set(iso, open);
+    const parts = getClosedParts(open, Number(cell.dataset['minutes']), length);
+    if (!parts.length) continue;
+    const isWhole = parts[0]![0] === 0 && parts[0]![1] === 100;
+    cell.classList.add('war-calendar__cell--unavailable');
+    cell.dataset['closed'] = parts.map(([a, b]) => `${Math.round(a)}-${Math.round(b)}`).join(' ');
+    if (isWhole && isEnforced) cell.setAttribute('aria-disabled', 'true');
+    const tint = 'color-mix(in srgb, currentColor 10%, transparent)';
+    const stops = parts.map(([a, b]) => `transparent ${a}%, ${tint} ${a}% ${b}%, transparent ${b}%`).join(', ');
+    cell.style.backgroundImage = `linear-gradient(to bottom, ${stops})`;
+  }
+}
+
 /** Shades the slots of the blackouts that cover every resource and names each blocked run once. */
 function renderBlackoutCells(host: CalendarRuleGuardHost, root: HTMLElement): void {
   const named = new Set<string>();
@@ -92,6 +137,7 @@ function renderBlackoutCells(host: CalendarRuleGuardHost, root: HTMLElement): vo
     days.set(iso, shown);
     const end = new Date(start.getTime() + MINUTE);
     const hit = shown.find((b) => b.start < end && b.end > start);
+    if (!hit && !cell.classList.contains('war-calendar__cell--blackout')) continue;
     cell.classList.toggle('war-calendar__cell--blackout', !!hit);
     cell.style.backgroundImage = hit ? 'repeating-linear-gradient(45deg, transparent 0 4px, color-mix(in srgb, currentColor 18%, transparent) 4px 8px)' : '';
     const run = hit && `${cell.dataset['date']!} ${hit.start.getTime()} ${hit.label}`;
@@ -107,6 +153,7 @@ export function renderTimeMarks(host: CalendarRuleGuardHost): void {
   if (!root) return;
   handleReset(root);
   const o = host.options();
+  renderAwayCells(host, root);
   if (o.blackouts) renderBlackoutCells(host, root);
   for (const element of root.querySelectorAll<HTMLElement>('[data-event-id]')) {
     const event = host.getEvent(element.dataset['eventId']!);

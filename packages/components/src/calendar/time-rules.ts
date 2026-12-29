@@ -66,7 +66,7 @@ function getBufferBreak(host: CalendarRuleGuardHost, change: CalendarAttemptedCh
 }
 
 /** The availability windows around a day, in minutes from its start; touching ones are one. */
-function getWindows(availability: NonNullable<CalendarResource['availability']>, day: Date): MinuteRange[] {
+export function getWindows(availability: NonNullable<CalendarResource['availability']>, day: Date): MinuteRange[] {
   const out: [number, number][] = [];
   for (const offset of [-1, 0, 1]) {
     const date = new Date(day.getFullYear(), day.getMonth(), day.getDate() + offset);
@@ -87,14 +87,19 @@ function getWindows(availability: NonNullable<CalendarResource['availability']>,
 /** The wall clock the grid shows for an instant, in the calendar's `timeZone`. */
 export const getWall = (host: CalendarRuleGuardHost, date: Date): Date => host.getShown({ start: date, end: date, renderEnd: date } as EventApi).start;
 
+/** Whether two wall clock times fall inside one availability interval. */
+export function isAvailable(availability: NonNullable<CalendarResource['availability']>, start: Date, end: Date): boolean {
+  const from = start.getHours() * 60 + start.getMinutes();
+  const days = Math.round((new Date(end).setHours(0, 0, 0, 0) - new Date(start).setHours(0, 0, 0, 0)) / (DAY * MINUTE));
+  const to = days * DAY + end.getHours() * 60 + end.getMinutes();
+  return getWindows(availability, start).some(([a, b]) => from >= a && to <= b);
+}
+
 /** The first resource of the change that is not available for all of it. */
 export function getAway(host: CalendarRuleGuardHost, change: Pick<CalendarAttemptedChange, 'start' | 'end' | 'resourceIds'>): CalendarResource | null {
   const start = getWall(host, change.start);
   const end = getWall(host, change.end);
-  const from = start.getHours() * 60 + start.getMinutes();
-  const days = Math.round((new Date(end).setHours(0, 0, 0, 0) - new Date(start).setHours(0, 0, 0, 0)) / (DAY * MINUTE));
-  const to = days * DAY + end.getHours() * 60 + end.getMinutes();
-  return getResources(host, change.resourceIds).find((r) => r.availability && !getWindows(r.availability, start).some(([a, b]) => from >= a && to <= b)) ?? null;
+  return getResources(host, change.resourceIds).find((r) => r.availability && !isAvailable(r.availability, start, end)) ?? null;
 }
 
 /** The blackouts inside a range, recurring ones expanded. */
