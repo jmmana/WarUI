@@ -6,6 +6,15 @@ export const en = {
   lineChartBeyondValue: '{series}, {category}: {value}, {note}.',
   lineChartBeyondMore: 'More values beyond the axis: {count}.',
   lineChartDomain: '{axis} now {min} to {max}.',
+  lineChartAxisNumber: 'Y axis {number}',
+  lineChartAxisSummary: '{name}: {type} scale from {min} to {max}. {notes}',
+  lineChartAxisGaps: 'It has gaps.',
+  lineChartAxisZone: 'Time zone: {zone}.',
+  lineChartTypeLinear: 'linear',
+  lineChartTypeLog: 'logarithmic',
+  lineChartTypeSymlog: 'symmetric logarithmic',
+  lineChartTypeCategory: 'category',
+  lineChartTypeTime: 'time',
 };
 
 export const es = {
@@ -16,4 +25,13 @@ export const es = {
   lineChartBeyondValue: '{series}, {category}: {value}, {note}.',
   lineChartBeyondMore: 'Más valores fuera del eje: {count}.',
   lineChartDomain: '{axis}: ahora de {min} a {max}.',
+  lineChartAxisNumber: 'Eje Y {number}',
+  lineChartAxisSummary: '{name}: escala {type} de {min} a {max}. {notes}',
+  lineChartAxisGaps: 'Tiene huecos.',
+  lineChartAxisZone: 'Zona horaria: {zone}.',
+  lineChartTypeLinear: 'lineal',
+  lineChartTypeLog: 'logarítmica',
+  lineChartTypeSymlog: 'logarítmica simétrica',
+  lineChartTypeCategory: 'de categorías',
+  lineChartTypeTime: 'temporal',
 };

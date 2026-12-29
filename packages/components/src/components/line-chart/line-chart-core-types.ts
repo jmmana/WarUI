@@ -185,6 +185,7 @@ export interface ResolvedSeries extends LineFillSeriesState {
 }
 
 export interface LineIssue {
+  isSaid?: boolean;
   code:
     | 'duplicate-id'
     | 'missing-field'
@@ -203,8 +204,6 @@ export interface LineIssue {
   message: string;
   series?: string;
 }
-
-// ---- series -----------------------------------------------------------------
 
 export interface ResolveInput {
   /** Puts the last category first. */

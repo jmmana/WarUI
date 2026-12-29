@@ -132,7 +132,10 @@ export function renderValueTitle(
   inset = 0,
 ) {
   const { top, ph, pw, width } = scene;
-  const x = isEnd ? width - 6 - inset : 10 + inset;
+  const turn = title.rotation ?? (isEnd ? 90 : -90);
+  // Turned by 90 the letters rise towards the edge: they need their height.
+  const edge = turn === 90 ? 12 : 6;
+  const x = isEnd ? width - edge - inset : 10 + inset;
   if (title.rotation === 0) {
     const lines = getTitleLines(title, width / 2).length;
     return renderText(title, width / 2, {
@@ -143,7 +146,6 @@ export function renderValueTitle(
       name: 'axis-title',
     });
   }
-  const turn = title.rotation ?? (isEnd ? 90 : -90);
   // Turned by -90 the text reads upwards, so its end is at the top.
   const { pos, anchor } = getAlignment(
     title.align,

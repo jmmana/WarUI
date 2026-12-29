@@ -3,7 +3,8 @@ import type {
   WarLineChartPadding,
   WarLineChartValuePosition,
 } from './line-chart-position-types.js';
-export type { WarLineChartPadding };
+import type { WarLineChartAccessibility } from './line-chart-a11y-types.js';
+export type { WarLineChartAccessibility, WarLineChartPadding };
 import type { WarLineChartBandPayload } from './line-chart-fill-types.js';
 import type {
   LabelOptions,
@@ -229,16 +230,6 @@ export interface WarLineChartTooltip {
   xFormatter?: (category: string, point: LinePoint | undefined) => unknown;
   /** Shown for a missing value; defaults to a dash. */
   placeholder?: string;
-}
-
-export interface WarLineChartAccessibility {
-  enabled?: boolean;
-  label?: string;
-  labelledBy?: string;
-  role?: string;
-  keyboard?: { enabled?: boolean };
-  /** Give each series without a dash its own pattern, so colour is not the only cue. */
-  autoDashPatterns?: boolean;
 }
 
 export interface WarLineChartAxis {

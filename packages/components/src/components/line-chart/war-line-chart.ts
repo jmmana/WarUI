@@ -23,6 +23,7 @@ import { render } from './line-chart-template.js';
 
 export type * from './line-chart-types.js';
 export type * from './line-chart-position-types.js';
+export type * from './line-chart-a11y-types.js';
 
 registerMessages('line-chart', 'en', lineChartEnglish);
 
@@ -169,7 +170,7 @@ export class WarLineChart extends LineChartPropertiesBase {
       if (this.resolved.issues.length) {
         this.emit('data-issue', { issues: this.resolved.issues });
         for (const issue of this.resolved.issues)
-          devWarn('war-line-chart', issue.message);
+          if (!issue.isSaid) devWarn('war-line-chart', issue.message);
       }
     }
   }
@@ -204,7 +205,7 @@ export class WarLineChart extends LineChartPropertiesBase {
     ) {
       this.warnedName = 'x';
       this.emit('a11y-warning', { code: 'missing-name' });
-      devWarn('war-line-chart', 'no name; set `label` or `title`.');
+      devWarn('war-line-chart', 'set `label`.');
     } else if (name) this.warnedName = '';
   }
 

@@ -62,7 +62,13 @@ export function getAxisDescriptionId(chart: LineChartHost): string | undefined {
   const axes = [chart.yAxis, chart.y2Axis, chart.xAxis];
   // Only the options are looked at: the notes themselves are written once.
   const isSaid =
-    axes.some((axis) => getTitle(axis?.title) || axis?.reverse) ||
+    axes.some(
+      (axis) =>
+        getTitle(axis?.title) ||
+        axis?.reverse ||
+        axis?.unit ||
+        axis?.description,
+    ) ||
     [chart.yAxis, chart.y2Axis].some(
       (axis) => axis?.type === 'log' || axis?.overflow !== undefined,
     );
@@ -98,7 +104,14 @@ export function renderAxisDescription(chart: LineChartHost) {
         ? [chart.localize.message(message, { title: getTitleName(title) })]
         : [];
     })
-    .concat(getScaleNotes(chart), getAxisStateNotes(chart))
+    .concat(
+      getScaleNotes(chart),
+      getAxisStateNotes(chart),
+      named.flatMap(([, axis]) => {
+        const unit = axis?.unit;
+        return axis?.description ?? (unit ? [`${unit}.`] : []);
+      }),
+    )
     .join(' ');
   return html`<div class="sr-only" id=${id}>${text}</div>`;
 }
