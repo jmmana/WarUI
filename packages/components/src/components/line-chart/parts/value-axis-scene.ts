@@ -16,7 +16,8 @@ function applyBandPadding(scene: LineScene, padding: number): void {
   // Labels are skipped by the width of an even slot; a narrower one needs more.
   const even = pw / count;
   if (slot && slot < even)
-    scene.xLen = ((scene.xLen * LABEL_CHAR + 8) * (even / slot) - 8) / LABEL_CHAR;
+    scene.xLen =
+      ((scene.xLen * LABEL_CHAR + 8) * (even / slot) - 8) / LABEL_CHAR;
 }
 
 /** Applies the axis options that move what the scene already placed. */

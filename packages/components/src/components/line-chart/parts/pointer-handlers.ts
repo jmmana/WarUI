@@ -194,7 +194,8 @@ export function handleKey(chart: LineChartHost, event: KeyboardEvent): void {
   // The arrows follow the data: both a right to left chart and a reversed axis
   // draw the categories the other way.
   const isMirrored =
-    (!isTurned && chart.direction === 'rtl') !== (chart.xAxis?.reverse === true);
+    (!isTurned && chart.direction === 'rtl') !==
+    (chart.xAxis?.reverse === true);
   let next: number | undefined;
   if (key === 'ArrowRight' || key === 'ArrowLeft') {
     const step = (key === 'ArrowRight') === isMirrored ? -1 : 1;

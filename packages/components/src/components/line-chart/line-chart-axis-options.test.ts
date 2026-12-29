@@ -116,7 +116,9 @@ describe('values beyond a hard bound (LINE-A06-F03)', () => {
   });
 
   it('cuts the series at the plot under overflow clip', async () => {
-    const chart = await mount({ yAxis: { min: 0, max: 100, overflow: 'clip' } });
+    const chart = await mount({
+      yAxis: { min: 0, max: 100, overflow: 'clip' },
+    });
     const clip = root(chart).querySelector('clipPath[id$="-plot"] rect')!;
     expect(Number(clip.getAttribute('height'))).toBe(chart['plotBox'].height);
     const styles = [...root(chart).querySelectorAll('style')];
@@ -187,7 +189,9 @@ describe('the cost and the guards of the new options', () => {
         xAxis: { bandPadding },
       } as unknown as LineChartHost,
       x,
-      { getBoundingClientRect: () => ({ left: 0, width: 100 }) } as SVGSVGElement,
+      {
+        getBoundingClientRect: () => ({ left: 0, width: 100 }),
+      } as SVGSVGElement,
     );
 
   it('reads a padding that is not a number or negative as none', () => {
