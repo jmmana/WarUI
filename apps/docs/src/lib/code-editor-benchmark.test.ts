@@ -5,6 +5,7 @@ import manifest from '../data/code-editor-benchmark-scenarios.json';
 import example from '../examples/code-editor/CODE-A20-F26.js';
 import { getRegressions } from './benchmark/compare.js';
 import { getBrowserName, getReport } from './benchmark/panel.js';
+import type { Release } from './benchmark/releases.js';
 import { getResults } from './benchmark/run.js';
 import { getSummary, isNoisy } from './benchmark/stats.js';
 import type { Scenario, ScenarioInfo } from './benchmark/types.js';
@@ -24,8 +25,8 @@ test('the published data follows its schema and covers five releases', () => {
 });
 
 test('every published number comes with its raw samples', () => {
-  for (const release of data.releases)
-    for (const run of 'runs' in release ? release.runs! : [])
+  for (const release of data.releases as Release[])
+    for (const run of release.runs ?? [])
       for (const result of run.results) {
         expect(scenarios.map((s) => s.id).concat('bundle')).toContain(
           result.scenario,
