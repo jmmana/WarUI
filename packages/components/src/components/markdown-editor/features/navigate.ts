@@ -8,7 +8,10 @@ import { renderOutline } from '../markdown-editor-navigate-outline.js';
 import { getNavigateState } from '../markdown-editor-navigate-state.js';
 import { navigateStyles } from '../markdown-editor-navigate-styles.js';
 
-export { applyFootnoteJump } from '../markdown-editor-navigate-footnotes.js';
+export {
+  applyFootnoteJump,
+  isCaretOnFootnote,
+} from '../markdown-editor-navigate-footnotes.js';
 export { openGoToBar as openGoToLine } from '../markdown-editor-navigate-goto.js';
 export {
   applyGoToLine,

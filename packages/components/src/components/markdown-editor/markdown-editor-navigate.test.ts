@@ -260,11 +260,27 @@ describe('broken or heavy input', () => {
   it('takes F12 and Alt+Enter only on a footnote', async () => {
     const text = 'plain[^a] text\n\n[^a]: note\n';
     const el = await mdMake({ defaultValue: text, mode: 'source' });
+    // The check arrives with the focus; F12 is taken from then on.
+    mdTextarea(el).focus();
+    await vi.waitFor(() =>
+      expect(press(el, text.indexOf('^a'), { key: 'F12' })).toBe(true),
+    );
     for (const init of [{ key: 'F12' }, { key: 'Enter', altKey: true }]) {
       expect(press(el, 1, init)).toBe(false);
       expect(press(el, text.indexOf('^a'), init)).toBe(true);
     }
     expect(press(el, text.length - 2, { key: 'F12' })).toBe(true);
+  });
+
+  it('leaves F12 alone on a mark inside code', async () => {
+    const text = '```\n[^a]\n```\n\n`[^b]` x[^c]\n';
+    const el = await mdMake({ defaultValue: text, mode: 'source' });
+    mdTextarea(el).focus();
+    await vi.waitFor(() =>
+      expect(press(el, text.indexOf('^c'), { key: 'F12' })).toBe(true),
+    );
+    expect(press(el, text.indexOf('^a'), { key: 'F12' })).toBe(false);
+    expect(press(el, text.indexOf('^b'), { key: 'F12' })).toBe(false);
   });
 
   it('says what is wrong with a line that does not exist', async () => {

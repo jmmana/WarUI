@@ -7,7 +7,12 @@ import type {
   WarMarkdownEditorKeyBindings,
   WarMarkdownEditorMode,
 } from './markdown-editor-types.js';
-import { applyModeRequest, focusPane } from './markdown-editor-layout.js';
+import type * as Navigate from './features/navigate.js';
+import {
+  applyModeRequest,
+  focusPane,
+  loadFootnoteFeature,
+} from './markdown-editor-layout.js';
 import { applyRedo, applyUndo } from './markdown-editor-history.js';
 import { getSelection } from './markdown-editor-value.js';
 import { applyState } from './markdown-editor-source.js';
@@ -15,22 +20,6 @@ import { getEditUnit } from './markdown-editor-selection.js';
 import { getAllowedModes } from './markdown-editor-dialect.js';
 import { getMarkdownEditorInternals } from './markdown-editor-internals.js';
 import { mdIndent } from './md-commands.js';
-
-/** Whether the caret is inside a `[^label]` or on a footnote's definition line. */
-function isCaretOnFootnote(editor: MarkdownEditorHost): boolean {
-  const { start } = getSelection(editor);
-  const from = editor.text.lastIndexOf('\n', start - 1) + 1;
-  const line = editor.text
-    .slice(from)
-    .split('\n')[0]!
-    .replace(/`[^`]*`/g, (code) => ' '.repeat(code.length));
-  if (/^ {0,3}\[\^[^\]\s]+\]:/.test(line)) return true;
-  return [...line.matchAll(/\[\^[^\]\s]+\]/g)].some(
-    (found) =>
-      start >= from + found.index &&
-      start <= from + found.index + found[0].length,
-  );
-}
 
 /** Render help for the markdown editor. */
 export function renderHelp(editor: MarkdownEditorHost): unknown {
@@ -124,6 +113,7 @@ export function handleKeyDown(
     return;
   const target = event.composedPath()[0] as HTMLElement | undefined;
   if (target?.closest('.divider')) return;
+  loadFootnoteFeature(editor);
   for (const [action, binding] of Object.entries(getKeyBindings(editor))) {
     if (!binding || !isShortcutMatch(editor, binding, event)) continue;
     if (
@@ -132,7 +122,11 @@ export function handleKeyDown(
     )
       continue;
     // Away from a footnote, F12 and Alt+Enter stay with the browser.
-    if (action.startsWith('footnote') && !isCaretOnFootnote(editor)) continue;
+    if (
+      action.startsWith('footnote') &&
+      !editor.feature<typeof Navigate>('navigate')?.isCaretOnFootnote(editor)
+    )
+      continue;
     const mode = ACTION_MODE[action];
     if (mode && !getAllowedModes(editor).includes(mode)) return;
     if (

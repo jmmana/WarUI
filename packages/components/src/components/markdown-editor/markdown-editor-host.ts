@@ -15,6 +15,7 @@ export interface MarkdownEditorInternals {
   ) => boolean;
   readonly isMac: boolean;
   renderFeature: (name: string, ...args: unknown[]) => unknown;
+  feature: <T>(name: string) => T | undefined;
 }
 
 /** WarMarkdownEditor as the split files see it: its public members plus MarkdownEditorInternals. */

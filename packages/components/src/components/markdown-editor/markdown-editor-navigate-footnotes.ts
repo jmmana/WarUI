@@ -68,6 +68,17 @@ export function getFootnoteProblems(
     }));
 }
 
+/** Whether the caret is inside a footnote reference or on a definition's line. */
+export function isCaretOnFootnote(editor: MarkdownEditorHost): boolean {
+  const { start } = getSelection(editor);
+  const line = editor.text.slice(0, start).split('\n').length;
+  return getFootnoteMarks(editor.text).some(
+    (mark) =>
+      (mark.isDefinition && mark.line === line) ||
+      (start >= mark.offset && start <= mark.end),
+  );
+}
+
 /** The mark under the caret, else the first one on the caret's line. */
 function getCaretMark(
   editor: MarkdownEditorHost,
