@@ -6,6 +6,7 @@
  */
 import { devWarn } from '../../base/dev-warn.js';
 import type { DashboardItem } from './dashboard-layout-types.js';
+import { DashboardActions } from './dashboard-editing-actions.js';
 import {
   canPanelAction,
   getEnterVerdict,
@@ -15,6 +16,7 @@ import { applyGates, type Internals } from './dashboard-editing-gates.js';
 import type {
   DashboardEditing,
   DashboardEditingOptions,
+  DashboardLockFlags,
   DashboardModeChange,
   Mode,
 } from './dashboard-editing-types.js';
@@ -27,6 +29,8 @@ export type {
 export type {
   DashboardEditing,
   DashboardEditingOptions,
+  DashboardLockFlags,
+  DashboardLockLevel,
   DashboardModeChange,
 } from './dashboard-editing-types.js';
 
@@ -40,6 +44,7 @@ class Editing implements DashboardEditing {
   /** How many times `canEdit` was asked: only the latest question may act later. */
   private asked = 0;
   isPending = false;
+  private readonly actions: DashboardActions;
 
   constructor(
     private readonly host: WarDashboardLayout,
@@ -50,6 +55,12 @@ class Editing implements DashboardEditing {
       isPermitted: (action, panel) => this.isPermitted(action, panel),
       emitDenied: (action, id) => this.emitDenied(action, id),
       handleSetMode: (mode) => this.handleSetMode(mode),
+      toggleLock: (id) => this.actions.toggleLock(id),
+    });
+    this.actions = new DashboardActions(host, options, {
+      isPermitted: (action, panel) => this.isPermitted(action, panel),
+      emit: (type, detail) => this.emit(type, detail),
+      emitDenied: (action, id) => this.emitDenied(action, id),
     });
     this.inner.nearestFree = options.dropOnStatic === 'nearest';
     host.toggleAttribute('data-hide-locked-grips', !!options.hideLockedGrips);
@@ -102,8 +113,21 @@ class Editing implements DashboardEditing {
     return allowed;
   }
 
+  setPanelLock(id: string, flags: DashboardLockFlags): boolean {
+    return this.actions.setPanelLock(id, flags);
+  }
+
+  addPanel(item: DashboardItem, options?: { force?: boolean }): boolean {
+    return this.actions.addPanel(item, options);
+  }
+
+  removePanel(id: string, options?: { force?: boolean }): boolean {
+    return this.actions.removePanel(id, options);
+  }
+
   close(): void {
     if (this.abort.signal.aborted) return;
+    this.actions.close();
     // Whatever is still waiting for an answer is dropped.
     this.sequence++;
     this.setPending(false);

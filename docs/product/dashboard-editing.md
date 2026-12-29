@@ -76,6 +76,8 @@ const editing = createDashboardEditing(dashboard, {
 | `getMode()` | `edit` or `view` |
 | `applyMode(mode)` | asks `canEdit` and `beforeModeChange`, resolves to whether the mode is now that one; an unknown mode is refused |
 | `updatePermissions()` | asks the hooks again and leaves edit mode when `canEdit` no longer allows it |
+| `setPanelLock(id, flags)` | changes `locked`, `static`, `draggable`, `resizable`; `war-panel-lock-change` has `id`, `locked`, `previous` and `next` |
+| `addPanel(item)`, `removePanel(id)` | refused in view mode with `war-action-rejected` unless `{ force: true }`; `force` never passes over `canRemovePanel` |
 | `isPending` | true while an answer is awaited; disable your edit switch then |
 | `close()` | gives the element back as it was |
 
@@ -84,5 +86,13 @@ Events on the element: `war-mode-change` (`previousMode`, `mode`, `source`: `api
 A hook allows only by returning true; one that throws denies. `canEdit` may return a promise; the panel hooks answer at once, because a pointer is waiting. With an asynchronous answer or a `beforeModeChange`, `setMode` returns false and the mode changes later. A later request replaces a waiting one.
 
 A panel is moved or resized only when both its flags and the hook allow it, and the grip and handles show the same. The hooks are asked again each time the dashboard is drawn; call `updatePermissions()` after a role changes. `toggleLock`, `moveItem` and `resizeItem` refused by a hook return without a change.
+
+`showLockButton` puts a lock button in the header of every panel the role may lock, in edit mode (`lockButtonLabel` names it). `lockLevel` says what that button and `toggleLock` flip: `locked` (default), `static`, `position` (`draggable`) or `size` (`resizable`). A lock change ends a running move or resize of that panel first; an unknown panel id changes nothing and warns in development.
+
+`toolbar` takes an element of yours, rendered by you (a slot of your page works too): it is in the page only in edit mode. It gets `role="toolbar"` and `aria-label="Dashboard edit tools"` unless it has its own, and `close()` gives it back as it was. The arrow, Home and End keys move along its controls, following the reading direction; inside text fields and selects, and with Ctrl, Meta or Alt, those keys keep their normal use. When a focused control of the toolbar or a lock button goes away, focus moves to the first panel.
+
+The element's own `removeItem` and `addItem` stay ungated, as before.
+
+The panel hooks are asked on each draw, once per panel and action, with no cache to invalidate.
 
 **Permissions here are not a security boundary.** They decide what the page offers. The server that stores a layout must check who sends it.
