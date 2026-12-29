@@ -39,6 +39,7 @@ import type {
   WarPropertyModifiedFilter,
   WarPropertyOperationFailure,
   WarPropertyPath,
+  WarPropertyPopupPlacement,
   WarPropertyProposedChange,
   WarPropertyResetAll,
   WarPropertyResolvedDescriptor,
@@ -192,6 +193,10 @@ type NativeElement = HTMLElement & {
   bidiIsolation?: boolean | undefined;
   revealBidiControls?: boolean | undefined;
   valueRenderer?: WarPropertyLanguageSettings['valueRenderer'];
+  popupPlacement?: WarPropertyPopupPlacement | undefined;
+  tooltipPlacement?: WarPropertyPopupPlacement | undefined;
+  navigationMode?: 'row' | 'cell' | undefined;
+  firstDayOfWeek?: number | undefined;
   minColumnWidth?: number | undefined;
   keyboardMap?: WarPropertyLanguageSettings['keyboardMap'];
   showResetButton?: 'hover' | 'always' | 'never' | undefined;
@@ -557,6 +562,16 @@ export const WarPropertyGrid = defineComponent({
         WarPropertyLanguageSettings['valueRenderer']
       >,
     },
+    popupPlacement: {
+      type: null as unknown as PropType<WarPropertyPopupPlacement | undefined>,
+    },
+    tooltipPlacement: {
+      type: null as unknown as PropType<WarPropertyPopupPlacement | undefined>,
+    },
+    navigationMode: {
+      type: null as unknown as PropType<'row' | 'cell' | undefined>,
+    },
+    firstDayOfWeek: { type: null as unknown as PropType<number | undefined> },
     minColumnWidth: { type: null as unknown as PropType<number | undefined> },
     keyboardMap: {
       type: null as unknown as PropType<
@@ -963,6 +978,10 @@ export const WarPropertyGrid = defineComponent({
         syncProp(node, 'bidiIsolation', props.bidiIsolation);
         syncProp(node, 'revealBidiControls', props.revealBidiControls);
         syncProp(node, 'valueRenderer', props.valueRenderer);
+        syncProp(node, 'popupPlacement', props.popupPlacement);
+        syncProp(node, 'tooltipPlacement', props.tooltipPlacement);
+        syncProp(node, 'navigationMode', props.navigationMode);
+        syncProp(node, 'firstDayOfWeek', props.firstDayOfWeek);
         syncProp(node, 'minColumnWidth', props.minColumnWidth);
         syncProp(node, 'keyboardMap', props.keyboardMap);
         syncProp(node, 'showResetButton', props.showResetButton);

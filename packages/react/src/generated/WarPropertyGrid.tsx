@@ -42,6 +42,7 @@ import type {
   WarPropertyModifiedFilter,
   WarPropertyOperationFailure,
   WarPropertyPath,
+  WarPropertyPopupPlacement,
   WarPropertyProposedChange,
   WarPropertyResetAll,
   WarPropertyResolvedDescriptor,
@@ -196,6 +197,10 @@ type NativeElement = HTMLElement & {
   bidiIsolation?: boolean | undefined;
   revealBidiControls?: boolean | undefined;
   valueRenderer?: WarPropertyLanguageSettings['valueRenderer'];
+  popupPlacement?: WarPropertyPopupPlacement | undefined;
+  tooltipPlacement?: WarPropertyPopupPlacement | undefined;
+  navigationMode?: 'row' | 'cell' | undefined;
+  firstDayOfWeek?: number | undefined;
   minColumnWidth?: number | undefined;
   keyboardMap?: WarPropertyLanguageSettings['keyboardMap'];
   showResetButton?: 'hover' | 'always' | 'never' | undefined;
@@ -345,6 +350,10 @@ export interface WarPropertyGridProps extends Omit<
   | 'bidiIsolation'
   | 'revealBidiControls'
   | 'valueRenderer'
+  | 'popupPlacement'
+  | 'tooltipPlacement'
+  | 'navigationMode'
+  | 'firstDayOfWeek'
   | 'minColumnWidth'
   | 'keyboardMap'
   | 'showResetButton'
@@ -560,6 +569,10 @@ export interface WarPropertyGridProps extends Omit<
   bidiIsolation?: boolean | undefined;
   revealBidiControls?: boolean | undefined;
   valueRenderer?: WarPropertyLanguageSettings['valueRenderer'];
+  popupPlacement?: WarPropertyPopupPlacement | undefined;
+  tooltipPlacement?: WarPropertyPopupPlacement | undefined;
+  navigationMode?: 'row' | 'cell' | undefined;
+  firstDayOfWeek?: number | undefined;
   minColumnWidth?: number | undefined;
   keyboardMap?: WarPropertyLanguageSettings['keyboardMap'];
   showResetButton?: 'hover' | 'always' | 'never' | undefined;
@@ -866,6 +879,10 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       bidiIsolation,
       revealBidiControls,
       valueRenderer,
+      popupPlacement,
+      tooltipPlacement,
+      navigationMode,
+      firstDayOfWeek,
       minColumnWidth,
       keyboardMap,
       showResetButton,
@@ -1076,6 +1093,10 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'bidiIsolation', bidiIsolation);
       syncProp(node, 'revealBidiControls', revealBidiControls);
       syncProp(node, 'valueRenderer', valueRenderer);
+      syncProp(node, 'popupPlacement', popupPlacement);
+      syncProp(node, 'tooltipPlacement', tooltipPlacement);
+      syncProp(node, 'navigationMode', navigationMode);
+      syncProp(node, 'firstDayOfWeek', firstDayOfWeek);
       syncProp(node, 'minColumnWidth', minColumnWidth);
       syncProp(node, 'keyboardMap', keyboardMap);
       syncProp(node, 'showResetButton', showResetButton);

@@ -49,6 +49,7 @@ import type {
   WarPropertyModifiedFilter,
   WarPropertyOperationFailure,
   WarPropertyPath,
+  WarPropertyPopupPlacement,
   WarPropertyProposedChange,
   WarPropertyResetAll,
   WarPropertyResolvedDescriptor,
@@ -194,6 +195,10 @@ type NativeElement = HTMLElement & {
   bidiIsolation?: boolean | undefined;
   revealBidiControls?: boolean | undefined;
   valueRenderer?: WarPropertyLanguageSettings['valueRenderer'];
+  popupPlacement?: WarPropertyPopupPlacement | undefined;
+  tooltipPlacement?: WarPropertyPopupPlacement | undefined;
+  navigationMode?: 'row' | 'cell' | undefined;
+  firstDayOfWeek?: number | undefined;
   minColumnWidth?: number | undefined;
   keyboardMap?: WarPropertyLanguageSettings['keyboardMap'];
   showResetButton?: 'hover' | 'always' | 'never' | undefined;
@@ -458,6 +463,10 @@ export class WarPropertyGrid {
   readonly revealBidiControls = input<boolean | undefined>();
   readonly valueRenderer =
     input<WarPropertyLanguageSettings['valueRenderer']>();
+  readonly popupPlacement = input<WarPropertyPopupPlacement | undefined>();
+  readonly tooltipPlacement = input<WarPropertyPopupPlacement | undefined>();
+  readonly navigationMode = input<'row' | 'cell' | undefined>();
+  readonly firstDayOfWeek = input<number | undefined>();
   readonly minColumnWidth = input<number | undefined>();
   readonly keyboardMap = input<WarPropertyLanguageSettings['keyboardMap']>();
   readonly showResetButton = input<'hover' | 'always' | 'never' | undefined>();
@@ -778,6 +787,10 @@ export class WarPropertyGrid {
       syncProp(control, 'bidiIsolation', this.bidiIsolation());
       syncProp(control, 'revealBidiControls', this.revealBidiControls());
       syncProp(control, 'valueRenderer', this.valueRenderer());
+      syncProp(control, 'popupPlacement', this.popupPlacement());
+      syncProp(control, 'tooltipPlacement', this.tooltipPlacement());
+      syncProp(control, 'navigationMode', this.navigationMode());
+      syncProp(control, 'firstDayOfWeek', this.firstDayOfWeek());
       syncProp(control, 'minColumnWidth', this.minColumnWidth());
       syncProp(control, 'keyboardMap', this.keyboardMap());
       syncProp(control, 'showResetButton', this.showResetButton());

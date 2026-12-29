@@ -152,6 +152,10 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public JsonElement? BidiIsolation { get; set; }
     [Parameter] public JsonElement? RevealBidiControls { get; set; }
     [Parameter] public JsonElement? ValueRenderer { get; set; }
+    [Parameter] public JsonElement? PopupPlacement { get; set; }
+    [Parameter] public JsonElement? TooltipPlacement { get; set; }
+    [Parameter] public string? NavigationMode { get; set; }
+    [Parameter] public JsonElement? FirstDayOfWeek { get; set; }
     [Parameter] public JsonElement? MinColumnWidth { get; set; }
     [Parameter] public JsonElement? KeyboardMap { get; set; }
     [Parameter] public string? ShowResetButton { get; set; }
@@ -444,6 +448,10 @@ public partial class WarPropertyGrid : IAsyncDisposable
             ["bidiIsolation"] = BidiIsolation,
             ["revealBidiControls"] = RevealBidiControls,
             ["valueRenderer"] = ValueRenderer,
+            ["popupPlacement"] = PopupPlacement,
+            ["tooltipPlacement"] = TooltipPlacement,
+            ["navigationMode"] = NavigationMode,
+            ["firstDayOfWeek"] = FirstDayOfWeek,
             ["minColumnWidth"] = MinColumnWidth,
             ["keyboardMap"] = KeyboardMap,
             ["showResetButton"] = ShowResetButton,
