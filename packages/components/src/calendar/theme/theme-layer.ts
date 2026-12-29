@@ -120,7 +120,9 @@ export class CalendarThemeLayer {
 
   handleTransition(animation: Animation): void {
     this.host.emitter.emit('transitionstart', { type: 'view' });
-    const done = (): void => this.host.emitter.emit('transitionend', { type: 'view' });
+    const done = (): void => {
+      this.host.emitter.emit('transitionend', { type: 'view' });
+    };
     animation.addEventListener('finish', done, { once: true });
     animation.addEventListener('cancel', done, { once: true });
   }

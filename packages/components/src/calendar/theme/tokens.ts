@@ -21,14 +21,14 @@ export function syncInvalidTokens(root: HTMLElement, previous: readonly string[]
   for (const name of previous) root.style.removeProperty(name);
   const replaced: string[] = [];
   const view = root.ownerDocument.defaultView;
-  const supports = view?.CSS?.supports?.bind(view.CSS);
-  if (!supports) return replaced;
-  const styles = view!.getComputedStyle(root);
+  const css = view?.CSS;
+  if (!view || !css?.supports) return replaced;
+  const styles = view.getComputedStyle(root);
   for (const token of CALENDAR_TOKENS) {
     if (token.category !== 'color' && token.category !== 'palette') continue;
     const name = `--war-cal-${token.name}`;
     const value = styles.getPropertyValue(name).trim();
-    if (value && !value.includes('var(') && !supports('color', value)) {
+    if (value && !value.includes('var(') && !css.supports('color', value)) {
       root.style.setProperty(name, `var(--_war-cal-${token.name})`);
       replaced.push(name);
     }
