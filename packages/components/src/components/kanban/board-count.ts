@@ -28,7 +28,9 @@ export function renderCount(
   column: KanbanColumn,
   isRead: boolean,
 ): TemplateResult | typeof nothing {
-  const total = model.totals.get(column.id) ?? 0;
+  const count = model.totals.get(column.id) ?? 0;
+  // A column read in parts is as big as the server says.
+  const total = host.getColumnTotal?.(column.id, count) ?? count;
   const shown = model.shown.get(column.id) ?? 0;
   // A collapsed rail always tells how much it holds.
   const isRail = host.collapsedColumnIds?.includes(column.id);

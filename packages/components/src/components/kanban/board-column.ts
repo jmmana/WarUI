@@ -248,7 +248,12 @@ export function renderColumn(
       ? nothing
       : renderBodyShell(
           renderCell(context, column, lane?.id),
-          lane?.index ? nothing : renderColumnError(context, column),
+          lane?.index
+            ? nothing
+            : [
+                renderColumnError(context, column),
+                host.renderPager?.(column.id) ?? nothing,
+              ],
           renderAddCard(context, column, lane?.id),
         ),
     resizer: collapsed ? nothing : renderResizer(host, context.text, column),

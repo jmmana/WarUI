@@ -11,6 +11,37 @@ export interface KanbanAdapterContext {
 /** Which cards `loadItems` returns. */
 export interface KanbanItemsQuery {
   readonly columnId: string;
+  /** In `page` mode. */
+  readonly page?: number;
+  readonly pageSize?: number;
+  /** In `cursor` mode; no cursor asks for the first part. */
+  readonly cursor?: string;
+  readonly limit?: number;
+}
+
+/** What `loadItems` answers for a column read in parts. */
+export interface KanbanItemsPage {
+  readonly items: readonly KanbanCard[];
+  readonly nextCursor?: string | null;
+  readonly hasMore?: boolean;
+  readonly totalCount?: number;
+}
+
+/** How columns are read in parts. */
+export interface KanbanPagination {
+  readonly mode: 'page' | 'cursor';
+  /** Cards per page or per part (20). */
+  readonly pageSize?: number;
+  /** The columns read in parts; all when left out. */
+  readonly columns?: readonly string[];
+}
+
+/** Loading the next part when a column is scrolled to its end. */
+export interface KanbanInfiniteScroll {
+  /** Pixels from the end that start the load (120). */
+  readonly threshold?: number;
+  /** Parts loaded by scrolling before only the button is left (5). */
+  readonly maxAutoPages?: number;
 }
 
 /** What `moveItem` receives. */
@@ -35,7 +66,7 @@ export interface KanbanDataAdapter {
   loadItems?(
     query: KanbanItemsQuery,
     context: KanbanAdapterContext,
-  ): Answer<readonly KanbanCard[]>;
+  ): Answer<readonly KanbanCard[] | KanbanItemsPage>;
   moveItem?(
     move: KanbanMoveRequest,
     context: KanbanAdapterContext,

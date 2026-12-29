@@ -1,7 +1,11 @@
 import type { PropertyDeclarations } from 'lit';
 import { KanbanViewElement } from './kanban-view-element.js';
 import type { KanbanBoardChange } from './board-change.js';
-import type { KanbanDataAdapter } from './data-types.js';
+import type {
+  KanbanDataAdapter,
+  KanbanInfiniteScroll,
+  KanbanPagination,
+} from './data-types.js';
 import type {
   KanbanCard,
   KanbanCardMoveDetail,
@@ -81,6 +85,13 @@ export class KanbanDataElement extends KanbanViewElement {
   reset(): void {
     this.handleCall('data', 'handleReset');
   }
+
+  /** Reads columns in parts through the adapter; set it before the adapter. */
+  declare pagination: KanbanPagination | undefined;
+  /** With `cursor` pagination, loads the next part as a column is scrolled to its end. */
+  declare infiniteScroll: boolean | KanbanInfiniteScroll | undefined;
+  /** Appends the next part of a column, once the data code is on the board. */
+  declare loadMore: (columnId: string) => Promise<void>;
 
   /** Asks for the whole board again, as its Retry button does. */
   retryLoad(): void {

@@ -2,6 +2,12 @@ import { getLeafColumns } from './board-groups.js';
 import { getBoardUi } from './board-state.js';
 import { setOwned } from './data-access.js';
 import { getViews } from './data-fields.js';
+import {
+  getPageQuery,
+  handlePageAnswer,
+  handlePageShown,
+  handlePagingReset,
+} from './data-paging.js';
 import { getSignal, handleAbort, handleAdapterCall } from './data-save.js';
 import { getBoardText } from './kanban-text.js';
 import type { KanbanItemsQuery } from './data-types.js';
@@ -22,9 +28,19 @@ function setColumnCards(
   host: KanbanHost,
   columnId: string,
   loaded: readonly KanbanCard[],
+  isAppended: boolean,
 ): void {
   const views = getViews(host, loaded);
   const ids = new Set(views.map((card) => card.id));
+  if (isAppended) {
+    // A part read while the server changed may repeat cards already shown.
+    const known = new Set(host.viewCards.map((card) => card.id));
+    host.viewCards = setOwned([
+      ...host.viewCards,
+      ...views.filter((card) => !known.has(card.id)),
+    ]);
+    return;
+  }
   const rest = host.viewCards.filter(
     (card) => card[host.columnKeyField] !== columnId && !ids.has(card.id),
   );
@@ -44,7 +60,9 @@ export async function loadColumnItems(
     const others = { ...host.columnErrors };
     delete others[columnId];
     host.columnErrors = others;
-    setColumnCards(host, columnId, loaded as readonly KanbanCard[]);
+    const cards = handlePageAnswer(host, query, loaded);
+    setColumnCards(host, columnId, cards, query.cursor !== undefined);
+    handlePageShown(host, columnId);
   } catch (error) {
     if (signal.aborted) return;
     host.columnErrors = {
@@ -95,11 +113,12 @@ export async function loadBoard(host: KanbanHost): Promise<void> {
   host.errorText = undefined;
   host.columnErrors = undefined;
   getBoardUi(host).attempts.clear();
+  handlePagingReset(host);
   if (!(await loadColumnList(host, signal))) return;
   if (!host.dataAdapter?.loadItems) return;
   await Promise.all(
     getLeafColumns(host).map((column) =>
-      loadColumnItems(host, { columnId: column.id }),
+      loadColumnItems(host, getPageQuery(host, column.id)),
     ),
   );
 }

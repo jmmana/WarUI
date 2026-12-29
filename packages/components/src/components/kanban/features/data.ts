@@ -3,6 +3,13 @@ import { getBoardUi } from '../board-state.js';
 import { isOwned, setOwned } from '../data-access.js';
 import { loadBoard, loadColumnItems } from '../data-load.js';
 import { handleAbort } from '../data-save.js';
+import {
+  getColumnTotal,
+  handleColumnScroll,
+  handlePageKey,
+  loadMorePage,
+  renderPager,
+} from '../data-paging.js';
 import { getRecordDetail, getViewCards, setViewCards } from '../data-fields.js';
 import type { KanbanCard } from '../kanban-types.js';
 import type { KanbanDataAdapter, KanbanItemsQuery } from '../data-types.js';
@@ -113,9 +120,24 @@ export function handleReset(element: WarKanban): void {
   applyDefaults(host);
 }
 
+/** Gives the board the members that pages need. */
+function setPaging(host: KanbanHost): void {
+  host.loadMore = (columnId) => loadMorePage(host, columnId);
+  host.renderPager = (columnId) => renderPager(host, columnId);
+  host.getColumnTotal = (columnId, shown) =>
+    getColumnTotal(host, columnId, shown);
+}
+
 /** Loads through the data adapter, repeats on Retry and stops with the board. */
 export function createController(host: KanbanHost): WarFeatureController {
   setRecordShape(host);
+  setPaging(host);
+  const onScroll = (event: Event): void => {
+    if (event.target instanceof HTMLElement)
+      handleColumnScroll(host, event.target);
+  };
+  const onKey = (event: Event): void =>
+    handlePageKey(host, event as KeyboardEvent);
   let adapter: KanbanDataAdapter | undefined;
   let isStopped = false;
   const onRetry = (event: Event): void => {
@@ -130,11 +152,16 @@ export function createController(host: KanbanHost): WarFeatureController {
   return {
     hostConnected() {
       host.addEventListener('war-retry', onRetry);
+      // Scroll does not bubble: it is heard on its way down.
+      host.renderRoot?.addEventListener('scroll', onScroll, true);
+      host.addEventListener('keydown', onKey);
       if (isStopped) void loadBoard(host);
       isStopped = false;
     },
     hostDisconnected() {
       host.removeEventListener('war-retry', onRetry);
+      host.renderRoot?.removeEventListener('scroll', onScroll, true);
+      host.removeEventListener('keydown', onKey);
       // Saves keep going, so a change made just before leaving still reaches the server.
       handleAbort(host, 'load');
       isStopped = Boolean(adapter);
