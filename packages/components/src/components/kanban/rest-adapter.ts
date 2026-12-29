@@ -170,12 +170,39 @@ function parseList<T>(data: unknown, method: string): T[] {
   );
 }
 
+/** Adds a method for each change endpoint that was given. */
+function setSaveMethods(
+  adapter: KanbanDataAdapter,
+  options: KanbanRestAdapterOptions,
+): void {
+  const { move, create, update } = options.endpoints;
+  const remove = options.endpoints.delete;
+  if (move)
+    adapter.moveItem = (request, context) =>
+      handleRequest(
+        options,
+        'moveItem',
+        move,
+        { ...request },
+        request,
+        context,
+      );
+  if (create)
+    adapter.createItem = (card, context) =>
+      handleRequest(options, 'createItem', create, { ...card }, card, context);
+  if (update)
+    adapter.updateItem = (card, context) =>
+      handleRequest(options, 'updateItem', update, { ...card }, card, context);
+  if (remove)
+    adapter.deleteItem = (id, context) =>
+      handleRequest(options, 'deleteItem', remove, { id }, undefined, context);
+}
+
 /** Returns a data adapter over HTTP endpoints. Nothing is requested until the board calls it. */
 export function createRestAdapter(
   options: KanbanRestAdapterOptions,
 ): KanbanDataAdapter {
-  const { columns, items, move, create, update } = options.endpoints;
-  const remove = options.endpoints.delete;
+  const { columns, items } = options.endpoints;
   const adapter: KanbanDataAdapter = {};
   if (columns)
     adapter.loadColumns = async (context) =>
@@ -203,24 +230,6 @@ export function createRestAdapter(
         ),
         'loadItems',
       );
-  if (move)
-    adapter.moveItem = (request, context) =>
-      handleRequest(
-        options,
-        'moveItem',
-        move,
-        { ...request },
-        request,
-        context,
-      );
-  if (create)
-    adapter.createItem = (card, context) =>
-      handleRequest(options, 'createItem', create, { ...card }, card, context);
-  if (update)
-    adapter.updateItem = (card, context) =>
-      handleRequest(options, 'updateItem', update, { ...card }, card, context);
-  if (remove)
-    adapter.deleteItem = (id, context) =>
-      handleRequest(options, 'deleteItem', remove, { id }, undefined, context);
+  setSaveMethods(adapter, options);
   return adapter;
 }
