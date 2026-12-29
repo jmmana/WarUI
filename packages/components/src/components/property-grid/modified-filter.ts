@@ -29,9 +29,11 @@ export function isListed(host: WarPropertyGrid, row: PropertyRow): boolean {
   if (mode !== 'dirty' && row.nonDefault) return true;
   if (mode !== 'nonDefault' && row.dirty) return true;
   const state = getState(host);
+  // The tab stop alone is not the focus: without it the row may go.
+  const focused = host.shadowRoot?.activeElement?.closest('[data-row]');
   return (
     drawn.get(host) === mode &&
-    state.active === row.id &&
+    focused?.getAttribute('data-row') === row.id &&
     state.order.includes(row.id)
   );
 }
