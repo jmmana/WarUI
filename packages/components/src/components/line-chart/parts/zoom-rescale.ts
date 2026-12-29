@@ -70,7 +70,7 @@ function applyDomain(chart: LineChartHost, state: Rescale, to: Span): void {
     chart.requestUpdate();
   };
   if (!chart.yAxis?.rescaleAnimation || isStill(chart)) return set(to);
-  const from = chart.getAxis('y').getDomain!();
+  const from = chart.getAxis('y').getDomain!().map(Number);
   const start = performance.now();
   const step = () => {
     const share = Math.min(1, (performance.now() - start) / 250);
