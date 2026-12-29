@@ -3,6 +3,8 @@ import type { WarDateTimePickerEvent } from '@warlockcode/warui';
 import { choose, createDemo, formatEvent, handleCall, handleLog, onOff, type Demo } from './datetime-demos-catalogue-kit.js';
 import { methodDemos } from './datetime-demos-catalogue-methods.js';
 import type { Example } from './examples.js';
+import { apiDemos } from './datetime-demos-api.js';
+import { featureExample } from './datetime-feature.js';
 
 const eventDemos: Record<string, Demo> = {
   F01: {
@@ -144,8 +146,22 @@ const eventDemos: Record<string, Demo> = {
   },
 };
 
-/** The example of one DATE-A25 row. */
+/** The catalogue example of a row; rows that had a simpler example keep it above, with its buttons and log. */
 export function createCatalogueExample(featureId: string): Example {
   const row = featureId.slice(-3);
-  return createDemo(featureId, (eventDemos[row] ?? methodDemos[row])!);
+  const fresh = createDemo(featureId, (eventDemos[row] ?? methodDemos[row])!);
+  const earlier = apiDemos[featureId];
+  if (!earlier) return fresh;
+  const classic = featureExample(featureId, earlier);
+  return {
+    ...fresh,
+    api: [...classic.api, ...fresh.api],
+    async render(target, values) {
+      const first = target.ownerDocument.createElement('div');
+      const second = target.ownerDocument.createElement('div');
+      target.append(first, second);
+      await classic.render(first, values);
+      await fresh.render(second, values);
+    },
+  };
 }

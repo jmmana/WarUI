@@ -47,6 +47,8 @@ export function handleCall(h: Harness, label: string, run: () => unknown): void 
 
 /** Builds one example from a description. */
 export function createDemo(featureId: string, demo: Demo): Example {
+  // A caller may give no values at all: each control still needs its default.
+  const defaults = Object.fromEntries((demo.controls ?? []).map((c) => [c.name, c.default]));
   return pickerExample({
     featureId,
     title: demo.title,
@@ -57,10 +59,10 @@ export function createDemo(featureId: string, demo: Demo): Example {
     attributes: [['event-catalogue', true]],
     script: demo.script ?? "picker.addEventListener('war-picker-change', (e) => console.log(e.detail));",
     events: [],
-    props: (values) => ({ ...base, ...demo.props?.(values) }),
+    props: (values) => ({ ...base, ...demo.props?.({ ...defaults, ...values }) }),
     setup: (h, values) => {
       handleLog(h, demo.types, formatEvent);
-      demo.setup?.(h, values);
+      demo.setup?.(h, { ...defaults, ...values });
     },
   });
 }
