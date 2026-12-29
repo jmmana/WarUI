@@ -90,6 +90,12 @@ export {
   type WarPropertyProvenanceValue,
 } from './provenance.js';
 export type {
+  WarPropertyDocTarget,
+  WarPropertyHelp,
+  WarPropertyHelpLinks,
+  WarPropertyMarkdownFeature,
+} from './help-types.js';
+export type {
   WarPropertyGuardChoice,
   WarPropertyGuardPrompt,
   WarPropertyGuardRequest,

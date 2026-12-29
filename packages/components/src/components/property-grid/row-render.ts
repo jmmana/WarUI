@@ -10,15 +10,8 @@ import { sourceHooks } from './source-hook.js';
 import { getLabelClass, renderMarks } from './row-marks.js';
 import { getFailures } from './multi-validation.js';
 import { getErrorId, renderEditor } from './editor-render.js';
-import {
-  getDescriptionId,
-  getLabelId,
-  getReasonId,
-  getStateId,
-} from './row-ids.js';
-import { guard } from 'lit/directives/guard.js';
-import { getPlainDescription } from './format-description.js';
-import { renderDescriptionText } from './help-panel.js';
+import { getLabelId, getReasonId, getStateId } from './row-ids.js';
+import { renderRowDescription } from './help-text.js';
 import {
   loadOptional,
   setCategory,
@@ -113,7 +106,7 @@ function renderName(context: GridContext, row: PropertyRow): TemplateResult {
             >${row.label}</span
           >`
     }
-    ${renderBadges(context, row)}${renderAbout(context, row)}
+    ${renderBadges(context, row)}${renderRowDescription(context, row)}
     ${
       required
         ? html`<span class="required" aria-hidden="true">*</span
@@ -124,24 +117,6 @@ function renderName(context: GridContext, row: PropertyRow): TemplateResult {
     }
     ${renderMarks(context, row)}
   </div>`;
-}
-
-/** The description of a row, for its editor and for the tooltip. */
-function renderAbout(context: GridContext, row: PropertyRow): unknown {
-  const { description } = row.descriptor;
-  if (!description) return nothing;
-  const tip = context.host.showDescriptionTooltips;
-  return html`<span class="hidden" id=${getDescriptionId(row)}
-      >${guard([description, context.host.descriptionRenderer], () =>
-        getPlainDescription(context.host, description, row.descriptor),
-      )}</span
-    >${
-      tip
-        ? html`<span class="tip" role="tooltip" popover="manual"
-            >${renderDescriptionText(context, description, row.descriptor)}</span
-          >`
-        : nothing
-    }`;
 }
 
 /** The lock of a property that says why, and the mark of a hidden one. */

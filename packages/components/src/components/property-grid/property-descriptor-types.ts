@@ -121,7 +121,9 @@ export interface WarPropertyDescriptor<Meta = Record<string, unknown>> {
   readonly labelKey?: string;
   readonly descriptionKey?: string;
   readonly categoryKey?: string;
-  /** `markdown` reads bold, italic, code and links; the default is plain. */
+  /** A page of documentation, linked from the description panel. */
+  readonly docUrl?: string;
+  /** `markdown` reads what `help.markdownFeatures` names; else `help.format`. */
   readonly descriptionFormat?: 'plain' | 'markdown';
   /** Like `properties`; also a list with `key`. */
   readonly children?:
@@ -151,10 +153,7 @@ export interface WarPropertyDescriptor<Meta = Record<string, unknown>> {
     descriptor: WarPropertyDescriptor,
   ) => boolean;
   readonly options?: readonly WarPropertyOption[];
-  /**
-   * Loads the options when the editor gets the focus, and again for what is
-   * typed in a combo.
-   */
+  /** Loads the options on focus, and again for what is typed in a combo. */
   readonly optionsProvider?: (
     search: string,
     signal: AbortSignal,

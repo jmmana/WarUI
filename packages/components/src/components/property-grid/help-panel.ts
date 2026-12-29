@@ -1,9 +1,13 @@
 /** The panel that explains the active row. */
 import { html, nothing, type TemplateResult } from 'lit';
+import { formatPath } from './object-path.js';
 import { handleDescriptionNews, isUnfocused } from './description-focus.js';
-import { formatMarkdown } from './format-description.js';
-import type { WarPropertyDescriptor } from './property-grid-types.js';
-import type { GridRow } from './property-row.js';
+import {
+  isRichHelp,
+  renderDescriptionText,
+  renderLearnMore,
+} from './help-text.js';
+import type { GridRow, PropertyRow } from './property-row.js';
 import type { GridContext } from './features/grid.js';
 
 /** True unless `showHelpPanel` or `hideDescription` take the panel away. */
@@ -11,23 +15,6 @@ export const hasHelpPanel = ({ host }: GridContext): boolean =>
   host.showHelpPanel !== false &&
   !host.hideDescription &&
   host.descriptionPanel?.visible !== false;
-
-/** A description as `descriptionRenderer`, or its format, draws it. */
-export function renderDescriptionText(
-  { host }: GridContext,
-  description: string,
-  descriptor: WarPropertyDescriptor,
-): unknown {
-  if (host.descriptionRenderer)
-    try {
-      return host.descriptionRenderer(description, descriptor);
-    } catch {
-      return description;
-    }
-  return descriptor.descriptionFormat === 'markdown'
-    ? formatMarkdown(description)
-    : description;
-}
 
 /**
  * One template for each level, so that lit keeps the element between drawings
@@ -54,17 +41,41 @@ function renderPanelBody(
     return html`<p part="description-placeholder">${hint}</p>`;
   }
   const { description } = row.descriptor;
+  const path = formatPath(row.path, host.pathSyntax);
   const isTitled = !!description || options.showTitleWhenEmpty !== false;
-  return html`${
-      isTitled ? HEADINGS[(options.headingLevel ?? 3) - 1]!(row.label) : nothing
-    }
-    <p dir="auto">
-      ${
-        description
-          ? renderDescriptionText(context, description, row.descriptor)
-          : (options.emptyDescriptionText ?? text('propertyGridNoDescription'))
-      }
-    </p>`;
+  const heading = HEADINGS[(options.headingLevel ?? 3) - 1]!;
+  return html`${isTitled ? heading(row.label) : nothing}
+  ${renderPanelText(context, row)}
+  ${renderLearnMore(context, {
+    id: path,
+    label: row.label,
+    category: row.descriptor.category ?? '',
+    descriptor: row.descriptor,
+  })}`;
+}
+
+/** The description of a row, or the text that says it has none. */
+function renderPanelText(context: GridContext, row: PropertyRow): unknown {
+  const { host, text } = context;
+  const { descriptor } = row;
+  const { description } = descriptor;
+  const options = host.descriptionPanel ?? {};
+  if (!description) {
+    const empty =
+      options.emptyDescriptionText ?? text('propertyGridNoDescription');
+    return html`<p dir="auto">${empty}</p>`;
+  }
+  const content = renderDescriptionText(context, {
+    id: formatPath(row.path, host.pathSyntax),
+    description,
+    descriptor,
+    level: options.headingLevel,
+  });
+  if (isRichHelp(context, descriptor))
+    return html`<div part="description-text" dir="auto">${content}</div>`;
+  // No space around the text: its line breaks may be shown.
+  const part = host.help?.format === 'plain' ? 'description-lines' : nothing;
+  return html`<p part=${part} dir="auto">${content}</p>`;
 }
 
 /** The label and description of the focused row. */
