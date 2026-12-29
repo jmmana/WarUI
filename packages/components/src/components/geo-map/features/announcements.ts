@@ -2,7 +2,7 @@
 import { en } from '@warlockcode/warui-core/i18n/messages/geo-map-navigation';
 import { registerMessages } from '../../../base/messages.js';
 import type { GeoMapHost } from '../geo-map-host.js';
-import { getCamera } from '../geo-map-view-info.js';
+import { getCamera, getViewWidthKm } from '../geo-map-view-info.js';
 import type {
   WarGeoAnnouncementOptions,
   WarGeoCamera,
@@ -37,12 +37,36 @@ async function getPlaceName(
   }
 }
 
+/** Places that measure road distances in miles. */
+const IMPERIAL = /-(US|LR|MM)\b/i;
+
+/** The width of the view in the units of the map, in the locale's words. */
+function formatDistance(host: GeoMapHost): string {
+  const system = host.unitSystem ?? 'auto';
+  const isImperial =
+    system === 'imperial' ||
+    (system === 'auto' &&
+      IMPERIAL.test(new Intl.Locale(host.resolvedLocale).maximize().baseName));
+  const km = getViewWidthKm(host);
+  return new Intl.NumberFormat(host.resolvedLocale, {
+    style: 'unit',
+    unit: isImperial ? 'mile' : 'kilometer',
+    unitDisplay: 'long',
+    maximumSignificantDigits: 2,
+  }).format(isImperial ? km * 0.621371 : km);
+}
+
 /** One short sentence about the view. */
 async function formatMessage(
   host: GeoMapHost,
   options: WarGeoAnnouncementOptions,
 ): Promise<string> {
-  const include = options.include ?? ['zoom', 'place', 'bearing'];
+  const include = options.include ?? [
+    'zoom',
+    'place',
+    'bearing',
+    ...(host.unitSystem ? (['scale'] as const) : []),
+  ];
   const camera = getCamera(host);
   const place = include.includes('place')
     ? await getPlaceName(options, camera)
@@ -55,6 +79,8 @@ async function formatMessage(
     place && host.formatText('geoMapNear', { place }),
     include.includes('bearing') && host.formatText('geoMapNorthUp'),
     include.includes('pitch') && host.formatText('geoMapFlat'),
+    include.includes('scale') &&
+      host.formatText('geoMapAcross', { distance: formatDistance(host) }),
   ]
     .filter(Boolean)
     .join(', ');

@@ -23,6 +23,7 @@ export const en = {
   geoMapNear: 'centred near {place}',
   geoMapNorthUp: 'north up',
   geoMapFlat: 'flat view',
+  geoMapAcross: 'about {distance} across',
 };
 
 export const es: typeof en = {
@@ -49,4 +50,5 @@ export const es: typeof en = {
   geoMapNear: 'centrado cerca de {place}',
   geoMapNorthUp: 'norte arriba',
   geoMapFlat: 'vista plana',
+  geoMapAcross: 'unos {distance} de ancho',
 };

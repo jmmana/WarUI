@@ -9,6 +9,16 @@ export const geoMapFeatures = defineFeatures({
     props: { interactionOptions: undefined },
     load: () => import('./features/bindings.js'),
   },
+  strings: {
+    props: {
+      locale: '',
+      a11yMessages: undefined,
+      unitSystem: undefined,
+      formatAnnouncement: undefined,
+      onMissingTranslation: undefined,
+    },
+    load: () => import('./features/strings.js'),
+  },
   announcements: {
     props: { a11y: undefined },
     load: () => import('./features/announcements.js'),

@@ -194,7 +194,10 @@ export class WarGeoMap extends GeoMapProps {
     key: string,
     values?: Record<string, string | number>,
   ): string {
-    return lookupMessage(key, this.resolvedLocale, values);
+    const own = this.feature<typeof import('./features/strings.js')>('strings');
+    return own
+      ? own.formatText(getGeoMapHost(this), key, values)
+      : lookupMessage(key, this.resolvedLocale, values);
   }
 
   private renderPart(name: GeoMapPart): unknown {

@@ -5,6 +5,7 @@
 import { provideFeatures } from '../../base/features.js';
 import { WarGeoMap } from './war-geo-map.js';
 import * as announcements from './features/announcements.js';
+import * as strings from './features/strings.js';
 import * as bindings from './features/bindings.js';
 import * as drill from './features/drill.js';
 import * as keyboard from './features/keyboard.js';
@@ -19,6 +20,7 @@ import * as zoom from './features/zoom.js';
 
 provideFeatures(WarGeoMap, {
   announcements,
+  strings,
   bindings,
   drill,
   keyboard,

@@ -25,6 +25,7 @@ export const en = {
   geoMapKindFlow: 'Flow',
   geoMapMore: 'Show more rows',
   geoMapZoomLevel: 'Zoom {zoom}',
+  geoMapLegend: 'Legend',
   geoMapCluster: {
     type: 'plural' as const,
     argument: 'count',
@@ -59,6 +60,7 @@ export const es: typeof en = {
   geoMapKindFlow: 'Flujo',
   geoMapMore: 'Mostrar más filas',
   geoMapZoomLevel: 'Zoom {zoom}',
+  geoMapLegend: 'Leyenda',
   geoMapCluster: {
     type: 'plural' as const,
     argument: 'count',

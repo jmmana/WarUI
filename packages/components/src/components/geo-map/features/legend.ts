@@ -31,6 +31,7 @@ export function render(host: GeoMapHost) {
       {
         isToggle: true,
         isVertical: false,
+        name: host.formatText('geoMapLegend'),
         select: (i) => toggle(entries[i]!.key),
         highlight: () => undefined,
       },
