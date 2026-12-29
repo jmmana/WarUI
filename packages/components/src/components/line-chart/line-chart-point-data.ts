@@ -174,7 +174,8 @@ export function getAxis(chart: LineChartHost, id: 'x' | 'y'): WarLineChartAxis {
         id,
         type: 'linear',
         setDomain: hold,
-        resetDomain: hold,
+        // An event handler passes its event: it is not a domain.
+        resetDomain: () => hold(),
         getDomain: () => {
           const d = getDomain(chart);
           return [d.min, d.max];

@@ -14,6 +14,8 @@ type ValueAxisId = 'y' | 'y2';
 
 /** Shortest time between two spoken domain changes, in milliseconds. */
 const SPEECH_GAP = 5000;
+/** Time a live region stands before its text arrives. */
+const SPEECH_DELAY = 150;
 const TICK_DURATION = 300;
 
 /** The domain a damped axis keeps, with the bounds it was computed under. */
@@ -120,14 +122,10 @@ function handleDomainSpeech(chart: LineChartHost, scene: LineScene): void {
     );
   state.next = text;
   if (state.isWaiting) return;
-  const wait = state.at + SPEECH_GAP - Date.now();
-  if (wait <= 0) {
-    state.text = text;
-    state.at = Date.now();
-    return;
-  }
   const waiting = state;
   waiting.isWaiting = true;
+  // Never in the same draw: a region that arrives already filled is not spoken.
+  const wait = Math.max(SPEECH_DELAY, waiting.at + SPEECH_GAP - Date.now());
   setTimeout(() => {
     Object.assign(waiting, {
       text: waiting.next,
@@ -196,12 +194,17 @@ export function handleAxisMotion(scene: SourcedScene): void {
     handleDomainSpeech(chart, scene);
 }
 
-/** The polite status that says a new domain. */
+/** The polite status that says a new domain, empty until there is one. */
 export function renderDomainStatus(chart: LineChartHost) {
+  const isListening =
+    chart.domainHeld ||
+    [chart.yAxis, chart.y2Axis].some(
+      (axis) => axis?.animate || axis?.domainHysteresis,
+    );
   const state = speech.get(chart);
-  return state
+  return isListening || state
     ? html`<div class="sr-only axis-status" role="status" aria-live="polite">
-        ${state.text}
+        ${state?.text}
       </div>`
     : nothing;
 }

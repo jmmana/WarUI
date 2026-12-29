@@ -66,6 +66,18 @@ describe('a held domain', () => {
     expect(events.at(-1)!.source).toBe('api');
   });
 
+  it('keeps the bounds of the options when resetDomain() handles a click', async () => {
+    const { chart, domain } = await mount({ yAxis: { min: -500 } });
+    const button = document.createElement('button');
+    const axis = chart.getAxis('y');
+    axis.setDomain!([0, 1000]);
+    await settle(chart);
+    button.addEventListener('click', axis.resetDomain!);
+    button.click();
+    await settle(chart);
+    expect(domain()[0]).toBe(-500);
+  });
+
   it('offers no domain control on the category axis', async () => {
     const { chart } = await mount();
     expect(chart.getAxis('x').setDomain).toBeUndefined();
@@ -124,11 +136,23 @@ describe('spoken and moving changes', () => {
     const now = vi.spyOn(Date, 'now').mockReturnValue(10_000);
     const { set, status } = await mount({ yAxis: { animate: true } });
     await set({ data: rows(10, 900) });
+    await new Promise((resolve) => setTimeout(resolve, 200));
     const first = status();
     expect(first).toMatch(/now 0 to/);
     now.mockReturnValue(11_000);
     await set({ data: rows(10, 40) });
     expect(status()).toBe(first);
+  });
+
+  it('has its empty region before the first change and fills it later', async () => {
+    const { chart, set, status } = await mount({ yAxis: { animate: true } });
+    const region = chart.shadowRoot!.querySelector('.axis-status');
+    expect(region).not.toBeNull();
+    expect(status()).toBe('');
+    await set({ data: rows(10, 900) });
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(chart.shadowRoot!.querySelector('.axis-status')).toBe(region);
+    expect(status()).toMatch(/now 0 to/);
   });
 
   it('says nothing for a chart that did not ask', async () => {
